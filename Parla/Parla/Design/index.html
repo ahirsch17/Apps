@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Parla: Design</title>
+  <link rel="stylesheet" href="assets/hi-fi.css?v=4" />
+  <style>
+    .hero-shot {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 28px;
+      align-items: center;
+      margin: 28px 0 40px;
+    }
+    @media (max-width: 800px) { .hero-shot { grid-template-columns: 1fr; } }
+    .hero-shot .preview {
+      border-radius: 28px;
+      overflow: hidden;
+      aspect-ratio: 4/3;
+      position: relative;
+      box-shadow: 0 20px 44px rgba(56,47,61,0.14);
+    }
+    .hero-shot .preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .hero-shot .preview .overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(transparent 45%, rgba(40,30,40,0.5));
+      display: flex; align-items: flex-end; padding: 22px;
+      color: #fff; font-family: Quicksand, Nunito, sans-serif; font-size: 28px; font-weight: 700;
+    }
+    .cast {
+      display: flex; gap: 14px; margin: 18px 0 28px; flex-wrap: wrap;
+    }
+    .cast figure {
+      margin: 0; text-align: center; width: 96px;
+    }
+    .cast img {
+      width: 88px; height: 88px; border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #fff;
+      box-shadow: 0 8px 18px rgba(46,140,148,0.2);
+    }
+    .cast figcaption { font-size: 12px; font-weight: 700; color: var(--muted); margin-top: 8px; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      display: block; text-decoration: none; color: inherit;
+      background: rgba(255,253,251,0.92);
+      border: 1px solid var(--line);
+      border-radius: 22px; padding: 18px;
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 14px 28px rgba(56,47,61,0.08); }
+    .card .tag {
+      display: inline-block; font-size: 11px; font-weight: 800;
+      color: var(--teal); background: var(--teal-soft);
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 8px;
+    }
+    .card strong {
+      display: block; font-family: Quicksand, Nunito, sans-serif;
+      font-size: 20px; margin-bottom: 4px; font-weight: 700;
+    }
+    .card span { color: var(--muted); font-size: 13px; line-height: 1.4; }
+    .featured {
+      grid-column: 1 / -1;
+      display: grid; grid-template-columns: 140px 1fr; gap: 16px; align-items: center;
+      padding: 12px 16px 12px 12px;
+      background: linear-gradient(120deg, #2e8c94, #1f6a70);
+      color: #fff; border: none;
+    }
+    .featured img {
+      width: 140px; height: 100px; object-fit: cover; border-radius: 16px;
+    }
+    .featured .tag { background: rgba(255,255,255,0.22); color: #fff; }
+    .featured span { color: rgba(255,255,255,0.85); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="nav" style="opacity:.7">Local design package · <code>Apps/Parla-Audit</code></p>
+    <h1>Parla</h1>
+    <p class="lede">Story-first speaking with an Episode vibe: illustrated Sofía, soft sets, simple UI. Open the screens first.</p>
+
+    <div class="hero-shot">
+      <div class="preview">
+        <img src="assets/img/scene_cafe.jpg" alt="Café scene" />
+        <div class="overlay">The Arrival</div>
+      </div>
+      <div>
+        <p class="lede" style="margin:0 0 12px">Lighter than photos. Sofía looks like a story-game character you actually want to talk to.</p>
+        <div class="cast">
+          <figure>
+            <img src="assets/img/char_sofia_stranger.jpg" alt="Stranger" />
+            <figcaption>Stranger</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/img/char_sofia_friend.jpg" alt="Friend" />
+            <figcaption>Friend</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/img/char_sofia_ally.jpg" alt="Ally" />
+            <figcaption>Ally</figcaption>
+          </figure>
+        </div>
+        <a class="cta" href="wireframes/index.html" style="display:inline-block;padding:14px 22px;text-decoration:none">Open Episode screens →</a>
+      </div>
+    </div>
+
+    <div class="cards">
+      <a class="card featured" href="wireframes/index.html">
+        <img src="assets/img/scene_plaza.jpg" alt="" />
+        <div>
+          <span class="tag">Hi‑fi</span>
+          <strong>Phone gallery</strong>
+          <span>Welcome, Speak, Map peek, unlock. All illustrated.</span>
+        </div>
+      </a>
+      <a class="card" href="storyboards/index.html">
+        <span class="tag">Flow</span>
+        <strong>Storyboards</strong>
+        <span>Beat-by-beat speaking journey.</span>
+      </a>
+      <a class="card" href="AUDIT.md">
+        <span class="tag">Audit</span>
+        <strong>Five-lens notes</strong>
+        <span>What we fixed and why.</span>
+      </a>
+      <a class="card" href="LINKS.md">
+        <span class="tag">Links</span>
+        <strong>Figma + paths</strong>
+        <span>Board, design file, local mirrors.</span>
+      </a>
+    </div>
+  </div>
+</body>
+</html>

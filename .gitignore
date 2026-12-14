@@ -30,3 +30,6 @@ yarn-error.*
 
 # Local photo scratch
 trip-assets/
+
+# Parla on-device voice engine (scripts/fetch-voice-engine.sh)
+Parla/Vendor/

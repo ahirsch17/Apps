@@ -1,0 +1,633 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		E20000000000000000000030 /* HindiAdvanced.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000002F /* HindiAdvanced.swift */; };
+		E2000000000000000000002E /* KoreanAdvanced.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000002D /* KoreanAdvanced.swift */; };
+		E2000000000000000000002C /* PortugueseAdvanced.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000002B /* PortugueseAdvanced.swift */; };
+		E2000000000000000000002A /* TagalogAdvanced.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000029 /* TagalogAdvanced.swift */; };
+		E20000000000000000000028 /* GermanAdvanced.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000027 /* GermanAdvanced.swift */; };
+		E20000000000000000000026 /* RussianAdvanced.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000025 /* RussianAdvanced.swift */; };
+		E20000000000000000000024 /* ItalianAdvanced.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000023 /* ItalianAdvanced.swift */; };
+		E20000000000000000000022 /* MandarinAdvanced.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000021 /* MandarinAdvanced.swift */; };
+		B00000000000000000000003 /* Conversation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000004 /* Conversation.swift */; };
+		B00000000000000000000005 /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000006 /* Language.swift */; };
+		B00000000000000000000007 /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000008 /* KeychainService.swift */; };
+		B00000000000000000000009 /* OpenAIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000010 /* OpenAIService.swift */; };
+		B00000000000000000000011 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000012 /* SettingsStore.swift */; };
+		B00000000000000000000013 /* SpeechRecognitionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000014 /* SpeechRecognitionService.swift */; };
+		B00000000000000000000015 /* SpeechSynthesisService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000016 /* SpeechSynthesisService.swift */; };
+		A10000000000000000000001 /* ParlaAudioSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* ParlaAudioSession.swift */; };
+		E20000000000000000000016 /* CloudSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000015 /* CloudSpeech.swift */; };
+		B00000000000000000000017 /* ParlaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000018 /* ParlaApp.swift */; };
+		B00000000000000000000019 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000020 /* Theme.swift */; };
+		B00000000000000000000021 /* ConversationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000022 /* ConversationController.swift */; };
+		B00000000000000000000023 /* CallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000024 /* CallView.swift */; };
+		B00000000000000000000027 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000028 /* ProfileView.swift */; };
+		B00000000000000000000029 /* TextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000030 /* TextView.swift */; };
+		B00000000000000000000031 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000032 /* WelcomeView.swift */; };
+		V10000000000000000000003 /* TownGeography.swift in Sources */ = {isa = PBXBuildFile; fileRef = V10000000000000000000004 /* TownGeography.swift */; };
+		V10000000000000000000005 /* TownMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = V10000000000000000000006 /* TownMapView.swift */; };
+		B00000000000000000000037 /* PhrasebookStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000038 /* PhrasebookStore.swift */; };
+		B00000000000000000000033 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000034 /* Assets.xcassets */; };
+		C10000000000000000000031 /* SpanishAP.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000032 /* SpanishAP.swift */; };
+		E20000000000000000000014 /* SpanishSurvival.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000013 /* SpanishSurvival.swift */; };
+		E2000000000000000000001A /* PortuguesePath.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000019 /* PortuguesePath.swift */; };
+		E2000000000000000000001C /* PortugueseSurvival.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000001B /* PortugueseSurvival.swift */; };
+		D20000000000000000000001 /* DeepTopics.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000011 /* DeepTopics.swift */; };
+		D20000000000000000000002 /* DeepTalk.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000012 /* DeepTalk.swift */; };
+		D20000000000000000000003 /* DeepTalkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000013 /* DeepTalkView.swift */; };
+		D20000000000000000000021 /* WarmupBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000031 /* WarmupBank.swift */; };
+		D20000000000000000000022 /* WarmupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000032 /* WarmupView.swift */; };
+		C10000000000000000000001 /* SpanishPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000002 /* SpanishPath.swift */; };
+		E10000000000000000000001 /* CurriculumSchema.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000002 /* CurriculumSchema.swift */; };
+		E10000000000000000000003 /* SpeechGrade.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000004 /* SpeechGrade.swift */; };
+		E10000000000000000000005 /* SpeakPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000006 /* SpeakPath.swift */; };
+		E10000000000000000000007 /* SceneLoop.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000008 /* SceneLoop.swift */; };
+		E10000000000000000000009 /* GermanPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000010 /* GermanPath.swift */; };
+		E10000000000000000000011 /* ItalianPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000012 /* ItalianPath.swift */; };
+		E10000000000000000000013 /* TagalogPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000014 /* TagalogPath.swift */; };
+		E10000000000000000000015 /* KoreanPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000016 /* KoreanPath.swift */; };
+		E10000000000000000000017 /* HindiPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000018 /* HindiPath.swift */; };
+		E10000000000000000000019 /* MandarinPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000020 /* MandarinPath.swift */; };
+		E10000000000000000000021 /* RussianPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000022 /* RussianPath.swift */; };
+		C10000000000000000000003 /* PracticeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000004 /* PracticeView.swift */; };
+		E20000000000000000000018 /* CloudSpeechSetupSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000017 /* CloudSpeechSetupSheet.swift */; };
+		E20000000000000000000001 /* PlayerDetailsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000002 /* PlayerDetailsView.swift */; };
+		E20000000000000000000005 /* MenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000006 /* MenuView.swift */; };
+		E20000000000000000000003 /* ConversationStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000004 /* ConversationStage.swift */; };
+		C10000000000000000000005 /* PathOverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000006 /* PathOverviewView.swift */; };
+		E2000000000000000000000B /* PlacementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000000C /* PlacementView.swift */; };
+		E20000000000000000000010 /* LegalInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000000D /* LegalInfo.swift */; };
+		E20000000000000000000011 /* LegalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000000E /* LegalView.swift */; };
+		E20000000000000000000012 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000000F /* PrivacyInfo.xcprivacy */; };
+		E2000000000000000000001E /* TownStory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000001D /* TownStory.swift */; };
+		E20000000000000000000020 /* TownChapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000001F /* TownChapters.swift */; };
+		D10000000000000000000005 /* LifeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000006 /* LifeState.swift */; };
+		D10000000000000000000A02 /* HomeUpgrades.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000A01 /* HomeUpgrades.swift */; };
+		D10000000000000000000A04 /* HomeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000A03 /* HomeViews.swift */; };
+		D10000000000000000000007 /* LifeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000008 /* LifeViews.swift */; };
+		D10000000000000000000021 /* CharacterRig.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000022 /* CharacterRig.swift */; };
+		D10000000000000000000023 /* CharacterCast.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000024 /* CharacterCast.swift */; };
+		D10000000000000000000025 /* StoryScenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000026 /* StoryScenes.swift */; };
+		D10000000000000000000027 /* LookPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000028 /* LookPickerView.swift */; };
+		E20000000000000000000007 /* CharacterArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000008 /* CharacterArt.swift */; };
+		E20000000000000000000009 /* PlaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000000A /* PlaceView.swift */; };
+		D10000000000000000000001 /* StoryChapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000002 /* StoryChapter.swift */; };
+		D10000000000000000000003 /* SceneDirector.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000004 /* SceneDirector.swift */; };
+		A900000000000000000000F1 /* VoiceLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A900000000000000000000F2 /* VoiceLibrary.swift */; };
+		A900000000000000000000F3 /* NeuralVoiceEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A900000000000000000000F4 /* NeuralVoiceEngine.swift */; };
+		A900000000000000000000F5 /* TarBz2.swift in Sources */ = {isa = PBXBuildFile; fileRef = A900000000000000000000F6 /* TarBz2.swift */; };
+		A900000000000000000000F7 /* VoiceStatusRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A900000000000000000000F8 /* VoiceStatusRow.swift */; };
+		A900000000000000000000C1 /* sherpa-onnx.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A900000000000000000000C2 /* sherpa-onnx.xcframework */; };
+		A900000000000000000000C3 /* onnxruntime.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A900000000000000000000C4 /* onnxruntime.xcframework */; };
+		A900000000000000000000C5 /* libbz2.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = A900000000000000000000C6 /* libbz2.tbd */; };
+		A900000000000000000000C7 /* libc++.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = A900000000000000000000C8 /* libc++.tbd */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		E2000000000000000000002F /* HindiAdvanced.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HindiAdvanced.swift; sourceTree = "<group>"; };
+		E2000000000000000000002D /* KoreanAdvanced.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KoreanAdvanced.swift; sourceTree = "<group>"; };
+		E2000000000000000000002B /* PortugueseAdvanced.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortugueseAdvanced.swift; sourceTree = "<group>"; };
+		E20000000000000000000029 /* TagalogAdvanced.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagalogAdvanced.swift; sourceTree = "<group>"; };
+		E20000000000000000000027 /* GermanAdvanced.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GermanAdvanced.swift; sourceTree = "<group>"; };
+		E20000000000000000000025 /* RussianAdvanced.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RussianAdvanced.swift; sourceTree = "<group>"; };
+		E20000000000000000000023 /* ItalianAdvanced.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItalianAdvanced.swift; sourceTree = "<group>"; };
+		E20000000000000000000021 /* MandarinAdvanced.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MandarinAdvanced.swift; sourceTree = "<group>"; };
+		B00000000000000000000004 /* Conversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Conversation.swift; sourceTree = "<group>"; };
+		B00000000000000000000006 /* Language.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Language.swift; sourceTree = "<group>"; };
+		B00000000000000000000008 /* KeychainService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainService.swift; sourceTree = "<group>"; };
+		B00000000000000000000010 /* OpenAIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIService.swift; sourceTree = "<group>"; };
+		B00000000000000000000012 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
+		B00000000000000000000014 /* SpeechRecognitionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechRecognitionService.swift; sourceTree = "<group>"; };
+		B00000000000000000000016 /* SpeechSynthesisService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechSynthesisService.swift; sourceTree = "<group>"; };
+		A10000000000000000000002 /* ParlaAudioSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParlaAudioSession.swift; sourceTree = "<group>"; };
+		E20000000000000000000015 /* CloudSpeech.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSpeech.swift; sourceTree = "<group>"; };
+		B00000000000000000000018 /* ParlaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParlaApp.swift; sourceTree = "<group>"; };
+		B00000000000000000000020 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		B00000000000000000000022 /* ConversationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationController.swift; sourceTree = "<group>"; };
+		B00000000000000000000024 /* CallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallView.swift; sourceTree = "<group>"; };
+		B00000000000000000000028 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		B00000000000000000000030 /* TextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextView.swift; sourceTree = "<group>"; };
+		B00000000000000000000032 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
+		V10000000000000000000004 /* TownGeography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TownGeography.swift; sourceTree = "<group>"; };
+		V10000000000000000000006 /* TownMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TownMapView.swift; sourceTree = "<group>"; };
+		B00000000000000000000038 /* PhrasebookStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhrasebookStore.swift; sourceTree = "<group>"; };
+		B00000000000000000000034 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B00000000000000000000035 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B00000000000000000000036 /* Parla.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Parla.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C10000000000000000000032 /* SpanishAP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpanishAP.swift; sourceTree = "<group>"; };
+		E20000000000000000000013 /* SpanishSurvival.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpanishSurvival.swift; sourceTree = "<group>"; };
+		E20000000000000000000019 /* PortuguesePath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortuguesePath.swift; sourceTree = "<group>"; };
+		E2000000000000000000001B /* PortugueseSurvival.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortugueseSurvival.swift; sourceTree = "<group>"; };
+		D20000000000000000000011 /* DeepTopics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepTopics.swift; sourceTree = "<group>"; };
+		D20000000000000000000012 /* DeepTalk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepTalk.swift; sourceTree = "<group>"; };
+		D20000000000000000000013 /* DeepTalkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepTalkView.swift; sourceTree = "<group>"; };
+		D20000000000000000000031 /* WarmupBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WarmupBank.swift; sourceTree = "<group>"; };
+		D20000000000000000000032 /* WarmupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WarmupView.swift; sourceTree = "<group>"; };
+		C10000000000000000000002 /* SpanishPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpanishPath.swift; sourceTree = "<group>"; };
+		E10000000000000000000002 /* CurriculumSchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurriculumSchema.swift; sourceTree = "<group>"; };
+		E10000000000000000000004 /* SpeechGrade.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechGrade.swift; sourceTree = "<group>"; };
+		E10000000000000000000006 /* SpeakPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeakPath.swift; sourceTree = "<group>"; };
+		E10000000000000000000008 /* SceneLoop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneLoop.swift; sourceTree = "<group>"; };
+		E10000000000000000000010 /* GermanPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GermanPath.swift; sourceTree = "<group>"; };
+		E10000000000000000000012 /* ItalianPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItalianPath.swift; sourceTree = "<group>"; };
+		E10000000000000000000014 /* TagalogPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagalogPath.swift; sourceTree = "<group>"; };
+		E10000000000000000000016 /* KoreanPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KoreanPath.swift; sourceTree = "<group>"; };
+		E10000000000000000000018 /* HindiPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HindiPath.swift; sourceTree = "<group>"; };
+		E10000000000000000000020 /* MandarinPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MandarinPath.swift; sourceTree = "<group>"; };
+		E10000000000000000000022 /* RussianPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RussianPath.swift; sourceTree = "<group>"; };
+		C10000000000000000000004 /* PracticeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeView.swift; sourceTree = "<group>"; };
+		E20000000000000000000017 /* CloudSpeechSetupSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSpeechSetupSheet.swift; sourceTree = "<group>"; };
+		E20000000000000000000002 /* PlayerDetailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerDetailsView.swift; sourceTree = "<group>"; };
+		E20000000000000000000006 /* MenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuView.swift; sourceTree = "<group>"; };
+		E20000000000000000000004 /* ConversationStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationStage.swift; sourceTree = "<group>"; };
+		E2000000000000000000000C /* PlacementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacementView.swift; sourceTree = "<group>"; };
+		E2000000000000000000000D /* LegalInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegalInfo.swift; sourceTree = "<group>"; };
+		E2000000000000000000000E /* LegalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegalView.swift; sourceTree = "<group>"; };
+		E2000000000000000000000F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C10000000000000000000006 /* PathOverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathOverviewView.swift; sourceTree = "<group>"; };
+		E2000000000000000000001D /* TownStory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TownStory.swift; sourceTree = "<group>"; };
+		E2000000000000000000001F /* TownChapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TownChapters.swift; sourceTree = "<group>"; };
+		D10000000000000000000006 /* LifeState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeState.swift; sourceTree = "<group>"; };
+		D10000000000000000000A01 /* HomeUpgrades.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeUpgrades.swift; sourceTree = "<group>"; };
+		D10000000000000000000A03 /* HomeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeViews.swift; sourceTree = "<group>"; };
+		D10000000000000000000008 /* LifeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeViews.swift; sourceTree = "<group>"; };
+		D10000000000000000000022 /* CharacterRig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharacterRig.swift; sourceTree = "<group>"; };
+		D10000000000000000000024 /* CharacterCast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharacterCast.swift; sourceTree = "<group>"; };
+		D10000000000000000000026 /* StoryScenes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryScenes.swift; sourceTree = "<group>"; };
+		D10000000000000000000028 /* LookPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookPickerView.swift; sourceTree = "<group>"; };
+		E20000000000000000000008 /* CharacterArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharacterArt.swift; sourceTree = "<group>"; };
+		E2000000000000000000000A /* PlaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceView.swift; sourceTree = "<group>"; };
+		D10000000000000000000002 /* StoryChapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryChapter.swift; sourceTree = "<group>"; };
+		D10000000000000000000004 /* SceneDirector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDirector.swift; sourceTree = "<group>"; };
+		A900000000000000000000F2 /* VoiceLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceLibrary.swift; sourceTree = "<group>"; };
+		A900000000000000000000F4 /* NeuralVoiceEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeuralVoiceEngine.swift; sourceTree = "<group>"; };
+		A900000000000000000000F6 /* TarBz2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TarBz2.swift; sourceTree = "<group>"; };
+		A900000000000000000000F8 /* VoiceStatusRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceStatusRow.swift; sourceTree = "<group>"; };
+		A900000000000000000000F9 /* Parla-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Parla-Bridging-Header.h"; sourceTree = "<group>"; };
+		A900000000000000000000C2 /* sherpa-onnx.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = "sherpa-onnx.xcframework"; path = "Vendor/sherpa-onnx.xcframework"; sourceTree = "<group>"; };
+		A900000000000000000000C4 /* onnxruntime.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = "onnxruntime.xcframework"; path = "Vendor/onnxruntime.xcframework"; sourceTree = "<group>"; };
+		A900000000000000000000C6 /* libbz2.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = "libbz2.tbd"; path = "usr/lib/libbz2.tbd"; sourceTree = SDKROOT; };
+		A900000000000000000000C8 /* libc++.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = "libc++.tbd"; path = "usr/lib/libc++.tbd"; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B00000000000000000003004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A900000000000000000000C1 /* sherpa-onnx.xcframework in Frameworks */,
+				A900000000000000000000C3 /* onnxruntime.xcframework in Frameworks */,
+				A900000000000000000000C5 /* libbz2.tbd in Frameworks */,
+				A900000000000000000000C7 /* libc++.tbd in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B00000000000000000003001 = {
+			isa = PBXGroup;
+			children = (
+				B00000000000000000003003 /* Parla */,
+				A9000000000000000000000E /* Frameworks */,
+				B00000000000000000003002 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B00000000000000000003002 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B00000000000000000000036 /* Parla.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B00000000000000000003003 /* Parla */ = {
+			isa = PBXGroup;
+			children = (
+				B00000000000000000000018 /* ParlaApp.swift */,
+				B00000000000000000003101 /* Theme */,
+				B00000000000000000003102 /* Models */,
+				D10000000000000000000010 /* Story */,
+				D10000000000000000000020 /* Characters */,
+				B00000000000000000003106 /* Learn */,
+				B00000000000000000003103 /* Services */,
+				A9000000000000000000000D /* Voice */,
+				B00000000000000000003104 /* ViewModels */,
+				B00000000000000000003105 /* Views */,
+				B00000000000000000000034 /* Assets.xcassets */,
+				B00000000000000000000035 /* Info.plist */,
+				E2000000000000000000000F /* PrivacyInfo.xcprivacy */,
+			);
+			path = Parla;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000020 /* Characters */ = {
+			isa = PBXGroup;
+			children = (
+				D10000000000000000000022 /* CharacterRig.swift */,
+				D10000000000000000000024 /* CharacterCast.swift */,
+				D10000000000000000000026 /* StoryScenes.swift */,
+				D10000000000000000000028 /* LookPickerView.swift */,
+				E20000000000000000000008 /* CharacterArt.swift */,
+			);
+			path = Characters;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000010 /* Story */ = {
+			isa = PBXGroup;
+			children = (
+				D10000000000000000000002 /* StoryChapter.swift */,
+				D10000000000000000000A01 /* HomeUpgrades.swift */,
+				D10000000000000000000A03 /* HomeViews.swift */,
+				E2000000000000000000000A /* PlaceView.swift */,
+				D10000000000000000000008 /* LifeViews.swift */,
+				D10000000000000000000006 /* LifeState.swift */,
+				E2000000000000000000001D /* TownStory.swift */,
+				V10000000000000000000004 /* TownGeography.swift */,
+				V10000000000000000000006 /* TownMapView.swift */,
+				E2000000000000000000001F /* TownChapters.swift */,
+			);
+			path = Story;
+			sourceTree = "<group>";
+		};
+		B00000000000000000003101 /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				B00000000000000000000020 /* Theme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		B00000000000000000003102 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				B00000000000000000000004 /* Conversation.swift */,
+				B00000000000000000000006 /* Language.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		B00000000000000000003106 /* Learn */ = {
+			isa = PBXGroup;
+			children = (
+				E10000000000000000000002 /* CurriculumSchema.swift */,
+				E10000000000000000000004 /* SpeechGrade.swift */,
+				E10000000000000000000006 /* SpeakPath.swift */,
+				E10000000000000000000008 /* SceneLoop.swift */,
+				C10000000000000000000002 /* SpanishPath.swift */,
+				C10000000000000000000032 /* SpanishAP.swift */,
+				E20000000000000000000013 /* SpanishSurvival.swift */,
+				E20000000000000000000019 /* PortuguesePath.swift */,
+				E2000000000000000000001B /* PortugueseSurvival.swift */,
+				E2000000000000000000002F /* HindiAdvanced.swift */,
+				E2000000000000000000002D /* KoreanAdvanced.swift */,
+				E2000000000000000000002B /* PortugueseAdvanced.swift */,
+				E20000000000000000000029 /* TagalogAdvanced.swift */,
+				E20000000000000000000027 /* GermanAdvanced.swift */,
+				E20000000000000000000025 /* RussianAdvanced.swift */,
+				E20000000000000000000023 /* ItalianAdvanced.swift */,
+				E20000000000000000000021 /* MandarinAdvanced.swift */,
+				E10000000000000000000010 /* GermanPath.swift */,
+				E10000000000000000000012 /* ItalianPath.swift */,
+				E10000000000000000000014 /* TagalogPath.swift */,
+				E10000000000000000000016 /* KoreanPath.swift */,
+				E10000000000000000000018 /* HindiPath.swift */,
+				E10000000000000000000020 /* MandarinPath.swift */,
+				E10000000000000000000022 /* RussianPath.swift */,
+				D20000000000000000000011 /* DeepTopics.swift */,
+				D20000000000000000000031 /* WarmupBank.swift */,
+			);
+			path = Learn;
+			sourceTree = "<group>";
+		};
+		B00000000000000000003103 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				B00000000000000000000008 /* KeychainService.swift */,
+				B00000000000000000000010 /* OpenAIService.swift */,
+				B00000000000000000000038 /* PhrasebookStore.swift */,
+				B00000000000000000000012 /* SettingsStore.swift */,
+				E2000000000000000000000D /* LegalInfo.swift */,
+				D20000000000000000000012 /* DeepTalk.swift */,
+				D10000000000000000000004 /* SceneDirector.swift */,
+				B00000000000000000000014 /* SpeechRecognitionService.swift */,
+				B00000000000000000000016 /* SpeechSynthesisService.swift */,
+				A10000000000000000000002 /* ParlaAudioSession.swift */,
+				E20000000000000000000015 /* CloudSpeech.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		B00000000000000000003104 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				B00000000000000000000022 /* ConversationController.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		B00000000000000000003105 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B00000000000000000000024 /* CallView.swift */,
+				D20000000000000000000013 /* DeepTalkView.swift */,
+				D20000000000000000000032 /* WarmupView.swift */,
+				B00000000000000000000028 /* ProfileView.swift */,
+				B00000000000000000000030 /* TextView.swift */,
+				B00000000000000000000032 /* WelcomeView.swift */,
+				C10000000000000000000004 /* PracticeView.swift */,
+				E20000000000000000000017 /* CloudSpeechSetupSheet.swift */,
+				E20000000000000000000002 /* PlayerDetailsView.swift */,
+				E20000000000000000000004 /* ConversationStage.swift */,
+				E20000000000000000000006 /* MenuView.swift */,
+				C10000000000000000000006 /* PathOverviewView.swift */,
+				E2000000000000000000000C /* PlacementView.swift */,
+				E2000000000000000000000E /* LegalView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		A9000000000000000000000D /* Voice */ = {
+			isa = PBXGroup;
+			children = (
+				A900000000000000000000F2 /* VoiceLibrary.swift */,
+				A900000000000000000000F4 /* NeuralVoiceEngine.swift */,
+				A900000000000000000000F6 /* TarBz2.swift */,
+				A900000000000000000000F8 /* VoiceStatusRow.swift */,
+				A900000000000000000000F9 /* Parla-Bridging-Header.h */,
+			);
+			path = Voice;
+			sourceTree = "<group>";
+		};
+		A9000000000000000000000E /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				A900000000000000000000C2 /* sherpa-onnx.xcframework */,
+				A900000000000000000000C4 /* onnxruntime.xcframework */,
+				A900000000000000000000C6 /* libbz2.tbd */,
+				A900000000000000000000C8 /* libc++.tbd */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B00000000000000000003005 /* Parla */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B00000000000000000003010 /* Build configuration list for PBXNativeTarget "Parla" */;
+			buildPhases = (
+				B00000000000000000003008 /* Sources */,
+				B00000000000000000003004 /* Frameworks */,
+				B00000000000000000003007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Parla;
+			productName = Parla;
+			productReference = B00000000000000000000036 /* Parla.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B00000000000000000003006 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					B00000000000000000003005 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = B00000000000000000003009 /* Build configuration list for PBXProject "Parla" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = B00000000000000000003001;
+			productRefGroup = B00000000000000000003002 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B00000000000000000003005 /* Parla */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B00000000000000000003007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00000000000000000000033 /* Assets.xcassets in Resources */,
+				E20000000000000000000012 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B00000000000000000003008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00000000000000000000003 /* Conversation.swift in Sources */,
+				B00000000000000000000005 /* Language.swift in Sources */,
+				B00000000000000000000007 /* KeychainService.swift in Sources */,
+				B00000000000000000000009 /* OpenAIService.swift in Sources */,
+				B00000000000000000000037 /* PhrasebookStore.swift in Sources */,
+				B00000000000000000000011 /* SettingsStore.swift in Sources */,
+				D10000000000000000000003 /* SceneDirector.swift in Sources */,
+				A900000000000000000000F1 /* VoiceLibrary.swift in Sources */,
+				A900000000000000000000F3 /* NeuralVoiceEngine.swift in Sources */,
+				A900000000000000000000F5 /* TarBz2.swift in Sources */,
+				A900000000000000000000F7 /* VoiceStatusRow.swift in Sources */,
+				B00000000000000000000013 /* SpeechRecognitionService.swift in Sources */,
+				B00000000000000000000015 /* SpeechSynthesisService.swift in Sources */,
+				A10000000000000000000001 /* ParlaAudioSession.swift in Sources */,
+				E20000000000000000000016 /* CloudSpeech.swift in Sources */,
+				B00000000000000000000017 /* ParlaApp.swift in Sources */,
+				B00000000000000000000019 /* Theme.swift in Sources */,
+				B00000000000000000000021 /* ConversationController.swift in Sources */,
+				B00000000000000000000023 /* CallView.swift in Sources */,
+				B00000000000000000000027 /* ProfileView.swift in Sources */,
+				B00000000000000000000029 /* TextView.swift in Sources */,
+				B00000000000000000000031 /* WelcomeView.swift in Sources */,
+				C10000000000000000000001 /* SpanishPath.swift in Sources */,
+				C10000000000000000000031 /* SpanishAP.swift in Sources */,
+				E20000000000000000000014 /* SpanishSurvival.swift in Sources */,
+				E2000000000000000000001A /* PortuguesePath.swift in Sources */,
+				E2000000000000000000001C /* PortugueseSurvival.swift in Sources */,
+				E20000000000000000000030 /* HindiAdvanced.swift in Sources */,
+				E2000000000000000000002E /* KoreanAdvanced.swift in Sources */,
+				E2000000000000000000002C /* PortugueseAdvanced.swift in Sources */,
+				E2000000000000000000002A /* TagalogAdvanced.swift in Sources */,
+				E20000000000000000000028 /* GermanAdvanced.swift in Sources */,
+				E20000000000000000000026 /* RussianAdvanced.swift in Sources */,
+				E20000000000000000000024 /* ItalianAdvanced.swift in Sources */,
+				E20000000000000000000022 /* MandarinAdvanced.swift in Sources */,
+				E10000000000000000000001 /* CurriculumSchema.swift in Sources */,
+				E10000000000000000000003 /* SpeechGrade.swift in Sources */,
+				E10000000000000000000005 /* SpeakPath.swift in Sources */,
+				E10000000000000000000007 /* SceneLoop.swift in Sources */,
+				E10000000000000000000009 /* GermanPath.swift in Sources */,
+				E10000000000000000000011 /* ItalianPath.swift in Sources */,
+				E10000000000000000000013 /* TagalogPath.swift in Sources */,
+				E10000000000000000000015 /* KoreanPath.swift in Sources */,
+				E10000000000000000000017 /* HindiPath.swift in Sources */,
+				E10000000000000000000019 /* MandarinPath.swift in Sources */,
+				E10000000000000000000021 /* RussianPath.swift in Sources */,
+				D20000000000000000000001 /* DeepTopics.swift in Sources */,
+				D20000000000000000000002 /* DeepTalk.swift in Sources */,
+				D20000000000000000000003 /* DeepTalkView.swift in Sources */,
+				D20000000000000000000021 /* WarmupBank.swift in Sources */,
+				D20000000000000000000022 /* WarmupView.swift in Sources */,
+				C10000000000000000000003 /* PracticeView.swift in Sources */,
+				E20000000000000000000018 /* CloudSpeechSetupSheet.swift in Sources */,
+				E20000000000000000000001 /* PlayerDetailsView.swift in Sources */,
+				E20000000000000000000003 /* ConversationStage.swift in Sources */,
+				E20000000000000000000005 /* MenuView.swift in Sources */,
+				C10000000000000000000005 /* PathOverviewView.swift in Sources */,
+				E2000000000000000000000B /* PlacementView.swift in Sources */,
+				E20000000000000000000010 /* LegalInfo.swift in Sources */,
+				E20000000000000000000011 /* LegalView.swift in Sources */,
+				D10000000000000000000001 /* StoryChapter.swift in Sources */,
+				D10000000000000000000027 /* LookPickerView.swift in Sources */,
+				E20000000000000000000007 /* CharacterArt.swift in Sources */,
+				E20000000000000000000009 /* PlaceView.swift in Sources */,
+				D10000000000000000000025 /* StoryScenes.swift in Sources */,
+				D10000000000000000000023 /* CharacterCast.swift in Sources */,
+				D10000000000000000000021 /* CharacterRig.swift in Sources */,
+				D10000000000000000000A02 /* HomeUpgrades.swift in Sources */,
+				D10000000000000000000A04 /* HomeViews.swift in Sources */,
+				D10000000000000000000007 /* LifeViews.swift in Sources */,
+				D10000000000000000000005 /* LifeState.swift in Sources */,
+				E2000000000000000000001E /* TownStory.swift in Sources */,
+				V10000000000000000000003 /* TownGeography.swift in Sources */,
+				V10000000000000000000005 /* TownMapView.swift in Sources */,
+				E20000000000000000000020 /* TownChapters.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		B00000000000000000003011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		B00000000000000000003012 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		B00000000000000000003013 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = SPDTT4AL46;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Parla/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alexishirsch.SpeakFlow;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OBJC_BRIDGING_HEADER = "Parla/Voice/Parla-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B00000000000000000003014 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = SPDTT4AL46;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Parla/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alexishirsch.SpeakFlow;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OBJC_BRIDGING_HEADER = "Parla/Voice/Parla-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B00000000000000000003009 /* Build configuration list for PBXProject "Parla" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B00000000000000000003011 /* Debug */,
+				B00000000000000000003012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B00000000000000000003010 /* Build configuration list for PBXNativeTarget "Parla" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B00000000000000000003013 /* Debug */,
+				B00000000000000000003014 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B00000000000000000003006 /* Project object */;
+}
