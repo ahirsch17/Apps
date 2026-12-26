@@ -310,8 +310,14 @@ struct BuildingNowRow: View {
     }
 
     private var harborBody: some View {
-        row(icon: .hammer, label: "Building now", name: harbor.currentProject.name,
+        row(icon: .hammer, label: label, name: harbor.currentProject.name,
             count: harbor.currentPlanks, of: harbor.currentProject.planks, fraction: harbor.projectFraction, caption: caption)
+    }
+
+    private var label: String {
+        let project = harbor.currentProject
+        if project.isRepair { return "Repair \(project.index + 1) of \(HarborState.repairCount)" }
+        return project.kind == .homeUpgrade ? "Upgrading now" : "Building now"
     }
 
     @ViewBuilder private func campBody(_ camp: ShipwreckCamp) -> some View {
@@ -363,7 +369,11 @@ struct BuildingNowRow: View {
         case 0: return "Done. Next job's on the slip."
         case 1: return "One plank to go."
         case 2...6: return "\(toGo) planks to go. Nearly there."
-        default: return "\(toGo) planks to go. The crew's waiting."
+        default:
+            let project = harbor.currentProject
+            if project.isHome { return "\(toGo) planks to go. 2 people are waiting to move in." }
+            if project.isRepair { return "\(toGo) planks to go. Every point mends a bit more." }
+            return "\(toGo) planks to go. The crew's waiting."
         }
     }
 }

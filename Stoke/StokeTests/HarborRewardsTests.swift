@@ -278,23 +278,24 @@ final class HarborRewardsTests: XCTestCase {
             let harbor = HarborState.compute(closedWeeks: weeks, currentWeekPoints: 0, currentWeekMet: false, founder: founder, playerID: "p")
             XCTAssertGreaterThan(harbor.landmarks.count, HarborLayout.landmarkSlots.count)
             let layout = HarborLayout.make(harbor)
-            let mounds = layout.placements.filter { $0.item == .mound }
-            XCTAssertFalse(mounds.isEmpty, "Builds past the main island get their own land.")
+            XCTAssertGreaterThan(layout.landStage, 2, "Builds past the first island raise new land.")
+            let standing = layout.placements.filter { $0.id.hasPrefix("project-") || $0.id.hasPrefix("landmark-") }
+            XCTAssertEqual(standing.filter { $0.id.hasPrefix("landmark-") }.count, harbor.landmarks.count)
             for placement in layout.placements {
                 switch placement.item {
-                case .project, .landmark, .scaffold:
+                case .project, .home, .landmark, .scaffold:
                     XCTAssertGreaterThan(placement.position.y, 0.05, "\(placement.id) stands on land, not in the sea.")
                     XCTAssertLessThan(simd_length(SIMD2(placement.position.x, placement.position.z)), 12, "\(placement.id) is in view.")
                 default: break
                 }
             }
-            for (i, mound) in mounds.enumerated() {
-                let spot = SIMD2(mound.position.x, mound.position.z)
-                for other in mounds[(i + 1)...] {
-                    XCTAssertGreaterThan(simd_distance(spot, SIMD2(other.position.x, other.position.z)), 2 * HarborLayout.moundRadius, "\(mound.id) and \(other.id) don't overlap.")
+            for (i, one) in standing.enumerated() {
+                let spot = SIMD2(one.position.x, one.position.z)
+                for other in standing[(i + 1)...] {
+                    XCTAssertGreaterThan(simd_distance(spot, SIMD2(other.position.x, other.position.z)), 0.58, "\(one.id) and \(other.id) don't overlap.")
                 }
                 for center in HarborLayout.isletCenters.values {
-                    XCTAssertGreaterThan(simd_distance(spot, center), HarborLayout.isletRadius + HarborLayout.moundRadius, "\(mound.id) clears the side-quest islets.")
+                    XCTAssertGreaterThan(simd_distance(spot, center), HarborLayout.isletRadius + 0.2, "\(one.id) clears the side-quest islets.")
                 }
             }
         }

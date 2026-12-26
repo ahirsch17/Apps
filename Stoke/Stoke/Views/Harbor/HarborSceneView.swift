@@ -58,7 +58,7 @@ struct HarborSceneView: UIViewRepresentable {
             parts.append(state.villagers == 1 ? "one castaway" : "\(state.villagers) castaways")
             return parts.joined(separator: ", ")
         }
-        var parts = ["Harbor with \(state.completedProjects.count) builds", "\(state.landmarks.count) landmarks", "\(state.boats) boats", "\(state.villagers) villagers"]
+        var parts = [state.repairs < HarborState.repairCount ? "Village with \(state.repairs) of \(HarborState.repairCount) repairs done" : "Harbor with \(state.completedProjects.count) builds", "\(state.landmarks.count) landmarks", "\(state.boats) boats", "\(state.villagers) villagers"]
         if !state.defenses.built.isEmpty { parts.append(state.defenses.built.map(\.name).joined(separator: ", ")) }
         if state.sharks > 0 { parts.append("\(state.sharks) sharks circling") }
         return parts.joined(separator: ", ")
@@ -90,13 +90,18 @@ struct HarborSceneView: UIViewRepresentable {
         private let camera = PerspectiveCamera()
         private var placed: [String: Entity] = [:]
         private var placedItems: [String: HarborLayout.Placement.Item] = [:]
+        private var placedPositions: [String: SIMD3<Float>] = [:]
         private var animated: [String: Animated] = [:]
         private var boats: [Int: (entity: Entity, boat: HarborBoat, wake: Entity, flags: [Entity])] = [:]
         private var walkers: [Walker] = []
         private var sharks: [Entity] = []
         private var gulls: [(entity: Entity, path: IslandEnvironment.GullPath)] = []
         private var walkSpots: [SIMD3<Float>] = []
-        private var mounds: [SIMD2<Float>] = []
+        private var landStage = 0
+        private var health = IslandTerrain.Health(repairs: 0, mended: [])
+        private var sharkLane: [Float] = []
+        private var sea = Entity()
+        private let sun = IslandEnvironment.sun()
         private var updates: Cancellable?
         private var time: Double = 0
         private var revealed: Set<Int> = []
@@ -110,7 +115,7 @@ struct HarborSceneView: UIViewRepresentable {
         private var seaFoam: [Entity] = []
         private var founder: HarborFounder?
         private var built = false
-        /// The island has no path or lanterns yet: a shipwreck's first week.
+        /// A shipwreck's first week: the camp is the whole story.
         private var wildIsland = false
 
         private var yaw: Float = -0.25
@@ -129,15 +134,12 @@ struct HarborSceneView: UIViewRepresentable {
             self.view = view
             view.scene.addAnchor(anchor)
             anchor.addChild(world)
-            let sea = IslandEnvironment.sea()
-            world.addChild(sea)
-            seaFoam = ["foam-inner", "foam-outer"].compactMap { sea.findEntity(named: $0) }
             world.addChild(island)
-            anchor.addChild(IslandEnvironment.sun())
+            anchor.addChild(sun)
 
             camera.camera.fieldOfViewInDegrees = style == .card ? 34 : 40
             // Portrait full screen is narrow; start far enough out that the islets and moorings are in frame.
-            distance = style == .card ? 7.4 : 11.5
+            distance = style == .card ? 8.2 : 15
             if style == .full {
                 // Look a little toward the pier so the island sits in the upper part, above the build panel.
                 focus = [0, 0.2, 1.5]
@@ -176,34 +178,53 @@ struct HarborSceneView: UIViewRepresentable {
             lastLayout = layout
             lastProjectCount = state.completedProjects.count
             walkSpots = layout.walkSpots
-            frameCamp(state.isCampStage)
-            mounds = layout.placements.compactMap { $0.item == .mound ? SIMD2($0.position.x, $0.position.z) : nil }
-            if layout.founder != founder || !built || state.isCampStage != wildIsland {
-                // A new founder restyles the whole island, so every piece is rebuilt in its look.
-                built = true
-                founder = layout.founder
-                wildIsland = state.isCampStage
+            let firstBuild = !built
+            let newHealth = IslandTerrain.Health(repairs: layout.repairs, mended: layout.mended)
+            let landChanged = firstBuild || layout.landStage != landStage
+            let restyled = firstBuild || layout.founder != founder || state.isCampStage != wildIsland
+            built = true
+            founder = layout.founder
+            wildIsland = state.isCampStage
+            landStage = layout.landStage
+            frame(camp: wildIsland)
+            if landChanged {
+                // New land changes the coast, so the sea is repainted around it.
+                sea.removeFromParent()
+                sea = IslandEnvironment.sea(stage: landStage)
+                seaFoam = ["foam-inner", "foam-outer"].compactMap { sea.findEntity(named: $0) }
+                world.addChild(sea)
+                sharkLane = HarborLand.sharkLane(stage: landStage)
+                sun.shadow = DirectionalLightComponent.Shadow(maximumDistance: 18 + Float(min(landStage, 12)), depthBias: 2.0)
+            }
+            if restyled || newHealth != health {
+                // Every repair brings the ground around it back to life.
+                health = newHealth
                 island.removeFromParent()
-                island = HarborModels.island(founder: founder, settled: !wildIsland)
+                island = IslandTerrain.island(founder: founder, health: health)
                 world.addChild(island)
+            }
+            if restyled {
+                // A new founder restyles the whole island, so every piece is rebuilt in its look.
                 placed.values.forEach { $0.removeFromParent() }
                 placed = [:]
                 placedItems = [:]
+                placedPositions = [:]
                 animated = [:]
             }
 
             var wanted = Set<String>()
             for placement in layout.placements {
                 wanted.insert(placement.id)
-                // Positions are fixed per id, so an unchanged item is left alone (and any drop-in keeps playing).
-                if placed[placement.id] != nil, placedItems[placement.id] == placement.item {
+                // An unchanged item is left alone, so any drop-in keeps playing. New land can lift the ground under one.
+                if placed[placement.id] != nil, placedItems[placement.id] == placement.item, placedPositions[placement.id] == placement.position {
                     continue
                 }
                 let isNew = placed[placement.id] == nil
                 placed[placement.id]?.removeFromParent()
                 let (yawJitter, scale) = jitter(for: placement)
-                let site = HarborModels.Site(seed: placement.id, position: placement.position, yaw: placement.yaw + yawJitter, ground: { [mounds] p in
-                    Self.groundHeight(p, mounds: mounds)
+                let site = HarborModels.Site(seed: placement.id, position: placement.position, yaw: placement.yaw + yawJitter, ground: { [landStage] p in
+                    let h = HarborLayout.groundHeight(x: p.x, z: p.y, stage: landStage)
+                    return h > 0.01 ? h : nil
                 })
                 let entity = makeEntity(placement.item, project: state.currentProject, site: site)
                 entity.position = placement.position
@@ -212,16 +233,23 @@ struct HarborSceneView: UIViewRepresentable {
                 world.addChild(entity)
                 placed[placement.id] = entity
                 placedItems[placement.id] = placement.item
+                placedPositions[placement.id] = placement.position
                 animated[placement.id] = collectAnimated(entity, id: placement.id)
                 // The raft takes over from its frame on the sand rather than rising out of the ground.
                 if isAnimated && isNew && placement.item != .landmark(.raft) {
-                    dropIn(entity, landmark: { if case .landmark = placement.item { return true } else { return false } }())
+                    dropIn(entity, landmark: {
+                        switch placement.item {
+                        case .landmark, .land: return true
+                        default: return false
+                        }
+                    }())
                 }
             }
             for (id, entity) in placed where !wanted.contains(id) {
                 entity.removeFromParent()
                 placed[id] = nil
                 placedItems[id] = nil
+                placedPositions[id] = nil
                 animated[id] = nil
             }
 
@@ -258,38 +286,28 @@ struct HarborSceneView: UIViewRepresentable {
             case .landmark: return (rng.jitter(0.07), rng.range(0.97, 1.03))
             case .branch: return (rng.jitter(0.12), rng.range(0.95, 1.04))
             case .crate: return (rng.jitter(0.35), rng.range(0.9, 1.05))
-            case .mound: return (rng.range(0, 2 * .pi), 1)
+            // The same turn and size at every level, so an upgrade grows out of the house that was there.
+            case .home: return (rng.jitter(0.14), rng.range(0.94, 1.05))
+            case .ruin, .ruinedLandmark, .land: return (0, 1)
             case .scaffold, .islet, .wreckHull, .campfire, .raftFrame, .defense: return (0, 1)
             case .wreckage, .leanTo, .fishingSpot: return (rng.jitter(0.1), rng.range(0.96, 1.04))
             }
         }
 
-        /// Land height for yard props: the island, the islets and any overflow mounds.
-        private static func groundHeight(_ p: SIMD2<Float>, mounds: [SIMD2<Float>]) -> Float? {
-            var h = max(IslandTerrain.mainHeight(p.x, p.y) ?? 0, HarborLayout.groundHeight(x: p.x, z: p.y))
-            let r = HarborLayout.moundRadius
-            for center in mounds {
-                let d = simd_distance(center, p)
-                guard d < r else { continue }
-                let sand = -0.1 + 0.22 * max(0, 1 - (d * d) / (r * r)).squareRoot()
-                let gr = r * 0.78
-                let grass = d < gr ? (HarborLayout.moundTop - 0.22) + 0.22 * max(0, 1 - (d * d) / (gr * gr)).squareRoot() : -1
-                h = max(h, sand, grass)
-            }
-            return h > 0.01 ? h : nil
-        }
-
         private func makeEntity(_ item: HarborLayout.Placement.Item, project: HarborProject, site: HarborModels.Site) -> Entity {
-            let key = "\(site.seed)|\(item)|\(founder?.rawValue ?? "-")|\(site.position)|\(site.yaw)"
+            let key = "\(site.seed)|\(item)|\(founder?.rawValue ?? "-")|\(site.position)|\(site.yaw)|\(landStage)"
             return ModelCache.entity(key) {
                 switch item {
                 case .project(let kind): return HarborModels.project(kind, founder: founder, site: site)
                 case .landmark(let kind): return HarborModels.landmark(kind, site: site, founder: founder)
-                case .scaffold(let kind, let fraction): return HarborModels.scaffold(kind, fraction: fraction, totalPlanks: project.planks, site: site)
+                case .scaffold(let kind, let fraction): return HarborModels.workSite(kind, fraction: fraction, project: project, founder: founder, site: site)
                 case .crate: return HarborModels.crate(seed: site.seed)
                 case .branch(let branch, let tier): return HarborModels.branchBuild(branch, tier: tier, site: site)
                 case .islet(let branch): return islet(branch)
-                case .mound: return mound(site)
+                case .home(let level): return HarborModels.home(level: level, founder: founder, site: site)
+                case .ruin(let kind): return HarborModels.ruin(kind, founder: founder, site: site)
+                case .ruinedLandmark(let kind): return HarborModels.ruinedLandmark(kind, site: site)
+                case .land(let index): return IslandTerrain.district(index, founder: founder, stage: landStage)
                 case .wreckHull: return HarborModels.wreckHull(site)
                 case .wreckage(let salvaged): return HarborModels.wreckage(site, salvaged: salvaged, founder: founder)
                 case .campfire(let lit): return HarborModels.campfire(site, lit: lit)
@@ -304,21 +322,10 @@ struct HarborSceneView: UIViewRepresentable {
         private func islet(_ branch: HarborBranch) -> Entity {
             let root = Entity()
             let caps = IslandTerrain.isletCaps(branch)
-            let shore: (Float) -> Float = { IslandTerrain.shoreRadius($0, cap: caps.sand) }
+            let shore: (Float) -> Float = { caps.sand.shore($0) }
             root.addChild(IslandEnvironment.shallowsDisc(shore: shore, reach: 0.35))
             root.addChild(IslandEnvironment.foam(shore: shore, name: "foam", columns: 48))
             root.addChild(HarborModels.islet(branch, founder: founder))
-            return root
-        }
-
-        private func mound(_ site: HarborModels.Site) -> Entity {
-            let root = Entity()
-            var rng = IslandRandom(site.seed)
-            let caps = IslandTerrain.moundCaps(seed: rng.range(0, 6))
-            let shore: (Float) -> Float = { IslandTerrain.shoreRadius($0, cap: caps.sand) }
-            root.addChild(IslandEnvironment.shallowsDisc(shore: shore, reach: 0.22, columns: 28))
-            root.addChild(IslandEnvironment.foam(shore: shore, name: "foam", columns: 32))
-            root.addChild(HarborModels.mound(site, founder: founder))
             return root
         }
 
@@ -497,12 +504,15 @@ struct HarborSceneView: UIViewRepresentable {
                 animateBoat(entry)
             }
             for i in walkers.indices {
-                walkers[i].step(dt: dt, spots: walkSpots)
+                walkers[i].step(dt: dt, spots: walkSpots, stage: landStage)
             }
             for (i, fin) in sharks.enumerated() {
                 let angle = t * 0.22 + Float(i) * 2.1
-                // Outside the side-quest islets, so a fin never cuts through land.
-                let radius: Float = 5.2 + 0.3 * sin(t * 0.3 + Float(i))
+                // The lane hugs the coast as the land grows, so a fin never cuts through it.
+                let bin = (angle / (2 * .pi)).truncatingRemainder(dividingBy: 1) * Float(sharkLane.count)
+                let k = Int(bin), n = max(sharkLane.count, 1)
+                let shore = sharkLane.isEmpty ? 5.2 : simd_mix(sharkLane[k % n], sharkLane[(k + 1) % n], bin - Float(k))
+                let radius = shore + 0.25 * sin(t * 0.3 + Float(i))
                 fin.position = [cos(angle) * radius, 0, sin(angle) * radius]
                 fin.orientation = simd_quatf(angle: -angle, axis: [0, 1, 0])
             }
@@ -591,18 +601,19 @@ struct HarborSceneView: UIViewRepresentable {
                 entry.wake.scale = .zero
                 return
             }
-            // At sea: a slow loop that leaves from and returns to the mooring, eased at both ends.
+            // At sea: out sideways from the pier, round, and home from the open water, eased at both ends.
             let raw = Float((phase - 0.5) * 2)
             let s = raw * raw * (3 - 2 * raw)
             let side: Float = boat.index % 2 == 0 ? 1 : -1
-            let radius: Float = 1.5
-            let center = boat.mooring + [side * radius, 0, 0.9]
-            let angle = s * 2 * .pi
-            let start = atan2(boat.mooring.z - center.z, boat.mooring.x - center.x)
-            let a = start - side * angle
-            entity.position = center + [cos(a) * radius, bob, sin(a) * radius]
-            let heading = atan2(side * sin(a), -side * cos(a))
-            let turn = simd_quatf(angle: heading, axis: [0, 1, 0])
+            func loop(_ s: Float) -> SIMD3<Float> {
+                let reach = 2.5 * sin(s * .pi), a = s * 1.35
+                return boat.mooring + [side * cos(a) * reach, 0, sin(a) * reach]
+            }
+            entity.position = loop(s) + [0, bob, 0]
+            let way = loop(min(s + 0.01, 1)) - loop(max(s - 0.01, 0))
+            // Swing out of the mooring and back into it instead of snapping round.
+            let swing = min(1, min(raw, 1 - raw) * 9)
+            let turn = simd_slerp(simd_quatf(angle: 0, axis: [0, 1, 0]), simd_quatf(angle: atan2(way.x, way.z), axis: [0, 1, 0]), swing)
             entity.orientation = turn * simd_quatf(angle: roll, axis: [0, 0, 1]) * simd_quatf(angle: pitch, axis: [1, 0, 0])
             // The wake only shows while under way, strongest mid-trip.
             let speed = 6 * raw * (1 - raw)
@@ -611,17 +622,19 @@ struct HarborSceneView: UIViewRepresentable {
             entry.wake.scale = SIMD3(repeating: max(0.001, min(1, speed)))
         }
 
-        private var framingCamp = false
+        private var framed: (camp: Bool, stage: Int)?
 
-        /// In a shipwreck's first week the camp on the front beach is the whole story, so frame it closer.
-        private func frameCamp(_ camp: Bool) {
-            guard camp != framingCamp else { return }
-            framingCamp = camp
+        /// In a shipwreck's first week the camp is the story, with the broken village behind it. After that the
+        /// camera steps back each time new land joins, so growth is something you see.
+        private func frame(camp: Bool) {
+            guard framed?.camp != camp || framed?.stage != landStage else { return }
+            framed = (camp, landStage)
+            let growth = Float(min(landStage, 12))
             switch (camp, style) {
-            case (true, .card): focus = [-1.2, 0.1, 2.45]; distance = 4.6
-            case (true, .full): focus = [-1.1, 0.1, 2.9]; distance = 6.4
-            case (false, .card): focus = [0, 0.2, 0.5]; distance = 7.4
-            case (false, .full): focus = [0, 0.2, 1.5]; distance = 11.5
+            case (true, .card): focus = [-0.7, 0.1, 1.5]; distance = 6.0
+            case (true, .full): focus = [-0.3, 0.1, 1.9]; distance = 11.5
+            case (false, .card): focus = [0, 0.2, 0.3 - growth * 0.2]; distance = 8.2 + growth * 0.5
+            case (false, .full): focus = [0, 0.2, 2.0 - growth * 0.1]; distance = 15 + growth * 0.8
             }
             #if DEBUG
             if let demoDistance = DemoMode.distance, style == .full { distance = demoDistance }
@@ -639,7 +652,7 @@ struct HarborSceneView: UIViewRepresentable {
                     cameraOverride = nil
                 }
             }
-            var pitch: Float = 0.52
+            var pitch: Float = style == .full ? 0.64 : 0.56
             if cameraOverride != nil { pitch = 0.9 }
             let desired = target + SIMD3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
             let current = camera.position
@@ -660,7 +673,7 @@ struct HarborSceneView: UIViewRepresentable {
         }
 
         @objc private func pinch(_ gesture: UIPinchGestureRecognizer) {
-            distance = min(max(distance / Float(gesture.scale), 4.5), 15)
+            distance = min(max(distance / Float(gesture.scale), 4.5), 30)
             gesture.scale = 1
         }
     }
@@ -694,7 +707,7 @@ private struct Walker {
     /// Meters per second. People amble; the old camp's sprinting looked wrong.
     static let speed: Float = 0.14
 
-    mutating func step(dt: Double, spots: [SIMD3<Float>]) {
+    mutating func step(dt: Double, spots: [SIMD3<Float>], stage: Int) {
         guard !spots.isEmpty else { return }
         if pause > 0 {
             pause -= dt
@@ -704,15 +717,21 @@ private struct Walker {
         if progress >= 1 {
             from = entity.position
             to = spots[Int(next() % UInt64(spots.count))] + [Float(next() % 21) / 100 - 0.1, 0, Float(next() % 21) / 100 - 0.1]
-            to.y = HarborLayout.groundHeight(x: to.x, z: to.z)
-            progress = 0
+            to.y = HarborLayout.groundHeight(x: to.x, z: to.z, stage: stage)
+            // No walking on water: a stroll that would cross a cove waits for another idea.
+            let dry = (1...10).allSatisfy { k in
+                let p = from + (to - from) * (Float(k) / 10)
+                return HarborLayout.groundHeight(x: p.x, z: p.z, stage: stage) > 0.03
+            }
+            if !dry { to = from }
+            progress = dry ? 0 : 1
             pause = 1.5 + Double(next() % 40) / 10
             return
         }
         let length = max(simd_distance(from, to), 0.001)
         progress = min(progress + Self.speed * Float(dt) / length, 1)
         var position = from + (to - from) * progress
-        position.y = HarborLayout.groundHeight(x: position.x, z: position.z)
+        position.y = HarborLayout.groundHeight(x: position.x, z: position.z, stage: stage)
         entity.position = position
         let direction = to - from
         entity.orientation = simd_quatf(angle: atan2(direction.x, direction.z), axis: [0, 1, 0])

@@ -26,7 +26,7 @@ extension ShipwreckCamp.Step {
 extension ShipwreckCamp {
     /// The harbor master's one line on where the camp stands.
     func caption(weekPoints: Int, weekGoal: Int) -> String {
-        guard let next = nextStep else { return "The raft's back with the catch. The harbor opens next week." }
+        guard let next = nextStep else { return "The raft's back with the catch. Next week you start mending the village." }
         let toGo = pointsToGo(next) ?? max(weekGoal - weekPoints, 0)
         switch next {
         case .campfire:

@@ -155,6 +155,7 @@ struct HomeView: View {
                     Text(toast)
                         .font(Logbook.text(15, .semibold))
                         .foregroundStyle(Logbook.ink)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 10)
@@ -516,9 +517,9 @@ struct HomeView: View {
         defer { lastPlanks = planks }
         guard lastPlanks >= 0, planks > lastPlanks else { return }
         let projects = programStore.harbor.completedProjects
-        if projects.count > lastProjects, let finished = projects.last {
+        if projects.count > lastProjects, let line = programStore.harbor.finishedLine {
             lastProjects = projects.count
-            show(toast: "\(finished.name) built")
+            show(toast: line)
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } else if isLive {
             LogHaptics.tick()
@@ -528,7 +529,7 @@ struct HomeView: View {
     private func show(toast text: String) {
         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { toast = text }
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(2.6))
+            try? await Task.sleep(for: .seconds(text.count > 34 ? 4.2 : 2.6))
             if toast == text {
                 withAnimation(.easeOut(duration: 0.25)) { toast = nil }
             }

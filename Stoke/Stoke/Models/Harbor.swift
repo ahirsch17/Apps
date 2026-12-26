@@ -37,14 +37,21 @@ struct HarborWeek: Equatable, Codable {
 struct HarborProject: Equatable, Identifiable {
     enum Kind: String, CaseIterable {
         case pier, netRack, hut, rowboat, dryingRack, fishingBoat, market, boardwalk, sailboat, quarry, lumberCamp
+        /// Another storey or wing for a home that already stands.
+        case homeUpgrade
     }
 
     let index: Int
     let kind: Kind
     let name: String
     let planks: Int
+    /// For a home upgrade: the build it improves, and the level it reaches.
+    var upgrades: Int? = nil
+    var level = 1
 
     var id: Int { index }
+    /// The first builds each mend something the last islanders left behind.
+    var isRepair: Bool { index < HarborState.repairCount }
     var isBoat: Bool { kind == .rowboat || kind == .fishingBoat || kind == .sailboat }
     var isHome: Bool { kind == .hut }
 }
@@ -401,6 +408,13 @@ struct HarborState: Equatable {
     private static let planCosts = [12, 16, 20, 24, 28, 32, 40, 44, 48, 52, 60]
     private static let overflowCost = 64
 
+    /// How many of the first builds are repairs to the abandoned village.
+    static let repairCount = 11
+    static let maxHomeLevel = 3
+
+    /// Repairs finished so far.
+    var repairs: Int { min(completedProjects.count, Self.repairCount) }
+
     private static func plan(for founder: HarborFounder?) -> [(HarborProject.Kind, String)] {
         switch founder {
         case nil:
@@ -424,13 +438,13 @@ struct HarborState: Equatable {
 
     private static func overflowCycle(for founder: HarborFounder?) -> [(HarborProject.Kind, String)] {
         switch founder {
-        case nil, .fisher: [(.hut, "Cottage"), (.fishingBoat, "Trawler"), (.boardwalk, "Pier extension")]
-        case .builder: [(.hut, "Stone house"), (.boardwalk, "Quay extension"), (.fishingBoat, "Trawler")]
-        case .ranger: [(.hut, "Cabin"), (.fishingBoat, "Trawler"), (.boardwalk, "Jetty extension")]
+        case nil, .fisher: [(.hut, "Cottage"), (.fishingBoat, "Trawler"), (.homeUpgrade, "")]
+        case .builder: [(.hut, "Stone house"), (.homeUpgrade, ""), (.fishingBoat, "Trawler")]
+        case .ranger: [(.hut, "Cabin"), (.fishingBoat, "Trawler"), (.homeUpgrade, "")]
         }
     }
 
-    /// After the plan runs out the harbor keeps growing: a home, a boat, and more pier, forever.
+    /// After the plan runs out the harbor keeps growing: a new home, a boat, and a better version of an old home, forever.
     static func project(at index: Int, founder: HarborFounder? = nil) -> HarborProject {
         let entries = plan(for: founder)
         if index < entries.count {
@@ -440,7 +454,48 @@ struct HarborState: Equatable {
         let cycle = overflowCycle(for: founder)
         let pick = cycle[extra % cycle.count]
         let number = extra / cycle.count + 1
+        if pick.0 == .homeUpgrade {
+            let (home, level) = upgradeTarget(number - 1)
+            let target = homeIndex(home, founder: founder)
+            return HarborProject(index: index, kind: .homeUpgrade, name: "\(project(at: target, founder: founder).name), level \(level)",
+                                 planks: overflowCost, upgrades: target, level: level)
+        }
         return HarborProject(index: index, kind: pick.0, name: "\(pick.1) \(number)", planks: overflowCost)
+    }
+
+    /// Which home the `k`th upgrade improves. The first three homes reach the top level first, then each newer home in turn.
+    private static func upgradeTarget(_ k: Int) -> (home: Int, level: Int) {
+        if k < 6 { return (k % 3, 2 + k / 3) }
+        return (3 + (k - 6) / 2, 2 + (k - 6) % 2)
+    }
+
+    /// Build index of the `n`th home. Every plan repairs three, then each cycle opens with a new one.
+    private static func homeIndex(_ n: Int, founder: HarborFounder?) -> Int {
+        let entries = plan(for: founder)
+        let planned = entries.indices.filter { entries[$0].0 == .hut }
+        return n < planned.count ? planned[n] : entries.count + (n - planned.count) * overflowCycle(for: founder).count
+    }
+
+    // MARK: - What just changed
+
+    /// The one line shown when a build finishes: what's fixed, who it's for, and any new land.
+    var finishedLine: String? {
+        guard let done = completedProjects.last else { return nil }
+        var line: String
+        if done.isHome {
+            line = "\(done.name) \(done.isRepair ? "repaired" : "built"). 2 people moved in."
+        } else if done.kind == .homeUpgrade {
+            line = "\(done.name). More room for the family."
+        } else {
+            line = "\(done.name) \(done.isRepair ? "repaired" : "built")."
+        }
+        if done.index == Self.repairCount - 1 { line += " The whole village is mended." }
+        let before = HarborLayout.landStage(completed: Array(completedProjects.dropLast()), current: done, landmarks: landmarks)
+        let now = HarborLayout.landStage(of: self)
+        if now > before, now <= HarborLand.districts.count {
+            line += " New land: \(HarborLand.districts[now - 1].name.lowercased())."
+        }
+        return line
     }
 
     private static let landmarkInfo: [HarborLandmark.Kind: (String, String)] = [

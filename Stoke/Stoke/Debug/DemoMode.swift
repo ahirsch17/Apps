@@ -13,7 +13,7 @@ import SwiftData
 ///     -demoHealthProblem            Watch heart rate looks paused (steps fresh, heart rate 40 h old)
 ///     -demoOnboarding               start at onboarding instead of an onboarded profile
 ///     -demoScreen harbor            harbor | chest | reveal | collection | healthHelp
-///     -demoShipwreck mid            a fresh start's first week: day1 | fire | mid | reveal | week3 (founder defaults to fisher)
+///     -demoShipwreck mid            a fresh start's first week: day1 | fire | mid | reveal | repair | week3 (founder defaults to fisher)
 ///
 /// `-demoLive` also works without `-stokeDemo`, on top of real data.
 enum DemoMode {
@@ -41,6 +41,8 @@ enum DemoMode {
         case reveal
         /// Two weeks on: the raft came home, week two was missed, a shark is circling and the lookout is up.
         case week3
+        /// One week on: the raft's home, two repairs are done and the first hut is going up.
+        case repair
     }
 
     private static func value(after flag: String) -> String? {
@@ -64,6 +66,7 @@ enum DemoMode {
         case .day1, .fire: today
         case .mid, .reveal: sunday
         case .week3: calendar.date(byAdding: .day, value: -14, to: sunday)!
+        case .repair: calendar.date(byAdding: .day, value: -7, to: sunday)!
         case nil: calendar.date(byAdding: .day, value: -7 * weeks, to: today)!
         }
         if !startsAtOnboarding {
@@ -82,7 +85,7 @@ enum DemoMode {
             if let shipwreck {
                 defaults.set(true, forKey: "harbor.shipwreckStart")
                 defaults.set((founder ?? .fisher).rawValue, forKey: "harbor.founder")
-                defaults.set(shipwreck == .week3 ? 1 : 0, forKey: "harbor.landmarksRevealed")
+                defaults.set(shipwreck == .week3 || shipwreck == .repair ? 1 : 0, forKey: "harbor.landmarksRevealed")
             }
         }
 
@@ -104,6 +107,7 @@ enum DemoMode {
         case .mid: DemoHealthSource(sessions: [(sundayMorning, easy, 20), (earlier, easy, 12)], now: now)
         case .reveal: DemoHealthSource(sessions: [(sundayMorning, tempo, 45), (earlier, easy, 12)], now: now)
         case .week3: DemoHealthSource(start: start, now: now, zones: zones, leanWeek: 1)
+        case .repair: DemoHealthSource(sessions: [(start.addingTimeInterval(9 * 3600), tempo, 50), (sundayMorning, tempo, 20), (earlier, easy, 12)], now: now)
         case nil: DemoHealthSource(start: start, now: now, zones: zones)
         }
         let store = ProgramStore(

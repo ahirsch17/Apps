@@ -402,15 +402,24 @@ struct IslandMesh {
 
     /// One entity with the shared palette materials, or an empty entity when nothing was added.
     @MainActor func entity(name: String = "mesh") -> ModelEntity {
+        entity(name: name, uvs: uvs, slots: faceSlots, materials: IslandPaint.materials)
+    }
+
+    /// One entity with a material of its own, textured by position instead of from the palette.
+    @MainActor func entity(name: String, material: any Material, uv: (SIMD3<Float>) -> SIMD2<Float>) -> ModelEntity {
+        entity(name: name, uvs: positions.map(uv), slots: Array(repeating: 0, count: faceSlots.count), materials: [material])
+    }
+
+    @MainActor private func entity(name: String, uvs: [SIMD2<Float>], slots: [UInt32], materials: [any Material]) -> ModelEntity {
         guard !isEmpty else { return ModelEntity() }
         var descriptor = MeshDescriptor(name: name)
         descriptor.positions = MeshBuffers.Positions(positions)
         descriptor.normals = MeshBuffers.Normals(normals)
         descriptor.textureCoordinates = MeshBuffers.TextureCoordinates(uvs)
         descriptor.primitives = .triangles(indices)
-        descriptor.materials = .perFace(faceSlots)
+        descriptor.materials = .perFace(slots)
         guard let mesh = try? MeshResource.generate(from: [descriptor]) else { return ModelEntity() }
-        let entity = ModelEntity(mesh: mesh, materials: IslandPaint.materials)
+        let entity = ModelEntity(mesh: mesh, materials: materials)
         entity.name = name
         return entity
     }

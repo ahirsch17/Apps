@@ -84,10 +84,15 @@ enum IslandEnvironment {
             let line = max(0, 1 - abs(d - band) / 0.05)
             c = simd_mix(c, shallows + 0.06, SIMD3(repeating: line * (band < 0.5 ? 0.18 : 0.1)))
         }
-        return simd_mix(c, haze, SIMD3(repeating: smooth(7, 15, r)))
+        return simd_mix(c, haze, SIMD3(repeating: smooth(10, 21, r)))
     }
 
-    static func sea() -> Entity {
+    /// The sea and the foam around the first island. `stage` is how much land has joined it.
+    static func sea(stage: Int) -> Entity {
+        // Each coast as a lookup by angle; working it out for every pixel would stall the frame new land appears on.
+        let coasts = HarborLand.masses(stage: stage).map { mass in
+            (mass.center, (0..<512).map { mass.sand.shore(Float($0) / 512 * 2 * .pi) })
+        }
         let size = 512
         var pixels = [UInt8](repeating: 255, count: size * size * 4)
         for y in 0..<size {
@@ -96,8 +101,13 @@ enum IslandEnvironment {
                 // Texture rows run top (far, -z) to bottom (near, +z).
                 let wz = ((Float(y) + 0.5) / Float(size) - 0.5) * 2 * seaRadius
                 let r = (wx * wx + wz * wz).squareRoot()
-                let shore = IslandTerrain.shoreRadius(atan2(wz, wx))
-                let c = simd_clamp(seaColor(shoreDistance: max(0, r - shore), radius: r), .zero, .one)
+                var d = Float.infinity
+                for (center, shore) in coasts {
+                    let lx = wx - center.x, lz = wz - center.y
+                    let k = Int((atan2(lz, lx) / (2 * .pi) + 1) * 512) & 511
+                    d = min(d, (lx * lx + lz * lz).squareRoot() - shore[k])
+                }
+                let c = simd_clamp(seaColor(shoreDistance: max(0, d), radius: r), .zero, .one)
                 let i = (y * size + x) * 4
                 pixels[i] = UInt8(c.x * 255)
                 pixels[i + 1] = UInt8(c.y * 255)
@@ -115,13 +125,18 @@ enum IslandEnvironment {
         descriptor.positions = MeshBuffers.Positions([[-r, 0, -r], [r, 0, -r], [r, 0, r], [-r, 0, r]])
         descriptor.normals = MeshBuffers.Normals(Array(repeating: SIMD3<Float>(0, 1, 0), count: 4))
         descriptor.textureCoordinates = MeshBuffers.TextureCoordinates([[0, 1], [1, 1], [1, 0], [0, 0]])
-        descriptor.primitives = .triangles([0, 2, 1, 0, 3, 2])
+        // A wide apron in the haze colour of the texture's edge, so no angle or zoom shows where the sea stops.
+        let far: Float = 120
+        descriptor.positions = MeshBuffers.Positions(descriptor.positions.elements + [[-far, -0.02, -far], [far, -0.02, -far], [far, -0.02, far], [-far, -0.02, far]])
+        descriptor.normals = MeshBuffers.Normals(Array(repeating: SIMD3<Float>(0, 1, 0), count: 8))
+        descriptor.textureCoordinates = MeshBuffers.TextureCoordinates([[0, 1], [1, 1], [1, 0], [0, 0]] + Array(repeating: SIMD2<Float>(0.004, 0.996), count: 4))
+        descriptor.primitives = .triangles([0, 2, 1, 0, 3, 2, 4, 6, 5, 4, 7, 6])
         let mesh = (try? MeshResource.generate(from: [descriptor])) ?? .generatePlane(width: r * 2, depth: r * 2)
         let water = ModelEntity(mesh: mesh, materials: [material])
         water.name = "sea"
         let root = Entity()
         root.addChild(water)
-        root.addChild(foam(shore: { IslandTerrain.shoreRadius($0) }, name: "foam"))
+        root.addChild(foam(shore: { HarborLand.main.sand.shore($0) }, name: "foam"))
         return root
     }
 

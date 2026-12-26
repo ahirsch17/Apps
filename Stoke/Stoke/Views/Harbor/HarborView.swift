@@ -162,7 +162,7 @@ struct LandmarkRevealView: View {
                     if isRaft {
                         rewardLine(.fish, "First catch: \(Int(ShipwreckCamp.firstCatch)) fish")
                         rewardLine(.villager, "A second castaway aboard")
-                        rewardLine(.anchor, "The harbor opens next week")
+                        rewardLine(.anchor, "Next week you start mending the village")
                     } else {
                         rewardLine(.lighthouse, "Landmark \(landmark.index + 1) raised")
                         rewardLine(.villager, "One more villager")

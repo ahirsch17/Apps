@@ -143,6 +143,9 @@ final class HarborTests: XCTestCase {
         for slot in HarborLayout.landSlots + HarborLayout.landmarkSlots {
             XCTAssertGreaterThan(HarborLayout.groundHeight(x: slot.x, z: slot.y), 0.05, "Slot \(slot) would float or sink.")
         }
+        for spot in [HarborLayout.craftsSpot, HarborLayout.lookoutSpot, HarborLayout.signalTowerSpot, HarborLayout.campfireSpot, HarborLayout.leanToSpot, HarborLayout.hullSpot, HarborLayout.raftSpot, HarborLayout.fishingSpot] {
+            XCTAssertGreaterThan(HarborLayout.groundHeight(x: spot.x, z: spot.y), 0, "\(spot) is in the sea.")
+        }
         XCTAssertEqual(HarborLayout.groundHeight(x: 10, z: 10), 0, "Off the island is sea level.")
     }
 
@@ -155,8 +158,9 @@ final class HarborTests: XCTestCase {
         XCTAssertEqual(layout.placements.filter { if case .landmark = $0.item { return true }; return false }.count, 4)
         XCTAssertEqual(layout.placements.filter { if case .scaffold = $0.item { return true }; return false }.count, 1)
         XCTAssertEqual(layout.boats.count, state.boats)
-        let landBuilds = state.completedProjects.filter { !$0.isBoat }.count
-        XCTAssertEqual(layout.placements.filter { if case .project = $0.item { return true }; return false }.count, landBuilds)
+        // Upgrades change a home that's already placed; everything else on land has a place of its own.
+        let landBuilds = state.completedProjects.filter { !$0.isBoat && $0.upgrades == nil }.count
+        XCTAssertEqual(layout.placements.filter { $0.id.hasPrefix("project-") }.count, landBuilds)
         XCTAssertEqual(layout.villagers, min(state.villagers, HarborLayout.maxVillagersShown))
     }
 
@@ -166,6 +170,98 @@ final class HarborTests: XCTestCase {
             return XCTFail("The first build is the pier.")
         }
         XCTAssertEqual(fraction, 3.0 / 12.0, accuracy: 0.0001)
+    }
+
+    // MARK: The village comes back
+
+    private func ruins(_ layout: HarborLayout) -> [HarborLayout.Placement] {
+        layout.placements.filter {
+            switch $0.item {
+            case .ruin, .ruinedLandmark: true
+            default: false
+            }
+        }
+    }
+
+    func testTheIslandStartsInRuinsAndEveryRepairStandsWhereItsRuinLay() {
+        for founder in [nil] + HarborFounder.allCases.map(Optional.some) {
+            func state(_ points: Double) -> HarborState {
+                HarborState.compute(closedWeeks: [], currentWeekPoints: points, currentWeekMet: false, founder: founder, playerID: "p")
+            }
+            let start = HarborLayout.make(state(0))
+            XCTAssertEqual(ruins(start).count, HarborState.repairCount - 1 + HarborLayout.landmarkSlots.count, "All but the pier, which is already being worked on.")
+            XCTAssertEqual(start.repairs, 0)
+            XCTAssertTrue(start.mended.isEmpty)
+            XCTAssertEqual(start.landStage, 0)
+
+            let spots = Dictionary(uniqueKeysWithValues: ruins(start).map { ($0.id, $0.position) })
+            let done = HarborLayout.make(state(376))
+            XCTAssertEqual(done.repairs, HarborState.repairCount)
+            XCTAssertFalse(done.placements.contains { if case .ruin = $0.item { return true }; return false }, "Nothing's left broken.")
+            for index in 1..<HarborState.repairCount {
+                guard let built = done.placements.first(where: { $0.id == "project-\(index)" }) else { continue }
+                XCTAssertEqual(SIMD2(built.position.x, built.position.z), spots["ruin-\(index)"].map { SIMD2($0.x, $0.z) })
+            }
+        }
+    }
+
+    func testRuinsOnlyEverGoAway() {
+        var last = Int.max, stage = 0, repairs = 0
+        for points in stride(from: 0.0, through: 3000, by: 12) {
+            let layout = HarborLayout.make(harbor([], current: points))
+            XCTAssertLessThanOrEqual(ruins(layout).count, last)
+            XCTAssertGreaterThanOrEqual(layout.landStage, stage)
+            XCTAssertGreaterThanOrEqual(layout.repairs, repairs)
+            last = ruins(layout).count; stage = layout.landStage; repairs = layout.repairs
+        }
+        XCTAssertGreaterThan(stage, 2, "New land keeps coming after the repairs.")
+    }
+
+    func testAShipwreckWashesUpBesideTheWholeRuinedVillage() {
+        let state = HarborState.compute(closedWeeks: [], currentWeekPoints: 5, currentWeekMet: false, founder: .fisher, playerID: "p", shipwreck: true, currentWeekTarget: 80)
+        XCTAssertEqual(ruins(HarborLayout.make(state)).count, HarborState.repairCount + HarborLayout.landmarkSlots.count)
+    }
+
+    func testUpgradesImproveHomesInPlaceAndNeverPassTheTopLevel() {
+        for founder in [nil] + HarborFounder.allCases.map(Optional.some) {
+            var levels: [Int: Int] = [:]
+            var homes = Set<Int>()
+            for index in 0..<400 {
+                let project = HarborState.project(at: index, founder: founder)
+                if project.isHome { homes.insert(index) }
+                guard let target = project.upgrades else { continue }
+                XCTAssertTrue(homes.contains(target), "Build \(index) upgrades a home that already stands.")
+                XCTAssertEqual(project.level, levels[target, default: 1] + 1, "One level at a time.")
+                XCTAssertLessThanOrEqual(project.level, HarborState.maxHomeLevel)
+                levels[target] = project.level
+            }
+            XCTAssertGreaterThan(levels.count, 20)
+        }
+    }
+
+    func testTheFinishedLineSaysWhoItHelped() {
+        // Pier 12, net rack 16, first hut 20.
+        XCTAssertNil(harbor([]).finishedLine)
+        XCTAssertEqual(harbor([], current: 12).finishedLine, "Fishing pier repaired.")
+        XCTAssertEqual(harbor([], current: 48).finishedLine, "First hut repaired. 2 people moved in.")
+        XCTAssertEqual(harbor([], current: 132).finishedLine, "Second hut repaired. 2 people moved in. New land: north field.")
+        XCTAssertEqual(harbor([], current: 376).finishedLine, "Sailboat repaired. The whole village is mended. New land: east meadow.")
+    }
+
+    func testNewLandTouchesTheIslandAndLeavesTheBoatsRoom() {
+        XCTAssertGreaterThan(HarborLand.districts.count, 20)
+        for (index, district) in HarborLand.districts.enumerated() {
+            let joined = (0..<72).contains { k in
+                let a = Float(k) / 72 * 2 * .pi
+                let p = district.mass.center + SIMD2(cos(a), sin(a)) * district.mass.sand.shore(a) * 0.97
+                return HarborLayout.groundHeight(x: p.x, z: p.y, stage: index) > 0
+            }
+            XCTAssertTrue(joined, "\(district.name) is an island of its own.")
+        }
+        for index in 0..<8 {
+            let p = HarborLayout.mooring(index)
+            XCTAssertEqual(HarborLayout.groundHeight(x: p.x, z: p.z, stage: 36), 0, "Mooring \(index) is on dry land.")
+        }
     }
 
     func testAFriendsHarborIsDrawnFromCounts() {

@@ -32,7 +32,7 @@ struct FounderPickView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text(isExistingPlayer
                  ? "Your planks, builds and landmarks stay put. The founder decides what goes up next, and how it looks."
-                 : "A wrecked boat, an empty beach. Your first minutes of effort light a fire; by the end of the week you can build a raft. Same pace for all three founders, each with their own kit.")
+                 : "A wrecked boat, and a village everyone gave up on. Your first minutes of effort light a fire. Then every point mends something, until people move back in. Same pace for all three founders, each with their own kit.")
                 .font(Logbook.text(15))
                 .foregroundStyle(Logbook.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)

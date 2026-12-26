@@ -43,11 +43,7 @@ enum HarborModels {
 
     // MARK: World
 
-    static func island(founder: HarborFounder?, settled: Bool = true) -> Entity { IslandTerrain.island(founder: founder, settled: settled) }
-
     static func islet(_ branch: HarborBranch, founder: HarborFounder?) -> Entity { IslandTerrain.islet(branch, founder: founder) }
-
-    static func mound(_ site: Site, founder: HarborFounder?) -> Entity { IslandTerrain.mound(seed: site.seed, founder: founder) }
 
     // MARK: Building blocks
 
@@ -250,6 +246,7 @@ enum HarborModels {
             }
         case .quarry: return quarry(site)
         case .lumberCamp: return lumberCamp(site)
+        case .homeUpgrade: return home(level: 2, founder: founder, site: site)
         }
     }
 
@@ -887,6 +884,7 @@ enum HarborModels {
             let laid = Int((Double(totalPlanks) * fraction).rounded(.down))
             return pier(planks: laid, of: totalPlanks, seed: site.seed)
         }
+        if kind == .homeUpgrade { return upgradeFrame(fraction: fraction, site: site) }
         var rng = IslandRandom(site.seed)
         var m = IslandMesh()
         if kind == .rowboat || kind == .fishingBoat || kind == .sailboat {

@@ -1,6 +1,6 @@
 # Stoke
 
-Weekly heart-rate goal for building a cardio base. Stoke reads heart rate from Apple Health (usually an Apple Watch), turns minutes in each effort zone into points, and gives you one goal to meet per week. Every point also builds an island harbor. Built for people starting from low activity.
+Weekly heart-rate goal for building a cardio base. Stoke reads heart rate from Apple Health (usually an Apple Watch), turns minutes in each effort zone into points, and gives you one goal to meet per week. Every point also helps bring an abandoned island back to life. Built for people starting from low activity.
 
 ## How it works
 
@@ -13,7 +13,7 @@ Weekly heart-rate goal for building a cardio base. Stoke reads heart rate from A
 | Today | Points so far plus minutes by zone ("12 min easy · 8 min tempo"). |
 | Recap | When a week closes, Home shows last week's result and next week's goal for a few days. |
 | Rewards | Week streak, badge tiles for met weeks, milestones. |
-| Harbor | Points lay planks, and planks finish projects: homes, boats, pier, workshops. A met week raises a landmark. A missed week brings a shark that takes fish. Buildings are never taken away. |
+| Harbor | The island starts broken and abandoned. Points lay planks, and the first 11 builds each repair a ruin: the pier, boats, workshops and three homes. The ground greens around every repair, and two people move in with each home. After that, new homes go up on new land that joins the island, and older homes are upgraded in place. A met week raises a landmark. A missed week brings a shark that takes fish. Buildings are never taken away. |
 | First week | A new player starts shipwrecked: campfire, salvage, lean-to, fishing spot, then a raft when the first goal is met. |
 | Chests | One for every 30 zone minutes (up to 12 a week). 44 collectibles. Duplicates become planks. Nothing is for sale. |
 | Side quests | Optional each week: intervals, one long easy session, two strength sessions. Each adds a building. |
@@ -37,6 +37,7 @@ Weekly heart-rate goal for building a cardio base. Stoke reads heart rate from A
 - `HarborState` works the whole harbor out from week history each time. Only the founder, the start type, which landmarks were already shown, and a display cache are saved, so the harbor can't drift from the week log.
 - Founder (fisher, builder or ranger) changes what gets built and how raids behave. It never changes how fast effort lays planks.
 - Rules: `Harbor.swift`, `HarborShipwreck.swift` (first week), `HarborCollection.swift` (chests, founders), `HarborActivity.swift` (side quests). The 3D island is drawn in code under `Views/Harbor/Island`.
+- `HarborLand.swift` is the shape of the land: the ragged first island and the districts that join it. Buildings, walkers and the terrain all read ground height from it, so nothing floats. `HarborLayout` decides what stands where, including the ruins (`IslandRuins.swift`).
 - The older wood-and-stone camp is in `Archive/Settlement` and isn't built.
 
 ## Watch app
@@ -79,7 +80,7 @@ calendar, then run the real `ProgramStore` and SwiftData code against them (`Sto
 - `ResilienceTests`: Health errors, empty reads, locked phone, permission failures, app killed mid-close, simultaneous refreshes.
 - `PersistenceTests`: force-quit and relaunch, an install from before versioning (pins every saved key name), corrupt history file, delete-all.
 - `ChaosSimulationTests`: a perfect user versus a chaotic one (skipped days and weeks, force-quits, locked phone, Health errors) living the same workouts. Both must end with identical history, streaks, goals, and harbor. A failure prints the seed to replay.
-- `HarborTests`, `HarborRewardsTests`, `ShipwreckTests`: projects, landmarks, sharks, chests, and the first week.
+- `HarborTests`, `HarborRewardsTests`, `ShipwreckTests`: ruins and repairs, new land, home upgrades, landmarks, sharks, chests, and the first week.
 - `ScoringTests`, `StrengthAndIntensityTests`, `CalendarTests`: the points math, lifting credit, and the calendar.
 - `LiveSessionRobustnessTests`: dropouts, late and repeated Watch messages, force-quits, midnight, and Health being slow mid-session.
 - `LivePerformanceTests`: a year of history and a week of dense readings must not slow down a live session.

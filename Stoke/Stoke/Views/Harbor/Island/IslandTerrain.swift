@@ -1,70 +1,43 @@
 import RealityKit
 import simd
 
-/// The land: the main island, the side-quest islets and the little overflow mounds, plus the island's
-/// own plants and rocks. Shapes follow `HarborLayout.groundHeight` (ellipsoid caps) with a gently wobbly
-/// coastline. Grass only ever bulges outward, so things placed by the layout sink a hair rather than float.
+/// The land: the main island, the districts that join it and the side-quest islets, plus their plants and
+/// rocks. Shapes come from `HarborLand`, the same ones the layout stands buildings on, so nothing floats.
 @MainActor
 enum IslandTerrain {
-    struct Cap {
-        var radius: Float
-        var height: Float
-        var y: Float
-        /// Coastline wobble around the cap, as a radius multiplier.
-        var wobble: (Float) -> Float
+    typealias Cap = LandCap
 
-        func height(_ x: Float, _ z: Float) -> Float? {
-            let r = (x * x + z * z).squareRoot()
-            let rf = r / (radius * wobble(atan2(z, x)))
-            guard rf < 1 else { return nil }
-            return y + height * (1 - rf * rf).squareRoot()
+    /// How far the land has recovered at a point, 0 (dry and dead) to 1 (green).
+    struct Health: Equatable {
+        var repairs: Int
+        var mended: [SIMD2<Float>]
+
+        static let full = Health(repairs: HarborState.repairCount, mended: [])
+
+        func at(_ p: SIMD2<Float>) -> Float {
+            var v = pow(Float(repairs) / Float(HarborState.repairCount), 1.3)
+            for spot in mended {
+                let t = max(0, 1 - simd_distance(spot, p) / 1.15)
+                v += t * t * (3 - 2 * t) * 1.1
+            }
+            return min(v, 1)
         }
     }
-
-    static func wobble(seed: Float, amount: Float, outwardOnly: Bool) -> (Float) -> Float {
-        { a in
-            let n = sin(3 * a + seed) * 0.5 + sin(5 * a + seed * 2.3) * 0.3 + sin(9 * a + seed * 0.7) * 0.2
-            return outwardOnly ? 1 + amount * (n * 0.5 + 0.5) : 1 + amount * n
-        }
-    }
-
-    static let sand = Cap(radius: 3.1, height: 0.4, y: -0.15, wobble: wobble(seed: 0.7, amount: 0.05, outwardOnly: true))
-    static let grass = Cap(radius: 2.7, height: 0.5, y: -0.1, wobble: wobble(seed: 2.1, amount: 0.035, outwardOnly: true))
 
     static func isletCaps(_ branch: HarborBranch) -> (sand: Cap, grass: Cap) {
         let seed = Float(HarborBranch.allCases.firstIndex(of: branch) ?? 0) * 1.7 + 0.4
         let r = HarborLayout.isletRadius
         return (
-            Cap(radius: r, height: HarborLayout.isletH, y: HarborLayout.isletY, wobble: wobble(seed: seed, amount: 0.08, outwardOnly: true)),
-            Cap(radius: r * 0.8, height: HarborLayout.isletH, y: HarborLayout.isletGrassY, wobble: wobble(seed: seed + 1, amount: 0.05, outwardOnly: true))
+            Cap(radius: r, height: HarborLayout.isletH, y: HarborLayout.isletY, seed: seed, ripple: 0.08),
+            Cap(radius: r * 0.8, height: HarborLayout.isletH, y: HarborLayout.isletGrassY, seed: seed + 1, ripple: 0.05)
         )
     }
 
-    static func moundCaps(seed: Float) -> (sand: Cap, grass: Cap) {
-        let r = HarborLayout.moundRadius
-        return (
-            Cap(radius: r, height: 0.22, y: -0.1, wobble: wobble(seed: seed, amount: 0.1, outwardOnly: true)),
-            Cap(radius: r * 0.78, height: 0.22, y: HarborLayout.moundTop - 0.22, wobble: wobble(seed: seed + 1, amount: 0.06, outwardOnly: true))
-        )
-    }
-
-    /// Ground under a point of the main island (nil over water).
-    static func mainHeight(_ x: Float, _ z: Float) -> Float? {
-        let h = max(sand.height(x, z) ?? -1, grass.height(x, z) ?? -1)
-        return h > 0 ? h : nil
-    }
-
-    static func isOnGrass(_ x: Float, _ z: Float, cap: Cap = grass, margin: Float = 0.06) -> Bool {
-        guard let h = cap.height(x, z) else { return false }
+    static func isOnGrass(_ mass: LandMass, _ p: SIMD2<Float>, margin: Float = 0.06) -> Bool {
+        let l = p - mass.center
+        guard let h = mass.grass.height(l.x, l.y) else { return false }
         // Above the sand by a margin, so flowers don't sit on the beach.
-        return h > (sand.height(x, z) ?? -1) + margin
-    }
-
-    /// Where the sand meets the water around the main island, as a radius per angle.
-    static func shoreRadius(_ angle: Float, cap: Cap = sand) -> Float {
-        // Solve y + h * sqrt(1 - rf^2) = 0.
-        let k = -cap.y / cap.height
-        return cap.radius * cap.wobble(angle) * (1 - k * k).squareRoot()
+        return h > (mass.sand.height(l.x, l.y) ?? -1) + margin
     }
 
     // MARK: Meshes
@@ -77,13 +50,13 @@ enum IslandTerrain {
             let t = Float(i) / Float(rows - 1)
             let a = Float(j) / Float(columns) * 2 * .pi
             let rf = sin(t * .pi / 2)
-            let r = cap.radius * cap.wobble(a) * rf
+            let r = cap.radius * cap.coast(a) * rf
             return SIMD3(cos(a) * r, cap.y + cap.height * max(0, 1 - rf * rf).squareRoot(), sin(a) * r)
         }, paintFor: { i, j in
             let t = (Float(i) + 0.5) / Float(rows - 1)
             let a = (Float(j) + 0.5) / Float(columns) * 2 * .pi
             let rf = sin(t * .pi / 2)
-            let r = cap.radius * cap.wobble(a) * rf
+            let r = cap.radius * cap.coast(a) * rf
             let y = cap.y + cap.height * max(0, 1 - rf * rf).squareRoot()
             return paint(cos(a) * r, sin(a) * r, y, shades[(i * columns + j) % shades.count])
         })
@@ -106,13 +79,107 @@ enum IslandTerrain {
         { _, _, _, _ in IslandPaint(swatch, 3) }
     }
 
-    /// `settled` is false on a shipwreck's first week: no path and no lanterns yet, just the wild island.
-    static func island(founder: HarborFounder?, settled: Bool = true) -> Entity {
+    private static let dryGrass = SIMD3<Float>(0.67, 0.59, 0.42)
+    private static let deadGrass = SIMD3<Float>(0.57, 0.49, 0.37)
+
+    /// The colour of the ground: parched and patchy where nothing's mended, the founder's green where it is.
+    static func groundColor(_ p: SIMD2<Float>, green: SIMD3<Float>, health: Health) -> SIMD3<Float> {
+        let n = sin(p.x * 2.3 + 1.1) * cos(p.y * 1.9 - 0.4) * 0.6 + sin(p.x * 5.1 - p.y * 4.3) * 0.4
+        // The edge between dry and green is ragged, so recovery creeps instead of drawing a circle.
+        var v = health.at(p)
+        if v < 1 { v = max(0, min(1, v + n * 0.14)) }
+        v = v * v * (3 - 2 * v)
+        let dry = simd_mix(dryGrass, deadGrass, SIMD3(repeating: 0.5 + n * 0.5))
+        return simd_mix(dry, green * (1 + n * 0.022), SIMD3(repeating: v))
+    }
+
+    /// A grass dome with its own painted texture, so the colour can change smoothly across it.
+    static func grassEntity(_ mass: LandMass, founder: HarborFounder?, health: Health, texels: Int) -> ModelEntity {
+        let cap = mass.grass
         var mesh = IslandMesh()
-        addCap(&mesh, sand, rows: 16, columns: 84, seed: "sand", paint: sandPaint)
-        addCap(&mesh, grass, rows: 16, columns: 84, seed: "grass", paint: grassPaint(grassSwatch(founder)))
-        IslandScatter.decorate(&mesh, founder: founder, settled: settled)
-        return mesh.entity(name: "island")
+        mesh.surface(rows: 16, columns: 96, wrap: true, point: { i, j in
+            let rf = sin(Float(i) / 15 * .pi / 2)
+            let a = Float(j) / 96 * 2 * .pi
+            let r = cap.radius * cap.coast(a) * rf
+            return SIMD3(cos(a) * r, cap.y + cap.height * max(0, 1 - rf * rf).squareRoot(), sin(a) * r)
+        })
+        let half = cap.radius * 1.5
+        let green = grassSwatch(founder).color
+        var pixels = [UInt8](repeating: 255, count: texels * texels * 4)
+        for y in 0..<texels {
+            for x in 0..<texels {
+                let p = mass.center + SIMD2((Float(x) + 0.5) / Float(texels) * 2 - 1, (Float(y) + 0.5) / Float(texels) * 2 - 1) * half
+                let c = simd_clamp(groundColor(p, green: green, health: health), .zero, .one)
+                let i = (y * texels + x) * 4
+                pixels[i] = UInt8(c.x * 255)
+                pixels[i + 1] = UInt8(c.y * 255)
+                pixels[i + 2] = UInt8(c.z * 255)
+            }
+        }
+        var material = PhysicallyBasedMaterial()
+        if let image = IslandImages.cgImage(width: texels, height: texels, rgba: pixels), let texture = IslandImages.texture(image, mipmaps: true) {
+            material.baseColor = .init(tint: .white, texture: .init(texture))
+        } else {
+            material.baseColor = .init(tint: grassSwatch(founder).uiColor)
+        }
+        material.roughness = .init(floatLiteral: 0.9)
+        material.metallic = .init(floatLiteral: 0)
+        material.specular = .init(floatLiteral: 0.2)
+        return mesh.entity(name: "grass", material: material) { SIMD2($0.x / half * 0.5 + 0.5, 0.5 - $0.z / half * 0.5) }
+    }
+
+    /// The first island. `camp` is a shipwreck's first week, before anyone has touched the village.
+    static func island(founder: HarborFounder?, health: Health) -> Entity {
+        let root = Entity()
+        root.name = "island"
+        let mass = HarborLand.main
+        root.addChild(grassEntity(mass, founder: founder, health: health, texels: 256))
+        var mesh = IslandMesh()
+        addCap(&mesh, mass.sand, rows: 16, columns: 96, seed: "sand", paint: sandPaint)
+        IslandScatter.decorate(&mesh, founder: founder, health: health)
+        root.addChild(mesh.entity(name: "island-mesh"))
+        return root
+    }
+
+    /// New land, in its own coordinates: open, green and waiting for people.
+    static func district(_ index: Int, founder: HarborFounder?, stage: Int) -> Entity {
+        let district = HarborLand.districts[index]
+        let mass = district.mass
+        let root = Entity()
+        root.name = "district"
+        root.addChild(IslandEnvironment.foam(shore: { mass.sand.shore($0) }, name: "foam", columns: 64))
+        root.addChild(grassEntity(mass, founder: founder, health: .full, texels: 64))
+        var mesh = IslandMesh()
+        addCap(&mesh, mass.sand, rows: 12, columns: 64, seed: "district-\(index)", paint: sandPaint)
+        var rng = IslandRandom("district-\(index)-\(founder?.rawValue ?? "none")")
+        let blocked = district.spots + HarborLayout.landSlots + HarborLayout.landmarkSlots + [HarborLayout.lookoutSpot, HarborLayout.signalTowerSpot]
+        for k in 0..<46 {
+            let a = rng.range(0, 2 * .pi)
+            let r = mass.grass.radius * mass.grass.coast(a) * rng.range(0.05, 1).squareRoot() * 0.94
+            let local = SIMD2(cos(a) * r, sin(a) * r)
+            let p = local + mass.center
+            var item = IslandRandom("district-\(index)-\(k)")
+            let clear: Float = k < 12 ? 0.33 : 0.27
+            guard !blocked.contains(where: { simd_distance($0, p) < clear }), isOnGrass(mass, p, margin: 0.03),
+                  !HarborLayout.isletCenters.values.contains(where: { simd_distance($0, p) < HarborLayout.isletRadius }) else { continue }
+            let base = SIMD3(local.x, HarborLayout.groundHeight(x: p.x, z: p.y, stage: stage), local.y)
+            switch k {
+            case 0..<12: IslandScatter.tree(&mesh, base, k: k, founder: founder, rng: &item)
+            case 12..<18: mesh.bush(base, size: item.range(0.05, 0.08), rng: &item, flowers: k % 2 == 0)
+            case 18..<27: mesh.flowers(base, rng: &item)
+            default: mesh.tuft(base, rng: &item)
+            }
+        }
+        for k in 0..<7 {
+            let a = rng.range(0, 2 * .pi)
+            let r = mass.sand.shore(a) + rng.range(-0.15, 0.08)
+            let p = SIMD2(cos(a) * r, sin(a) * r) + mass.center
+            guard HarborLayout.groundHeight(x: p.x, z: p.y, stage: stage) < 0.16 else { continue }
+            var item = IslandRandom("district-rock-\(index)-\(k)")
+            mesh.rock(SIMD3(cos(a) * r, -0.03, sin(a) * r), size: item.range(0.07, 0.15), rng: &item)
+        }
+        root.addChild(mesh.entity(name: "district-mesh"))
+        return root
     }
 
     static func islet(_ branch: HarborBranch, founder: HarborFounder?) -> Entity {
@@ -146,28 +213,10 @@ enum IslandTerrain {
         }
         return mesh.entity(name: "islet")
     }
-
-    static func mound(seed: String, founder: HarborFounder?) -> Entity {
-        var mesh = IslandMesh()
-        var rng = IslandRandom(seed)
-        let caps = moundCaps(seed: rng.range(0, 6))
-        addCap(&mesh, caps.sand, rows: 7, columns: 28, seed: seed + "-s", paint: sandPaint)
-        addCap(&mesh, caps.grass, rows: 7, columns: 28, seed: seed + "-g", paint: grassPaint(grassSwatch(founder)))
-        // A couple of rocks or tufts on the rim, clear of the build in the middle.
-        for k in 0..<3 {
-            let a = rng.range(0, 2 * .pi)
-            let r = rng.range(0.3, 0.38)
-            let p = SIMD2(cos(a) * r, sin(a) * r)
-            let y = max(caps.sand.height(p.x, p.y) ?? 0, caps.grass.height(p.x, p.y) ?? 0)
-            if k == 0 { mesh.rock(SIMD3(p.x, y - 0.01, p.y), size: rng.range(0.04, 0.07), rng: &rng) }
-            else { mesh.tuft(SIMD3(p.x, y, p.y), rng: &rng) }
-        }
-        return mesh.entity(name: "mound")
-    }
 }
 
-/// The main island's own trees, rocks, flowers and paths. Seeded by founder only, and kept clear of every
-/// slot the layout may ever build on, so it never needs to change as the harbor grows.
+/// The main island's own trees, rocks, flowers and paths. Where each one stands is seeded by founder and never
+/// moves; what it looks like depends on how far the ground there has recovered. All of it is kept clear of the slots.
 @MainActor
 enum IslandScatter {
     struct Zone {
@@ -179,6 +228,9 @@ enum IslandScatter {
         var zones = HarborLayout.landSlots.map { Zone(center: $0, radius: 0.36) }
         zones += HarborLayout.landmarkSlots.map { Zone(center: $0, radius: 0.42) }
         zones.append(Zone(center: HarborLayout.craftsSpot, radius: 0.34))
+        zones.append(Zone(center: HarborLayout.lookoutSpot, radius: 0.24))
+        zones.append(Zone(center: HarborLayout.signalTowerSpot, radius: 0.24))
+        zones += [HarborLayout.hullSpot, HarborLayout.wreckageSpot, HarborLayout.campfireSpot, HarborLayout.leanToSpot, HarborLayout.raftSpot].map { Zone(center: $0, radius: 0.36) }
         zones.append(Zone(center: [HarborLayout.pierRoot.x, HarborLayout.pierRoot.z - 0.1], radius: 0.32))
         // Fish crates stack beside the pier.
         for x in stride(from: Float(-0.4), through: 0.2, by: 0.2) {
@@ -203,167 +255,185 @@ enum IslandScatter {
         return points
     }()
 
-    static func decorate(_ mesh: inout IslandMesh, founder: HarborFounder?, settled: Bool = true) {
-        var rng = IslandRandom("island-\(founder?.rawValue ?? "none")")
-        var taken: [(SIMD2<Float>, Float)] = []
+    static func tree(_ mesh: inout IslandMesh, _ p: SIMD3<Float>, k: Int, founder: HarborFounder?, rng: inout IslandRandom) {
+        switch founder {
+        case .ranger:
+            if k % 4 == 3 { mesh.roundTree(p, size: rng.range(0.9, 1.15), rng: &rng, swatch: .leaf) }
+            else { mesh.pine(p, height: rng.range(0.55, 0.85), rng: &rng) }
+        case .builder:
+            if k % 2 == 0 { mesh.cypress(p, height: rng.range(0.45, 0.6), rng: &rng) }
+            else { mesh.roundTree(p, size: rng.range(0.85, 1.05), rng: &rng) }
+        default:
+            if k % 5 == 4 { mesh.roundTree(p, size: rng.range(0.8, 1.0), rng: &rng) }
+            else { mesh.palm(p, height: rng.range(0.55, 0.75), rng: &rng) }
+        }
+    }
 
-        func ground(_ p: SIMD2<Float>) -> Float? { IslandTerrain.mainHeight(p.x, p.y) }
-        func spot(rMin: Float, rMax: Float, spacing: Float, pad: Float = 0, grassOnly: Bool = false, tries: Int = 30) -> SIMD3<Float>? {
-            for _ in 0..<tries {
+    static func decorate(_ mesh: inout IslandMesh, founder: HarborFounder?, health: IslandTerrain.Health) {
+        let mass = HarborLand.main
+        let name = founder?.rawValue ?? "none"
+        var rng = IslandRandom("island-\(name)")
+        var taken: [SIMD2<Float>] = []
+
+        func ground(_ p: SIMD2<Float>) -> Float? { mass.ground(p.x, p.y) }
+        /// A free spot between two fractions of the way to the grass's edge, so planting follows the coastline.
+        func spot(_ from: Float, _ to: Float, spacing: Float, pad: Float = 0) -> SIMD3<Float>? {
+            for _ in 0..<30 {
                 let a = rng.range(0, 2 * .pi)
-                // Uniform over the annulus.
-                let r = (rng.range(rMin * rMin, rMax * rMax)).squareRoot()
+                let r = rng.range(from * from, to * to).squareRoot() * mass.grass.radius * mass.grass.coast(a)
                 let p = SIMD2(cos(a) * r, sin(a) * r)
-                guard isFree(p, pad: pad), let y = ground(p) else { continue }
-                if grassOnly && !IslandTerrain.isOnGrass(p.x, p.y) { continue }
-                if taken.contains(where: { simd_distance($0.0, p) < max($0.1, spacing) }) { continue }
-                if path.contains(where: { simd_distance($0, p) < 0.1 }) { continue }
-                taken.append((p, spacing))
+                guard isFree(p, pad: pad), IslandTerrain.isOnGrass(mass, p, margin: 0.03), let y = ground(p),
+                      !taken.contains(where: { simd_distance($0, p) < spacing }),
+                      !path.contains(where: { simd_distance($0, p) < 0.1 }) else { continue }
+                taken.append(p)
                 return SIMD3(p.x, y, p.y)
             }
             return nil
         }
+        func vigor(_ p: SIMD3<Float>) -> Float { health.at([p.x, p.z]) }
 
-        // Path first, so nothing grows on it.
+        // The path is relaid as repairs go on. Until then only a few stones show through the dirt.
+        let laid = Int(Float(path.count) * min(1, Float(health.repairs) / 6))
         for (k, p) in path.enumerated() where isFree(p, pad: -0.1) || k < 3 {
-            guard let y = ground(p) else { continue }
-            let side = SIMD2<Float>(rng.jitter(0.035), rng.jitter(0.035))
-            let q = p + side
-            guard settled else { continue }
+            var item = IslandRandom("path-\(name)-\(k)")
+            let q = p + SIMD2(item.jitter(0.035), item.jitter(0.035))
+            guard k < laid || k % 5 == 2, let y = ground(q) else { continue }
             switch founder {
             case .builder:
                 for o: Float in [-0.045, 0.045] {
-                    mesh.steppingStone(SIMD3(q.x + o, y, q.y + o * 0.3), rng: &rng, swatch: .stoneWarm)
+                    mesh.steppingStone(SIMD3(q.x + o, y, q.y + o * 0.3), rng: &item, swatch: .stoneWarm)
                 }
             case .ranger:
-                mesh.paint(.woodLight, rng.shade(2))
+                mesh.paint(.woodLight, item.shade(2))
                 mesh.cylinder(0.045, height: 0.018, at: xf(q.x, y - 0.006, q.y), segments: 8)
             default:
-                mesh.steppingStone(SIMD3(q.x, y, q.y), rng: &rng, swatch: .sandWet)
+                mesh.steppingStone(SIMD3(q.x, y, q.y), rng: &item, swatch: .sandWet)
             }
         }
-        for p in path.enumerated().filter({ $0.offset % 9 == 4 }).map(\.element) {
+        for (k, p) in path.enumerated() where k % 9 == 4 {
             let q = p + SIMD2(0.11, 0.02)
-            guard settled, isFree(q, pad: 0.02), let y = ground(q) else { continue }
-            mesh.lantern(SIMD3(q.x, y, q.y), height: 0.3)
-            taken.append((q, 0.12))
+            guard isFree(q, pad: 0.02), let y = ground(q) else { continue }
+            if k < laid {
+                mesh.lantern(SIMD3(q.x, y, q.y), height: 0.3)
+            } else {
+                mesh.fallenPost(SIMD3(q.x, y, q.y), yaw: Float(k))
+            }
+            taken.append(q)
         }
 
-        // Trees around the rim (and through the woods for the ranger).
-        let treeCount = founder == .ranger ? 22 : founder == .builder ? 12 : 10
+        // Trees: bare trunks until the ground around them recovers.
+        let treeCount = founder == .ranger ? 26 : founder == .builder ? 15 : 14
         for k in 0..<treeCount {
-            let interior = founder == .ranger && k >= 12
-            guard let p = spot(rMin: interior ? 0.8 : 1.95, rMax: interior ? 2.2 : 2.55, spacing: 0.3, pad: 0.05) else { continue }
-            switch founder {
-            case .ranger:
-                if k % 4 == 3 { mesh.roundTree(p, size: rng.range(0.9, 1.15), rng: &rng, swatch: .leaf) }
-                else { mesh.pine(p, height: rng.range(0.55, 0.85), rng: &rng) }
-            case .builder:
-                if k % 2 == 0 { mesh.cypress(p, height: rng.range(0.45, 0.6), rng: &rng) }
-                else { mesh.roundTree(p, size: rng.range(0.85, 1.05), rng: &rng) }
-            default:
-                if k % 5 == 4 { mesh.roundTree(p, size: rng.range(0.8, 1.0), rng: &rng) }
-                else { mesh.palm(p, height: rng.range(0.55, 0.75), rng: &rng) }
+            let interior = founder == .ranger && k >= 14
+            guard let p = spot(interior ? 0.3 : 0.74, interior ? 0.8 : 0.95, spacing: 0.3, pad: 0.03) else { continue }
+            var item = IslandRandom("tree-\(name)-\(k)")
+            if vigor(p) > 0.4 {
+                tree(&mesh, p, k: k, founder: founder, rng: &item)
+            } else {
+                mesh.deadTree(p, height: item.range(0.4, 0.68), rng: &item)
             }
         }
 
-        // Boulders along the shore, some wading in the shallows.
-        let rockCount = founder == .builder ? 16 : 10
-        for _ in 0..<rockCount {
+        // Boulders along the shore, some wading in the shallows, and a few stacks standing off it.
+        for k in 0..<(founder == .builder ? 20 : 15) {
             let a = rng.range(0, 2 * .pi)
-            let r = IslandTerrain.shoreRadius(a) + rng.range(-0.25, 0.12)
+            let r = mass.sand.shore(a) + rng.range(-0.25, 0.16)
             let p = SIMD2(cos(a) * r, sin(a) * r)
-            guard isFree(p), !(p.y > 2.0 && p.x > -0.2 && p.x < 1.5),
-                  simd_distance(p, HarborLayout.raftSpot) > 0.4 else { continue }
+            guard isFree(p), !(p.y > 2.0 && p.x > -0.2 && p.x < 1.5) else { continue }
+            var item = IslandRandom("rock-\(name)-\(k)")
             let y = ground(p) ?? -0.02
-            let size = rng.range(0.07, 0.17)
-            mesh.rock(SIMD3(p.x, y - size * 0.25, p.y), size: size, rng: &rng, swatch: rng.chance(0.3) ? .stone : .stoneDark)
-            if rng.chance(0.5) {
-                mesh.rock(SIMD3(p.x + rng.jitter(0.12), y - 0.03, p.y + rng.jitter(0.12)), size: size * 0.5, rng: &rng)
+            let size = item.range(0.08, 0.2)
+            mesh.rock(SIMD3(p.x, y - size * 0.25, p.y), size: size, rng: &item, swatch: item.chance(0.3) ? .stone : .stoneDark, squash: item.range(0.6, 1.1))
+            if item.chance(0.6) {
+                mesh.rock(SIMD3(p.x + item.jitter(0.14), y - 0.03, p.y + item.jitter(0.14)), size: size * 0.5, rng: &item)
             }
         }
 
-        // Bushes, flowers and grass.
-        for k in 0..<14 {
-            guard let p = spot(rMin: 0.3, rMax: 2.35, spacing: 0.16, pad: -0.04, grassOnly: true) else { continue }
-            mesh.bush(p, size: rng.range(0.05, 0.08), rng: &rng, flowers: k % 3 == 0)
+        // Weeds and brambles where it's dry; bushes and flowers once it isn't.
+        for k in 0..<18 {
+            guard let p = spot(0.1, 0.9, spacing: 0.16, pad: -0.04) else { continue }
+            var item = IslandRandom("bush-\(name)-\(k)")
+            if vigor(p) > 0.45 {
+                mesh.bush(p, size: item.range(0.05, 0.08), rng: &item, flowers: k % 3 == 0)
+            } else {
+                mesh.bramble(p, size: item.range(0.07, 0.12), rng: &item)
+            }
         }
-        for _ in 0..<(founder == .builder ? 22 : 16) {
-            guard let p = spot(rMin: 0.2, rMax: 2.35, spacing: 0.14, pad: -0.08, grassOnly: true) else { continue }
-            mesh.flowers(p, rng: &rng)
+        for k in 0..<(founder == .builder ? 26 : 20) {
+            guard let p = spot(0.08, 0.9, spacing: 0.14, pad: -0.08), vigor(p) > 0.6 else { continue }
+            var item = IslandRandom("flower-\(name)-\(k)")
+            mesh.flowers(p, rng: &item)
         }
-        // Grass tufts and clover don't claim space, so they never crowd out the bigger props.
-        for k in 0..<130 {
+        // Tufts and clover don't claim space, so they never crowd out the bigger props.
+        for k in 0..<150 {
             let a = rng.range(0, 2 * .pi)
-            let r = rng.range(0.04, 2.5 * 2.5).squareRoot()
+            let r = rng.range(0.01, 0.9).squareRoot() * mass.grass.radius * mass.grass.coast(a)
             let p = SIMD2(cos(a) * r, sin(a) * r)
-            guard isFree(p, pad: -0.12), IslandTerrain.isOnGrass(p.x, p.y), let y = ground(p),
+            guard isFree(p, pad: -0.12), IslandTerrain.isOnGrass(mass, p), let y = ground(p),
                   !path.contains(where: { simd_distance($0, p) < 0.07 }) else { continue }
+            var item = IslandRandom("tuft-\(name)-\(k)")
+            let green = health.at(p) > 0.5
             if k % 3 == 0 {
-                mesh.paint(.leafLight, rng.shade(1) + 1)
+                guard green else { continue }
+                mesh.paint(.leafLight, item.shade(1) + 1)
                 for c in 0..<3 {
-                    let q = p + SIMD2(rng.jitter(0.025), rng.jitter(0.025))
+                    let q = p + SIMD2(item.jitter(0.025), item.jitter(0.025))
                     mesh.sphere(0.014, at: xf(q.x, y + 0.002 + Float(c) * 0.0005, q.y), scale: [1, 0.35, 1], segments: 6, rings: 3)
                 }
             } else {
-                mesh.tuft(SIMD3(p.x, y, p.y), rng: &rng)
+                mesh.tuft(SIMD3(p.x, y, p.y), rng: &item, swatch: green ? .grassDark : .thatchDark)
             }
         }
 
         switch founder {
         case .ranger:
             for k in 0..<12 {
-                guard let p = spot(rMin: 0.6, rMax: 2.3, spacing: 0.1, pad: -0.05, grassOnly: true) else { continue }
-                if k < 4 {
+                guard let p = spot(0.2, 0.85, spacing: 0.1, pad: -0.05) else { continue }
+                var item = IslandRandom("wood-\(k)")
+                if k < 5 {
                     mesh.paint(.wood, 2)
                     mesh.cylinder(0.05, 0.045, height: 0.05, at: xf(p), segments: 9)
                     mesh.paint(.woodLight, 4)
                     mesh.cylinder(0.042, height: 0.052, at: xf(p), segments: 9)
-                } else {
-                    mesh.mushroom(p, rng: &rng)
-                    mesh.mushroom(p + SIMD3(0.025, 0, 0.015), rng: &rng)
+                } else if vigor(p) > 0.45 {
+                    mesh.mushroom(p, rng: &item)
+                    mesh.mushroom(p + SIMD3(0.025, 0, 0.015), rng: &item)
                 }
             }
         case .builder:
-            // Low dry-stone walls along the field edges.
-            for _ in 0..<5 {
+            // Low dry-stone walls along the field edges, with gaps knocked in them until they're mended.
+            for w in 0..<5 {
                 let a = rng.range(0, 2 * .pi)
-                let r: Float = 2.25
-                var points: [SIMD3<Float>] = []
                 for s in 0..<6 {
                     let aa = a + Float(s) * 0.07
+                    let r = mass.grass.radius * mass.grass.coast(aa) * 0.84
                     let p = SIMD2(cos(aa) * r, sin(aa) * r)
                     guard isFree(p, pad: 0.02), let y = ground(p) else { break }
-                    points.append(SIMD3(p.x, y, p.y))
-                }
-                for p in points {
-                    mesh.paint(.stoneWarm, rng.shade(2))
-                    mesh.box([0.1, 0.06, 0.07], at: xf(p + SIMD3(0, 0.02, 0), yaw: rng.range(0, 3), roll: rng.jitter(0.1)), radius: 0.02)
+                    var item = IslandRandom("wall-\(w)-\(s)")
+                    let whole = health.at(p) > 0.5
+                    if !whole && s % 3 == 1 { continue }
+                    mesh.paint(.stoneWarm, item.shade(2) - (whole ? 0 : 1))
+                    mesh.box([0.1, 0.06, 0.07], at: xf(SIMD3(p.x, y + (whole ? 0.02 : 0.005), p.y), yaw: item.range(0, 3), roll: item.jitter(whole ? 0.1 : 0.4)), radius: 0.02)
                 }
             }
-            for _ in 0..<3 {
-                guard let p = spot(rMin: 0.5, rMax: 2.0, spacing: 0.2, grassOnly: true) else { continue }
-                mesh.bench(p, yaw: rng.range(0, 6))
+            for k in 0..<3 {
+                guard let p = spot(0.2, 0.75, spacing: 0.2), vigor(p) > 0.6 else { continue }
+                mesh.bench(p, yaw: Float(k) * 2.1)
             }
         default:
-            // Driftwood and a rowboat pulled up on the beach.
-            for _ in 0..<3 {
+            for k in 0..<5 {
                 let a = rng.range(-2.6, 0.2)
-                let r = IslandTerrain.shoreRadius(a) - 0.12
+                let r = mass.sand.shore(a) - 0.12
                 let p = SIMD2(cos(a) * r, sin(a) * r)
                 guard isFree(p), let y = ground(p) else { continue }
-                mesh.paint(.driftwood, rng.shade(2))
-                mesh.cylinder(0.018, 0.012, height: rng.range(0.18, 0.28), at: xf(p.x, y, p.y, yaw: rng.range(0, 6), pitch: .pi / 2 - 0.05), segments: 6)
+                var item = IslandRandom("drift-\(k)")
+                mesh.paint(.driftwood, item.shade(2))
+                mesh.cylinder(0.018, 0.012, height: item.range(0.18, 0.28), at: xf(p.x, y, p.y, yaw: item.range(0, 6), pitch: .pi / 2 - 0.05), segments: 6)
             }
-            let a: Float = -2.35
-            let r = IslandTerrain.shoreRadius(a) - 0.18
-            let p = SIMD2(cos(a) * r, sin(a) * r)
-            if isFree(p), let y = ground(p) {
-                HarborModels.hull(&mesh, length: 0.4, width: 0.17, depth: 0.08, body: .seaBlue, trim: .paper, at: xf(p.x, y + 0.02, p.y, yaw: a + 0.4, roll: 0.25))
-            }
-            for _ in 0..<3 {
-                guard let p = spot(rMin: 2.2, rMax: 2.6, spacing: 0.15) else { continue }
-                if rng.chance(0.5) { mesh.netPile(p, rng: &rng) } else { mesh.barrel(p, rng: &rng, tipped: rng.chance(0.5)) }
+            for k in 0..<3 {
+                guard let p = spot(0.85, 0.97, spacing: 0.15), vigor(p) > 0.4 else { continue }
+                var item = IslandRandom("gear-\(k)")
+                if item.chance(0.5) { mesh.netPile(p, rng: &item) } else { mesh.barrel(p, rng: &item, tipped: item.chance(0.5)) }
             }
         }
     }
