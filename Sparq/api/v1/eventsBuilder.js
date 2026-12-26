@@ -51,6 +51,7 @@ function buildEvents(state, viewerId) {
       matchingKind,
       recurrenceLabel: event.recurrenceLabel || null,
       coverImageName: event.coverImageName || null,
+      startTime: new Date(event.startTime).toISOString().replace(/\.\d+Z$/, 'Z'),
       isInterested,
       isLookingForPartner: isLooking,
       canViewPartners: canView,

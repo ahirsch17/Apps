@@ -33,7 +33,7 @@ struct HarborView: View {
                         InkRule()
                         HStack(alignment: .firstTextBaseline) {
                             Text(harbor.isCampStage ? "Goal this week launches" : "Goal this week raises")
-                                .font(Logbook.text(13))
+                                .font(Logbook.text(14))
                                 .foregroundStyle(Logbook.inkSoft)
                             Spacer()
                             Text(harbor.thisWeekLandmarkBuilt ? (harbor.landmarks.last?.kind == .raft ? "Launched this week" : "Raised this week") : "The \(harbor.nextLandmark.name.lowercased())")
@@ -44,7 +44,7 @@ struct HarborView: View {
                     .padding(.horizontal, 18)
                     .padding(.top, 18)
                     .padding(.bottom, 14)
-                    .paperSlip(top: true, bottom: false, seed: "harbor-panel")
+                    .floatingPanel()
                     .transition(.opacity)
                 }
             }
@@ -79,7 +79,6 @@ struct HarborView: View {
                     .foregroundStyle(Logbook.ink)
                     .frame(width: 44, height: 44)
                     .background(Logbook.paper, in: Circle())
-                    .overlay(Circle().strokeBorder(Logbook.ink, lineWidth: 1.2))
             }
             .accessibilityLabel("Close harbor")
             Spacer()
@@ -87,15 +86,14 @@ struct HarborView: View {
                 tally(.fish, "\(harbor.fish)", label: "fish")
                 tally(.villager, "\(harbor.villagers)", label: "villagers")
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text("\(Int(programStore.weekPoints.rounded()))").font(Logbook.figures(15, .bold)).foregroundStyle(Logbook.ink)
-                    Text("/\(programStore.periodTarget) pts").font(Logbook.text(12)).foregroundStyle(Logbook.inkSoft)
+                    Text("\(Int(programStore.weekPoints.rounded(.down)))").font(Logbook.figures(15, .bold)).foregroundStyle(Logbook.ink)
+                    Text("/\(programStore.periodTarget) pts").font(Logbook.text(13)).foregroundStyle(Logbook.inkSoft)
                 }
                 .accessibilityElement(children: .combine)
             }
             .padding(.horizontal, 14)
-            .frame(height: 40)
-            .background(Logbook.paper, in: RoundedRectangle(cornerRadius: 3))
-            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Logbook.ink.opacity(0.6), lineWidth: 1))
+            .frame(height: 44)
+            .background(Logbook.paper, in: Capsule())
         }
     }
 
@@ -118,7 +116,7 @@ struct HarborView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Logbook.signal, in: RoundedRectangle(cornerRadius: 3))
+        .background(Logbook.signal, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     static func sharkLine(_ sharks: Int, taking percent: Int = 50) -> String {
@@ -144,14 +142,14 @@ struct LandmarkRevealView: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 6) {
-                        LogLabel(isRaft ? "Log · Week one's goal met" : "Log · Week's goal met", color: Logbook.seafoam)
+                        LogLabel(isRaft ? "Week one's goal met" : "Week's goal met", color: Logbook.seafoam)
                         Text(isRaft ? "The \(landmark.name.lowercased()) is back" : "The \(landmark.name.lowercased()) is up")
                             .font(Logbook.display(32, relativeTo: .title))
                             .foregroundStyle(Logbook.ink)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 8)
-                    Stamp(top: isRaft ? "Launched" : "Landmark", main: isRaft ? "Wk 1" : "No. \(landmark.index + 1)", color: Logbook.signal, size: 78, tilt: 10)
+                    Stamp(top: isRaft ? "Launched" : "Landmark", main: isRaft ? "Wk 1" : "No. \(landmark.index + 1)", color: Logbook.sea, size: 78, tilt: 10)
                         .scaleEffect(appeared ? 1 : 1.6)
                         .opacity(appeared ? 1 : 0)
                 }
@@ -172,13 +170,13 @@ struct LandmarkRevealView: View {
                     }
                 }
                 Button(action: onDone) {
-                    Text("Back to the harbor").frame(maxWidth: .infinity, minHeight: 52)
+                    Text("Back to the island").frame(maxWidth: .infinity, minHeight: 52)
                 }
-                .buttonStyle(LogbookButtonStyle(kind: .ink))
+                .buttonStyle(LogbookButtonStyle(kind: .signal))
                 .padding(.top, 4)
             }
             .padding(22)
-            .paperSlip(top: true, bottom: false, seed: "reveal-\(landmark.index)")
+            .floatingPanel(meetsBottomEdge: true)
         }
         .ignoresSafeArea(edges: .bottom)
         .onAppear {

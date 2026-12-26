@@ -570,7 +570,7 @@ final class ProgramStore {
             id: family.myID,
             name: displayName.isEmpty ? "Friend" : displayName,
             percent: weekCompletionPercent,
-            earned: Int(weekPoints.rounded()),
+            earned: Int(weekPoints.rounded(.down)),
             target: periodTarget,
             streak: consecutiveWeeksMet,
             weekNumber: weekNumber,

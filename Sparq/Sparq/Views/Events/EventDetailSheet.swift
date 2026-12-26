@@ -4,172 +4,105 @@ struct EventDetailSheet: View {
     @EnvironmentObject private var viewModel: AppViewModel
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
-    let event: CampusEventCard
+    private let opened: CampusEventCard
 
-    @State private var partnerNote = "Looking for someone to go with"
-    @State private var experience = "Open to any skill level"
+    @State private var partnerNote = ""
+    @State private var experience = ""
+
+    init(event: CampusEventCard) { opened = event }
+
+    private var event: CampusEventCard { viewModel.latest(opened) }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    hero
-                    metaCard
-
-                    socialProofCard
-
-                    if !event.isInterested {
-                        Button {
-                            Task { await viewModel.markInterested(event) }
-                        } label: {
-                            Label("Keep me posted", systemImage: "bell")
-                        }
-                        .buttonStyle(SparqPrimaryButtonStyle())
-
-                        Text("Private by default - only a count shows. Get updates if turnout changes, a spot opens, or details shift. Drop anytime.")
-                            .font(SparqFont.caption())
-                            .foregroundStyle(.secondary)
-                    } else {
-                        interestedConfirmation
+                VStack(alignment: .leading, spacing: 20) {
+                    if let photo = event.coverImageName {
+                        EventCoverImage(imageName: photo, height: 200)
                     }
 
-                    if event.matchingKind != .none {
-                        if event.isInterested {
-                            matchingSection
-                        } else {
-                            Text("After you keep this on your radar, you can optionally opt in to find a partner.")
-                                .font(SparqFont.caption())
-                                .foregroundStyle(.secondary)
+                    Text(event.title)
+                        .font(SparqFont.screenTitle())
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        fact(icon: "clock", text: when)
+                        fact(icon: "mappin.and.ellipse", text: event.location)
+                        if let repeats = event.recurrenceLabel {
+                            fact(icon: "repeat", text: repeats)
                         }
+                        if event.interestedCount > 0 {
+                            fact(icon: "person.2", text: savedCount)
+                        }
+                    }
+
+                    if !event.description.isEmpty {
+                        Text(event.description)
+                            .font(.body)
+                    }
+
+                    if event.matchingKind != .none, event.isInterested {
+                        Divider()
+                        matchingSection
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
             }
             .background(SparqTheme.screenBackground(colorScheme).ignoresSafeArea())
+            .safeAreaInset(edge: .bottom) { saveBar }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
-                        .fontWeight(.semibold)
                 }
             }
         }
-        .onAppear {
-            if event.matchingKind == .newcomer {
-                partnerNote = "First time, would love to meet people"
-                experience = "Never played pickup here before"
-            }
+    }
+
+    private var when: String {
+        [event.dayLabel, event.timeLabel].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    private var savedCount: String {
+        var text = event.interestedCount == 1 ? "1 student saved this" : "\(event.interestedCount) students saved this"
+        if event.showsMatching { text += ", \(event.partnerSeekingCount) \(event.matchingKind.seekingStatLabel)" }
+        return text
+    }
+
+    private func fact(icon: String, text: String) -> some View {
+        Label {
+            Text(text).font(.body)
+        } icon: {
+            Image(systemName: icon).foregroundStyle(SparqTheme.accent)
         }
     }
 
-    private var hero: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            EventCoverImage(imageName: event.coverImageName, height: 180)
-
-            HStack(spacing: 8) {
-                Image(systemName: event.interestIcon)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(SparqTheme.accent)
-                    .frame(width: 28, height: 28)
-                    .background(SparqTheme.accentSoft)
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                Text(event.interestName)
-                    .font(SparqFont.captionMedium())
-                    .foregroundStyle(SparqTheme.accent)
-            }
-
-            Text(event.title)
-                .font(SparqFont.screenTitle())
-                .foregroundStyle(.primary)
-
-            if !event.description.isEmpty {
-                Text(event.description)
-                    .font(SparqFont.secondary())
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private var metaCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            metaRow(icon: "clock", text: event.timeLabel)
-            metaRow(icon: "mappin.and.ellipse", text: event.location)
-            if let recurrence = event.recurrenceLabel {
-                metaRow(icon: "repeat", text: recurrence)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .surfaceCard()
-    }
-
-    private func metaRow(icon: String, text: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.caption)
-                .foregroundStyle(SparqTheme.accentAction)
-                .frame(width: 18)
-            Text(text)
-                .font(SparqFont.secondary())
-                .foregroundStyle(.primary)
-        }
-    }
-
-    private var interestedConfirmation: some View {
-        VStack(spacing: 6) {
-            Label("Keeping you posted", systemImage: "checkmark.circle.fill")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(SparqTheme.free)
-            Text("You’re on the private list. No one sees your name unless you opt in later.")
-                .font(SparqFont.caption())
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
-        .background(SparqTheme.free.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: SparqTheme.buttonRadius, style: .continuous))
-    }
-
-    private var socialProofCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 28) {
-                statBlock(value: "\(event.interestedCount)", label: "keeping an eye")
-                if event.showsMatching {
-                    statBlock(
-                        value: "\(event.partnerSeekingCount)",
-                        label: event.matchingKind.seekingStatLabel
-                    )
+    private var saveBar: some View {
+        VStack(spacing: 8) {
+            if event.isInterested {
+                Button {
+                    Task { await viewModel.toggleSaved(event) }
+                } label: {
+                    Label("Saved", systemImage: "bookmark.fill")
                 }
+                .buttonStyle(SparqSecondaryButtonStyle())
+                .accessibilityHint("Removes it from your saved events")
+            } else {
+                Button {
+                    Task { await viewModel.toggleSaved(event) }
+                } label: {
+                    Label("Save", systemImage: "bookmark")
+                }
+                .buttonStyle(SparqPrimaryButtonStyle())
             }
-            Text(socialProofCopy)
-                .font(SparqFont.caption())
-                .foregroundStyle(.secondary)
+            Text("Others see how many people saved it, never who.")
+                .font(.footnote)
+                .foregroundStyle(SparqTheme.muted)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .surfaceCard()
-    }
-
-    private var socialProofCopy: String {
-        switch event.matchingKind {
-        case .partner:
-            return "Counts only - names stay private. Opt in if you want a partner."
-        case .newcomer:
-            return "Others are tracking this too. Opt in only if you want to meet people going."
-        case .none:
-            return "People are keeping an eye on this. Tap Keep me posted for updates - zero commitment."
-        }
-    }
-
-    private func statBlock(value: String, label: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value)
-                .font(.title.weight(.bold))
-                .foregroundStyle(SparqTheme.accent)
-            Text(label)
-                .font(SparqFont.caption())
-                .foregroundStyle(.secondary)
-        }
+        .sensoryFeedback(.success, trigger: event.isInterested) { _, saved in saved }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .background(SparqTheme.screenBackground(colorScheme))
     }
 
     @ViewBuilder
@@ -181,10 +114,10 @@ struct EventDetailSheet: View {
             if !event.canViewPartners {
                 Text(event.matchingKind.privacyNote)
                     .font(SparqFont.caption())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
 
                 TextField(
-                    event.matchingKind == .newcomer ? "Quick intro (e.g. first time on campus)" : "Quick intro (e.g. need a setter)",
+                    event.matchingKind == .newcomer ? "Say hi, like: first time going" : "What you need, like: a setter",
                     text: $partnerNote
                 )
                 .padding(12)
@@ -192,7 +125,7 @@ struct EventDetailSheet: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10))
 
                 TextField(
-                    event.matchingKind == .newcomer ? "Your comfort level" : "Your experience",
+                    event.matchingKind == .newcomer ? "How new you are to this" : "Your experience",
                     text: $experience
                 )
                 .padding(12)
@@ -202,9 +135,10 @@ struct EventDetailSheet: View {
                 Button {
                     Task { await viewModel.markLookingForPartner(event, note: partnerNote, experience: experience) }
                 } label: {
-                    Label(event.matchingKind.optInButton, systemImage: "lock.open")
+                    Text(event.matchingKind.optInButton)
                 }
                 .buttonStyle(SparqPrimaryButtonStyle())
+                .disabled(partnerNote.isEmpty)
             } else {
                 Text(event.matchingKind.seekersSectionTitle)
                     .font(SparqFont.captionMedium())
@@ -216,20 +150,19 @@ struct EventDetailSheet: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .surfaceCard()
     }
 
     private func partnerRow(_ profile: PartnerSeekingProfile) -> some View {
         HStack(alignment: .top, spacing: 12) {
             FriendAvatarView(name: profile.displayName, friendId: profile.studentId, size: 40)
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(profile.displayName) · \(profile.year)")
+                Text("\(profile.displayName), \(profile.year)")
                     .font(SparqFont.secondary().weight(.medium))
                 Text(profile.lookingNote)
                     .font(SparqFont.caption())
                 Text(profile.experienceNote)
                     .font(SparqFont.caption())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
             }
             Spacer(minLength: 0)
         }

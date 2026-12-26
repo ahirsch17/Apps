@@ -11,6 +11,8 @@ enum AuthStep {
 @MainActor
 final class AppViewModel: ObservableObject {
     @Published var authStep: AuthStep = .welcome
+    /// True until the saved session has been checked, so the sign-in screen doesn't flash on launch.
+    @Published private(set) var isResuming = true
     @Published var loginEmail: String = ""
     @Published var activationCode: String = ""
     @Published var candidates: [Student] = []
@@ -104,6 +106,19 @@ final class AppViewModel: ObservableObject {
             loginEmail = candidates.first(where: { $0.email == "alex.demo@vt.edu" })?.email
                 ?? candidates.first?.email
                 ?? ""
+        }
+        await resumeSession()
+    }
+
+    private func resumeSession() async {
+        defer { isResuming = false }
+        guard session == nil, let saved = SessionStore.load() else { return }
+        do {
+            try await completeSignIn(saved)
+        } catch {
+            // Expired or offline: the normal sign-in screen handles it.
+            session = nil
+            dashboard = nil
         }
     }
 
@@ -249,7 +264,6 @@ final class AppViewModel: ObservableObject {
             try await service.updateInterests(session: session, interestIds: interestIds)
             showOnboarding = false
             await loadEvents()
-            showToast("You're set. We'll show matching events")
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -259,11 +273,42 @@ final class AppViewModel: ObservableObject {
         guard let session else { return }
         do {
             try await service.markEventInterested(session: session, eventId: event.id)
-            showToast("Keeping you posted - private, no commitment")
             await loadEvents()
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    func toggleSaved(_ event: CampusEventCard) async {
+        guard let session else { return }
+        if event.isInterested {
+            do {
+                try await service.unmarkEvent(session: session, eventId: event.id)
+                await loadEvents()
+            } catch {
+                showToast("Couldn't remove it. Try again.")
+            }
+        } else {
+            await markInterested(event)
+        }
+    }
+
+    /// Nil when it worked, otherwise what went wrong.
+    func post(_ draft: EventDraft) async -> String? {
+        guard let session else { return "Please sign in again." }
+        do {
+            try await service.createEvent(session: session, draft: draft)
+            await loadEvents()
+            showToast("Posted")
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    /// The current version of an event, so an open screen updates after a save.
+    func latest(_ event: CampusEventCard) -> CampusEventCard {
+        eventsData?.events.first { $0.id == event.id } ?? event
     }
 
     func markLookingForPartner(_ event: CampusEventCard, note: String, experience: String) async {
@@ -272,7 +317,7 @@ final class AppViewModel: ObservableObject {
             try await service.markLookingForPartner(
                 session: session, eventId: event.id, note: note, experience: experience
             )
-            showToast("Partner profile live. Others can find you")
+            showToast("You're on the list")
             await loadEvents()
         } catch {
             errorMessage = error.localizedDescription
@@ -323,6 +368,7 @@ final class AppViewModel: ObservableObject {
     }
 
     func signOut() {
+        SessionStore.clear()
         session = nil
         dashboard = nil
         hashBasedClassConnections = []
@@ -346,6 +392,7 @@ final class AppViewModel: ObservableObject {
         let consentKey = "\(Self.consentKey).\(data.me.id)"
         needsConsent = !UserDefaults.standard.bool(forKey: consentKey)
         authStep = .welcome
+        SessionStore.save(auth)
     }
 
     private func autoSuggestStars(from data: DashboardData) {

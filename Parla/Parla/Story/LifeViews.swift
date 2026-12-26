@@ -108,9 +108,9 @@ struct TownArrivalView: View {
             .multilineTextAlignment(.leading)
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .photoCard(cornerRadius: 18)
+            .photoCard(cornerRadius: 14)
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .stroke(on ? Color.white : Color.white.opacity(0.2), lineWidth: on ? 2 : 1)
             )
         }
@@ -190,28 +190,26 @@ struct DecisionOverlay: View {
                     }
                 }
                 .padding(20)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .padding(.horizontal, 18)
-                .padding(.vertical, 40)
+                .padding(.vertical, 70)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .defaultScrollAnchor(.center)
         }
     }
 
     private var choices: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Your call")
-                .font(Parla.caption(13))
-                .foregroundStyle(.white.opacity(0.7))
             Text(decision.title)
                 .font(Parla.display(26))
-                .foregroundStyle(.white)
+                .foregroundStyle(Parla.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(decision.setup)
                 .font(Parla.ui(16))
-                .foregroundStyle(.white.opacity(0.82))
+                .foregroundStyle(Parla.muted)
                 .fixedSize(horizontal: false, vertical: true)
 
             ForEach(decision.options) { option in
@@ -225,24 +223,24 @@ struct DecisionOverlay: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(option.title)
                             .font(Parla.uiBold(17))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Parla.ink)
                         Text(option.detail)
                             .font(Parla.ui(14))
-                            .foregroundStyle(.white.opacity(0.75))
+                            .foregroundStyle(Parla.muted)
                             .fixedSize(horizontal: false, vertical: true)
                         if settings.life.outgrows(option) {
                             Text("You already have a place this good, so the move is free.")
                                 .font(Parla.uiBold(13))
-                                .foregroundStyle(Parla.accentSoftOnDark)
+                                .foregroundStyle(Parla.accent)
                         } else if !affordable {
                             Text("Needs \(Money.label(-option.money)). You have \(SettingsStore.euros(settings.life.money)).")
                                 .font(Parla.uiBold(13))
-                                .foregroundStyle(Parla.accentSoftOnDark)
+                                .foregroundStyle(Parla.accent)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
-                    .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(Parla.canvas, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .opacity(affordable ? 1 : 0.55)
                 }
                 .buttonStyle(.plain)
@@ -255,11 +253,11 @@ struct DecisionOverlay: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(option.title)
                 .font(Parla.display(24))
-                .foregroundStyle(.white)
+                .foregroundStyle(Parla.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(option.outcome)
                 .font(Parla.ui(16))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(Parla.muted)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -284,7 +282,7 @@ struct DecisionOverlay: View {
     private func effect(_ text: String) -> some View {
         Text(text)
             .font(Parla.uiBold(14))
-            .foregroundStyle(Parla.accentSoftOnDark)
+            .foregroundStyle(Parla.accent)
     }
 }
 
@@ -307,7 +305,7 @@ struct GoalBar: View {
                     .foregroundStyle(onDark ? .white : Parla.ink)
                 Spacer()
                 Text("\(Money.label(have)) / \(Money.label(goal.cost))")
-                    .font(Parla.caption(12))
+                    .font(Parla.caption(13))
                     .foregroundStyle(onDark ? .white.opacity(0.75) : Parla.muted)
             }
             ProgressView(value: Double(have), total: Double(max(goal.cost, 1)))

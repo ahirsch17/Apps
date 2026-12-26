@@ -52,7 +52,7 @@ enum GamificationEngine {
 
     static func weekCompletionPercent(earned: Double, target: Int) -> Int {
         guard target > 0 else { return 0 }
-        return min(Int((earned / Double(target) * 100).rounded()), 999)
+        return min(Int((earned / Double(target) * 100 + 1e-9).rounded(.down)), 999)
     }
 
     static func milestones(
@@ -132,7 +132,7 @@ enum GamificationEngine {
         dayLetters: [String] = [],
         earnedFraction: Double = 0
     ) -> StokeSharePayload {
-        let earnedInt = Int(earned.rounded())
+        let earnedInt = Int(earned.rounded(.down))
         let trimmedName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
         let periodEndDay = Calendar.current.startOfDay(for: periodEnd)
         return StokeSharePayload(

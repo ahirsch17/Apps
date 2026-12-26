@@ -11,7 +11,7 @@ struct WeekHistoryRowView: View {
     let met: Bool?
 
     var body: some View {
-        let earnedInt = Int(earned.rounded())
+        let earnedInt = Int(earned.rounded(.down))
         let pct = GamificationEngine.weekCompletionPercent(earned: earned, target: target)
 
         VStack(alignment: .leading, spacing: 8) {
@@ -28,7 +28,7 @@ struct WeekHistoryRowView: View {
 
                         if isShortWeek {
                             Text("Short week")
-                                .font(.caption2.weight(.semibold))
+                                .font(.footnote.weight(.semibold))
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .background(StokeTheme.parchment)
@@ -43,13 +43,13 @@ struct WeekHistoryRowView: View {
                 statusLabel
             }
 
-            Text("\(earnedInt) / \(target) pts · \(pct)%")
+            Text("\(earnedInt) of \(target) points")
                 .font(.subheadline)
                 .monospacedDigit()
                 .foregroundStyle(StokeTheme.ink)
 
             ProgressView(value: min(earned / Double(max(target, 1)), 1.0))
-                .tint(met == true ? StokeTheme.sage : StokeTheme.terracotta)
+                .tint(earned >= Double(target) ? StokeTheme.sage : StokeTheme.terracotta)
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
@@ -62,14 +62,14 @@ struct WeekHistoryRowView: View {
                 Text("In progress")
                     .foregroundStyle(StokeTheme.terracottaDeep)
             } else if met == true {
-                Text("Complete")
+                Text("Goal met")
                     .foregroundStyle(StokeTheme.sageDeep)
             } else {
-                Text("Incomplete")
+                Text("Missed")
                     .foregroundStyle(StokeTheme.inkMuted)
             }
         }
-        .font(.caption.weight(.semibold))
+        .font(.footnote.weight(.semibold))
     }
 }
 
@@ -126,7 +126,7 @@ struct WeekHistoryDetailSheet: View {
     private var headerBlock: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(item.dateRange)
-                .font(.system(.title2, design: .serif, weight: .semibold))
+                .font(.system(.title2, weight: .semibold))
                 .foregroundStyle(StokeTheme.ink)
 
             HStack(spacing: 8) {
@@ -135,7 +135,7 @@ struct WeekHistoryDetailSheet: View {
                     .foregroundStyle(StokeTheme.inkMuted)
                 if item.isShortWeek {
                     Text("Short week")
-                        .font(.caption2.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(StokeTheme.parchment)
@@ -145,7 +145,7 @@ struct WeekHistoryDetailSheet: View {
             }
 
             Text(item.statusText)
-                .font(.caption.weight(.semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(item.statusColor)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -157,7 +157,7 @@ struct WeekHistoryDetailSheet: View {
             HStack {
                 statTile(
                     title: "Points",
-                    value: "\(Int(item.earned.rounded())) / \(item.target)"
+                    value: "\(Int(item.earned.rounded(.down))) / \(item.target)"
                 )
                 statTile(
                     title: "Of goal",

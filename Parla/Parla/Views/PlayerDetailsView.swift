@@ -84,7 +84,7 @@ struct PlayerDetailsView: View {
                         .padding(.top, 6)
                 }
                 .padding(24)
-                .photoCard(cornerRadius: 24)
+                .photoCard(cornerRadius: 14)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 40)
             }

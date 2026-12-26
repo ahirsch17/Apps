@@ -359,7 +359,7 @@ struct PlacementView: View {
                         }
                     }
                     Text("Say it in \(lang.displayName)")
-                        .font(Parla.caption(12))
+                        .font(Parla.caption(13))
                         .foregroundStyle(.white.opacity(0.75))
                     Text(item.phrase.english)
                         .font(Parla.display(26))
@@ -368,7 +368,7 @@ struct PlacementView: View {
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .photoCard(cornerRadius: 18)
+                .photoCard(cornerRadius: 14)
 
                 HStack(spacing: 8) {
                     Image(systemName: listening ? "waveform" : "mic.slash")

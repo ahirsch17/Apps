@@ -9,41 +9,31 @@ struct InterestsOnboardingView: View {
     private var interests: [Interest] { viewModel.eventsData?.interests ?? [] }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer()
-
-            VStack(spacing: 12) {
-                Text("Almost done")
-                    .font(SparqFont.captionMedium())
-                    .foregroundStyle(SparqTheme.accent)
-                Text("What are you into?")
-                    .font(SparqFont.greeting())
-                Text("Pick at least two. We'll prioritize campus events and hangouts that fit.")
-                    .font(SparqFont.secondary())
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-            }
-
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 12) {
-                ForEach(interests) { interest in
-                    interestChip(interest)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("What are you into?")
+                        .font(SparqFont.greeting())
+                    Text("Pick at least two.")
+                        .font(.body)
+                        .foregroundStyle(SparqTheme.muted)
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+                    ForEach(interests) { interestChip($0) }
                 }
             }
             .padding(.horizontal, 24)
-            .padding(.top, 28)
-
-            Spacer()
-
-            Button {
+            .padding(.top, 48)
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button("Show my events") {
                 Task { await viewModel.completeOnboarding(selected: Array(selected)) }
-            } label: {
-                Text("Continue")
             }
             .buttonStyle(SparqPrimaryButtonStyle())
             .disabled(selected.count < 2)
-            .padding(.horizontal, 28)
-            .padding(.bottom, 40)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 16)
+            .background(SparqTheme.screenBackground(colorScheme))
         }
         .background(SparqTheme.screenBackground(colorScheme).ignoresSafeArea())
         .task { await viewModel.loadEvents() }
@@ -54,21 +44,23 @@ struct InterestsOnboardingView: View {
         return Button {
             if picked { selected.remove(interest.id) } else { selected.insert(interest.id) }
         } label: {
-            VStack(spacing: 8) {
-                Image(systemName: interest.icon)
-                    .font(.title2)
+            HStack(spacing: 10) {
+                Image(systemName: picked ? "checkmark" : interest.icon)
+                    .font(.body.weight(.semibold))
+                    .frame(width: 26)
                 Text(interest.name)
-                    .font(SparqFont.captionMedium())
+                    .font(.body.weight(.medium))
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, minHeight: 88)
-            .background(picked ? SparqTheme.accent : SparqTheme.surface(colorScheme))
-            .foregroundStyle(picked ? .white : .primary)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .background(picked ? SparqTheme.fill : SparqTheme.surfaceMuted(colorScheme))
+            .foregroundStyle(picked ? SparqTheme.ink : .primary)
             .clipShape(RoundedRectangle(cornerRadius: SparqTheme.cornerRadius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: SparqTheme.cornerRadius, style: .continuous)
-                    .stroke(picked ? SparqTheme.accent : Color.primary.opacity(0.08), lineWidth: 1)
-            )
         }
+        .sensoryFeedback(.selection, trigger: picked)
+        .accessibilityAddTraits(picked ? .isSelected : [])
         .buttonStyle(.plain)
     }
 }

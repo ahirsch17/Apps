@@ -229,7 +229,7 @@ struct DeepResultView: View {
                 .font(Parla.uiBold(18))
                 .foregroundStyle(Parla.ink)
             Text(label)
-                .font(Parla.caption(11))
+                .font(Parla.caption(13))
                 .foregroundStyle(Parla.muted)
         }
         .frame(maxWidth: .infinity)

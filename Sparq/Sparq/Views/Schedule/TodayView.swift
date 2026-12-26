@@ -48,7 +48,7 @@ struct TodayView: View {
     private var pageHint: some View {
         Text(pageHintText)
             .font(.caption2)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(SparqTheme.muted)
             .frame(maxWidth: .infinity)
             .padding(.top, 4)
             .padding(.bottom, 2)
@@ -89,7 +89,7 @@ struct TodayView: View {
                     .font(.title2.weight(.bold))
                 Text("People and windows when you're both free.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
 
                 if !snapshot.friendsFreeNow.isEmpty {
                     freeNowSection
@@ -125,7 +125,7 @@ struct TodayView: View {
                     .font(.title2.weight(.bold))
                 Text("Events matched to your interests.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
 
                 let campusEvents = viewModel.featuredEvents()
                 if campusEvents.isEmpty {
@@ -169,7 +169,7 @@ struct TodayView: View {
                     .font(.title2.weight(.bold))
                 Text(BackendConfiguration.formattedToday())
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
             }
             Spacer()
             if !snapshot.friendsFreeNow.isEmpty {
@@ -195,7 +195,7 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Free now")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(SparqTheme.muted)
                 .textCase(.uppercase)
                 .tracking(0.5)
 
@@ -220,7 +220,7 @@ struct TodayView: View {
                     if !friend.location.isEmpty {
                         Text(friend.location)
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(SparqTheme.muted)
                             .lineLimit(1)
                     }
                 }
@@ -248,7 +248,7 @@ struct TodayView: View {
                     .lineLimit(1)
                 Text("\(meetup.contextLabel) · \(meetup.timeLabel)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -274,13 +274,13 @@ struct TodayView: View {
                     .lineLimit(1)
                 Text("\(event.timeLabel) · \(event.interestedCount) interested")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
                 .font(.caption2.weight(.bold))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(SparqTheme.muted)
         }
         .padding(12)
         .background(SparqTheme.surface(colorScheme))
@@ -298,12 +298,12 @@ struct TodayView: View {
                             .font(.subheadline.weight(.semibold))
                         Text("Tap to set activity or “available to hang”")
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(SparqTheme.muted)
                     }
                     Spacer()
                     Image(systemName: "chevron.up")
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(SparqTheme.muted)
                 }
                 .foregroundStyle(.primary)
             }
@@ -403,7 +403,7 @@ private struct FreeNowSheet: View {
                             if !friend.location.isEmpty {
                                 Text(friend.location)
                                     .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(SparqTheme.muted)
                             }
                         }
                         Spacer()
@@ -436,7 +436,7 @@ private struct LaterTodaySheet: View {
                             .font(.body.weight(.semibold))
                         Text("with \(meetup.namesLine)")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(SparqTheme.muted)
                     }
                 }
             }

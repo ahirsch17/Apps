@@ -12,7 +12,7 @@ struct FounderPickView: View {
 
     var body: some View {
         ZStack {
-            PaperBackground(chart: true)
+            PaperBackground()
             if scrolls {
                 ScrollView { content }
             } else {
@@ -25,22 +25,20 @@ struct FounderPickView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 16) {
-            LogLabel(isExistingPlayer ? "Harbor register · new entry" : "Harbor register", color: Logbook.ropeDeep)
             Text(isExistingPlayer ? "Who settles your island?" : "Who washed ashore with you?")
                 .font(Logbook.display(36))
                 .foregroundStyle(Logbook.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(isExistingPlayer
-                 ? "Your planks, builds and landmarks stay put. The founder decides what goes up next, and how it looks."
-                 : "A wrecked boat, and a village everyone gave up on. Your first minutes of effort light a fire. Then every point mends something, until people move back in. Same pace for all three founders, each with their own kit.")
-                .font(Logbook.text(15))
+                 ? "Everything you built stays. This decides what goes up next and how it looks."
+                 : "They help you rebuild. All three move at the same pace.")
+                .font(Logbook.text(17))
                 .foregroundStyle(Logbook.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(spacing: 0) {
-                InkRule(color: Logbook.ink.opacity(0.55), double: true)
                 ForEach(HarborFounder.allCases) { founder in
-                    FounderEntry(founder: founder, selected: selected == founder, isExistingPlayer: isExistingPlayer) {
+                    FounderEntry(founder: founder, selected: selected == founder) {
                         withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { selected = founder }
                         UISelectionFeedbackGenerator().selectionChanged()
                     }
@@ -53,7 +51,7 @@ struct FounderPickView: View {
                 LogHaptics.success()
                 onPick(selected)
             } label: {
-                Text(selected.map { "Settle with \($0.name.replacingOccurrences(of: "The ", with: "the "))" } ?? "Pick a founder")
+                Text(selected.map { "Start with \($0.name.replacingOccurrences(of: "The ", with: "the "))" } ?? "Choose one")
                     .frame(maxWidth: .infinity, minHeight: 54)
             }
             .buttonStyle(LogbookButtonStyle(kind: selected == nil ? .outline : .signal))
@@ -61,8 +59,8 @@ struct FounderPickView: View {
             .opacity(selected == nil ? 0.6 : 1)
             .padding(.top, 6)
 
-            Text("You pick once. Nothing to buy, ever.")
-                .font(Logbook.note(13))
+            Text("You choose once.")
+                .font(Logbook.note(14))
                 .foregroundStyle(Logbook.inkSoft)
                 .frame(maxWidth: .infinity)
         }
@@ -74,7 +72,6 @@ struct FounderPickView: View {
 private struct FounderEntry: View {
     let founder: HarborFounder
     let selected: Bool
-    var isExistingPlayer = true
     let onTap: () -> Void
 
     var body: some View {
@@ -89,29 +86,17 @@ private struct FounderEntry: View {
                         .font(Logbook.heading(24))
                         .foregroundStyle(Logbook.ink)
                     Text(founder.pitch)
-                        .font(Logbook.text(14))
+                        .font(Logbook.text(16))
                         .foregroundStyle(Logbook.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(founder.perk.uppercased())
-                        .font(Logbook.text(11, .bold))
-                        .tracking(1.2)
-                        .foregroundStyle(Logbook.ropeDeep)
-                        .padding(.top, 2)
-                    Text(firstBuilds)
-                        .font(Logbook.note(13))
-                        .foregroundStyle(Logbook.inkSoft)
                 }
                 Spacer(minLength: 0)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .foregroundStyle(selected ? Logbook.seafoam : Logbook.inkFaint)
             }
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .topTrailing) {
-                if selected {
-                    Stamp(top: "Signed", main: "Yes", color: Logbook.signal, size: 70, tilt: 12)
-                        .transition(.scale(scale: 1.8).combined(with: .opacity))
-                        .padding(.top, 6)
-                }
-            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -124,12 +109,5 @@ private struct FounderEntry: View {
         case .builder: .builder
         case .ranger: .ranger
         }
-    }
-
-    private var firstBuilds: String {
-        if !isExistingPlayer {
-            return "Washes up with \(ShipwreckCamp.startingKit(founder: founder)). First build: \(ShipwreckCamp.raftName(founder: founder).lowercased())."
-        }
-        return "First up: " + (1...2).map { HarborState.project(at: $0, founder: founder).name.lowercased() }.joined(separator: ", ")
     }
 }

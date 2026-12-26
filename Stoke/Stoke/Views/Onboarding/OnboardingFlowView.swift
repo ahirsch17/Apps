@@ -54,9 +54,9 @@ struct OnboardingFlowView: View {
     private var progressDots: some View {
         HStack(spacing: 4) {
             ForEach(0..<6, id: \.self) { index in
-                Rectangle()
-                    .fill(index <= step ? Logbook.ink : Logbook.inkFaint)
-                    .frame(width: 22, height: index == step ? 3 : 1.5)
+                Capsule()
+                    .fill(index <= step ? Logbook.seafoam : Logbook.inkFaint)
+                    .frame(width: 28, height: 6)
             }
         }
         .accessibilityLabel("Step \(step + 1) of 6")
@@ -123,7 +123,7 @@ struct OnboardingFlowView: View {
     private var healthStep: some View {
         onboardingPage(
             title: "Apple Health",
-            subtitle: "Turn On All when iOS asks. Stoke needs heart rate, workouts, steps, and stairs now — so nothing pops up mid-run later. Watch, Garmin, Whoop, and other bands count once they write to Health."
+            subtitle: "Turn On All when iOS asks. Stoke needs heart rate, workouts, steps, and stairs. Watch, Garmin, Whoop, and other bands count once they write to Health."
         ) {
             Text(MedicalDisclaimer.short)
                 .font(.caption2)
@@ -252,12 +252,10 @@ struct OnboardingFlowView: View {
         ScrollView {
         VStack(spacing: 22) {
             VStack(alignment: .leading, spacing: 10) {
-                LogLabel("Register · entry \(step)", color: Logbook.ropeDeep)
                 Text(title)
                     .font(Logbook.display(36))
                     .foregroundStyle(Logbook.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                InkRule(color: Logbook.ink.opacity(0.55), double: true)
                 if let subtitle {
                     Text(subtitle)
                         .font(Logbook.text(16))

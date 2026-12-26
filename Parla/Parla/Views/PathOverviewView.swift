@@ -28,27 +28,13 @@ struct PathOverviewView: View {
                     onDark: false
                 )
                 .padding(14)
-                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .stroke(Parla.line, lineWidth: 1)
                 )
 
                 if let current, !settings.chapterLocked(current) {
-                    if let pin = TownGeography.pin(for: settings.language, topicID: current.topic.id) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(pin.title)
-                                .font(Parla.uiBold(16))
-                                .foregroundStyle(Parla.ink)
-                            Text(pin.history)
-                                .font(Parla.ui(14))
-                                .foregroundStyle(Parla.muted)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Parla.accentSoft.opacity(0.55), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    }
                     currentHero(current)
                     warmupCard(current.topic)
                     comingUp(after: current)
@@ -68,7 +54,7 @@ struct PathOverviewView: View {
                 }
                 .tint(Parla.muted)
 
-                Text("Fluency takes months of speaking. Today only has to deepen this place with \(settings.character.name).")
+                Text("Fluency takes months. One chapter is plenty for today.")
                     .font(Parla.ui(13))
                     .foregroundStyle(Parla.faint)
                     .padding(.top, 4)
@@ -109,7 +95,7 @@ struct PathOverviewView: View {
             Text("Your story in \(settings.language.displayName)")
                 .font(Parla.display(24))
                 .foregroundStyle(Parla.ink)
-            Text("Each chapter is a new place and a new shift. Finish one and the next opens, with better pay for your home.")
+            Text("Finish a chapter to open the next one. Later ones pay more.")
                 .font(Parla.ui(14))
                 .foregroundStyle(Parla.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -119,7 +105,7 @@ struct PathOverviewView: View {
                 Label(settings.streakLabel, systemImage: settings.practicedToday ? "flame.fill" : "flame")
                     .foregroundStyle(settings.practicedToday ? Parla.turn : Parla.muted)
             }
-            .font(Parla.caption(12))
+            .font(Parla.caption(13))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
         }
@@ -172,7 +158,7 @@ struct PathOverviewView: View {
         if !upcoming.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Coming up")
-                    .font(Parla.caption(12))
+                    .font(Parla.caption(13))
                     .foregroundStyle(Parla.muted)
                     .padding(.bottom, 8)
                 ForEach(Array(upcoming)) { next in
@@ -221,7 +207,7 @@ struct PathOverviewView: View {
                     )
                     Spacer()
                     Text("You are here")
-                        .font(Parla.caption(12))
+                        .font(Parla.caption(13))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -265,7 +251,7 @@ struct PathOverviewView: View {
                     LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .top, endPoint: .center)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .scaleEffect(celebratingID == chapter.id ? 1.02 : 1)
         .animation(.spring(response: 0.4, dampingFraction: 0.75), value: celebratingID)
@@ -316,7 +302,7 @@ struct PathOverviewView: View {
                 if !group.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(stage.title)
-                            .font(Parla.caption(12))
+                            .font(Parla.caption(13))
                             .foregroundStyle(Parla.accent)
                             .padding(.top, 2)
 
@@ -333,12 +319,12 @@ struct PathOverviewView: View {
                                         .font(Parla.ui(15))
                                         .foregroundStyle(locked ? Parla.faint : Parla.ink)
                                     Text(chapter.topic.unit.title)
-                                        .font(Parla.caption(11))
+                                        .font(Parla.caption(13))
                                         .foregroundStyle(Parla.faint)
                                 }
                                 Spacer()
                                 Text(passed ? "Lived" : (here ? "Here" : "Later"))
-                                    .font(Parla.caption(12))
+                                    .font(Parla.caption(13))
                                     .foregroundStyle(Parla.muted)
                             }
                         }
@@ -355,7 +341,7 @@ struct PathOverviewView: View {
         ZStack(alignment: .bottomLeading) {
             SceneBackdrop(sceneKey: "scene_sunset")
                 .frame(height: 200)
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 8) {
                 Text("This arc is complete")
                     .font(Parla.display(26))
@@ -365,7 +351,7 @@ struct PathOverviewView: View {
                     .foregroundStyle(.white.opacity(0.9))
             }
             .padding(18)
-            .photoCard(cornerRadius: 18)
+            .photoCard(cornerRadius: 14)
             .padding(16)
         }
     }

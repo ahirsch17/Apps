@@ -79,7 +79,6 @@ struct FamilyBoardContent: View {
         return VStack(spacing: 14) {
             Text("THE FAMILY FIRE")
                 .font(.caption.weight(.bold))
-                .tracking(1.6)
                 .foregroundStyle(StokeTheme.terracottaDeep)
 
             HStack(spacing: 14) {

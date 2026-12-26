@@ -331,7 +331,7 @@ struct StoryFramePlayer: View {
             if talkerMember == nil {
                 if let speaker = frame.speaker {
                     Text(speaker)
-                        .font(Parla.caption(12))
+                        .font(Parla.caption(13))
                         .foregroundStyle(.white.opacity(0.72))
                 }
                 Text(frame.text)
@@ -353,14 +353,14 @@ struct StoryFramePlayer: View {
                 }
                 Spacer()
                 Text(isLast ? "Tap to begin" : "Tap to continue")
-                    .font(Parla.caption(12))
+                    .font(Parla.caption(13))
                     .foregroundStyle(.white.opacity(0.7))
             }
             .padding(.top, 4)
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .photoCard(cornerRadius: 24)
+        .photoCard(cornerRadius: 14)
         .padding(.horizontal, 16)
         .padding(.bottom, 26)
     }

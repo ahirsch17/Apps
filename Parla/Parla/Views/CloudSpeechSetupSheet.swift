@@ -68,7 +68,7 @@ struct CloudSpeechSetupSheet: View {
                 .tint(Parla.accent)
 
                 Text("The characters\u{2019} voices are made on your iPhone. Nothing about them goes to OpenAI.")
-                    .font(Parla.ui(12))
+                    .font(Parla.ui(13))
                     .foregroundStyle(Parla.faint)
 
                 if let error = settings.keychainError {

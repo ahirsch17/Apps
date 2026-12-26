@@ -3,8 +3,8 @@ import SwiftUI
 struct LiveSessionView: View {
     @Environment(LiveSessionManager.self) private var manager
 
-    private let ember = Color(red: 1.0, green: 0.62, blue: 0.30)
-    private let sea = Color(red: 0.45, green: 0.82, blue: 0.74)
+    private let ember = Color(red: 0.95, green: 0.69, blue: 0.20)
+    private let sea = Color(red: 0.36, green: 0.80, blue: 0.52)
 
     var body: some View {
         Group {
@@ -31,8 +31,8 @@ struct LiveSessionView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } else {
-                    Text("STOKE")
-                        .font(.system(size: 20, weight: .bold, design: .serif))
+                    Text("Stoke")
+                        .font(.system(size: 22, weight: .bold, design: .rounded))
                 }
                 if let week = manager.weekPoints, let target = manager.profile?.weekTarget {
                     weekLine(week, of: target)
@@ -40,18 +40,19 @@ struct LiveSessionView: View {
                 Button {
                     Task { await manager.start() }
                 } label: {
-                    Label("Start", systemImage: "flame.fill")
-                        .frame(maxWidth: .infinity)
+                    Label("Start", systemImage: "play.fill")
+                        .font(.system(.title3, design: .rounded, weight: .semibold))
+                        .frame(maxWidth: .infinity, minHeight: 36)
                 }
-                .tint(ember)
+                .tint(sea)
                 if case .failed(let message) = manager.phase {
                     Text("Couldn't start. \(message)")
-                        .font(.caption2)
+                        .font(.footnote)
                         .foregroundStyle(.red)
                         .multilineTextAlignment(.center)
                 } else if manager.profile == nil {
                     Text("Open Stoke on your iPhone once to see points here.")
-                        .font(.caption2)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
@@ -129,7 +130,7 @@ struct LiveSessionView: View {
 
     private func weekLine(_ week: Int, of target: Int) -> some View {
         Text("\(week) of \(target) this week")
-            .font(.caption2)
+            .font(.footnote)
             .monospacedDigit()
             .foregroundStyle(week >= target ? sea : .secondary)
     }

@@ -248,9 +248,9 @@ struct ActiveCallView: View {
             .padding(24)
             .frame(maxWidth: .infinity)
             .background(SF.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .stroke(SF.line, lineWidth: 1)
             )
             .padding(.horizontal, 28)

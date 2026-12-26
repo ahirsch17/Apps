@@ -17,7 +17,7 @@ struct HealthWarningBanner: View {
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 4)
                 Text("Fix")
-                    .font(Logbook.text(13, .semibold))
+                    .font(Logbook.text(14, .semibold))
                     .foregroundStyle(Logbook.signal)
                     .underline()
             }
@@ -52,7 +52,6 @@ struct HealthHelpSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                LogLabel("Harbor master's note", color: Logbook.signal)
                 Text(Self.title(problem))
                     .font(Logbook.heading(28))
                     .foregroundStyle(Logbook.ink)
@@ -70,7 +69,7 @@ struct HealthHelpSheet: View {
                     } label: {
                         HStack(spacing: 8) {
                             InkIconView(.watch, size: 20, color: Logbook.paper)
-                            Text("Start a live session")
+                            Text("Start workout")
                         }
                         .frame(maxWidth: .infinity, minHeight: 50)
                     }

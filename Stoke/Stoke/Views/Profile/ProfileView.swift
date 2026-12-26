@@ -51,8 +51,8 @@ struct ProfileView: View {
                         Label("Share my week", systemImage: "square.and.arrow.up")
                     }
                 } footer: {
-                    Text("Shares a local image of your week (like “147% of goal”). No account, no family sync, no server.")
-                        .font(.caption2)
+                    Text("Sends a picture of your week. Nothing else leaves your phone.")
+                        .font(.footnote)
                         .foregroundStyle(StokeTheme.inkMuted)
                 }
                 .onAppear {
@@ -114,8 +114,8 @@ struct ProfileView: View {
         } header: {
             Text("This week")
         } footer: {
-            Text("Only the weekly ring counts. Rest days are fine.")
-                .font(.caption2)
+            Text("Only the weekly total counts. Rest days are fine.")
+                .font(.footnote)
                 .foregroundStyle(StokeTheme.inkMuted)
         }
 
@@ -165,7 +165,7 @@ struct ProfileView: View {
             Text("Achievements")
         } footer: {
             Text("Tiles unlock when you hit a weekly goal.")
-                .font(.caption2)
+                .font(.footnote)
                 .foregroundStyle(StokeTheme.inkMuted)
         }
     }
@@ -252,7 +252,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Weekly goal")
                 } footer: {
-                    Text("Stoke sets this from how you move and nudges it a little after each week. A big week is a reward for your camp. It doesn't suddenly raise the bar.")
+                    Text("Stoke adjusts this a little after each week. One big week won't suddenly raise it.")
                 }
 
                 Section("Reminders") {
@@ -322,7 +322,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Your data")
                 } footer: {
-                    Text("Stoke keeps everything on this iPhone and sends nothing to us. Deleting clears your profile, goal, history, camp and reminders here. Heart-rate data stays in Apple Health; remove it there if you want.")
+                    Text("Everything stays on this iPhone. Deleting clears Stoke's data; your heart rate stays in Apple Health.")
                 }
 
                 Section {

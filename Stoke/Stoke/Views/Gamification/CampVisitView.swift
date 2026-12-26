@@ -50,7 +50,7 @@ struct CampVisitView: View {
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), alignment: .leading)], alignment: .leading, spacing: 6) {
                                 ForEach(person.collectionCounts, id: \.set) { entry in
                                     Label("\(entry.set.name) \(entry.owned)/\(entry.total)", systemImage: entry.set.symbol)
-                                        .font(HarborTheme.font(12, .semibold))
+                                        .font(HarborTheme.font(13, .semibold))
                                         .foregroundStyle(.white.opacity(0.85))
                                 }
                             }

@@ -12,12 +12,12 @@ struct MainTabView: View {
     @State private var showPost = false
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        VStack(spacing: 0) {
             Group {
                 switch tab {
-                case .forYou: ForYouTabView()
+                case .forYou: ForYouTabView(onSeeAll: { tab = .discover })
                 case .discover: DiscoverTabView()
-                case .myWeek: MyWeekTabView()
+                case .myWeek: MyWeekTabView(onBrowse: { tab = .forYou })
                 case .friends: MessagesTabView()
                 }
             }
@@ -33,15 +33,15 @@ struct MainTabView: View {
 
     private var bottomBar: some View {
         HStack(spacing: 0) {
-            tabButton(.forYou, icon: "sparkles", label: "For You")
+            tabButton(.forYou, icon: "calendar", label: "For you")
             tabButton(.discover, icon: "magnifyingglass", label: "Discover")
             centerAction
-            tabButton(.myWeek, icon: "bookmark.fill", label: "My Week")
-            tabButton(.friends, icon: "person.2.fill", label: "Friends", badge: viewModel.notificationCount)
+            tabButton(.myWeek, icon: "bookmark", label: "Saved")
+            tabButton(.friends, icon: "person.2", label: "Friends", badge: viewModel.notificationCount)
         }
         .padding(.horizontal, 8)
-        .padding(.top, 10)
-        .padding(.bottom, 6)
+        .padding(.top, 6)
+        .padding(.bottom, 2)
         .background(SparqTheme.surface(colorScheme).ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { Divider() }
     }
@@ -51,36 +51,40 @@ struct MainTabView: View {
             tab = value
         } label: {
             VStack(spacing: 4) {
-                ZStack(alignment: .topTrailing) {
-                    Image(systemName: icon)
-                        .font(.system(size: 18, weight: tab == value ? .semibold : .regular))
-                    if badge > 0 {
-                        Circle()
-                            .fill(SparqTheme.accentAction)
-                            .frame(width: 8, height: 8)
-                            .offset(x: 6, y: -2)
+                Image(systemName: icon)
+                    .symbolVariant(tab == value ? .fill : .none)
+                    .font(.system(size: 21))
+                    .frame(height: 24)
+                    .overlay(alignment: .topTrailing) {
+                        if badge > 0 {
+                            Circle()
+                                .fill(SparqTheme.alert)
+                                .frame(width: 9, height: 9)
+                                .offset(x: 5, y: -2)
+                        }
                     }
-                }
                 Text(label)
-                    .font(.caption2.weight(tab == value ? .semibold : .medium))
+                    .font(.caption.weight(tab == value ? .semibold : .regular))
             }
-            .foregroundStyle(tab == value ? SparqTheme.accent : Color.secondary)
+            .foregroundStyle(tab == value ? SparqTheme.accent : SparqTheme.muted)
+            .frame(minHeight: 48)
             .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(tab == value ? .isSelected : [])
+        .accessibilityValue(badge > 0 ? "\(badge) new" : "")
     }
 
     private var centerAction: some View {
         Button { showPost = true } label: {
             Image(systemName: "plus")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: 52, height: 52)
-                .background(SparqTheme.accent)
-                .clipShape(Circle())
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(SparqTheme.ink)
+                .frame(width: 52, height: 44)
+                .background(SparqTheme.fill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
-        .offset(y: -10)
         .frame(maxWidth: .infinity)
         .accessibilityLabel("Post an event")
     }

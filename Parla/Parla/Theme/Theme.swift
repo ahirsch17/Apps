@@ -2,20 +2,20 @@ import SwiftUI
 import UIKit
 
 /// Parla visual system. Episode-style story game: light, simple, illustrated.
-/// Soft peach canvas, friendly teal, coral "your turn". Not photoreal documentary.
+/// The painted scenes carry the color. Controls stay on plain light surfaces, with teal for actions and coral for "your turn".
 enum Parla {
-    static let canvas = Color(red: 1.0, green: 0.96, blue: 0.93) // soft peach wash
-    static let surface = Color(red: 1.0, green: 0.99, blue: 0.98)
-    static let ink = Color(red: 0.22, green: 0.20, blue: 0.24)
-    static let muted = Color(red: 0.48, green: 0.44, blue: 0.46)
-    static let faint = Color(red: 0.46, green: 0.43, blue: 0.45) // was too light to read (1.9:1)
-    static let line = Color(red: 0.92, green: 0.88, blue: 0.86)
-    static let track = Color(red: 0.92, green: 0.88, blue: 0.86)
+    static let canvas = Color(red: 0.957, green: 0.965, blue: 0.968)
+    static let surface = Color(red: 1, green: 1, blue: 1)
+    static let ink = Color(red: 0.10, green: 0.14, blue: 0.17)
+    static let muted = Color(red: 0.34, green: 0.38, blue: 0.41)
+    static let faint = Color(red: 0.42, green: 0.46, blue: 0.49)
+    static let line = Color(red: 0.88, green: 0.90, blue: 0.91)
+    static let track = Color(red: 0.88, green: 0.90, blue: 0.91)
 
     // Friendly teal, playful, not heavy editorial.
-    static let accent = Color(red: 0.16, green: 0.48, blue: 0.51) // AA with white text and on cards
-    static let accentSoft = Color(red: 0.16, green: 0.48, blue: 0.51).opacity(0.12)
-    static let accentDeep = Color(red: 0.10, green: 0.38, blue: 0.42)
+    static let accent = Color(red: 0.0, green: 0.43, blue: 0.47)
+    static let accentSoft = Color(red: 0.0, green: 0.43, blue: 0.47).opacity(0.12)
+    static let accentDeep = Color(red: 0.0, green: 0.33, blue: 0.37)
     static let success = Color(red: 0.24, green: 0.49, blue: 0.38)
     static let successSoft = Color(red: 0.24, green: 0.49, blue: 0.38).opacity(0.14)
     static let turn = Color(red: 0.69, green: 0.34, blue: 0.32) // coral, deepened so corrections read as text
@@ -95,9 +95,9 @@ private struct PrimaryButtonBody: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
             .background(filled ? tint : Color.clear)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .stroke(filled ? Color.clear : tint.opacity(0.28), lineWidth: 1.5)
             )
             .opacity(isEnabled ? (configuration.isPressed ? 0.82 : 1) : 0.45)
@@ -118,7 +118,7 @@ struct StageChip: View {
 
     var body: some View {
         Text(text)
-            .font(Parla.caption(12))
+            .font(Parla.caption(13))
             .foregroundStyle(foreground)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
@@ -268,9 +268,9 @@ struct SessionCard<Content: View>: View {
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Parla.surface.opacity(0.96))
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .stroke(Parla.line.opacity(0.55), lineWidth: 1)
             )
     }
@@ -279,7 +279,7 @@ struct SessionCard<Content: View>: View {
 extension View {
     /// A text card for content that sits over a photo. Blur first, then a dark tint,
     /// so bright parts of the image never wash out the text.
-    func photoCard(cornerRadius: CGFloat = 20, darkness: Double = 0.42) -> some View {
+    func photoCard(cornerRadius: CGFloat = 14, darkness: Double = 0.62) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         return self.background(
             ZStack {

@@ -28,4 +28,17 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Sparq
         DEVELOPMENT_TEAM: SPDTT4AL46
     scheme:
-      testTargets: []
+      testTargets:
+        - SparqTests
+  SparqTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SparqTests
+    dependencies:
+      - target: Sparq
+    settings:
+      base:
+        SWIFT_VERSION: 5.0
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.alexhirsch.sparq.tests

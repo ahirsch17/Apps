@@ -24,12 +24,7 @@ struct LooksPanel: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     Button { session.toggleAuto() } label: {
-                        Label("Auto", systemImage: "wand.and.stars")
-                            .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(Capsule().fill(session.isAutoApplied ? Theme.accent : Theme.card))
-                            .foregroundStyle(session.isAutoApplied ? Color.black : Color.primary)
+                        Text("Auto").pill(selected: session.isAutoApplied)
                     }
                     Divider().frame(height: 18)
                     chip("All", selected: category == nil) { category = nil }
@@ -61,9 +56,9 @@ struct LooksPanel: View {
                                 RoundedRectangle(cornerRadius: 12)
                                     .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
                                     .foregroundStyle(.secondary)
-                                    .frame(width: 72, height: 72)
+                                    .frame(width: 76, height: 76)
                                     .overlay(Image(systemName: "square.and.arrow.down").foregroundStyle(.secondary))
-                                Text("Import .cube").font(.caption2).frame(width: 76)
+                                Text("Import .cube").font(.caption).frame(width: 80)
                             }
                         }
                     }
@@ -71,7 +66,7 @@ struct LooksPanel: View {
                 .buttonStyle(.plain)
                 .padding(.horizontal)
             }
-            .frame(height: 98)
+            .frame(height: 102)
 
             HStack(spacing: 14) {
                 if session.edit.base != .original {
@@ -83,18 +78,20 @@ struct LooksPanel: View {
                         format: { "\(Int(($0 * 100).rounded()))%" }
                     )
                 } else {
-                    Text("Tap a look to try it on your photo. Hold the split button to compare.")
-                        .font(.caption)
+                    Text("Tap a look to try it.")
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Button { session.edit.protectSkin.toggle() } label: {
                     VStack(spacing: 2) {
-                        Image(systemName: session.edit.protectSkin ? "face.smiling.inverse" : "face.smiling")
+                        Image(systemName: session.edit.protectSkin ? "checkmark.circle.fill" : "circle")
                             .font(.system(size: 20))
-                        Text("Skin").font(.caption2)
+                        Text("Keep skin").font(.caption)
                     }
                     .foregroundStyle(session.edit.protectSkin ? Theme.accent : .secondary)
+                    .frame(minWidth: 60, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(session.edit.protectSkin ? "Skin protection on" : "Skin protection off")
@@ -123,11 +120,7 @@ struct LooksPanel: View {
     private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.caption.weight(selected ? .semibold : .regular))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(selected ? Theme.accent.opacity(0.25) : Color.clear))
-                .foregroundStyle(selected ? Theme.accent : .secondary)
+                .pill(selected: selected)
         }
     }
 
@@ -157,10 +150,9 @@ struct TunePanel: View {
         ScrollView {
             VStack(spacing: 12) {
                 Button { session.toggleAuto() } label: {
-                    Label(session.isAutoApplied ? "Auto applied" : "Auto fix light & color", systemImage: "wand.and.stars")
+                    Text(session.isAutoApplied ? "Auto is on" : "Auto fix light and color")
                         .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 9)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .background(Capsule().fill(session.isAutoApplied ? Theme.accent : Theme.card))
                         .foregroundStyle(session.isAutoApplied ? Color.black : Color.primary)
                 }
@@ -180,7 +172,7 @@ struct TunePanel: View {
                     value: $session.edit.tune.saturation,
                     range: 0...2,
                     neutral: 1,
-                    format: { String(format: "%+.0f", ($0 - 1) * 100) }
+                    format: { signed(($0 - 1) * 100) }
                 )
                 LabeledSlider(title: "Vibrance", value: $session.edit.tune.vibrance)
 
@@ -199,14 +191,16 @@ struct TunePanel: View {
 
                 Toggle("Black & white", isOn: $session.edit.tune.monochrome)
                     .font(.subheadline)
+                    .tint(.gray)
 
-                Button("Reset Tune") {
+                Button("Reset") {
                     var next = session.edit
                     next.tune = .neutral
                     next.effects = .none
                     session.edit = next
                 }
-                .font(.footnote)
+                .font(.subheadline)
+                .frame(minHeight: 44)
                 .disabled(session.edit.tune == .neutral && session.edit.effects == .none)
                 .padding(.top, 4)
             }
@@ -219,8 +213,8 @@ struct TunePanel: View {
     }
 
     private func section(_ title: String) -> some View {
-        Text(title.uppercased())
-            .font(.caption2.weight(.semibold))
+        Text(title)
+            .font(.headline)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 6)
@@ -257,7 +251,7 @@ struct CropPanel: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 Text(session.edit.crop.aspect.hint)
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                 LabeledSlider(
                     title: "Zoom",
@@ -266,8 +260,9 @@ struct CropPanel: View {
                     neutral: 1,
                     format: { String(format: "%.1f×", $0) }
                 )
-                Button("Reset crop") { session.edit.crop = Crop() }
-                    .font(.footnote)
+                Button("Reset") { session.edit.crop = Crop() }
+                    .font(.subheadline)
+                    .frame(minHeight: 44)
                     .disabled(session.edit.crop.isIdentity)
             }
             .padding(.horizontal)
@@ -305,8 +300,8 @@ struct MatchPanel: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Copy the colors of any photo: a shot from your feed, a movie still, a friend's edit. It adapts to each photo instead of stamping one filter on everything.")
-                    .font(.footnote)
+                Text("Copy the colors from another photo or a movie still.")
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
 
                 HStack(spacing: 12) {
@@ -320,16 +315,16 @@ struct MatchPanel: View {
                     PhotosPicker(selection: $pick, matching: .images) {
                         Label(isMatched ? "Choose another" : "Choose a reference photo", systemImage: "photo")
                             .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 44)
                             .background(Theme.card, in: Capsule())
                     }
                 }
 
                 let others = store.items.filter { $0.id != session.item.id }
                 if !others.isEmpty {
-                    Text("Or match one of your other shots, so a set looks consistent")
-                        .font(.caption)
+                    Text("Or match one of your own")
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {

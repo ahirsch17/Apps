@@ -29,7 +29,7 @@ struct HealthAccessHelpCard: View {
                             .lineLimit(expanded ? 3 : 1)
                         if !expanded {
                             Text("Tap for fix steps")
-                                .font(StokeTheme.ui(12))
+                                .font(StokeTheme.ui(13))
                                 .foregroundStyle(.white.opacity(0.65))
                         }
                     }
@@ -171,7 +171,7 @@ struct HealthAccessHelpCard: View {
     private func step(_ number: Int, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("\(number)")
-                .font(StokeTheme.uiBold(11))
+                .font(StokeTheme.uiBold(13))
                 .foregroundStyle(.white)
                 .frame(width: 18, height: 18)
                 .background(Circle().fill(StokeTheme.terracotta))

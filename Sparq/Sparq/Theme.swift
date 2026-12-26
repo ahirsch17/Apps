@@ -2,41 +2,56 @@ import SwiftUI
 
 // MARK: - Brand & surfaces
 //
-// Student-facing UI uses warm product colors (approachable daily use).
-// VT maroon/orange on SSO/pilot co-brand only, not every button
-// See docs/BRAND_GUIDE.md for psychology rationale.
+// Looks like a flyer on a campus board: marigold paper, navy ink, plain white behind it.
+// Marigold is only ever a fill. It is too light to read as text on white, so text and
+// icons use `accent`, which is navy in light mode and marigold in dark mode.
 
 enum SparqTheme {
-    // Product purple - matches design mockups (#6366F1)
-    static let accent = Color(red: 0.388, green: 0.404, blue: 0.945)
-    static let accentSoft = Color(red: 0.925, green: 0.925, blue: 0.996)
+    /// Marigold fill for the main button, the selected chip and the logo.
+    static let fill = Color(red: 1.0, green: 0.760, blue: 0.180)
+    /// Text and icons that sit on `fill`.
+    static let ink = Color(red: 0.075, green: 0.125, blue: 0.235)
 
-    // Secondary lavender / coral accent for CTAs
-    static let accentAction = Color(red: 0.545, green: 0.361, blue: 0.965) // #8B5CF6
-    static let accentActionSoft = accentAction.opacity(0.12)
+    /// Links, icons and selected labels.
+    static let accent = adaptive(light: UIColor(red: 0.075, green: 0.125, blue: 0.235, alpha: 1),
+                                 dark: UIColor(red: 1.0, green: 0.760, blue: 0.180, alpha: 1))
+    static let accentSoft = adaptive(light: UIColor(red: 1.0, green: 0.945, blue: 0.800, alpha: 1),
+                                     dark: UIColor(red: 0.250, green: 0.205, blue: 0.090, alpha: 1))
 
-    static let accentSecondary = Color(red: 0.655, green: 0.545, blue: 0.980) // #A78BFA
+    static let accentAction = accent
+    static let accentActionSoft = accentSoft
+    static let accentSecondary = adaptive(light: UIColor(red: 0.850, green: 0.560, blue: 0.0, alpha: 1),
+                                          dark: UIColor(red: 1.0, green: 0.760, blue: 0.180, alpha: 1))
+    /// Places, captions and other supporting text. Darker than the system grey so it reads in sunlight.
+    static let muted = adaptive(light: UIColor(red: 0.330, green: 0.360, blue: 0.420, alpha: 1),
+                                dark: UIColor(red: 0.720, green: 0.740, blue: 0.780, alpha: 1))
+    /// Unread dot.
+    static let alert = Color(red: 0.850, green: 0.190, blue: 0.160)
+
+    private static func adaptive(light: UIColor, dark: UIColor) -> Color {
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
 
     // VT official tones: SSO screen & pilot co-brand only
     static let vtMaroon = Color(red: 0.525, green: 0.122, blue: 0.255)
     static let vtOrange = Color(red: 0.812, green: 0.267, blue: 0.125)
 
-    static let free = Color(red: 0.063, green: 0.725, blue: 0.506) // #10B981
+    static let free = Color(red: 0.090, green: 0.530, blue: 0.310)
     static let freeSoft = Color(red: 0.820, green: 0.980, blue: 0.898)
     static let busy = Color(red: 0.55, green: 0.55, blue: 0.58)
-    static let studying = Color(red: 0.388, green: 0.400, blue: 0.945) // indigo
+    static let studying = Color(red: 0.180, green: 0.420, blue: 0.780)
     static let onTheWay = Color(red: 0.231, green: 0.510, blue: 0.965)
 
     static let classBlock = accent
-    static let classBlockSoft = Color(red: 0.91, green: 0.91, blue: 0.99)
+    static let classBlockSoft = accentSoft
     static let scheduleOrange = Color(red: 0.976, green: 0.451, blue: 0.086)
     static let scheduleOrangeSoft = Color(red: 1.0, green: 0.96, blue: 0.92)
 
-    static let cornerRadius: CGFloat = 16
-    static let cardRadius: CGFloat = 16
+    static let cornerRadius: CGFloat = 12
+    static let cardRadius: CGFloat = 12
     static let cardPadding: CGFloat = 16
-    static let chipRadius: CGFloat = 20
-    static let buttonRadius: CGFloat = 24
+    static let chipRadius: CGFloat = 10
+    static let buttonRadius: CGFloat = 12
 
     static func scheduleClassColors(for courseCode: String) -> (fill: Color, accent: Color) {
         let bucket = abs(courseCode.hashValue) % 3
@@ -48,7 +63,7 @@ enum SparqTheme {
     }
 
     static func screenBackground(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.06, green: 0.06, blue: 0.08) : Color(red: 0.98, green: 0.98, blue: 0.99)
+        scheme == .dark ? Color(red: 0.06, green: 0.06, blue: 0.08) : .white
     }
 
     static func surface(_ scheme: ColorScheme) -> Color {
@@ -56,7 +71,7 @@ enum SparqTheme {
     }
 
     static func surfaceMuted(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.14, green: 0.14, blue: 0.16) : Color(red: 0.945, green: 0.945, blue: 0.955)
+        scheme == .dark ? Color(red: 0.14, green: 0.14, blue: 0.16) : Color(red: 0.945, green: 0.950, blue: 0.955)
     }
 
     static func divider(_ scheme: ColorScheme) -> Color {
@@ -67,49 +82,65 @@ enum SparqTheme {
 // MARK: - Typography
 
 enum SparqFont {
-    static func screenTitle() -> Font { .title2.weight(.semibold) }
-    static func greeting() -> Font { .title2.weight(.semibold) }
-    static func sectionTitle() -> Font { .subheadline.weight(.semibold) }
-    static func cardTitle() -> Font { .subheadline.weight(.semibold) }
-    static func body() -> Font { .subheadline }
-    static func secondary() -> Font { .footnote }
-    static func caption() -> Font { .caption }
-    static func captionMedium() -> Font { .caption.weight(.medium) }
+    static func screenTitle() -> Font { .title.weight(.bold) }
+    static func greeting() -> Font { .title.weight(.bold) }
+    static func sectionTitle() -> Font { .headline }
+    static func cardTitle() -> Font { .headline }
+    static func body() -> Font { .body }
+    static func secondary() -> Font { .subheadline }
+    static func caption() -> Font { .footnote }
+    static func captionMedium() -> Font { .footnote.weight(.medium) }
     static func wordmark(_ size: SparqWordmark.Size) -> Font {
         switch size {
-        case .large: return .system(size: 28, weight: .semibold, design: .default)
-        case .compact: return .system(size: 17, weight: .semibold, design: .default)
+        case .large: return .system(size: 40, weight: .heavy, design: .default)
+        case .compact: return .system(size: 19, weight: .heavy, design: .default)
         }
     }
 }
 
 // MARK: - Wordmark & mark
 
-/// Spark mark - matches app icon (8-point spark, not pause bars / plus).
+/// A flyer with tear-off tabs, one already taken. Matches the app icon.
 struct SparqMark: View {
     enum Size { case hero, compact, toolbar }
     var size: Size = .hero
 
     private var extent: CGFloat {
         switch size {
-        case .hero: return 56
+        case .hero: return 84
         case .compact: return 34
         case .toolbar: return 22
         }
     }
 
     var body: some View {
-        Image(systemName: "sparkle")
-            .font(.system(size: extent * 0.72, weight: .bold))
-            .foregroundStyle(
-                LinearGradient(
-                    colors: [SparqTheme.accent, SparqTheme.accentAction],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .frame(width: extent, height: extent)
+        FlyerShape()
+            .fill(SparqTheme.fill)
+            .overlay(alignment: .top) {
+                Text("S")
+                    .font(.system(size: extent * 0.56, weight: .black))
+                    .foregroundStyle(SparqTheme.ink)
+                    .padding(.top, extent * 0.04)
+            }
+            .frame(width: extent * 0.82, height: extent)
+            .rotationEffect(.degrees(-5))
             .accessibilityHidden(true)
+    }
+}
+
+private struct FlyerShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let sheet = rect.height * 0.72
+        path.addRoundedRect(in: CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: sheet),
+                            cornerSize: CGSize(width: 3, height: 3))
+        let gap = rect.width * 0.035
+        let tab = (rect.width - gap * 4) / 5
+        for i in 0..<5 where i != 3 {
+            path.addRect(CGRect(x: rect.minX + CGFloat(i) * (tab + gap), y: rect.minY + sheet - 1,
+                                width: tab, height: rect.height - sheet + 1))
+        }
+        return path
     }
 }
 
@@ -153,23 +184,6 @@ struct SparqBrandLockup: View {
     }
 }
 
-struct VTPilotBadge: View {
-    var body: some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(SparqTheme.vtOrange)
-                .frame(width: 8, height: 8)
-            Text("Virginia Tech pilot")
-                .font(SparqFont.captionMedium())
-                .foregroundStyle(SparqTheme.vtMaroon)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(SparqTheme.vtMaroon.opacity(0.08))
-        .clipShape(Capsule())
-    }
-}
-
 // MARK: - Cards & buttons
 
 struct SurfaceCard: ViewModifier {
@@ -188,14 +202,17 @@ struct SurfaceCard: ViewModifier {
 }
 
 struct SparqPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.semibold))
-            .padding(.horizontal, 14)
+            .font(.body.weight(.semibold))
+            .padding(.horizontal, 16)
             .padding(.vertical, 8)
-            .frame(maxWidth: .infinity)
-            .background(SparqTheme.accent.opacity(configuration.isPressed ? 0.85 : 1))
-            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(isEnabled ? SparqTheme.fill : SparqTheme.fill.opacity(0.35))
+            .foregroundStyle(isEnabled ? AnyShapeStyle(SparqTheme.ink) : AnyShapeStyle(.secondary))
+            .opacity(configuration.isPressed ? 0.8 : 1)
             .clipShape(RoundedRectangle(cornerRadius: SparqTheme.buttonRadius, style: .continuous))
     }
 }
@@ -205,10 +222,10 @@ struct SparqSecondaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.medium))
-            .padding(.horizontal, 14)
+            .font(.body.weight(.medium))
+            .padding(.horizontal, 16)
             .padding(.vertical, 8)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 52)
             .background(SparqTheme.surfaceMuted(colorScheme))
             .foregroundStyle(.primary)
             .clipShape(RoundedRectangle(cornerRadius: SparqTheme.buttonRadius, style: .continuous))
@@ -221,11 +238,11 @@ struct SparqChipModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .font(.caption.weight(.medium))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(selected ? SparqTheme.accent : SparqTheme.surfaceMuted(colorScheme))
-            .foregroundStyle(selected ? .white : .primary)
+            .font(.subheadline.weight(selected ? .semibold : .regular))
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(selected ? SparqTheme.fill : SparqTheme.surfaceMuted(colorScheme))
+            .foregroundStyle(selected ? SparqTheme.ink : .primary)
             .clipShape(RoundedRectangle(cornerRadius: SparqTheme.chipRadius, style: .continuous))
     }
 }
@@ -260,7 +277,7 @@ struct SectionHeader: View {
             if let subtitle {
                 Text(subtitle)
                     .font(SparqFont.caption())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
             }
         }
     }
@@ -297,7 +314,7 @@ struct ToolbarIconButton: View {
                 Image(systemName: systemName)
                     .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
                     .background(SparqTheme.accentSoft)
                     .clipShape(Circle())
 
@@ -307,7 +324,7 @@ struct ToolbarIconButton: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                        .background(SparqTheme.accentAction)
+                        .background(SparqTheme.alert)
                         .clipShape(Capsule())
                         .offset(x: 6, y: -4)
                 }
@@ -371,15 +388,15 @@ extension ClassConnection.Kind {
 enum FriendColorPalette {
     private static let palette: [Color] = [
         Color(red: 0.53, green: 0.12, blue: 0.26),
-        Color(red: 0.22, green: 0.55, blue: 0.95),
-        Color(red: 0.18, green: 0.72, blue: 0.48),
-        Color(red: 0.81, green: 0.27, blue: 0.13),
-        Color(red: 0.45, green: 0.38, blue: 0.85),
-        Color(red: 0.20, green: 0.65, blue: 0.72),
+        Color(red: 0.12, green: 0.40, blue: 0.76),
+        Color(red: 0.08, green: 0.47, blue: 0.29),
+        Color(red: 0.72, green: 0.23, blue: 0.10),
+        Color(red: 0.30, green: 0.34, blue: 0.42),
+        Color(red: 0.05, green: 0.42, blue: 0.50),
     ]
 
     static func color(for friendId: String) -> Color {
-        palette[abs(friendId.hashValue) % palette.count]
+        palette[friendId.unicodeScalars.reduce(0) { ($0 * 31 + Int($1.value)) % 9973 } % palette.count]
     }
 
     static func initials(for name: String) -> String {
@@ -401,7 +418,7 @@ struct FriendAvatarView: View {
 
     var body: some View {
         Text(FriendColorPalette.initials(for: name))
-            .font(.system(size: size * 0.32, weight: .bold, design: .rounded))
+            .font(.system(size: size * 0.32, weight: .bold))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
             .background(FriendColorPalette.color(for: friendId))

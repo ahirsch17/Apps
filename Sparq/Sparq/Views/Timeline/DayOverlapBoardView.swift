@@ -65,14 +65,14 @@ struct DayOverlapBoardView: View {
                     .font(.headline.weight(.semibold))
                 Text("Swipe for your full day · 8am to 7pm")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
             }
             Spacer()
             if nowMinutes >= board.dayRange.lowerBound, nowMinutes <= board.dayRange.upperBound {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("Now")
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(SparqTheme.muted)
                     Text(ScheduleEngine.formatTime12Hour(nowMinutes))
                         .font(.caption.weight(.semibold))
                         .monospacedDigit()
@@ -166,7 +166,7 @@ struct DayOverlapBoardView: View {
                     Text(shortHour(minutes / 60))
                         .font(.system(size: 10, weight: .medium, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(SparqTheme.muted)
                 }
                 .offset(x: x - 12, y: 0)
             }
@@ -209,7 +209,7 @@ struct DayOverlapBoardView: View {
             if w > 36, let label = block.label {
                 Text(label)
                     .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .padding(.horizontal, 4)
@@ -297,7 +297,7 @@ struct DayOverlapBoardView: View {
         } label: {
             Text("Overlap minutes")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(SparqTheme.muted)
         }
     }
 
@@ -312,15 +312,15 @@ struct DayOverlapBoardView: View {
         VStack(spacing: 10) {
             Image(systemName: "star.circle")
                 .font(.title)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(SparqTheme.muted)
             Text("Star close friends to see overlap rows")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(SparqTheme.muted)
                 .multilineTextAlignment(.center)
             if !board.classBlocks.isEmpty {
                 Text("\(board.classBlocks.count) class\(board.classBlocks.count == 1 ? "" : "es") on your schedule today")
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(SparqTheme.muted)
             }
         }
         .frame(maxWidth: .infinity)

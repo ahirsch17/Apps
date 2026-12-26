@@ -12,8 +12,8 @@ struct MaskStroke: Codable, Hashable {
 }
 
 /// "Make this color look like that": a selective color change that keeps the natural shading.
-struct ColorShift: Identifiable, Hashable {
-    let id = UUID()
+struct ColorShift: Codable, Identifiable, Hashable {
+    var id = UUID()
     var target: RGB
     var samplePoint: SIMD2<Float>?
     var range: Float = 0.4

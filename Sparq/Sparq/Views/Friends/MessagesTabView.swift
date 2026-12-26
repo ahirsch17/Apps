@@ -24,22 +24,23 @@ struct MessagesTabView: View {
                         requestsBanner
                     }
                     friendsSection
-                    if !viewModel.suggested.isEmpty {
+                    if !viewModel.suggested.isEmpty, searchText.isEmpty {
                         suggestionsSection
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 100)
+                .padding(.bottom, 24)
             }
             .background(SparqTheme.screenBackground(colorScheme))
             .navigationTitle("Friends")
             .navigationBarTitleDisplayMode(.large)
-            .searchable(text: $searchText, prompt: "Search friends")
+            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search friends")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showNotifications = true } label: {
                         Image(systemName: "bell")
                     }
+                    .accessibilityLabel("Friend requests")
                 }
             }
         }
@@ -59,16 +60,13 @@ struct MessagesTabView: View {
                     .foregroundStyle(SparqTheme.accent)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(viewModel.notificationCount) friend request\(viewModel.notificationCount == 1 ? "" : "s")")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
-                    Text("Tap to review")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(SparqTheme.muted)
             }
             .padding(16)
             .background(SparqTheme.accentSoft)
@@ -79,13 +77,10 @@ struct MessagesTabView: View {
 
     private var friendsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Friends")
-                .font(.headline.weight(.semibold))
-
             if filteredFriends.isEmpty {
                 Text("No friends match your search.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(filteredFriends.enumerated()), id: \.element.id) { index, friend in
@@ -95,8 +90,6 @@ struct MessagesTabView: View {
                         }
                     }
                 }
-                .background(SparqTheme.surface(colorScheme))
-                .clipShape(RoundedRectangle(cornerRadius: SparqTheme.cornerRadius, style: .continuous))
             }
         }
     }
@@ -111,22 +104,23 @@ struct MessagesTabView: View {
                     showsFreeRing: friend.status == .freeNow
                 )
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(FriendColorPalette.firstName(friend.name))
-                        .font(.subheadline.weight(.semibold))
+                    Text(friend.name)
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
                     Text(friend.activity.isEmpty ? friend.status.studentFacingDetail : friend.activity)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline)
+                        .foregroundStyle(SparqTheme.muted)
                         .lineLimit(1)
                 }
                 Spacer()
                 if viewModel.preferences.isStarred(friend.id) {
                     Image(systemName: "star.fill")
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(SparqTheme.accentSecondary)
                 }
             }
-            .padding(14)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -134,7 +128,7 @@ struct MessagesTabView: View {
     private var suggestionsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("People you may know")
-                .font(.headline.weight(.semibold))
+                .font(.title3.weight(.bold))
 
             VStack(spacing: 0) {
                 ForEach(Array(viewModel.suggested.prefix(6).enumerated()), id: \.element.id) { index, student in
@@ -144,8 +138,6 @@ struct MessagesTabView: View {
                     }
                 }
             }
-            .background(SparqTheme.surface(colorScheme))
-            .clipShape(RoundedRectangle(cornerRadius: SparqTheme.cornerRadius, style: .continuous))
         }
     }
 
@@ -154,23 +146,33 @@ struct MessagesTabView: View {
             FriendAvatarView(name: student.name, friendId: student.id, size: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(student.name)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.body.weight(.semibold))
                 if let via = student.suggestedVia, via == "contacts" {
                     Text("From your contacts")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline)
+                        .foregroundStyle(SparqTheme.muted)
                 }
             }
             Spacer()
-            Button {
-                Task { await viewModel.sendFriendRequest(to: student) }
-            } label: {
-                Text("Add")
+            if viewModel.hasPendingRequest(to: student.id) {
+                Text("Requested")
+                    .font(.subheadline)
+                    .foregroundStyle(SparqTheme.muted)
+            } else {
+                Button {
+                    Task { await viewModel.sendFriendRequest(to: student) }
+                } label: {
+                    Text("Add")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(SparqTheme.ink)
+                        .frame(minWidth: 68, minHeight: 44)
+                        .background(SparqTheme.fill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Add \(student.name)")
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.mini)
-            .tint(SparqTheme.accent)
         }
-        .padding(14)
+        .padding(.vertical, 12)
+            .contentShape(Rectangle())
     }
 }

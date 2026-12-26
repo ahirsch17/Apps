@@ -24,8 +24,7 @@ struct EmberWeekView: View {
             HStack(spacing: 0) {
                 ForEach(Array(dates.enumerated()), id: \.offset) { _, date in
                     Text(label(for: date))
-                        .font(Logbook.text(11, .semibold))
-                        .tracking(0.5)
+                        .font(Logbook.text(14, .semibold))
                         .foregroundStyle(dayLabelColor(for: date))
                         .frame(maxWidth: .infinity)
                 }
@@ -55,15 +54,14 @@ struct EmberWeekView: View {
 
         return ZStack {
             if arrived {
-                // A logged day: an inked circle, washed with sea blue in proportion to the day's points.
+                // A day that has come: filled with green in proportion to its points.
                 Circle()
-                    .strokeBorder(Logbook.ink.opacity(0.7), lineWidth: isToday ? 2 : 1)
+                    .fill(Logbook.paperDeep)
                     .frame(width: emberSize, height: emberSize)
                 if let flame {
                     Circle()
-                        .fill(Logbook.sea.opacity(0.85))
+                        .fill(Logbook.seafoam)
                         .frame(width: flame + 4, height: flame + 4)
-                        .overlay { Image(uiImage: PaperGrain.tile).resizable(resizingMode: .tile).clipShape(Circle()) }
                         .accessibilityHidden(true)
                 } else if isToday {
                     // Today with no points yet: a soft pulse so you know this circle is live.
@@ -71,12 +69,12 @@ struct EmberWeekView: View {
                 }
                 if isToday {
                     Circle()
-                        .strokeBorder(Logbook.ink.opacity(0.35), lineWidth: 0.8)
+                        .strokeBorder(Logbook.ink, lineWidth: 2)
                         .frame(width: emberSize + 6, height: emberSize + 6)
                 }
             } else {
                 Circle()
-                    .strokeBorder(Logbook.inkFaint, style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                    .strokeBorder(Logbook.inkFaint, lineWidth: 1)
                     .frame(width: emberSize, height: emberSize)
             }
         }

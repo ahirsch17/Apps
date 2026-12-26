@@ -24,8 +24,8 @@ struct ColorPanel: View {
 
     private var emptyState: some View {
         VStack(spacing: 14) {
-            Text("Change just one color: teeth, eyes, sky, water, grass. Similar shades move together, so it still looks real.")
-                .font(.footnote)
+            Text("Change one color, like teeth, sky or grass.")
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             if !session.foundColors.isEmpty {
@@ -34,10 +34,10 @@ struct ColorPanel: View {
             Button {
                 session.startPicking()
             } label: {
-                Label(session.mode == .pickColor ? "Tap the photo…" : "Pick a color yourself", systemImage: "eyedropper")
+                Label(session.mode == .pickColor ? "Tap the photo" : "Pick a color", systemImage: "eyedropper")
                     .font(.headline)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
+                    .padding(.horizontal, 22)
+                    .frame(minHeight: 48)
                     .background(Theme.accent, in: Capsule())
                     .foregroundStyle(.black)
             }
@@ -62,8 +62,8 @@ struct ColorPanel: View {
                                 Image(systemName: "scribble").font(.caption2)
                             }
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 40)
                         .background(
                             Capsule().fill(shift.id == session.activeShiftID ? Theme.accent.opacity(0.25) : Theme.card)
                         )
@@ -73,9 +73,7 @@ struct ColorPanel: View {
                 Button {
                     session.startPicking()
                 } label: {
-                    Image(systemName: session.mode == .pickColor ? "eyedropper.full" : "plus")
-                        .frame(width: 32, height: 32)
-                        .background(Circle().fill(session.mode == .pickColor ? Theme.accent.opacity(0.3) : Theme.card))
+                    Label("Add", systemImage: "plus").pill(selected: session.mode == .pickColor)
                 }
                 .buttonStyle(.plain)
 
@@ -89,11 +87,7 @@ struct ColorPanel: View {
                     Divider().frame(height: 22)
                     ForEach(unused) { found in
                         Button { session.pick(found) } label: {
-                            Text(found.name)
-                                .font(.caption.weight(.medium))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 7)
-                                .background(Capsule().strokeBorder(.secondary.opacity(0.5)))
+                            Text(found.name).pill()
                         }
                         .buttonStyle(.plain)
                     }
@@ -105,7 +99,7 @@ struct ColorPanel: View {
     private var foundChips: some View {
         VStack(spacing: 8) {
             Text("Found in this photo")
-                .font(.caption.weight(.semibold))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -115,9 +109,7 @@ struct ColorPanel: View {
                                 Swatch(color: found.color, size: 18)
                                 Text(found.name).font(.subheadline.weight(.medium))
                             }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(Capsule().fill(Theme.card))
+                            .pill()
                         }
                         .buttonStyle(.plain)
                     }
@@ -140,25 +132,10 @@ private struct ShiftEditor: View {
                 ColorPicker("Exact color", selection: session.resultColorBinding, supportsOpacity: false)
                     .labelsHidden()
                 Spacer()
-                Button {
-                    session.startPicking(replacingActive: true)
-                } label: {
-                    Image(systemName: "eyedropper")
-                }
-                .accessibilityLabel("Pick a different color")
-                Button {
-                    session.showSelection.toggle()
-                } label: {
-                    Image(systemName: session.showSelection ? "circle.lefthalf.filled" : "circle.dashed")
-                }
-                .accessibilityLabel("Show what's selected")
-                Button(role: .destructive) {
-                    session.deleteActiveShift()
-                } label: {
-                    Image(systemName: "trash")
-                }
+                tool("Repick", symbol: "eyedropper") { session.startPicking(replacingActive: true) }
+                tool(session.showSelection ? "Hide area" : "Show area", symbol: "circle.lefthalf.filled") { session.showSelection.toggle() }
+                tool("Delete", symbol: "trash") { session.deleteActiveShift() }
             }
-            .font(.system(size: 17))
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -166,11 +143,9 @@ private struct ShiftEditor: View {
                         Button { session.applyPreset(preset) } label: {
                             HStack(spacing: 6) {
                                 Swatch(color: preset.preview(from: shift.target), size: 18)
-                                Text(preset.name).font(.caption.weight(.medium))
+                                Text(preset.name)
                             }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(isApplied(preset) ? Theme.accent.opacity(0.3) : Theme.card))
+                            .pill(selected: isApplied(preset))
                         }
                         .buttonStyle(.plain)
                     }
@@ -190,7 +165,7 @@ private struct ShiftEditor: View {
                 title: "Hue",
                 value: session.shiftBinding(\.hueShift),
                 range: -60...60,
-                format: { String(format: "%+.0f°", $0) }
+                format: { signed($0) + "°" }
             )
 
             Divider()
@@ -199,7 +174,7 @@ private struct ShiftEditor: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Where").font(.subheadline)
                     Text(shift.strokes.isEmpty ? "Whole photo" : "Only the area you drew")
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -210,6 +185,18 @@ private struct ShiftEditor: View {
                 .buttonStyle(.bordered)
             }
         }
+    }
+
+    private func tool(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 3) {
+                Image(systemName: symbol).font(.system(size: 17)).frame(height: 20)
+                Text(title).font(.caption)
+            }
+            .frame(minWidth: 58, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func isApplied(_ preset: ShiftPreset) -> Bool {

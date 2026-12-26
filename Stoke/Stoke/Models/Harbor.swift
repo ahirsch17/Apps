@@ -520,12 +520,23 @@ struct HarborState: Equatable {
         }
     }
 
+    /// "Statue", "Second statue", "Third statue": it has to read right after "The".
+    private static func statueName(_ number: Int) -> String {
+        guard number > 1 else { return "Statue" }
+        let words = ["Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"]
+        if number - 2 < words.count { return "\(words[number - 2]) statue" }
+        let ordinal = NumberFormatter()
+        ordinal.locale = Locale(identifier: "en_US")
+        ordinal.numberStyle = .ordinal
+        return "\(ordinal.string(from: number as NSNumber) ?? "\(number)") statue"
+    }
+
     static func landmark(at index: Int, founder: HarborFounder? = nil) -> HarborLandmark {
         let order = landmarkOrder(for: founder)
         if index < order.count, let info = landmarkInfo[order[index]] {
             return HarborLandmark(index: index, kind: order[index], name: info.0, line: info.1)
         }
         let number = index - order.count + 1
-        return HarborLandmark(index: index, kind: .statue, name: "Statue \(number)", line: "Another week to remember.")
+        return HarborLandmark(index: index, kind: .statue, name: statueName(number), line: "Another week to remember.")
     }
 }

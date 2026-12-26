@@ -17,7 +17,7 @@ struct SpeechBubble: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
                 Text(speaker)
-                    .font(Parla.caption(12))
+                    .font(Parla.caption(13))
                     .foregroundStyle(Parla.muted)
                 Spacer(minLength: 0)
                 if let onReplay {
@@ -43,8 +43,8 @@ struct SpeechBubble: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
-        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Parla.line, lineWidth: 1))
+        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Parla.line, lineWidth: 1))
         .overlay(alignment: tail == .leading ? .bottomLeading : .bottomTrailing) {
             BubbleTail()
                 .fill(Parla.surface)

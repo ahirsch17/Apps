@@ -123,7 +123,7 @@ struct WelcomeView: View {
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .photoCard(cornerRadius: 20)
+                    .photoCard(cornerRadius: 14)
                     content
                         .padding(.top, 4)
                 }
@@ -187,8 +187,8 @@ struct WelcomeView: View {
     private var subtitle: String {
         switch step {
         case .brand: return "Speak your way into a new life."
-        case .language: return "Pick the one you want to speak. Your first story starts there."
-        case .path: return "Tap the i to read each start. Your pick sets the opening scene."
+        case .language: return "You can add more later."
+        case .path: return "This sets your opening scene."
         case .gender: return "Your lines match who you pick. You choose your look next."
         }
     }
@@ -312,7 +312,7 @@ struct WelcomeView: View {
                         .minimumScaleFactor(0.7)
                     if !open {
                         Text("Coming soon")
-                            .font(Parla.ui(11))
+                            .font(Parla.ui(13))
                             .foregroundStyle(.white.opacity(0.6))
                     }
                 }
@@ -328,10 +328,10 @@ struct WelcomeView: View {
             .padding(.vertical, 15)
             .background(
                 on ? Color.white : Color.black.opacity(0.45),
-                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .stroke(on ? Color.white : Color.white.opacity(0.24), lineWidth: 1)
             )
         }
@@ -388,9 +388,9 @@ struct WelcomeView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .photoCard(cornerRadius: 20)
+        .photoCard(cornerRadius: 14)
         .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .stroke(selected ? Color.white : Color.white.opacity(0.2), lineWidth: selected ? 2 : 1)
                 .allowsHitTesting(false)
         )

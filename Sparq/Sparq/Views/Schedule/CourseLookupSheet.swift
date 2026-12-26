@@ -75,7 +75,7 @@ struct CourseLookupSheet: View {
                     .font(SparqFont.secondary().weight(.semibold))
                 Text("Sec \(section.sectionLabel)")
                     .font(SparqFont.caption())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
                 Spacer()
                 if friendCount > 0 {
                     Label("\(friendCount) friends", systemImage: "person.2.fill")
@@ -84,19 +84,19 @@ struct CourseLookupSheet: View {
                 } else {
                     Text("No friend matches")
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(SparqTheme.muted)
                 }
                 Image(systemName: "chevron.right")
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(SparqTheme.muted)
             }
             Text(section.courseName)
                 .font(SparqFont.caption())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(SparqTheme.muted)
                 .lineLimit(2)
             Text("\(SparqFormat.displayDays(section.meetingDays)) · \(SparqFormat.displayTime(section.startTime)) to \(SparqFormat.displayTime(section.endTime))")
                 .font(SparqFont.caption())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(SparqTheme.muted)
             if highlight {
                 Text("Tap to see friends in this class")
                     .font(.caption2)

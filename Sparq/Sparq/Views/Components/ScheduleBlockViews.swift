@@ -49,7 +49,7 @@ struct ScheduleTimelineRow<Content: View>: View {
         HStack(alignment: .top, spacing: 10) {
             Text(hourLabel)
                 .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(SparqTheme.muted)
                 .frame(width: 52, alignment: .trailing)
                 .padding(.top, 14)
 
@@ -60,7 +60,7 @@ struct ScheduleTimelineRow<Content: View>: View {
 
                 if !isLast {
                     Rectangle()
-                        .fill(Color.secondary.opacity(0.22))
+                        .fill(SparqTheme.muted.opacity(0.22))
                         .frame(width: 2)
                         .frame(minHeight: 48)
                         .padding(.top, 4)
@@ -98,10 +98,10 @@ struct ScheduleClassBlock: View {
                     if let section {
                         Text("Sec \(section.sectionLabel) · \(section.location)")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(SparqTheme.muted)
                         Text(item.timeRangeLabel)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(SparqTheme.muted)
                     }
                 }
 
@@ -114,11 +114,11 @@ struct ScheduleClassBlock: View {
                 if showsChevron {
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(SparqTheme.muted)
                 } else if isPast {
                     Text("Done")
                         .font(.caption2.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(SparqTheme.muted)
                 }
             }
             .padding(14)
@@ -137,7 +137,7 @@ struct ScheduleClassBlock: View {
             if connections.count > 3 {
                 Text("+\(connections.count - 3)")
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
                     .padding(.leading, 4)
             }
         }
@@ -156,11 +156,11 @@ struct ScheduleFreeBlock: View {
                     .foregroundStyle(SparqTheme.free)
                 Text(item.timeRangeLabel)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
                 if !item.friendOverlaps.isEmpty {
                     Text("\(item.friendOverlaps.count) friend\(item.friendOverlaps.count == 1 ? "" : "s") also free")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(SparqTheme.muted)
                 }
             }
 
@@ -203,11 +203,11 @@ struct ScheduleDailyInsightCard: View {
             if let bestWindowLabel, !bestWindowLabel.isEmpty {
                 Text("Most friends overlap \(bestWindowLabel). Good time to meet up.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
             } else if hasFriends {
                 Text("Star friends to see when your free windows line up.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

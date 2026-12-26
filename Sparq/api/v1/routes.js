@@ -133,6 +133,13 @@ function createRouter(store) {
     res.json(store.events(req.user.sub));
   });
 
+  router.delete('/events/:eventId/interested', authMiddleware, (req, res) => {
+    if (!store.unmarkEvent(req.user.sub, req.params.eventId)) {
+      return res.status(400).json({ error: 'Invalid event' });
+    }
+    res.json(store.events(req.user.sub));
+  });
+
   router.post('/events/:eventId/partner', authMiddleware, (req, res) => {
     const { note, experience } = req.body || {};
     if (!store.markLookingForPartner(req.user.sub, req.params.eventId, note || '', experience || '')) {

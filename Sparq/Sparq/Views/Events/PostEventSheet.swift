@@ -1,116 +1,69 @@
 import SwiftUI
 
-/// Lightweight create flow for club events / student pop-ups (moderation-aware).
+/// Post a pickup game, hangout or club event.
 struct PostEventSheet: View {
     @EnvironmentObject private var viewModel: AppViewModel
     @Environment(\.dismiss) private var dismiss
 
-    @State private var kind: PostKind = .popup
-    @State private var title = ""
-    @State private var location = ""
-    @State private var whenText = ""
-    @State private var details = ""
-    @State private var openSpots = ""
-    @State private var rideSeats = ""
-    @State private var didSubmit = false
+    @State private var draft = EventDraft(startTime: PostEventSheet.nextHour())
+    @State private var problem: String?
+    @State private var isPosting = false
+
+    private var interests: [Interest] { viewModel.eventsData?.interests ?? [] }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Type", selection: $kind) {
-                        ForEach(PostKind.allCases) { k in
-                            Text(k.label).tag(k)
-                        }
+                    TextField("What's happening?", text: $draft.title)
+                    TextField("Where?", text: $draft.location)
+                    DatePicker("When", selection: $draft.startTime, in: Date()...)
+                }
+
+                Section {
+                    Picker("Interest", selection: $draft.interestId) {
+                        Text("Choose").tag("")
+                        ForEach(interests) { Text($0.name).tag($0.id) }
                     }
-                    .pickerStyle(.segmented)
-                } footer: {
-                    Text(kind.footer)
-                }
-
-                Section {
-                    TextField("What’s happening?", text: $title)
-                    TextField("Where?", text: $location)
-                    TextField("When? (e.g. Tonight 7pm)", text: $whenText)
-                    TextField("Details (optional)", text: $details, axis: .vertical)
+                    Picker("Posted by", selection: $draft.category) {
+                        Text("Me").tag(EventBrowseCategory.popups.rawValue)
+                        Text("My club").tag(EventBrowseCategory.clubs.rawValue)
+                    }
+                    TextField("Anything else? Open spots, rides, what to bring", text: $draft.details, axis: .vertical)
                         .lineLimit(3...6)
-                } header: {
-                    Text("Basics")
                 }
 
-                Section {
-                    TextField("Open spots (optional)", text: $openSpots)
-                        .keyboardType(.numberPad)
-                    TextField("Ride seats (optional)", text: $rideSeats)
-                        .keyboardType(.numberPad)
-                } header: {
-                    Text("Lower the barrier")
-                } footer: {
-                    Text("“1 spot left” and “rides included” make joining feel natural - not awkward.")
-                }
-
-                if kind == .popup {
+                if let problem {
                     Section {
-                        Label("Pop-ups are reviewed so the feed stays legit.", systemImage: "shield.lefthalf.filled")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                        Text(problem).foregroundStyle(.red)
                     }
                 }
             }
-            .navigationTitle("Post")
+            .navigationTitle("New event")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Submit") { submit() }
+                    Button("Post") { submit() }
                         .fontWeight(.semibold)
-                        .disabled(!canSubmit)
+                        .disabled(!draft.isComplete || isPosting)
                 }
             }
-            .alert("Submitted for review", isPresented: $didSubmit) {
-                Button("OK") { dismiss() }
-            } message: {
-                Text(kind == .popup
-                      ? "Your pop-up will show after a quick check so spam doesn’t crowd the feed."
-                      : "Thanks - club posts go live once verified.")
-            }
         }
-    }
-
-    private var canSubmit: Bool {
-        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !whenText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func submit() {
-        // API create + moderation queue comes next; toast keeps the UX honest for demo.
-        viewModel.showToast(kind == .popup ? "Pop-up submitted for review" : "Event submitted")
-        didSubmit = true
-    }
-}
-
-private enum PostKind: String, CaseIterable, Identifiable {
-    case popup
-    case club
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .popup: return "Pop-up"
-        case .club: return "Club / org"
+        isPosting = true
+        Task {
+            problem = await viewModel.post(draft)
+            isPosting = false
+            if problem == nil { dismiss() }
         }
     }
 
-    var footer: String {
-        switch self {
-        case .popup:
-            return "Pickup games, study groups, lounge hangouts - informal and moderated."
-        case .club:
-            return "For verified clubs and orgs. Keep it clear and low-pressure."
-        }
+    private static func nextHour() -> Date {
+        Calendar.current.nextDate(after: Date(), matching: DateComponents(minute: 0), matchingPolicy: .nextTime) ?? Date()
     }
 }

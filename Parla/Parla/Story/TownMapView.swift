@@ -25,7 +25,7 @@ struct TownMapView: View {
                 Spacer(minLength: 0)
                 if let active {
                     Text(active.title)
-                        .font(Parla.caption(12))
+                        .font(Parla.caption(13))
                         .foregroundStyle(onDark ? .white.opacity(0.85) : Parla.muted)
                         .lineLimit(1)
                 }
@@ -40,9 +40,9 @@ struct TownMapView: View {
                 }
             }
             .frame(height: compact ? 160 : 220)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .stroke(Color.white.opacity(0.25), lineWidth: 1)
             )
 
@@ -103,7 +103,7 @@ struct TownMapView: View {
                 }
                 if here || !compact {
                     Text(pin.title.split(separator: "·").first.map(String.init)?.trimmingCharacters(in: .whitespaces) ?? pin.title)
-                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                        .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(.white)
                         .shadow(color: .black.opacity(0.55), radius: 1, y: 1)
                         .lineLimit(1)
@@ -111,6 +111,8 @@ struct TownMapView: View {
                 }
             }
         }
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
         .buttonStyle(.plain)
         .position(x: pin.x * size.width, y: pin.y * size.height)
         .accessibilityLabel(pin.title)

@@ -291,9 +291,9 @@ final class SettingsStore: ObservableObject {
     var practicedToday: Bool { lastPracticeDay == todayKey }
 
     var streakLabel: String {
-        if practicedToday, streak > 0 { return "\(streak) days on the road" }
-        if streak > 0 { return "Keep \(streak) days on the road" }
-        return "Start your journey today"
+        if practicedToday, streak > 0 { return "\(streak)-day streak" }
+        if streak > 0 { return "\(streak)-day streak. Practice today to keep it." }
+        return "No streak yet"
     }
 
     /// Relationship with the guide, driven by scenes passed.

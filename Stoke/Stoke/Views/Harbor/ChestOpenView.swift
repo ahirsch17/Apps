@@ -58,7 +58,7 @@ struct ChestOpenView: View {
         VStack(spacing: 18) {
             HStack {
                 Text(chests.count > 1 ? "Chest \(index + 1) of \(chests.count)" : " ")
-                    .font(Logbook.figures(13, .medium))
+                    .font(Logbook.figures(14, .medium))
                     .foregroundStyle(Logbook.inkSoft)
                 Spacer()
                 Button("Close", action: finish)
@@ -205,9 +205,8 @@ private struct ItemCard: View {
                 Text(item.name)
                     .font(Logbook.heading(20))
                     .foregroundStyle(Logbook.ink)
-                Text("\(item.rarity.name.uppercased()) · \(item.set.name)")
-                    .font(Logbook.text(11, .semibold))
-                    .tracking(0.8)
+                Text("\(item.rarity.name) · \(item.set.name)")
+                    .font(Logbook.text(13, .semibold))
                     .foregroundStyle(item.rarity.color)
             }
             Spacer()
@@ -218,13 +217,13 @@ private struct ItemCard: View {
                     Text("+\(item.rarity.duplicatePlanks)")
                         .font(Logbook.display(24, relativeTo: .title2))
                         .foregroundStyle(Logbook.ropeDeep)
-                    Text("planks").font(Logbook.text(11)).foregroundStyle(Logbook.inkSoft)
+                    Text("planks").font(Logbook.text(13)).foregroundStyle(Logbook.inkSoft)
                 }
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .paperSlip(seed: item.id)
+        .floatingPanel()
         .accessibilityElement(children: .combine)
     }
 }

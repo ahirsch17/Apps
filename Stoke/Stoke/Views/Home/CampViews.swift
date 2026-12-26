@@ -48,7 +48,7 @@ struct CampLogCard: View {
     var body: some View {
         LedgerSection("The camp") {
             Text("week one · no sharks")
-                .font(Logbook.note(13))
+                .font(Logbook.note(15))
                 .foregroundStyle(Logbook.inkSoft)
         } content: {
             VStack(spacing: 0) {
@@ -57,7 +57,7 @@ struct CampLogCard: View {
                     if step != .raft { InkRule() }
                 }
                 Text("Washed up with \(ShipwreckCamp.startingKit(founder: camp.founder)). Miss the goal this week and nothing's lost; the harbor still opens.")
-                    .font(Logbook.note(13))
+                    .font(Logbook.note(15))
                     .foregroundStyle(Logbook.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 10)
@@ -77,14 +77,14 @@ struct CampLogCard: View {
                     .foregroundStyle(done || isNext ? Logbook.ink : Logbook.inkSoft)
                     .strikethrough(done, color: Logbook.ink.opacity(0.5))
                 Text(detail(step, done: done))
-                    .font(Logbook.note(13))
+                    .font(Logbook.note(15))
                     .foregroundStyle(Logbook.inkSoft)
             }
             Spacer(minLength: 6)
             if done {
                 InkIconView(.check, size: 16, color: Logbook.seafoam, weight: 2.2)
             } else if isNext {
-                InkGauge(fraction: camp.stepFraction, tint: Logbook.ink, ticks: 4, height: 8)
+                InkGauge(fraction: camp.stepFraction, tint: Logbook.ink, height: 8)
                     .frame(width: 64)
             }
         }
@@ -112,10 +112,12 @@ struct DefensesRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                LogLabel("Defenses")
+                Text("Shark defenses")
+                    .font(Logbook.heading(20))
+                    .foregroundStyle(Logbook.ink)
                 Spacer()
                 Text(defenses.tier == 0 ? "none yet" : "\(defenses.tier) of 3 standing")
-                    .font(Logbook.note(13))
+                    .font(Logbook.note(15))
                     .foregroundStyle(Logbook.inkSoft)
             }
             HStack(spacing: 0) {
@@ -123,23 +125,13 @@ struct DefensesRow: View {
                     let built = defenses.built.contains(kind)
                     let next = defenses.next == kind
                     VStack(spacing: 4) {
-                        InkIconView(icon(kind), size: 26, color: built ? Logbook.ink : next ? Logbook.inkSoft : Logbook.inkFaint, weight: 1.6)
+                        InkIconView(icon(kind), size: 30, color: built ? Logbook.sea : next ? Logbook.inkSoft : Logbook.inkFaint, weight: 1.6)
                         Text(kind.name)
-                            .font(Logbook.text(11, built ? .semibold : .regular))
+                            .font(Logbook.text(14, built ? .semibold : .regular))
                             .foregroundStyle(built ? Logbook.ink : Logbook.inkSoft)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
-                        Rectangle()
-                            .fill(built ? Logbook.ink : Color.clear)
-                            .frame(height: 2)
-                            .overlay(alignment: .leading) {
-                                if next {
-                                    GeometryReader { proxy in
-                                        Rectangle().fill(Logbook.inkSoft).frame(width: proxy.size.width * defenses.fractionToNext)
-                                    }
-                                }
-                            }
-                            .background(Logbook.inkFaint.frame(height: 1))
+                        HarborProgressBar(fraction: built ? 1 : next ? defenses.fractionToNext : 0, tint: built ? Logbook.sea : Logbook.rope, height: 6)
                             .padding(.horizontal, 10)
                     }
                     .frame(maxWidth: .infinity)
@@ -148,7 +140,7 @@ struct DefensesRow: View {
                 }
             }
             Text(caption)
-                .font(Logbook.note(14))
+                .font(Logbook.note(15))
                 .foregroundStyle(Logbook.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }

@@ -4,6 +4,7 @@ import SwiftUI
 struct GradeApp: App {
     @State private var store = MediaStore()
     @State private var library = LookLibrary()
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
@@ -12,6 +13,10 @@ struct GradeApp: App {
                 .environment(library)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
+                .task { await store.restore(library: library) }
+                .onChange(of: phase) { _, now in
+                    if now != .active { store.save() }
+                }
         }
     }
 }

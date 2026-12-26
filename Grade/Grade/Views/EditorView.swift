@@ -311,7 +311,7 @@ struct PreviewArea: View {
         if cropping { return session.edit.crop.isIdentity ? nil : "Drag to reposition" }
         switch session.mode {
         case .pickColor:
-            return "Tap a color in the photo. Pinch to zoom in for small things like teeth."
+            return "Tap a color. Pinch to zoom in."
         case .drawMask:
             switch session.maskTool {
             case .brush: return "Paint where the change should apply"
@@ -320,7 +320,7 @@ struct PreviewArea: View {
             case .move: return "Drag to move around"
             }
         case .view:
-            return session.showSelection ? "Bright areas are what this change affects" : nil
+            return session.showSelection ? "Bright areas will change" : nil
         }
     }
 
@@ -351,7 +351,7 @@ struct PreviewArea: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .semibold))
-                .frame(width: 40, height: 40)
+                .frame(width: 44, height: 44)
                 .background(.ultraThinMaterial, in: Circle())
         }
         .buttonStyle(.plain)
@@ -361,10 +361,11 @@ struct PreviewArea: View {
     }
 
     private var compareButton: some View {
-        Image(systemName: session.showOriginal ? "eye.slash.fill" : "square.split.2x1")
-            .font(.system(size: 15, weight: .semibold))
-            .frame(width: 40, height: 40)
-            .background(.ultraThinMaterial, in: Circle())
+        Text(session.showOriginal ? "Original" : "Hold to compare")
+            .font(.footnote.weight(.semibold))
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(.ultraThinMaterial, in: Capsule())
             .padding(12)
             .onLongPressGesture(minimumDuration: 0, perform: {}, onPressingChanged: { pressing in
                 session.showOriginal = pressing

@@ -29,9 +29,6 @@ final class SnapshotRenderTests: XCTestCase {
         return (0..<7).map { cal.date(byAdding: .day, value: $0, to: sunday)! }
     }
 
-    func testRenderLogbookStyleTile() throws {
-        try render("logbook-style-tile") { LogbookStyleTile() }
-    }
 
     func testRenderHomeCardsIdle() throws {
         let harbor = HarborState.compute(closedWeeks: [HarborWeek(points: 120, met: true)], currentWeekPoints: 64, currentWeekMet: false)

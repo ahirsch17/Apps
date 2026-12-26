@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Older token names for the harbor screens, now pointing at the logbook palette and type.
+/// Older token names for the harbor screens, now pointing at the `Logbook` palette and type.
 /// New code should use `Logbook` directly.
 enum HarborTheme {
     static let seaDeep = Logbook.ink
@@ -63,8 +63,8 @@ struct HarborProgressBar: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Rectangle().fill(Logbook.inkFaint).frame(height: 1).frame(maxHeight: .infinity)
-                Rectangle()
+                Capsule().fill(Logbook.inkFaint)
+                Capsule()
                     .fill(tint)
                     .frame(width: max(height, proxy.size.width * min(max(fraction, 0), 1)))
                     .opacity(fraction > 0 ? 1 : 0)

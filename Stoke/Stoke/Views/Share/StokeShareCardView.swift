@@ -9,17 +9,7 @@ struct StokeShareCardView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [Color(red: 0.99, green: 0.96, blue: 0.91), StokeTheme.cream],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            RadialGradient(
-                colors: [StokeTheme.emberTop.opacity(0.25), .clear],
-                center: .init(x: 0.5, y: 0.3),
-                startRadius: 0,
-                endRadius: 280
-            )
+            Logbook.paper
 
             VStack(spacing: 0) {
                 header
@@ -37,18 +27,18 @@ struct StokeShareCardView: View {
 
                 VStack(spacing: 4) {
                     Text(payload.displayName)
-                        .font(.system(size: 26, weight: .semibold, design: .serif))
+                        .font(Logbook.text(26, .semibold))
                         .foregroundStyle(StokeTheme.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text("\(payload.percent)%")
-                            .font(.system(size: 40, weight: .bold, design: .rounded))
+                            .font(Logbook.text(40, .bold))
                             .foregroundStyle(goalMet ? StokeTheme.sageDeep : StokeTheme.terracottaDeep)
                             .minimumScaleFactor(0.6)
                             .lineLimit(1)
                         Text("of weekly goal")
-                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .font(Logbook.text(15, .semibold))
                             .foregroundStyle(StokeTheme.inkMuted)
                     }
                 }
@@ -62,8 +52,8 @@ struct StokeShareCardView: View {
 
                 Spacer(minLength: 8)
 
-                Text("Shared from Stoke · \(payload.stampMark)")
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                Text("Stoke \(payload.stampMark)")
+                    .font(Logbook.text(13, .medium))
                     .foregroundStyle(StokeTheme.inkMuted)
                     .padding(.bottom, 18)
             }
@@ -75,12 +65,11 @@ struct StokeShareCardView: View {
 
     private var header: some View {
         VStack(spacing: 3) {
-            Text("WEEK \(payload.weekNumber)")
-                .font(.system(size: 12, weight: .bold, design: .rounded))
-                .tracking(2.4)
+            Text("Week \(payload.weekNumber)")
+                .font(Logbook.text(13, .bold))
                 .foregroundStyle(StokeTheme.terracottaDeep)
             Text(payload.dateRange)
-                .font(.system(size: 15, weight: .semibold, design: .serif))
+                .font(Logbook.text(15, .semibold))
                 .foregroundStyle(StokeTheme.ink)
         }
     }
@@ -108,12 +97,11 @@ struct StokeShareCardView: View {
 
     private func chip(icon: String, text: String, tint: Color) -> some View {
         Label(text, systemImage: icon)
-            .font(.system(size: 12, weight: .bold, design: .rounded))
+            .font(Logbook.text(13, .bold))
             .foregroundStyle(tint)
             .padding(.horizontal, 11)
             .padding(.vertical, 6)
-            .background(Capsule().fill(Color.white))
-            .overlay(Capsule().stroke(tint.opacity(0.25), lineWidth: 1))
+            .background(Capsule().fill(Logbook.paperDeep))
     }
 
     private var embers: some View {
@@ -121,15 +109,13 @@ struct StokeShareCardView: View {
             ForEach(Array(payload.litDays.enumerated()), id: \.offset) { index, lit in
                 VStack(spacing: 5) {
                     Text(index < payload.dayLetters.count ? payload.dayLetters[index] : "")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .font(Logbook.text(13, .bold))
                         .foregroundStyle(StokeTheme.inkMuted)
                     ZStack {
                         Circle()
                             .fill(
                                 lit
-                                    ? AnyShapeStyle(LinearGradient(
-                                        colors: [StokeTheme.emberTop, StokeTheme.emberBottom],
-                                        startPoint: .top, endPoint: .bottom))
+                                    ? AnyShapeStyle(Logbook.seafoam)
                                     : AnyShapeStyle(StokeTheme.paceTrack.opacity(0.5))
                             )
                             .frame(width: 30, height: 30)

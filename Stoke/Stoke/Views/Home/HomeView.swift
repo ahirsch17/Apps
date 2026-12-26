@@ -33,14 +33,47 @@ struct HomeView: View {
     /// The session, not the last reading: pressing End has to change the screen at once.
     private var isLive: Bool { hub.sessionActive }
 
+    // Split in three so the compiler can check it quickly on every build target.
     var body: some View {
+        updatingScreen
+        .onDisappear { healthPollTask?.cancel(); healthPollTask = nil }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await programStore.refresh(modelContext: modelContext) }
+                startHealthPoll()
+            } else {
+                healthPollTask?.cancel()
+                healthPollTask = nil
+            }
+            keepScreenAwakeWhileLive()
+        }
+        .onChange(of: hub.sessionStartedAt, initial: true) { old, started in
+            keepScreenAwakeWhileLive()
+            guard started != nil else {
+                if old != nil { LogHaptics.success() }
+                return
+            }
+            // The Watch answered, or a band started streaming.
+            watchStartTimeout?.cancel()
+            if startingWatch { LogHaptics.thunk() }
+            startingWatch = false
+            liveMessage = nil
+        }
+        .onChange(of: showProfile) { _, showing in
+            guard !showing else { return }
+            Task { await programStore.refresh(modelContext: modelContext) }
+        }
+    }
+
+    @ViewBuilder
+    private var screen: some View {
         let harbor = programStore.harbor
         ZStack(alignment: .top) {
-            PaperBackground(chart: true)
+            PaperBackground()
 
             ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 20) {
                     masthead
                         .padding(.horizontal, 20)
 
@@ -60,7 +93,9 @@ struct HomeView: View {
                         // First under the card: the one button you need mid-workout shouldn't take scrolling.
                         if isLive {
                             Button(action: endSession) {
-                                Text("End session").frame(maxWidth: .infinity, minHeight: 48)
+                                Text("End session")
+                                    .foregroundStyle(Logbook.signal)
+                                    .frame(maxWidth: .infinity, minHeight: 52)
                             }
                             .buttonStyle(LogbookButtonStyle(kind: .outline))
                         } else {
@@ -110,7 +145,7 @@ struct HomeView: View {
                                 .id("quests")
                         }
 
-                        LedgerSection("This week's log") {
+                        LedgerSection("This week") {
                             EmberWeekView(
                                 dates: programStore.currentPeriod.datesInPeriod(),
                                 pointsByDay: programStore.dayPointsInPeriod,
@@ -121,7 +156,7 @@ struct HomeView: View {
 
                         if let error = programStore.refreshError {
                             Text(error)
-                                .font(Logbook.note(13))
+                                .font(Logbook.note(14))
                                 .foregroundStyle(Logbook.inkSoft)
                                 .frame(maxWidth: .infinity)
                                 .multilineTextAlignment(.center)
@@ -160,7 +195,7 @@ struct HomeView: View {
                 .padding(.horizontal, 18)
                 .padding(.top, 10)
                 .padding(.bottom, 14)
-                .paperSlip(seed: toast)
+                .floatingPanel()
                 .padding(.top, 6)
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
@@ -206,6 +241,10 @@ struct HomeView: View {
         .sheet(isPresented: $showCollection) {
             CollectionView(collection: programStore.harbor.collection)
         }
+    }
+
+    private var updatingScreen: some View {
+        screen
         .task {
             if programStore.founder == nil {
                 founderPickForExistingPlayer = programStore.harbor.lifetimePoints > 0 || !programStore.closedWeeks.isEmpty
@@ -247,33 +286,6 @@ struct HomeView: View {
         .onChange(of: showFounderPick) { _, showing in
             if !showing { presentRevealIfDue() }
         }
-        .onDisappear { healthPollTask?.cancel(); healthPollTask = nil }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
-                Task { await programStore.refresh(modelContext: modelContext) }
-                startHealthPoll()
-            } else {
-                healthPollTask?.cancel()
-                healthPollTask = nil
-            }
-            keepScreenAwakeWhileLive()
-        }
-        .onChange(of: hub.sessionStartedAt, initial: true) { old, started in
-            keepScreenAwakeWhileLive()
-            guard started != nil else {
-                if old != nil { LogHaptics.success() }
-                return
-            }
-            // The Watch answered, or a band started streaming.
-            watchStartTimeout?.cancel()
-            if startingWatch { LogHaptics.thunk() }
-            startingWatch = false
-            liveMessage = nil
-        }
-        .onChange(of: showProfile) { _, showing in
-            guard !showing else { return }
-            Task { await programStore.refresh(modelContext: modelContext) }
-        }
     }
 
     // MARK: - Masthead
@@ -281,32 +293,33 @@ struct HomeView: View {
     private var masthead: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                LogLabel(isLive
-                         ? "Harbor log · Week \(programStore.weekNumber)"
-                         : "Harbor log · Week \(programStore.weekNumber) · \(Date.now.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))")
-                Text("Stoke")
-                    .font(Logbook.display(38))
+                Text("Week \(programStore.weekNumber)")
+                    .font(Logbook.display(34))
                     .foregroundStyle(Logbook.ink)
                     .accessibilityAddTraits(.isHeader)
+                if !isLive {
+                    LogLabel(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                }
             }
             Spacer(minLength: 0)
             if isLive {
                 HStack(spacing: 5) {
-                    Circle().fill(Logbook.seafoam).frame(width: 7, height: 7)
+                    Circle().fill(Logbook.seafoam).frame(width: 9, height: 9)
                     Text("Live")
-                        .font(Logbook.text(12, .semibold))
+                        .font(Logbook.text(16, .semibold))
                         .foregroundStyle(Logbook.seafoam)
                 }
             } else if programStore.consecutiveWeeksMet >= 2 {
-                Stamp(top: "Streak", main: "\(programStore.consecutiveWeeksMet) wk", color: Logbook.sea, size: 58, tilt: 8)
+                Text("\(programStore.consecutiveWeeksMet) weeks in a row")
+                    .font(Logbook.text(14, .semibold))
+                    .foregroundStyle(Logbook.seafoam)
             }
             Button { showProfile = true } label: {
                 Text(initial)
                     .font(Logbook.heading(18))
                     .foregroundStyle(Logbook.ink)
-                    .frame(width: 40, height: 40)
-                    .overlay(Circle().strokeBorder(Logbook.ink, lineWidth: 1.4))
-                    .overlay(Circle().inset(by: 3).strokeBorder(Logbook.ink.opacity(0.4), lineWidth: 0.6))
+                    .frame(width: 44, height: 44)
+                    .background(Logbook.paperDeep, in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Profile")
@@ -325,7 +338,7 @@ struct HomeView: View {
         programStore.lastRefreshed == nil && programStore.dayPointsInPeriod.isEmpty && programStore.weekPoints == 0
     }
 
-    /// The island, full bleed, with this week's tally (or the live log entry) laid over it on a slip of paper.
+    /// The island, full bleed, with this week's tally (or the live log entry) laid over it.
     private func hero(_ harbor: HarborState) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
@@ -340,17 +353,17 @@ struct HomeView: View {
                     HStack(spacing: 6) {
                         InkIconView(.shark, size: 16, color: Logbook.paper, weight: 2)
                         Text("\(harbor.sharks) \(harbor.sharks == 1 ? "shark" : "sharks") circling")
-                            .font(Logbook.text(12, .semibold))
+                            .font(Logbook.text(13, .semibold))
                             .foregroundStyle(Logbook.paper)
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Logbook.signal, in: RoundedRectangle(cornerRadius: 3))
+                    .background(Logbook.signal, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .padding(20)
                 }
             }
-            .frame(height: isLive ? 250 : 300)
-            .clipShape(TornEdge(top: true, bottom: false, depth: 5, seed: "hero"))
+            .frame(height: isLive ? 250 : 320)
+            .clipped()
             .contentShape(Rectangle())
             .onTapGesture { revealing = nil; showHarbor = true }
             .accessibilityElement()
@@ -368,10 +381,9 @@ struct HomeView: View {
             .padding(.horizontal, 18)
             .padding(.top, 14)
             .padding(.bottom, 18)
-            .paperSlip(top: false, bottom: true, seed: isLive ? "live" : "tally")
-            .rotationEffect(.degrees(isLive ? 0 : -0.6))
+            .floatingPanel()
             .padding(.horizontal, 14)
-            .padding(.top, isLive ? -64 : -84)
+            .padding(.top, isLive ? -64 : -72)
         }
     }
 
@@ -388,8 +400,8 @@ struct HomeView: View {
                         .foregroundStyle(Logbook.ink)
                         .contentTransition(.numericText(value: programStore.weekPoints))
                 }
-                Text("of \(programStore.periodTarget) pts this week")
-                    .font(Logbook.text(14, .medium))
+                Text("of \(programStore.periodTarget) points")
+                    .font(Logbook.text(17, .medium))
                     .foregroundStyle(Logbook.inkSoft)
                 Spacer(minLength: 0)
                 if programStore.goalMetThisWeek && !checkingLog {
@@ -401,14 +413,14 @@ struct HomeView: View {
             InkGauge(
                 fraction: checkingLog ? 0 : programStore.actualProgressFraction(),
                 pace: checkingLog ? nil : programStore.paceRingDisplayFraction(),
-                tint: programStore.goalMetThisWeek ? Logbook.seafoam : Logbook.ink
+                tint: Logbook.seafoam
             )
-            Text(checkingLog ? "Checking the log…" : paceLine(harbor))
-                .font(Logbook.note(15))
+            Text(checkingLog ? "Reading your heart rate…" : paceLine(harbor))
+                .font(Logbook.note(16))
                 .foregroundStyle(checkingLog ? Logbook.inkSoft : Logbook.ink)
             if let caption = programStore.goalCaption, !checkingLog {
                 Text(caption)
-                    .font(Logbook.text(12))
+                    .font(Logbook.text(14))
                     .foregroundStyle(Logbook.inkSoft)
             }
         }

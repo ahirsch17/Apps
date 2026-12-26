@@ -8,7 +8,9 @@ struct ContentView: View {
         ZStack {
             SparqTheme.screenBackground(colorScheme).ignoresSafeArea()
 
-            if viewModel.me == nil {
+            if viewModel.isResuming {
+                ProgressView()
+            } else if viewModel.me == nil {
                 AuthFlowView()
             } else if viewModel.needsConsent {
                 ConsentView()
@@ -23,13 +25,13 @@ struct ContentView: View {
                     Spacer()
                     Text(toast)
                         .font(SparqFont.secondary().weight(.medium))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(SparqTheme.ink)
                         .padding(.horizontal, 18)
                         .padding(.vertical, 14)
-                        .background(SparqTheme.accent)
+                        .background(SparqTheme.fill)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .padding(.horizontal, 24)
-                        .padding(.bottom, 28)
+                        .padding(.bottom, 76)
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .animation(.easeOut(duration: 0.25), value: viewModel.toastMessage)

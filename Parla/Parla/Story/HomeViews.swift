@@ -528,7 +528,7 @@ struct HomeView: View {
                 .font(Parla.uiBold(16))
                 .foregroundStyle(Parla.ink)
             if activePerkLines.isEmpty {
-                Text("Nothing yet. A bare room gives you nothing back. Every piece you add earns its place.")
+                Text("Nothing yet. Each piece you add gives you a bonus.")
                     .font(Parla.ui(14))
                     .foregroundStyle(Parla.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -549,8 +549,8 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Parla.line, lineWidth: 1))
+        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Parla.line, lineWidth: 1))
     }
 
     @ViewBuilder
@@ -577,7 +577,7 @@ struct HomeView: View {
                     Spacer()
                     if settings.canReadToday {
                         Text("+\(perks.readingXP) XP")
-                            .font(Parla.uiBold(12))
+                            .font(Parla.uiBold(13))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 4)
@@ -588,8 +588,8 @@ struct HomeView: View {
                         .foregroundStyle(Parla.muted)
                 }
                 .padding(14)
-                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Parla.line, lineWidth: 1))
+                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Parla.line, lineWidth: 1))
             }
             .buttonStyle(.plain)
         }
@@ -606,7 +606,7 @@ struct HomeView: View {
             Text("Wall paint")
                 .font(Parla.uiBold(16))
                 .foregroundStyle(Parla.ink)
-            Text("Repaint for \(Money.label(15)) a color. Once you own a color it is yours to switch back to.")
+            Text("\(Money.label(15)) a color. Switch back any time.")
                 .font(Parla.ui(13))
                 .foregroundStyle(Parla.muted)
             ScrollView(.horizontal, showsIndicators: false) {
@@ -620,8 +620,8 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Parla.line, lineWidth: 1))
+        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Parla.line, lineWidth: 1))
     }
 
     private func paintChip(_ paint: HomePaint) -> some View {
@@ -642,10 +642,10 @@ struct HomeView: View {
                     .frame(width: 44, height: 44)
                     .overlay(Circle().stroke(selected ? Parla.accent : Parla.line, lineWidth: selected ? 3 : 1))
                 Text(paint.title)
-                    .font(Parla.caption(12))
+                    .font(Parla.caption(13))
                     .foregroundStyle(Parla.ink)
                 Text(owned ? (selected ? "On the walls" : "Yours") : "\(Money.label(paint.cost))")
-                    .font(Parla.caption(11))
+                    .font(Parla.caption(13))
                     .foregroundStyle(owned || affordable ? Parla.muted : Parla.turn)
             }
             .opacity(owned || affordable ? 1 : 0.55)
@@ -667,8 +667,8 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Parla.line, lineWidth: 1))
+        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Parla.line, lineWidth: 1))
     }
 
     private func upgradeRow(_ item: HomeUpgrade) -> some View {
@@ -693,11 +693,11 @@ struct HomeView: View {
             Spacer(minLength: 8)
             if owned {
                 Label("Yours", systemImage: "checkmark")
-                    .font(Parla.uiBold(12))
+                    .font(Parla.uiBold(13))
                     .foregroundStyle(Parla.success)
             } else if locked {
                 Text("Needs\n\(item.minTier.title.lowercased())")
-                    .font(Parla.caption(11))
+                    .font(Parla.caption(13))
                     .foregroundStyle(Parla.muted)
                     .multilineTextAlignment(.trailing)
             } else {
@@ -756,7 +756,7 @@ struct LibraryView: View {
             VStack(alignment: .leading, spacing: 16) {
                 header
                 if books.isEmpty {
-                    Text("The shelf is empty. Say your first lines and they will be bound into books here.")
+                    Text("Nothing here yet. Topics you practice become books.")
                         .font(Parla.ui(15))
                         .foregroundStyle(Parla.muted)
                         .padding(18)
@@ -789,7 +789,7 @@ struct LibraryView: View {
                 .font(Parla.ui(15))
                 .foregroundStyle(Parla.ink)
             if settings.canReadToday {
-                Label("Today’s reading pays +\(settings.life.perks.readingXP) XP", systemImage: "sparkles")
+                Label("Today’s reading pays +\(settings.life.perks.readingXP) XP", systemImage: "book.fill")
                     .font(Parla.uiBold(13))
                     .foregroundStyle(Parla.turn)
             } else {
@@ -817,7 +817,7 @@ struct LibraryView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Text("\(known) of \(topic.phrases.count) locked")
-                .font(Parla.caption(12))
+                .font(Parla.caption(13))
                 .foregroundStyle(.white.opacity(0.85))
         }
         .padding(14)
@@ -911,7 +911,7 @@ struct BookView: View {
             Image(systemName: symbol)
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Parla.accent)
-                .frame(width: 38, height: 38)
+                .frame(width: 44, height: 44)
                 .background(Parla.accentSoft, in: Circle())
         }
         .buttonStyle(.plain)
@@ -928,26 +928,19 @@ struct MenuChip: View {
         HStack(spacing: 8) {
             if settings.streak > 0 {
                 HStack(spacing: 3) {
-                    Image(systemName: "flame.fill").foregroundStyle(Color(red: 1.0, green: 0.62, blue: 0.3))
+                    Image(systemName: "flame.fill").foregroundStyle(Color(red: 0.86, green: 0.42, blue: 0.10))
                     Text("\(settings.streak)")
                 }
             }
             Text(settings.moneyLabel)
-                .foregroundStyle(settings.life.behindOnRent ? Color(red: 1.0, green: 0.55, blue: 0.5) : .white)
+                .foregroundStyle(settings.life.behindOnRent ? Parla.danger : Parla.ink)
             Image(systemName: "line.3.horizontal")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 18, weight: .semibold))
         }
-        .font(Parla.uiBold(13))
-        .foregroundStyle(.white)
-        .padding(.horizontal, 13)
-        .padding(.vertical, 9)
-        .background {
-            ZStack {
-                Capsule().fill(.ultraThinMaterial)
-                Capsule().fill(Color.black.opacity(0.32))
-            }
-        }
-        .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+        .font(Parla.uiBold(16))
+        .foregroundStyle(Parla.ink)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
 }
 

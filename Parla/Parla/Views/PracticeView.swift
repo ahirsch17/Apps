@@ -54,6 +54,8 @@ struct PracticeHomeView: View {
                         withAnimation { self.missedDecision = nil }
                         findMissedDecision()
                     }
+                    // A second waiting choice must start fresh, or it shows the last one's outcome and Continue does nothing.
+                    .id(missedDecision.id)
                     .transition(.opacity)
                 }
             }
@@ -108,7 +110,7 @@ struct PracticeHomeView: View {
                     .lineSpacing(3)
             }
             .padding(24)
-            .photoCard(cornerRadius: 24)
+            .photoCard(cornerRadius: 14)
             .padding(.horizontal, 20)
             .padding(.bottom, 40)
         }
@@ -449,9 +451,13 @@ private struct PracticeSessionView: View {
                     )
                         .padding(.top, 2)
                     contentPanel
-                    statusStrip
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 18)
+                    // The mic has nothing to hear until the scene is started.
+                    if phase != .bridge && beatMoment == nil {
+                        statusStrip
+                            .padding(.horizontal, 20)
+                            .padding(.top, 12)
+                    }
+                    Color.clear.frame(height: 18)
                 }
             }
 
@@ -529,10 +535,12 @@ private struct PracticeSessionView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(phase == .scene ? stageAskSpeaker : chapter.title)
                     .font(Parla.uiBold(16))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
                     .foregroundStyle(.white)
                 Text(stageWhisper)
-                    .font(Parla.caption(13))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .font(Parla.caption(14))
+                    .foregroundStyle(.white)
                 ProgressMeter(done: progress.done, total: progress.total)
                     .frame(width: 96)
                     .padding(.top, 4)
@@ -540,7 +548,8 @@ private struct PracticeSessionView: View {
             .shadow(color: .black.opacity(0.45), radius: 3, y: 1)
             Spacer()
         }
-        .padding(.horizontal, 20)
+        .padding(.leading, 20)
+        .padding(.trailing, 160) // the money and home button sits here
         .padding(.top, 12)
         .padding(.bottom, 8)
         .animation(.easeInOut(duration: 0.25), value: stageAskSpeaker)
@@ -554,21 +563,11 @@ private struct PracticeSessionView: View {
         return VStack(spacing: 14) {
             studyGuide
 
-            HStack(spacing: 8) {
-                Text("\(studyIndex + 1) of \(count)")
-                    .font(Parla.uiBold(13))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.6), radius: 3)
-                Spacer(minLength: 0)
-                HStack(spacing: 5) {
-                    ForEach(0..<count, id: \.self) { i in
-                        Capsule()
-                            .fill(i == studyIndex ? Color.white : Color.white.opacity(0.35))
-                            .frame(width: i == studyIndex ? 16 : 6, height: 6)
-                    }
-                }
-                .accessibilityHidden(true)
-            }
+            Text("Line \(studyIndex + 1) of \(count)")
+                .font(Parla.uiBold(15))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.6), radius: 3)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             studyCard(studyIndex)
                 .id(studyIndex)
@@ -650,11 +649,11 @@ private struct PracticeSessionView: View {
                 ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(part.part)
-                            .font(Parla.uiBold(13))
+                            .font(Parla.uiBold(16))
                             .foregroundStyle(Parla.turnOnDark)
                         Text(part.meaning)
-                            .font(Parla.caption(12))
-                            .foregroundStyle(.white.opacity(0.65))
+                            .font(Parla.ui(16))
+                            .foregroundStyle(.white.opacity(0.88))
                     }
                 }
             }
@@ -681,7 +680,7 @@ private struct PracticeSessionView: View {
                     Image(systemName: "speaker.wave.2.fill")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(.white)
-                        .padding(11)
+                        .frame(width: 44, height: 44)
                         .background(Color.white.opacity(0.18), in: Circle())
                 }
                 .buttonStyle(.plain)
@@ -695,8 +694,8 @@ private struct PracticeSessionView: View {
                     if !phrase.gloss.isEmpty { glossStrip(phrase.gloss) }
                     if !phrase.tip.isEmpty {
                         Text(phrase.tip)
-                            .font(Parla.caption(13))
-                            .foregroundStyle(.white.opacity(0.7))
+                            .font(Parla.ui(15))
+                            .foregroundStyle(.white.opacity(0.88))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 } else {
@@ -705,17 +704,18 @@ private struct PracticeSessionView: View {
                     } label: {
                         Label("Break it down", systemImage: "chevron.down")
                             .labelStyle(.titleAndIcon)
-                            .font(Parla.uiBold(13))
-                            .foregroundStyle(.white.opacity(0.7))
+                            .font(Parla.uiBold(15))
+                            .foregroundStyle(.white)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .padding(.top, 2)
                 }
             }
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .photoCard(cornerRadius: 18)
+        .photoCard(cornerRadius: 14)
     }
 
     // MARK: Panels
@@ -755,13 +755,13 @@ private struct PracticeSessionView: View {
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .photoCard(cornerRadius: 18)
+                .photoCard(cornerRadius: 14)
                 .transition(.opacity)
             } else if let idx = queue.first {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(correcting ? "Now say it" : "Say it in \(lang.displayName)")
-                        .font(Parla.caption(12))
-                        .foregroundStyle(.white.opacity(0.75))
+                        .font(Parla.caption(13))
+                        .foregroundStyle(.white.opacity(0.88))
                     Text(topic.phrases[idx].english)
                         .font(Parla.display(26))
                         .foregroundStyle(.white)
@@ -785,7 +785,7 @@ private struct PracticeSessionView: View {
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .photoCard(cornerRadius: 18)
+                .photoCard(cornerRadius: 14)
 
                 HStack(spacing: 10) {
                     if correcting {
@@ -810,9 +810,9 @@ private struct PracticeSessionView: View {
         VStack(alignment: .leading, spacing: 14) {
             if let item = lockQueue.first {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Once more — then it sticks")
-                        .font(Parla.caption(12))
-                        .foregroundStyle(.white.opacity(0.75))
+                    Text("Once more")
+                        .font(Parla.caption(13))
+                        .foregroundStyle(.white.opacity(0.88))
                     Text(item.english)
                         .font(Parla.display(24))
                         .foregroundStyle(.white)
@@ -832,7 +832,7 @@ private struct PracticeSessionView: View {
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .photoCard(cornerRadius: 18)
+                .photoCard(cornerRadius: 14)
                 pill("Hear it", system: "speaker.wave.2.fill") { speakOnly(item.line) }
             }
         }
@@ -852,7 +852,7 @@ private struct PracticeSessionView: View {
                 .buttonStyle(PrimaryButton())
         }
         .padding(22)
-        .photoCard(cornerRadius: 22)
+        .photoCard(cornerRadius: 14)
         .padding(.horizontal, 20)
     }
 
@@ -872,8 +872,8 @@ private struct PracticeSessionView: View {
             if let moment = beatMoment {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Now")
-                        .font(Parla.caption(12))
-                        .foregroundStyle(.white.opacity(0.65))
+                        .font(Parla.caption(13))
+                        .foregroundStyle(.white.opacity(0.88))
                     Text(moment)
                         .font(Parla.display(26))
                         .foregroundStyle(.white)
@@ -884,12 +884,12 @@ private struct PracticeSessionView: View {
                 }
                 .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .photoCard(cornerRadius: 18)
+                .photoCard(cornerRadius: 14)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(scenePromptCaption)
-                        .font(Parla.caption(12))
-                        .foregroundStyle(.white.opacity(0.7))
+                        .font(Parla.caption(13))
+                        .foregroundStyle(.white.opacity(0.88))
                     if showReplyEnglish {
                         Text(replyEnglish.isEmpty ? "Answer" : replyEnglish)
                             .font(Parla.display(24))
@@ -904,7 +904,7 @@ private struct PracticeSessionView: View {
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .photoCard(cornerRadius: 18)
+                .photoCard(cornerRadius: 14)
 
                 if sceneTries >= 1, !replyLine.isEmpty {
                     if answerShown {
@@ -928,8 +928,8 @@ private struct PracticeSessionView: View {
                                 stageText = primary
                                 stageTranslation = replyEnglish
                             }
-                            .font(Parla.caption(12))
-                            .foregroundStyle(.white.opacity(0.7))
+                            .font(Parla.caption(13))
+                            .foregroundStyle(.white.opacity(0.88))
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
@@ -955,7 +955,7 @@ private struct PracticeSessionView: View {
 
     private var scenePromptCaption: String {
         if tts.isSpeaking && stageSpeaker == .guide {
-            return showAskEnglish ? "Listen — then you'll answer" : "Listen in \(lang.displayName)"
+            return showAskEnglish ? "Listen, then answer" : "Listen in \(lang.displayName)"
         }
         if showReplyEnglish {
             return "Say this in \(lang.displayName)"
@@ -1009,7 +1009,7 @@ private struct PracticeSessionView: View {
                 } else if scenePassed {
                     Text("Already cleared. Replays don't pay, but they keep your words sharp.")
                         .font(Parla.ui(14))
-                        .foregroundStyle(.white.opacity(0.7))
+                        .foregroundStyle(.white.opacity(0.88))
                 }
 
                 DisclosureGroup {
@@ -1037,7 +1037,7 @@ private struct PracticeSessionView: View {
                 .buttonStyle(PrimaryButton(filled: scenePassed, tint: scenePassed ? Parla.accent : .white))
             }
             .padding(20)
-            .photoCard(cornerRadius: 20)
+            .photoCard(cornerRadius: 14)
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
         }
@@ -1053,7 +1053,7 @@ private struct PracticeSessionView: View {
                         .foregroundStyle(.white)
                     Text(turn.heard.isEmpty ? "Heard nothing" : turn.heard)
                         .font(Parla.ui(14))
-                        .foregroundStyle(.white.opacity(0.65))
+                        .foregroundStyle(.white.opacity(0.88))
                     Text(turn.ok ? "Landed" : "Line to say: \(turn.coach)")
                         .font(Parla.caption(13))
                         .foregroundStyle(turn.ok ? Parla.successOnDark : Parla.turnOnDark)
@@ -1064,7 +1064,7 @@ private struct PracticeSessionView: View {
             ForEach(DialogueReviewer.localNotes(topic: topic, turns: turns, language: lang)) { note in
                 Text(note.why)
                     .font(Parla.ui(14))
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(.white.opacity(0.88))
             }
 
             if let modelSummary {
@@ -1106,7 +1106,7 @@ private struct PracticeSessionView: View {
                     .foregroundStyle(.white.opacity(0.85))
             }
             .padding(36)
-            .photoCard(cornerRadius: 24)
+            .photoCard(cornerRadius: 14)
         }
     }
 
@@ -1117,13 +1117,18 @@ private struct PracticeSessionView: View {
                     Text(listenError)
                         .font(Parla.ui(15))
                         .foregroundStyle(.white)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .photoCard(cornerRadius: 12)
                 }
                 TextField("Type your answer in \(lang.displayName)", text: $typedAnswer)
                     .textInputAutocapitalization(.sentences)
                     .disableAutocorrection(true)
-                    .padding(12)
-                    .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .foregroundStyle(.white)
+                    .font(Parla.ui(17))
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 48)
+                    .background(Parla.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .foregroundStyle(Parla.ink)
                     .disabled(phase == .review || phase == .bridge || settling)
                 HStack(spacing: 10) {
                     Button("Check") { submitTypedAnswer() }
@@ -1159,25 +1164,23 @@ private struct PracticeSessionView: View {
                     }
                 } label: {
                     HStack(spacing: 10) {
-                        Circle()
-                            .fill(listening ? Parla.turn : Color.white.opacity(0.85))
-                            .frame(width: 9, height: 9)
+                        Image(systemName: listening ? "waveform" : (tts.isSpeaking ? "speaker.wave.2.fill" : "mic.fill"))
+                            .font(.system(size: 18, weight: .semibold))
+                            .symbolEffect(.variableColor.iterative, isActive: listening)
                         Text(statusText)
-                            .font(Parla.uiBold(15))
-                            .foregroundStyle(.white)
+                            .font(Parla.uiBold(17))
                             .lineLimit(1)
-                        Spacer(minLength: 0)
                         if listening, showCommitChip {
                             Image(systemName: "checkmark.circle.fill")
                                 .font(.system(size: 20, weight: .semibold))
-                                .foregroundStyle(.white)
                         }
                     }
+                    .foregroundStyle(listening || tts.isSpeaking ? .white : Parla.ink)
                     .padding(.horizontal, 14)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: 54)
                     .background(
-                        (listening ? Parla.turn.opacity(0.35) : Color.white.opacity(0.12)),
-                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        listening ? Parla.turn : (tts.isSpeaking ? Color.black.opacity(0.5) : .white),
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                     )
                 }
                 .buttonStyle(.plain)
@@ -1215,9 +1218,9 @@ private struct PracticeSessionView: View {
     }
 
     private var statusText: String {
-        if listening { return showCommitChip ? "Listening… tap when you’re done" : "Listening… just speak" }
+        if listening { return showCommitChip ? "Tap when you’re done" : "Listening…" }
         if tts.isSpeaking { return "\(settings.character.name) is speaking" }
-        return "Tap here to answer"
+        return "Tap to speak"
     }
 
     /// Lines that say you got it. They are green with a check. Corrections stay in the warm color.
@@ -1705,7 +1708,7 @@ private struct PracticeSessionView: View {
             feedback = nil
             advanceLock()
         } else {
-            feedback = "Almost — hear it once more."
+            feedback = "Almost. Hear it once more."
             say(item.line) { listen() }
         }
     }

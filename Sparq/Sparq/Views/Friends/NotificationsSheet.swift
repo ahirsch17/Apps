@@ -21,9 +21,6 @@ struct NotificationsSheet: View {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(request.from.name)
                                         .font(SparqFont.secondary().weight(.medium))
-                                    Text("Wants to connect on Sparq")
-                                        .font(SparqFont.caption())
-                                        .foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 Button("Accept") {
@@ -31,7 +28,8 @@ struct NotificationsSheet: View {
                                 }
                                 .font(SparqFont.captionMedium())
                                 .buttonStyle(.borderedProminent)
-                                .tint(SparqTheme.accent)
+                                .tint(SparqTheme.fill)
+                                .foregroundStyle(SparqTheme.ink)
                             }
                             .padding(.vertical, 4)
                         }
@@ -50,7 +48,7 @@ struct NotificationsSheet: View {
                                 Spacer()
                                 Text("Pending")
                                     .font(SparqFont.caption())
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(SparqTheme.muted)
                             }
                         }
                     }

@@ -109,13 +109,15 @@ enum DashboardBuilder {
             mySections: mySections,
             friendSectionsById: friendSectionsById,
             friendNamesById: friendNamesById,
-            visibleFriendIds: visibleFriendIds
+            visibleFriendIds: visibleFriendIds,
+            now: input.syncTime
         )
         let fullDayPlan = ScheduleEngine.buildTodayPlan(
             mySections: mySections,
             friendSectionsById: friendSectionsById,
             friendNamesById: friendNamesById,
             visibleFriendIds: visibleFriendIds,
+            now: input.syncTime,
             includePast: true
         )
 

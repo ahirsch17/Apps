@@ -26,10 +26,10 @@ struct ClassFriendsSheet: View {
                             .font(SparqFont.secondary().weight(.medium))
                         Text("Section \(section.sectionLabel) · \(section.location)")
                             .font(SparqFont.caption())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(SparqTheme.muted)
                         Text("\(SparqFormat.displayDays(section.meetingDays)) · \(SparqFormat.displayTime(section.startTime)) to \(SparqFormat.displayTime(section.endTime))")
                             .font(SparqFont.caption())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(SparqTheme.muted)
                     }
                     .padding(.vertical, 4)
                 }
@@ -38,7 +38,7 @@ struct ClassFriendsSheet: View {
                     if sameSection.isEmpty {
                         Text("No friends in this section yet")
                             .font(SparqFont.secondary())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(SparqTheme.muted)
                     } else {
                         ForEach(sameSection) { connection in
                             friendConnectionRow(connection)
@@ -53,7 +53,7 @@ struct ClassFriendsSheet: View {
                     if otherSection.isEmpty {
                         Text("No friends in a different section")
                             .font(SparqFont.secondary())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(SparqTheme.muted)
                     } else {
                         ForEach(otherSection) { connection in
                             friendConnectionRow(connection)
@@ -86,7 +86,7 @@ struct ClassFriendsSheet: View {
                     .font(SparqFont.secondary().weight(.medium))
                 Text(connection.kind.shortLabel)
                     .font(SparqFont.caption())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
             }
             Spacer()
             Text("Sec \(connection.sectionLabel.replacingOccurrences(of: "Section ", with: ""))")

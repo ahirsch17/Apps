@@ -237,6 +237,14 @@ class DataStore {
     return true;
   }
 
+  unmarkEvent(studentId, eventId) {
+    if (!this.findEventById(eventId)) return false;
+    const others = (p) => !(p.eventId === eventId && p.studentId === studentId);
+    this.eventParticipations = this.eventParticipations.filter(others);
+    this.partnerProfiles = this.partnerProfiles.filter(others);
+    return true;
+  }
+
   markLookingForPartner(studentId, eventId, note, experience) {
     const me = this.findStudentById(studentId);
     const event = this.findEventById(eventId);

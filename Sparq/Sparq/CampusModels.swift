@@ -100,8 +100,8 @@ enum EventMatchingKind: String, Codable, CaseIterable {
 
     var optInButton: String {
         switch self {
-        case .partner: return "I'm looking for a partner"
-        case .newcomer: return "I'm new and want to meet people"
+        case .partner: return "Find me a partner"
+        case .newcomer: return "Show me who else is new"
         case .none: return ""
         }
     }
@@ -109,9 +109,9 @@ enum EventMatchingKind: String, Codable, CaseIterable {
     var privacyNote: String {
         switch self {
         case .partner:
-            return "Partner profiles stay private until you opt in too. Only other seekers see your note."
+            return "Only people who are also looking will see your name and note."
         case .newcomer:
-            return "Nobody sees that you're new unless you opt in. Then you only see others who opted in too."
+            return "Only other people who say they're new will see your name and note."
         case .none:
             return ""
         }
@@ -227,6 +227,47 @@ struct PartnerSeekingProfile: Codable, Identifiable, Hashable {
     var id: String { "\(eventId)-\(studentId)" }
 }
 
+extension CampusEvent {
+    /// The same event moved forward by whole weeks until it is still to come, keeping its
+    /// weekday and clock time. Only the bundled demo catalog needs this.
+    func rolledForward(from now: Date, calendar: Calendar = .campus) -> CampusEvent {
+        let end = endTime ?? startTime.addingTimeInterval(3600)
+        guard end <= now else { return self }
+        var weeks = Int(now.timeIntervalSince(end) / (7 * 86_400))
+        while let moved = calendar.date(byAdding: .weekOfYear, value: weeks, to: end), moved <= now { weeks += 1 }
+        return CampusEvent(
+            id: id, schoolId: schoolId, interestId: interestId, title: title,
+            description: description, location: location,
+            startTime: calendar.date(byAdding: .weekOfYear, value: weeks, to: startTime) ?? startTime,
+            endTime: calendar.date(byAdding: .weekOfYear, value: weeks, to: end),
+            matchingKind: matchingKind, isRecurring: isRecurring,
+            recurrenceLabel: recurrenceLabel, coverImageName: coverImageName, category: category
+        )
+    }
+}
+
+extension Calendar {
+    static let campus: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York") ?? .current
+        return calendar
+    }()
+}
+
+/// What a student fills in to post something.
+struct EventDraft: Hashable, Sendable {
+    var title = ""
+    var location = ""
+    var startTime = Date()
+    var details = ""
+    var interestId = ""
+    var category = "popups"
+
+    var isComplete: Bool {
+        [title, location, interestId].allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+}
+
 // MARK: - App-facing event cards
 
 struct CampusEventCard: Identifiable, Hashable {
@@ -248,6 +289,7 @@ struct CampusEventCard: Identifiable, Hashable {
     let canViewPartners: Bool
     let partnerProfiles: [PartnerSeekingProfile]
     let coverImageName: String?
+    var startTime: Date?
 
     var showsMatching: Bool { matchingKind != .none && partnerSeekingCount > 0 }
 }

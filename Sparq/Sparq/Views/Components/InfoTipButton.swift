@@ -11,7 +11,7 @@ struct InfoTipButton: View {
         } label: {
             Image(systemName: "info.circle")
                 .font(.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(SparqTheme.muted)
                 .frame(width: 44, height: 44)
         }
         .accessibilityLabel("\(title) info")
@@ -20,7 +20,7 @@ struct InfoTipButton: View {
                 ScrollView {
                     Text(message)
                         .font(.body)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(SparqTheme.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding()
                 }

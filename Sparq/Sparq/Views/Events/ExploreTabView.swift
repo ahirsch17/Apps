@@ -80,10 +80,7 @@ struct ExploreTabView: View {
             } else {
                 VStack(spacing: 12) {
                     ForEach(filteredEvents) { event in
-                        Button { selectedEvent = event } label: {
-                            MockupEventRow(event: event, forYou: viewModel.isEventForMyInterests(event))
-                        }
-                        .buttonStyle(.plain)
+                        EventRow(event: event) { selectedEvent = event }
                     }
                 }
             }

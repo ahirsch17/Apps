@@ -5,18 +5,18 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-enum MediaKind {
+enum MediaKind: String, Codable {
     case photo, video
 }
 
-enum BaseChoice: Hashable {
+enum BaseChoice: Codable, Hashable {
     case original
     case look(String)
     /// Unsaved "match this photo" look, holding the reference photo's color stats.
     case match(ColorStats)
 }
 
-struct EditState: Hashable {
+struct EditState: Codable, Hashable {
     var base: BaseChoice = .original
     var strength: Float = 1
     var protectSkin = true
@@ -82,6 +82,52 @@ final class MediaStore {
     /// "Copy edit" clipboard for pasting a look onto other photos from the same shoot.
     var copiedEdit: EditState?
 
+    /// What's written to disk so photos and edits are still here after the app closes.
+    private struct Stored: Codable {
+        var file: String
+        var kind: MediaKind
+        var edit: EditState?
+    }
+
+    private var restored = false
+
+    private var indexURL: URL { MediaImporter.importDirectory.appendingPathComponent("library.json") }
+
+    func save() {
+        // A half-loaded library would overwrite the full list.
+        guard restored else { return }
+        let stored = items.map { Stored(file: $0.url.lastPathComponent, kind: $0.kind, edit: $0.edit.isEdited ? $0.edit : nil) }
+        if let data = try? JSONEncoder().encode(stored) {
+            try? data.write(to: indexURL, options: .atomic)
+        }
+    }
+
+    func restore(library: LookLibrary) async {
+        guard !restored, items.isEmpty, importing == 0 else { return }
+        var stored: [Stored] = []
+        if let data = try? Data(contentsOf: indexURL) {
+            stored = (try? JSONDecoder().decode([Stored].self, from: data)) ?? []
+        }
+        importing += stored.count
+        for (index, entry) in stored.enumerated() {
+            let url = MediaImporter.importDirectory.appendingPathComponent(entry.file)
+            let item: MediaItem?
+            switch entry.kind {
+            case .photo: item = await Task.detached(priority: .userInitiated) { MediaImporter.makePhoto(url: url) }.value
+            case .video: item = await MediaImporter.makeVideo(url: url)
+            }
+            if let item {
+                if let edit = entry.edit { item.edit = edit }
+                // Anything added while this was loading stays after the saved photos.
+                items.insert(item, at: min(index, items.count))
+                refreshThumbnail(item, library: library)
+            }
+            importing -= 1
+        }
+        restored = true
+        save()
+    }
+
     func add(_ picks: [PhotosPickerItem]) async {
         importing += picks.count
         for pick in picks {
@@ -90,16 +136,19 @@ final class MediaStore {
             }
             importing -= 1
         }
+        save()
     }
 
     func remove(_ item: MediaItem) {
         items.removeAll { $0.id == item.id }
         try? FileManager.default.removeItem(at: item.url)
+        save()
     }
 
     func removeAll() {
         for item in items { try? FileManager.default.removeItem(at: item.url) }
         items = []
+        save()
     }
 
     func copyEdit(from item: MediaItem) {
@@ -121,6 +170,7 @@ final class MediaStore {
     }
 
     func refreshThumbnail(_ item: MediaItem, library: LookLibrary) {
+        save()
         guard item.edit.isEdited else {
             item.editedThumbnail = nil
             return
@@ -169,9 +219,15 @@ enum MediaImporter {
     static let thumbnailSize: CGFloat = 360
 
     static var importDirectory: URL {
-        let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        // Not Caches: iOS empties that when storage runs low, which would take people's edits with it.
+        var dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Imports", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        if !FileManager.default.fileExists(atPath: dir.path) {
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? dir.setResourceValues(values)
+        }
         return dir
     }
 

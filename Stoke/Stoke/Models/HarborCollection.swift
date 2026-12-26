@@ -17,9 +17,9 @@ enum HarborFounder: String, Codable, CaseIterable, Identifiable {
 
     var pitch: String {
         switch self {
-        case .fisher: "Boats and pier first. Your fleet hauls in more fish."
-        case .builder: "A stone harbor. Walls and the lighthouse go up early, and raids take less."
-        case .ranger: "A forest island with a watchtower. Better at driving off sharks."
+        case .fisher: "Boats and a pier first. 20% more fish."
+        case .builder: "Walls and a lighthouse early. Sharks steal half as much."
+        case .ranger: "A watchtower in the woods. Never more than two sharks."
         }
     }
 

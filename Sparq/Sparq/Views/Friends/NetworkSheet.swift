@@ -137,12 +137,12 @@ struct NetworkSheet: View {
                     if !viewModel.preferences.sharesFreeTime(with: friend.id) {
                         Image(systemName: "eye.slash.fill")
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(SparqTheme.muted)
                     }
                 }
                 Text(friendSubtitle(friend))
                     .font(SparqFont.caption())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
                     .lineLimit(1)
             }
 
@@ -162,7 +162,7 @@ struct NetworkSheet: View {
                 settingsFriend = friend
             } label: {
                 Image(systemName: "ellipsis")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
             }
             .buttonStyle(.plain)
         }
@@ -178,7 +178,7 @@ struct NetworkSheet: View {
                     .font(SparqFont.secondary())
                 Text(student.major)
                     .font(SparqFont.caption())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
                 if student.suggestedVia == "contacts" {
                     Text("From your contacts")
                         .font(.caption2)
@@ -189,14 +189,15 @@ struct NetworkSheet: View {
             if pending {
                 Text("Pending")
                     .font(SparqFont.caption())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
             } else {
                 Button("Add") {
                     Task { await viewModel.sendFriendRequest(to: student) }
                 }
                 .font(SparqFont.captionMedium())
                 .buttonStyle(.borderedProminent)
-                .tint(SparqTheme.accent)
+                .tint(SparqTheme.fill)
+                .foregroundStyle(SparqTheme.ink)
             }
         }
     }

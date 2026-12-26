@@ -51,7 +51,7 @@ struct MockupWeekStrip: View {
             } else {
                 Text("\(calendar.component(.day, from: day))")
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
                     .frame(width: 32, height: 32)
             }
         }
@@ -88,7 +88,7 @@ struct MockupGlanceCard: View {
                 if friendsFree.isEmpty {
                     Text("Friends show up here when they're free")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(SparqTheme.muted)
                 } else {
                     HStack(spacing: -8) {
                         ForEach(friendsFree.prefix(3)) { friend in
@@ -97,7 +97,7 @@ struct MockupGlanceCard: View {
                     }
                     Text("\(friendsFree.count) friend\(friendsFree.count == 1 ? "" : "s") free")
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(SparqTheme.muted)
                 }
 
                 Button(action: onFindSomething) {
@@ -161,7 +161,7 @@ struct MockupHomeTimeline: View {
         return HStack(alignment: .top, spacing: 10) {
             Text(ScheduleEngine.formatTime12Hour(item.startMinutes))
                 .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(SparqTheme.muted)
                 .frame(width: 52, alignment: .trailing)
                 .padding(.top, 2)
 
@@ -171,7 +171,7 @@ struct MockupHomeTimeline: View {
                     .frame(width: 10, height: 10)
                 if !isLast {
                     Rectangle()
-                        .fill(Color.secondary.opacity(0.2))
+                        .fill(SparqTheme.muted.opacity(0.2))
                         .frame(width: 2)
                         .frame(minHeight: 36)
                         .padding(.top, 4)
@@ -200,7 +200,7 @@ struct MockupHomeTimeline: View {
                         if let section = item.section {
                             Text("Sec \(section.sectionLabel) · \(section.location)")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(SparqTheme.muted)
                         }
                     }
                     Spacer(minLength: 8)
@@ -226,7 +226,7 @@ struct MockupHomeTimeline: View {
             if connections.count > 3 {
                 Text("+\(connections.count - 3)")
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
             }
         }
     }
@@ -276,7 +276,7 @@ struct MockupWhoInClassesSection: View {
                     if connections.count > 4 {
                         Text("+\(connections.count - 4)")
                             .font(.caption.weight(.bold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(SparqTheme.muted)
                             .padding(.leading, 6)
                     }
                 }

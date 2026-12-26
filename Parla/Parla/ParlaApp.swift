@@ -4,14 +4,15 @@ import UIKit
 @main
 struct ParlaApp: App {
     init() {
-        let canvas = UIColor(red: 1.0, green: 0.96, blue: 0.93, alpha: 1)
-        let accent = UIColor(red: 0.16, green: 0.48, blue: 0.51, alpha: 1)
-        let ink = UIColor(red: 0.14, green: 0.16, blue: 0.18, alpha: 1)
+        let canvas = UIColor(Parla.canvas)
+        let accent = UIColor(Parla.accent)
+        let ink = UIColor(Parla.ink)
 
         let navFont = UIFont.systemFont(ofSize: 17, weight: .semibold)
         let nav = UINavigationBarAppearance()
         nav.configureWithOpaqueBackground()
         nav.backgroundColor = canvas
+        nav.shadowColor = .clear
         nav.titleTextAttributes = [.font: navFont, .foregroundColor: ink]
         UINavigationBar.appearance().standardAppearance = nav
         UINavigationBar.appearance().scrollEdgeAppearance = nav
@@ -184,10 +185,10 @@ struct WorkView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .accessibilityHidden(true)
                 }
-                .font(Parla.uiBold(13))
+                .font(Parla.uiBold(15))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 13)
-                .padding(.vertical, 9)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
                 .background {
                     ZStack {
                         Capsule().fill(.ultraThinMaterial)
@@ -198,7 +199,6 @@ struct WorkView: View {
             }
             .accessibilityLabel("Back home, \(settings.moneyLabel)")
             .buttonStyle(.plain)
-            .accessibilityLabel("Go home")
             .padding(.top, 12)
             .padding(.trailing, 16)
         }

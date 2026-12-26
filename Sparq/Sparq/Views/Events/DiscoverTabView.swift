@@ -30,97 +30,83 @@ struct DiscoverTabView: View {
         return list
     }
 
+    /// Only the filters that would show something.
+    private var categories: [EventBrowseCategory] {
+        EventBrowseCategory.allCases.filter { category in
+            category == .all || events.contains { $0.category == category.rawValue }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 24) {
                     categoryChips
-                    if !interests.isEmpty {
-                        interestChips
-                    }
                     results
+                        .padding(.horizontal, 20)
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 100)
+                .padding(.bottom, 24)
             }
             .background(SparqTheme.screenBackground(colorScheme))
             .navigationTitle("Discover")
             .navigationBarTitleDisplayMode(.large)
-            .searchable(text: $searchText, prompt: "Search campus events")
+            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Event, place or sport")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { interestMenu }
+            }
             .task { await viewModel.loadEvents() }
             .refreshable { await viewModel.loadEvents() }
-            .sheet(item: $selectedEvent) { event in
-                EventDetailSheet(event: event)
-            }
+            .sheet(item: $selectedEvent) { EventDetailSheet(event: $0) }
         }
     }
 
     private var categoryChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(EventBrowseCategory.allCases) { category in
+            HStack(spacing: 8) {
+                ForEach(categories) { category in
+                    let selected = selectedCategory == category && selectedInterestId == nil
                     Button {
                         selectedCategory = category
                         selectedInterestId = nil
                     } label: {
-                        Text(category.label)
+                        Text(category.label).sparqChip(selected: selected)
                     }
-                    .sparqChip(selected: selectedCategory == category && selectedInterestId == nil)
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
+            .padding(.horizontal, 20)
         }
     }
 
-    private var interestChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
+    private var interestMenu: some View {
+        Menu {
+            Picker("Interest", selection: $selectedInterestId) {
+                Text("Any interest").tag(String?.none)
                 ForEach(interests) { interest in
-                    Button {
-                        selectedInterestId = interest.id
-                        selectedCategory = .all
-                    } label: {
-                        Text(interest.name)
-                    }
-                    .sparqChip(selected: selectedInterestId == interest.id)
-                    .buttonStyle(.plain)
+                    Label(interest.name, systemImage: interest.icon).tag(String?.some(interest.id))
                 }
             }
+        } label: {
+            Text(interests.first { $0.id == selectedInterestId }?.name ?? "Interests")
         }
     }
 
+    @ViewBuilder
     private var results: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(resultsTitle)
-                .font(.headline.weight(.semibold))
-
-            if filteredEvents.isEmpty {
-                ContentUnavailableView(
-                    "Nothing in this category yet",
-                    systemImage: "magnifyingglass",
-                    description: Text("Try another filter - or post a pop-up from the + button.")
-                )
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-            } else {
-                VStack(spacing: 12) {
-                    ForEach(filteredEvents) { event in
-                        Button { selectedEvent = event } label: {
-                            MockupEventRow(event: event, forYou: viewModel.isEventForMyInterests(event))
-                        }
-                        .buttonStyle(.plain)
-                    }
+        if filteredEvents.isEmpty {
+            ContentUnavailableView {
+                Label("Nothing found", systemImage: "magnifyingglass")
+            } actions: {
+                Button("Show all events") {
+                    searchText = ""
+                    selectedCategory = .all
+                    selectedInterestId = nil
                 }
             }
+        } else {
+            EventDayList(events: filteredEvents) { selectedEvent = $0 }
         }
-    }
-
-    private var resultsTitle: String {
-        if let selectedInterestId,
-           let name = interests.first(where: { $0.id == selectedInterestId })?.name {
-            return name
-        }
-        return selectedCategory.label
     }
 }
 

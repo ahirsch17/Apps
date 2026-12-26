@@ -13,28 +13,15 @@ struct FriendSettingsSheet: View {
                         Label("Close friend", systemImage: "star.fill")
                     }
                 } footer: {
-                    Text("Close friends show up first on your home screen.")
-                        .font(SparqFont.caption())
+                    Text("Close friends show up first.")
                 }
                 
                 Section {
                     Toggle(isOn: shareBinding) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Share free time overlap")
-                                .font(SparqFont.secondary())
-                            Text("Let \(FriendColorPalette.firstName(friend.name)) see when your schedules overlap")
-                                .font(SparqFont.caption())
-                                .foregroundStyle(.secondary)
-                        }
+                        Text("Share when I'm free")
                     }
-                } header: {
-                    Label("Privacy", systemImage: "lock.shield")
                 } footer: {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Your actual schedule stays encrypted and private. \(FriendColorPalette.firstName(friend.name)) will only see if you're both free at the same time.")
-                        Text("You can change this for each friend individually.")
-                    }
-                    .font(SparqFont.caption())
+                    Text("They see only the times you're both free, not your schedule.")
                 }
             }
             .navigationTitle(FriendColorPalette.firstName(friend.name))

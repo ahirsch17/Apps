@@ -112,6 +112,15 @@ actor RemoteBackendService: SparqBackendServicing {
         cachedEvents = dto.asEventsData()
     }
 
+    func unmarkEvent(session: AuthSession, eventId: String) async throws {
+        let dto: EventsDataDTO = try await client.delete(.eventInterested(eventId), token: session.token)
+        cachedEvents = dto.asEventsData()
+    }
+
+    func createEvent(session: AuthSession, draft: EventDraft) async throws {
+        throw BackendError.notImplemented
+    }
+
     func markLookingForPartner(session: AuthSession, eventId: String, note: String, experience: String) async throws {
         struct Body: Encodable { let note: String; let experience: String }
         let response: PartnerResponseBody = try await client.post(

@@ -4,6 +4,7 @@
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 # Core cast - phone numbers are directory/signup data only (not “in contacts” flags).
 CAST = [
@@ -253,230 +254,57 @@ def build_interests():
     ]
 
 
-def _event(
-    eid, interest_id, category, title, description, location,
-    start, end, matching="none", recurring=False, recurrence=None, cover=None
-):
-    """Seed-only helper. App logic never hardcodes these titles."""
-    return {
-        "id": eid,
-        "schoolId": "vt",
-        "interestId": interest_id,
-        "category": category,
-        "title": title,
-        "description": description,
-        "location": location,
-        "startTime": start.isoformat() if hasattr(start, "isoformat") else start,
-        "endTime": end.isoformat() if hasattr(end, "isoformat") else end,
-        "matchingKind": matching,
-        "isRecurring": recurring,
-        "recurrenceLabel": recurrence,
-        "coverImageName": cover,
-    }
+# Demo catalog only. Dates are real weekdays in October 2026; the app rolls each one
+# forward by whole weeks so the demo always has something coming up.
+# id, interest, category, title, description, location, day, start, end, repeats, photo, matching
+CAMPUS_EVENTS = [
+    ("evt-fb-uva", "int-athletics", "official", "Football vs Virginia", "Commonwealth Cup game. Gates open two hours before kickoff.", "Lane Stadium", "2026-10-03", "19:30", "22:30", None, None, "newcomer"),
+    ("evt-mbb-duke", "int-athletics", "official", "Men's basketball vs Duke", "Student section fills early for this one.", "Cassell Coliseum", "2026-10-10", "21:00", "23:00", None, None, "newcomer"),
+    ("evt-wbb-unc", "int-athletics", "official", "Women's basketball vs UNC", "Conference game at Cassell.", "Cassell Coliseum", "2026-10-13", "19:00", "21:00", None, None, "none"),
+    ("evt-baseball-clemson", "int-athletics", "official", "Baseball vs Clemson", "First game of the weekend series.", "English Field", "2026-10-09", "14:00", "17:00", None, None, "none"),
+    ("evt-softball-nd", "int-athletics", "official", "Softball vs Notre Dame", "Weekend series at Tech Softball Park.", "Tech Softball Park", "2026-10-10", "13:00", "15:00", None, None, "none"),
+    ("evt-gobblerfest", "int-campus", "official", "Gobblerfest", "Hundreds of clubs set up on the Drillfield. Walk through and sign up for whatever looks good.", "Drillfield", "2026-10-02", "12:00", "16:00", None, None, "newcomer"),
+    ("evt-career-fair", "int-campus", "official", "Career fair", "Bring a few copies of your resume.", "Cassell Coliseum", "2026-10-12", "10:00", "15:00", None, None, "none"),
+    ("evt-dining-grilled-cheese", "int-campus", "official", "Grilled cheese night", "A dining hall special that runs until it sells out.", "D2", "2026-10-06", "18:00", "20:00", None, None, "none"),
+    ("evt-library-finals", "int-campus", "official", "Late night at the library", "Newman stays open late with snacks on the second floor.", "Newman Library", "2026-10-14", "21:00", "01:00", None, "event-study", "none"),
+    ("evt-vb-im", "int-im", "im", "CoRec volleyball needs players", "A recreational 6v6 team is a few people short. Sign up on IMLeagues before registration closes.", "War Memorial Hall", "2026-10-05", "18:00", "20:00", None, "event-volleyball", "partner"),
+    ("evt-flag-im", "int-im", "im", "Flag football team forming", "7v7, with men's, women's and CoRec divisions. Teams still have open spots.", "Rec Sports fields", "2026-10-08", "17:00", "19:00", None, None, "partner"),
+    ("evt-bball-im", "int-im", "im", "CoRec basketball needs one more", "A recreational 5v5 team looking for one or two people.", "War Memorial Hall", "2026-10-07", "19:00", "21:00", None, None, "partner"),
+    ("evt-soccer-pickup", "int-pickup", "pickup", "Pickup soccer", "Casual games with whoever shows up. No team needed.", "Rec Sports fields", "2026-10-04", "15:00", "17:00", "Most Sundays", "event-soccer", "newcomer"),
+    ("evt-bball-pritchard", "int-pickup", "pickup", "Pickup basketball at Pritchard", "Outdoor courts, weather permitting.", "Pritchard Hall courts", "2026-10-05", "17:30", "19:30", "Most evenings", None, "newcomer"),
+    ("evt-bball-alight", "int-pickup", "pickup", "Pickup basketball at Alight", "Open to everyone, even if you don't live there.", "Alight courts", "2026-10-07", "18:00", "20:00", "Every Wednesday", None, "newcomer"),
+    ("evt-sand-vb-pickup", "int-pickup", "pickup", "Pickup sand volleyball", "Drop in. Separate from the IM league.", "Sand volleyball courts", "2026-10-03", "14:00", "16:00", "Most Saturdays", "event-volleyball", "newcomer"),
+    ("evt-yoga-sunset", "int-wellness", "campus", "Sunset yoga", "Mats are provided.", "Drillfield", "2026-10-08", "18:00", "19:00", "Every Thursday", "event-yoga-sunset", "newcomer"),
+    ("evt-study-lib", "int-campus", "campus", "Quiet study group", "Company while you work. Any class.", "Newman Library", "2026-10-06", "19:00", "21:00", "Every Tuesday", "event-study", "none"),
+    ("evt-board-games", "int-boardgames", "clubs", "Board game night", "Come alone or bring friends. Games are there.", "Squires Student Center", "2026-10-02", "19:00", "22:00", "Every Friday", "event-board-games", "newcomer"),
+]
 
 
 def build_campus_events():
-    """Demo catalog only - swap for live posts from VT, clubs, and students later.
-
-    Categories (data-driven Discover filters):
-      official  - VT Athletics + university-sponsored (Gobblerfest, career fair, dining, etc.)
-      im        - IMLeagues roster fill / registration windows
-      pickup    - Informal recurring games students stumble into
-      clubs     - Student org programming
-      campus    - Soft hangouts (library, yoga) not tied to a course
-      popups    - Student-created one-offs (empty in seed; users populate later)
-      local     - Town/bar/local (empty in seed for now)
-    """
-    now = datetime.now(timezone.utc)
-    sat = now + timedelta(days=(5 - now.weekday()) % 7)  # upcoming Saturday-ish
-    if sat <= now:
-        sat = sat + timedelta(days=7)
-    sat_eve = sat.replace(hour=23, minute=30, second=0, microsecond=0)  # ~7:30pm ET
-    fri = sat - timedelta(days=1)
-    next_week = now + timedelta(days=7)
-
-    return [
-        # --- Official: VT Athletics (example opponents; replace with live schedule feed) ---
-        _event(
-            "evt-fb-uva", "int-athletics", "official",
-            "Football · Virginia Tech vs UVA",
-            "Saturday night Commonwealth Cup vibe. Keep me posted for kickoff reminders and watch-party pop-ups nearby.",
-            "Lane Stadium",
-            sat_eve,
-            sat_eve + timedelta(hours=3),
-            matching="newcomer", cover="event-soccer",
-        ),
-        _event(
-            "evt-mbb-duke", "int-athletics", "official",
-            "Men's Basketball · VT vs Duke",
-            "Cassell Coliseum. Student section energy. Track the tip and optional ride/watch-group posts from friends.",
-            "Cassell Coliseum",
-            (next_week + timedelta(days=2)).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(hours=1),
-            (next_week + timedelta(days=2)).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(hours=3),
-            matching="newcomer", cover="event-volleyball",
-        ),
-        _event(
-            "evt-wbb-unc", "int-athletics", "official",
-            "Women's Basketball · VT vs UNC",
-            "Hokie women's basketball at Cassell. Free/cheap for students depending on the carding policy that week.",
-            "Cassell Coliseum",
-            (next_week + timedelta(days=4)).replace(hour=23, minute=0, second=0, microsecond=0),
-            (next_week + timedelta(days=4)).replace(hour=23, minute=0, second=0, microsecond=0) + timedelta(hours=2),
-            matching="none", cover="event-volleyball",
-        ),
-        _event(
-            "evt-baseball-clemson", "int-athletics", "official",
-            "Baseball · VT vs Clemson",
-            "English Field. Afternoon conference series feel. Good low-pressure way to be around campus sports.",
-            "English Field",
-            (now + timedelta(days=6)).replace(hour=18, minute=0, second=0, microsecond=0),
-            (now + timedelta(days=6)).replace(hour=18, minute=0, second=0, microsecond=0) + timedelta(hours=3),
-            matching="none", cover="event-soccer",
-        ),
-        _event(
-            "evt-softball-nd", "int-athletics", "official",
-            "Softball · VT vs Notre Dame",
-            "Tech Softball Park. Weekend series. Bring friends without needing a full plan.",
-            "Tech Softball Park",
-            (now + timedelta(days=8)).replace(hour=17, minute=0, second=0, microsecond=0),
-            (now + timedelta(days=8)).replace(hour=17, minute=0, second=0, microsecond=0) + timedelta(hours=2),
-            matching="none", cover="event-volleyball",
-        ),
-
-        # --- Official: university life (Student Affairs / campus ops style) ---
-        _event(
-            "evt-gobblerfest", "int-campus", "official",
-            "Gobblerfest",
-            "Org fair on the Drillfield. Hundreds of clubs in one walk. Track it so you remember to go during the window.",
-            "Drillfield",
-            fri.replace(hour=16, minute=0, second=0, microsecond=0),
-            fri.replace(hour=20, minute=0, second=0, microsecond=0),
-            matching="newcomer", cover="event-board-games",
-        ),
-        _event(
-            "evt-career-fair", "int-campus", "official",
-            "Fall Career Fair",
-            "University-sponsored recruiting fair. Bring resumes. Keep me posted for time/location updates.",
-            "Cassell Coliseum / Squires (check posting)",
-            (now + timedelta(days=10)).replace(hour=14, minute=0, second=0, microsecond=0),
-            (now + timedelta(days=10)).replace(hour=14, minute=0, second=0, microsecond=0) + timedelta(hours=5),
-            matching="none", cover="event-study",
-        ),
-        _event(
-            "evt-dining-grilled-cheese", "int-campus", "official",
-            "Dining special · Grilled cheese night",
-            "Example of dining ops promotions students miss in email. Track for the night it's on.",
-            "D2 / Owens (demo)",
-            (now + timedelta(days=2)).replace(hour=22, minute=0, second=0, microsecond=0),
-            (now + timedelta(days=2)).replace(hour=22, minute=0, second=0, microsecond=0) + timedelta(hours=2),
-            matching="none", recurring=True, recurrence="Promo nights", cover="event-board-games",
-        ),
-        _event(
-            "evt-library-finals", "int-campus", "official",
-            "Library finals week late night",
-            "Newman extended hours / snack events during finals. University service programming, not a class group.",
-            "Newman Library",
-            (now + timedelta(days=20)).replace(hour=1, minute=0, second=0, microsecond=0),
-            (now + timedelta(days=20)).replace(hour=1, minute=0, second=0, microsecond=0) + timedelta(hours=4),
-            matching="none", cover="event-study",
-        ),
-
-        # --- IM leagues ---
-        _event(
-            "evt-vb-im", "int-im", "im",
-            "Need players · CoRec 6v6 IM Volleyball",
-            "Fall Block 2 style league (6v6 CoRec, gender max 3 on a full roster). Looking for a few more for a recreational team before registration closes. Not open gym - IMLeagues team fill.",
-            "War Memorial Hall courts",
-            (now + timedelta(days=1)).replace(hour=22, minute=0, second=0, microsecond=0),
-            (now + timedelta(days=1)).replace(hour=22, minute=0, second=0, microsecond=0) + timedelta(hours=2),
-            matching="partner", recurrence="Fall Block · roster fill", cover="event-volleyball",
-        ),
-        _event(
-            "evt-flag-im", "int-im", "im",
-            "Looking for a team · 7v7 Flag Football",
-            "Fall Block 1 IM flag football. Men's / Women's / CoRec divisions. Keep me posted if you want a spot or have open roster seats.",
-            "IM fields (Rec Sports)",
-            (now + timedelta(days=3, hours=17)),
-            (now + timedelta(days=3, hours=19)),
-            matching="partner", recurrence="Fall Block · registration window", cover="event-soccer",
-        ),
-        _event(
-            "evt-bball-im", "int-im", "im",
-            "Open seats · CoRec 5v5 IM Basketball",
-            "Spring Block staple: 5v5 with Competitive and Recreational divisions. Need 1-2 more for a rec CoRec squad.",
-            "War Memorial / Rec courts (IM schedule)",
-            (now + timedelta(days=4, hours=19)),
-            (now + timedelta(days=4, hours=21)),
-            matching="partner", recurrence="Spring Block · roster fill", cover="event-volleyball",
-        ),
-
-        # --- Pickup ---
-        _event(
-            "evt-soccer-pickup", "int-pickup", "pickup",
-            "Pickup soccer · Rec fields",
-            "Casual games at the Rec Sports fields. Not an IM league - whoever shows. Great if you want to play without joining a team.",
-            "Rec Sports fields",
-            (now + timedelta(days=2, hours=17)),
-            (now + timedelta(days=2, hours=19)),
-            matching="newcomer", recurring=True, recurrence="Most weekends · when people show", cover="event-soccer",
-        ),
-        _event(
-            "evt-bball-pritchard", "int-pickup", "pickup",
-            "Pickup basketball · Pritchard courts",
-            "Outdoor courts by Pritchard. Runs come and go - Keep me posted when someone's heading over or needs +1.",
-            "Courts by Pritchard Hall",
-            (now + timedelta(days=1)).replace(hour=21, minute=30, second=0, microsecond=0),
-            (now + timedelta(days=1)).replace(hour=21, minute=30, second=0, microsecond=0) + timedelta(hours=2),
-            matching="newcomer", recurring=True, recurrence="Evenings · weather permitting", cover="event-volleyball",
-        ),
-        _event(
-            "evt-bball-alight", "int-pickup", "pickup",
-            "Pickup basketball · Alight courts",
-            "Alight apartment courts - common pickup spot. Post when you're going so people who don't live there can still find a game.",
-            "Alight courts",
-            (now + timedelta(days=1, hours=18)),
-            (now + timedelta(days=1, hours=20)),
-            matching="newcomer", recurring=True, recurrence="Recurring pickup", cover="event-volleyball",
-        ),
-        _event(
-            "evt-sand-vb-pickup", "int-pickup", "pickup",
-            "Pickup sand volleyball",
-            "Sand courts on campus. Not the same as IM 4v4 sand volleyball league - drop-in when people gather.",
-            "Campus sand volleyball courts",
-            (now + timedelta(days=2, hours=16)),
-            (now + timedelta(days=2, hours=18)),
-            matching="newcomer", recurring=True, recurrence="Afternoons / weekends", cover="event-volleyball",
-        ),
-
-        # --- Campus hangouts / clubs ---
-        _event(
-            "evt-yoga-sunset", "int-wellness", "campus",
-            "Sunset Yoga",
-            "Outdoor flow on the Drillfield. Mats provided. Drop in anytime - no commitment.",
-            "Drillfield",
-            (now + timedelta(days=1)).replace(hour=22, minute=0, second=0, microsecond=0),
-            (now + timedelta(days=1)).replace(hour=22, minute=0, second=0, microsecond=0) + timedelta(hours=1),
-            matching="newcomer", recurring=True, recurrence="Every Thursday", cover="event-yoga-sunset",
-        ),
-        _event(
-            "evt-study-lib", "int-campus", "campus",
-            "Quiet study hang · Newman",
-            "Open study company at Newman - not tied to a specific class. Course-specific groups should be student pop-ups where the poster names the course.",
-            "Newman Library",
-            (now + timedelta(days=1, hours=14)),
-            (now + timedelta(days=1, hours=16)),
-            matching="none", recurring=True, recurrence="Weeknights", cover="event-study",
-        ),
-        _event(
-            "evt-board-games", "int-boardgames", "clubs",
-            "Board Game Night",
-            "Squires Student Center lounge. Drop in solo or bring friends.",
-            "Squires Student Center",
-            (now + timedelta(days=1, hours=19)),
-            (now + timedelta(days=1, hours=21)),
-            matching="newcomer", recurring=True, recurrence="Every Friday", cover="event-board-games",
-        ),
-    ]
+    eastern = ZoneInfo("America/New_York")
+    events = []
+    for (eid, interest, category, title, description, location, day, start, end,
+         repeats, photo, matching) in CAMPUS_EVENTS:
+        starts = datetime.fromisoformat(f"{day}T{start}").replace(tzinfo=eastern)
+        ends = datetime.fromisoformat(f"{day}T{end}").replace(tzinfo=eastern)
+        if ends <= starts:
+            ends += timedelta(days=1)
+        events.append({
+            "id": eid,
+            "schoolId": "vt",
+            "interestId": interest,
+            "category": category,
+            "title": title,
+            "description": description,
+            "location": location,
+            "startTime": starts.astimezone(timezone.utc).isoformat(),
+            "endTime": ends.astimezone(timezone.utc).isoformat(),
+            "matchingKind": matching,
+            "isRecurring": repeats is not None,
+            "recurrenceLabel": repeats,
+            "coverImageName": photo,
+        })
+    return events
 
 
 # CAST members with enrollments - used for realistic event rosters

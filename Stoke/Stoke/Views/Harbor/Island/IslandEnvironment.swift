@@ -4,8 +4,8 @@ import UIKit
 /// Sky, light, sea and the little living extras (smoke, gulls, foam) around the harbor.
 @MainActor
 enum IslandEnvironment {
-    /// The warm haze the diorama floats in; the sea fades into it at the edges.
-    static let haze = SIMD3<Float>(0.953, 0.918, 0.846)
+    /// The pale sea haze the diorama floats in; the sea fades into it at the edges.
+    static let haze = SIMD3<Float>(0.790, 0.900, 0.918)
     static let hazeColor = UIColor(red: CGFloat(haze.x), green: CGFloat(haze.y), blue: CGFloat(haze.z), alpha: 1)
 
     // MARK: Light
@@ -351,7 +351,7 @@ final class TiltShiftOverlay: UIView {
             view.alpha = 0.6
             addSubview(view)
         }
-        // Warm haze over the blur, so the edges melt into the paper colour instead of greying out.
+        // Haze over the blur, so the edges melt into it instead of greying out.
         for (layer, flipped) in [(topHaze, false), (bottomHaze, true)] {
             let haze = IslandEnvironment.hazeColor
             layer.colors = [haze.withAlphaComponent(0.85).cgColor, haze.withAlphaComponent(0.35).cgColor, haze.withAlphaComponent(0).cgColor]

@@ -16,10 +16,7 @@ struct EventsSheet: View {
                 } else {
                     LazyVStack(spacing: 10) {
                         ForEach(events) { event in
-                            Button { selectedEvent = event } label: {
-                                EventExploreCard(event: event, forYou: viewModel.isEventForMyInterests(event))
-                            }
-                            .buttonStyle(.plain)
+                            EventRow(event: event) { selectedEvent = event }
                         }
                     }
                     .padding(.horizontal, 16)
@@ -52,7 +49,7 @@ struct EventsSheet: View {
                 .font(SparqFont.cardTitle())
             Text("Campus events for your interests show up here.")
                 .font(SparqFont.secondary())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(SparqTheme.muted)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)

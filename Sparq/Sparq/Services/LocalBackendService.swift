@@ -7,27 +7,71 @@ actor LocalBackendService: SparqBackendServicing {
     private var friendships: [Friendship]
     private var presenceByStudentId: [String: PresenceRecord]
     private var plans: [Plan]
+    private var campusEvents: [CampusEvent]
     private var studentProfiles: [StudentProfile]
     private var eventParticipations: [EventParticipation]
     private var partnerProfiles: [PartnerSeekingProfile]
     private var shareFreeTimeWithByStudentId: [String: Set<String>] = [:]
     private var activeModeByStudentId: [String: (mode: ActivityMode, expiresAt: Date)] = [:]
     private let deviceContactsProvider: any DeviceContactsProviding
+    private let savedStateURL: URL?
 
-    init(database: SeedDatabase, deviceContactsProvider: any DeviceContactsProviding = SimulatedDeviceContactsProvider()) {
+    /// What this person did in the demo: saves, posts, friends and interests. The seed file never changes.
+    private struct SavedState: Codable {
+        var friendRequests: [FriendRequest]
+        var friendships: [Friendship]
+        var postedEvents: [CampusEvent]
+        var studentProfiles: [StudentProfile]
+        var eventParticipations: [EventParticipation]
+        var partnerProfiles: [PartnerSeekingProfile]
+    }
+
+    init(database: SeedDatabase, deviceContactsProvider: any DeviceContactsProviding = SimulatedDeviceContactsProvider(), savedStateURL: URL? = nil) {
+        self.savedStateURL = savedStateURL
         self.deviceContactsProvider = deviceContactsProvider
         self.database = database
         self.friendRequests = database.friendRequests
         self.friendships = database.friendships
         self.presenceByStudentId = Dictionary(uniqueKeysWithValues: database.presence.map { ($0.studentId, $0) })
         self.plans = database.plans
+        self.campusEvents = database.campusEvents.map { $0.rolledForward(from: Date()) }
         self.studentProfiles = database.studentProfiles
         self.eventParticipations = database.eventParticipations
         self.partnerProfiles = database.partnerProfiles
+
+        guard let savedStateURL, let data = try? Data(contentsOf: savedStateURL),
+              let saved = try? JSONDecoder().decode(SavedState.self, from: data) else { return }
+        friendRequests = saved.friendRequests
+        friendships = saved.friendships
+        campusEvents += saved.postedEvents
+        studentProfiles = saved.studentProfiles
+        eventParticipations = saved.eventParticipations
+        partnerProfiles = saved.partnerProfiles
+    }
+
+    private func persist() {
+        guard let savedStateURL else { return }
+        let seeded = Set(database.campusEvents.map(\.id))
+        let state = SavedState(
+            friendRequests: friendRequests,
+            friendships: friendships,
+            postedEvents: campusEvents.filter { !seeded.contains($0.id) },
+            studentProfiles: studentProfiles,
+            eventParticipations: eventParticipations,
+            partnerProfiles: partnerProfiles
+        )
+        if let data = try? JSONEncoder().encode(state) {
+            try? data.write(to: savedStateURL, options: .atomic)
+        }
     }
 
     static func live() throws -> LocalBackendService {
-        LocalBackendService(database: try SeedDataLoader.loadFromBundle())
+        let folder = URL.applicationSupportDirectory
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return LocalBackendService(
+            database: try SeedDataLoader.loadFromBundle(),
+            savedStateURL: folder.appending(path: "demo-state.json")
+        )
     }
 
     func fetchLoginCandidates() async -> [Student] {
@@ -82,6 +126,7 @@ actor LocalBackendService: SparqBackendServicing {
     }
 
     func sendFriendRequest(session: AuthSession, to studentId: String) async throws {
+        defer { persist() }
         let from = session.userId
         guard from != studentId else { throw BackendError.invalidRequest }
 
@@ -108,6 +153,7 @@ actor LocalBackendService: SparqBackendServicing {
     }
 
     func acceptFriendRequest(session: AuthSession, requestId: String) async throws {
+        defer { persist() }
         guard let idx = friendRequests.firstIndex(where: {
             $0.id == requestId && $0.toStudentId == session.userId && $0.status == "pending"
         }) else {
@@ -143,8 +189,11 @@ actor LocalBackendService: SparqBackendServicing {
     }
 
     func markEventInterested(session: AuthSession, eventId: String) async throws {
+        defer { persist() }
+        // Same rule as the API: saving needs a class schedule on file.
         guard database.students.contains(where: { $0.id == session.userId }),
-              database.campusEvents.contains(where: { $0.id == eventId }) else {
+              database.enrollments.contains(where: { $0.studentId == session.userId }),
+              campusEvents.contains(where: { $0.id == eventId }) else {
             throw BackendError.invalidRequest
         }
         eventParticipations.removeAll { $0.eventId == eventId && $0.studentId == session.userId }
@@ -153,9 +202,38 @@ actor LocalBackendService: SparqBackendServicing {
         )
     }
 
+    func unmarkEvent(session: AuthSession, eventId: String) async throws {
+        defer { persist() }
+        eventParticipations.removeAll { $0.eventId == eventId && $0.studentId == session.userId }
+        partnerProfiles.removeAll { $0.eventId == eventId && $0.studentId == session.userId }
+    }
+
+    func createEvent(session: AuthSession, draft: EventDraft) async throws {
+        defer { persist() }
+        guard database.students.contains(where: { $0.id == session.userId }), draft.isComplete else {
+            throw BackendError.invalidRequest
+        }
+        let event = CampusEvent(
+            id: "evt-\(UUID().uuidString.prefix(8))",
+            schoolId: profileSchoolId(for: session.userId),
+            interestId: draft.interestId,
+            title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
+            description: draft.details.trimmingCharacters(in: .whitespacesAndNewlines),
+            location: draft.location.trimmingCharacters(in: .whitespacesAndNewlines),
+            startTime: draft.startTime,
+            matchingKind: .none,
+            category: draft.category
+        )
+        campusEvents.append(event)
+        eventParticipations.append(
+            EventParticipation(eventId: event.id, studentId: session.userId, kind: .interested)
+        )
+    }
+
     func markLookingForPartner(session: AuthSession, eventId: String, note: String, experience: String) async throws {
+        defer { persist() }
         guard let me = database.students.first(where: { $0.id == session.userId }),
-              let event = database.campusEvents.first(where: { $0.id == eventId }),
+              let event = campusEvents.first(where: { $0.id == eventId }),
               event.matchingKind != .none else {
             throw BackendError.invalidRequest
         }
@@ -178,6 +256,7 @@ actor LocalBackendService: SparqBackendServicing {
     }
 
     func updateInterests(session: AuthSession, interestIds: [String]) async throws {
+        defer { persist() }
         if let idx = studentProfiles.firstIndex(where: { $0.studentId == session.userId }) {
             studentProfiles[idx].interestIds = interestIds
             studentProfiles[idx].onboardingComplete = true
@@ -244,7 +323,7 @@ actor LocalBackendService: SparqBackendServicing {
         }
         let profile = studentProfiles.first(where: { $0.studentId == studentId })
         let modeEntry = activeModeByStudentId[studentId]
-        let schoolEvents = database.campusEvents.filter { $0.schoolId == profileSchoolId(for: studentId) }
+        let schoolEvents = campusEvents.filter { $0.schoolId == profileSchoolId(for: studentId) }
         let schoolInterests = database.interests.filter { $0.schoolId == profileSchoolId(for: studentId) }
 
         return EventsBuilder.build(

@@ -46,10 +46,16 @@ private struct MenuHome: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 header
+                VStack(spacing: 0) {
                 door(.journey, icon: "map.fill", title: "Journey", subtitle: journeyLine)
+                Divider().padding(.leading, 56)
                 door(.talk, icon: "bubble.left.and.bubble.right.fill", title: "Talk freely", subtitle: talkLine)
+                Divider().padding(.leading, 56)
                 door(.me, icon: "person.fill", title: "Me", subtitle: meLine)
+                Divider().padding(.leading, 56)
                 door(.settings, icon: "gearshape.fill", title: "Settings", subtitle: settingsLine)
+                }
+                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             .padding(20)
             .padding(.bottom, 28)
@@ -70,7 +76,7 @@ private struct MenuHome: View {
                 Text(settings.playerName.isEmpty ? "You" : settings.playerName)
                     .font(Parla.display(22))
                     .foregroundStyle(Parla.ink)
-                Text("\(settings.moneyLabel) · \(settings.streakLabel)")
+                Text(settings.streakLabel)
                     .font(Parla.ui(14))
                     .foregroundStyle(Parla.muted)
             }
@@ -85,14 +91,13 @@ private struct MenuHome: View {
                 Image(systemName: icon)
                     .font(.system(size: 20))
                     .foregroundStyle(Parla.accent)
-                    .frame(width: 48, height: 48)
-                    .background(Parla.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(Parla.uiBold(17))
                         .foregroundStyle(Parla.ink)
                     Text(subtitle)
-                        .font(Parla.ui(13))
+                        .font(Parla.ui(14))
                         .foregroundStyle(Parla.muted)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
@@ -103,14 +108,14 @@ private struct MenuHome: View {
                     .foregroundStyle(Parla.faint)
             }
             .padding(14)
-            .background(Parla.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Parla.line, lineWidth: 1))
+            .frame(minHeight: 64)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 
     private var journeyLine: String {
-        settings.currentChapter.map { "Your story so far. Next: \($0.title)" } ?? "Every chapter is done"
+        settings.currentChapter.map { "Next: \($0.title)" } ?? "Every chapter is done"
     }
 
     private var talkLine: String {
@@ -120,11 +125,11 @@ private struct MenuHome: View {
     }
 
     private var meLine: String {
-        "Your look, streak and \(settings.character.name)"
+        "Your look and streak"
     }
 
     private var settingsLine: String {
-        "\(settings.language.flag) \(settings.language.displayName) · level, key, help"
+        "Language, level and help"
     }
 }
 
@@ -170,7 +175,7 @@ struct TalkMenuView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Talk off the script, with \(settings.character.name), using what you have learned.")
+                Text("Off-script practice with \(settings.character.name).")
                     .font(Parla.ui(14))
                     .foregroundStyle(Parla.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -223,14 +228,13 @@ struct TalkMenuView: View {
             Image(systemName: icon)
                 .font(.system(size: 20))
                 .foregroundStyle(Parla.accent)
-                .frame(width: 48, height: 48)
-                .background(Parla.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(Parla.uiBold(17))
                     .foregroundStyle(Parla.ink)
                 Text(subtitle)
-                    .font(Parla.ui(13))
+                    .font(Parla.ui(14))
                     .foregroundStyle(Parla.muted)
                     .multilineTextAlignment(.leading)
             }
@@ -240,8 +244,8 @@ struct TalkMenuView: View {
                 .foregroundStyle(Parla.faint)
         }
         .padding(14)
-        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Parla.line, lineWidth: 1))
-        .opacity(dim ? 0.55 : 1)
+        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Parla.line, lineWidth: 1))
+        .opacity(dim ? 0.7 : 1)
     }
 }

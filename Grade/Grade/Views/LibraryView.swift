@@ -44,9 +44,9 @@ struct LibraryView: View {
                                 confirmingRemoveAll = true
                             }
                         } label: {
-                            Image(systemName: "ellipsis.circle")
+                            Image(systemName: "ellipsis.circle").accessibilityLabel("More")
                         }
-                        picker { Image(systemName: "plus") }
+                        picker { Text("Add") }
                     }
                 }
             }
@@ -74,22 +74,14 @@ struct LibraryView: View {
     private var emptyState: some View {
         VStack(spacing: 20) {
             Spacer()
-            Image(systemName: "camera.filters")
-                .font(.system(size: 54, weight: .light))
-                .foregroundStyle(Theme.accent)
-            VStack(spacing: 8) {
-                Text("Color grade your photos and videos")
-                    .font(.title3.weight(.semibold))
-                Text("Pick a look, fix the light, then fine-tune any color: whiter teeth, bluer water, greener grass, without the fake filter feel. Edit one shot and paste it onto the whole set.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
+            Text("Color grade a photo in one tap, then fix any single color.")
+                .font(.title2.weight(.semibold))
+                .multilineTextAlignment(.center)
             picker {
-                Label("Add photos & videos", systemImage: "photo.on.rectangle.angled")
+                Text("Choose photos or videos")
                     .font(.headline)
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 14)
+                    .padding(.horizontal, 24)
+                    .frame(minHeight: 52)
                     .background(Theme.accent, in: Capsule())
                     .foregroundStyle(.black)
             }
@@ -180,10 +172,10 @@ private struct Thumbnail: View {
                     }
                     Spacer()
                     if item.edit.isEdited {
-                        Image(systemName: "wand.and.stars")
+                        Text("Edited")
                     }
                 }
-                .font(.caption2.weight(.semibold))
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(.white)
                 .shadow(radius: 2)
                 .padding(6)

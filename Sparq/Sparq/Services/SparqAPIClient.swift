@@ -106,6 +106,13 @@ struct SparqAPIClient: @unchecked Sendable {
         return try await perform(request)
     }
 
+    func delete<Response: Decodable>(_ route: APIRoute, token: String) async throws -> Response {
+        var request = URLRequest(url: route.path(baseURL: baseURL))
+        request.httpMethod = "DELETE"
+        applyAuth(&request, token: token)
+        return try await perform(request)
+    }
+
     func patch<Body: Encodable, Response: Decodable>(
         _ route: APIRoute,
         body: Body,
@@ -342,6 +349,7 @@ struct CampusEventCardDTO: Decodable {
     let isLookingForPartner: Bool
     let canViewPartners: Bool
     let partnerProfiles: [PartnerSeekingProfile]
+    let startTime: Date?
 
     func asModel() -> CampusEventCard {
         CampusEventCard(
@@ -362,7 +370,8 @@ struct CampusEventCardDTO: Decodable {
             isLookingForPartner: isLookingForPartner,
             canViewPartners: canViewPartners,
             partnerProfiles: partnerProfiles,
-            coverImageName: coverImageName
+            coverImageName: coverImageName,
+            startTime: startTime
         )
     }
 }

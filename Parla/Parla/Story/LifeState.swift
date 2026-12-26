@@ -411,7 +411,7 @@ enum LifeCatalog {
             StoryDecision(
                 id: "cafe-help",
                 afterKind: "feel",
-                title: "A shift at \(t.shop)",
+                title: "A shift at the \(t.shop)",
                 setup: "\(t.owner.name) saw you with \(guide). He needs help tonight.",
                 options: [
                     DecisionOption(

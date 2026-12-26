@@ -9,52 +9,44 @@ struct GoLiveCard: View {
     let onBand: () -> Void
 
     var body: some View {
-        LedgerSection("Go live") {
-            Text("Points every few seconds")
-                .font(Logbook.note(13))
-                .foregroundStyle(Logbook.inkSoft)
-        } content: {
-            VStack(alignment: .leading, spacing: 10) {
-                Button(action: onWatch) {
-                    HStack(spacing: 8) {
-                        if starting {
-                            ProgressView().tint(Logbook.paper)
-                        } else {
-                            InkIconView(.watch, size: 20, color: Logbook.paper, weight: 1.8)
-                        }
-                        Text(starting ? "Starting on your Watch…" : "Start on Watch")
+        VStack(alignment: .leading, spacing: 10) {
+            Button(action: onWatch) {
+                HStack(spacing: 8) {
+                    if starting {
+                        ProgressView().tint(.white)
+                    } else {
+                        InkIconView(.watch, size: 20, color: Logbook.paper, weight: 1.8)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 52)
+                    Text(starting ? "Starting on your Watch…" : "Start workout")
                 }
-                .buttonStyle(LogbookButtonStyle(kind: .signal))
-                .disabled(starting)
+                .frame(maxWidth: .infinity, minHeight: 52)
+            }
+            .buttonStyle(LogbookButtonStyle(kind: .signal))
+            .disabled(starting)
 
-                Button(action: onBand) {
-                    HStack(spacing: 8) {
-                        InkIconView(.band, size: 18, color: Logbook.inkSoft, weight: 1.6)
-                        Text(bandName.map { "Or use \($0)" } ?? "Chest strap instead? Pair a band")
-                            .underline(color: Logbook.inkFaint)
-                            .lineLimit(1)
-                        Spacer(minLength: 0)
+            Button(action: onBand) {
+                HStack(spacing: 8) {
+                    InkIconView(.band, size: 20, color: Logbook.sea, weight: 1.8)
+                    Text(bandName.map { "Or use \($0)" } ?? "Use a chest strap or band")
+                        .lineLimit(1)
                     }
-                    .font(Logbook.text(14, .medium))
-                    .foregroundStyle(Logbook.inkSoft)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                if let message {
-                    Text(message)
-                        .font(Logbook.text(13))
-                        .foregroundStyle(Logbook.signal)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                .font(Logbook.text(16, .medium))
+                .foregroundStyle(Logbook.sea)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if let message {
+                Text(message)
+                    .font(Logbook.text(15))
+                    .foregroundStyle(Logbook.signal)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 }
 
-/// The live readout as a log entry: heart rate, zone, what it's earning, and how close the next point is.
+/// The live readout: heart rate, zone, what it's earning, and how close the next point is.
 struct LiveSessionCard: View {
     var summary: LiveSessionSummary
     var sourceLabel: String
@@ -71,12 +63,12 @@ struct LiveSessionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                LogLabel("Log · \(Date.now.formatted(date: .omitted, time: .shortened))")
+                LogLabel("Heart rate")
                 Spacer()
                 HStack(spacing: 5) {
                     Circle().fill(waiting ? Logbook.ropeDeep : Logbook.seafoam).frame(width: 7, height: 7)
                     Text(waiting ? "Waiting for \(sourceLabel)" : sourceLabel)
-                        .font(Logbook.text(12, .semibold))
+                        .font(Logbook.text(15, .semibold))
                         .foregroundStyle(waiting ? Logbook.ropeDeep : Logbook.seafoam)
                 }
             }
@@ -86,7 +78,7 @@ struct LiveSessionCard: View {
                     .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 VStack(alignment: .leading, spacing: 2) {
                     LiveHeart(beating: summary.bpm != nil)
-                    Text("bpm").font(Logbook.text(13)).foregroundStyle(Logbook.inkSoft)
+                    Text("bpm").font(Logbook.text(15)).foregroundStyle(Logbook.inkSoft)
                 }
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 2) {
@@ -108,36 +100,36 @@ struct LiveSessionCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text("Next point")
-                        .font(Logbook.text(13))
+                        .font(Logbook.text(15))
                         .foregroundStyle(Logbook.inkSoft)
                     Spacer()
                     if let seconds = LiveSessionSummary.secondsToNextPoint(fractionDone: nextPointFraction, pointsPerMinute: summary.pointsPerMinute) {
                         Text("\(seconds) s")
-                            .font(Logbook.figures(13))
+                            .font(Logbook.figures(15))
                             .foregroundStyle(Logbook.ink)
                     } else {
                         Text(waiting ? "waiting for heart rate" : "starts just below Easy")
-                            .font(Logbook.note(13))
+                            .font(Logbook.note(15))
                             .foregroundStyle(Logbook.inkSoft)
                     }
                 }
-                HarborProgressBar(fraction: nextPointFraction, tint: waiting ? Logbook.inkFaint : Logbook.ink, height: 4)
+                HarborProgressBar(fraction: nextPointFraction, tint: waiting ? Logbook.inkFaint : Logbook.seafoam, height: 8)
             }
 
             if let chestMinutes, warmUp == nil {
                 meter("Next chest", "\(chestMinutes) of \(Int(HarborChest.zoneMinutesPerChest)) min",
-                      fraction: Double(chestMinutes) / HarborChest.zoneMinutesPerChest, tint: Logbook.ropeDeep)
+                      fraction: Double(chestMinutes) / HarborChest.zoneMinutesPerChest, tint: Logbook.rope)
             }
 
             InkRule()
             HStack(spacing: 0) {
                 entry(LiveSessionSummary.clockText(seconds: max(summary.sessionSeconds, summary.sessionMinutes * 60)), "")
-                Text("  ·  ").foregroundStyle(Logbook.inkFaint)
-                entry(LiveSessionSummary.pointsText(summary.sessionPoints), "this session", tint: Logbook.seafoam)
+                Spacer(minLength: 8)
+                entry(LiveSessionSummary.pointsText(summary.sessionPoints), "now", tint: Logbook.seafoam)
                 Spacer(minLength: 4)
-                entry("\(weekPoints)", "/ \(periodTarget) wk")
+                entry("\(weekPoints)", "of \(periodTarget)")
             }
-            .font(Logbook.text(13))
+            .font(Logbook.text(15))
         }
         .accessibilityElement(children: .combine)
     }
@@ -149,25 +141,21 @@ struct LiveSessionCard: View {
         return "+\(shown) a minute"
     }
 
-    /// The five zones as a chart scale. Only the current zone is marked: an inked tab with its name reversed out.
+    /// The five zones, with the current one filled in.
     private var zoneScale: some View {
         HStack(spacing: 3) {
             ForEach(LiveSessionSummary.Band.allCases, id: \.rawValue) { band in
                 let active = summary.band == band
                 VStack(spacing: 5) {
-                    Rectangle()
-                        .fill(active ? Logbook.ink : Logbook.inkFaint)
-                        .frame(height: active ? 4 : 1)
-                        .frame(height: 4, alignment: .bottom)
+                    Capsule()
+                        .fill(active ? Logbook.seafoam : Logbook.inkFaint)
+                        .frame(height: 6)
                     Text(band.title)
-                        .font(Logbook.text(11, active ? .bold : .regular))
-                        .foregroundStyle(active ? Logbook.paper : Logbook.inkSoft)
+                        .font(Logbook.text(14, active ? .bold : .regular))
+                        .foregroundStyle(active ? Logbook.seafoam : Logbook.inkSoft)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 2)
                         .frame(maxWidth: .infinity)
-                        .background(active ? Logbook.ink : Color.clear, in: RoundedRectangle(cornerRadius: 2))
                 }
                 .frame(maxWidth: .infinity)
                 .accessibilityHidden(true)
@@ -181,14 +169,14 @@ struct LiveSessionCard: View {
     private func meter(_ title: String, _ detail: String, fraction: Double, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title).font(Logbook.text(13)).foregroundStyle(Logbook.inkSoft)
+                Text(title).font(Logbook.text(15)).foregroundStyle(Logbook.inkSoft)
                 Spacer()
                 Text(detail)
-                    .font(Logbook.figures(13))
+                    .font(Logbook.figures(15))
                     .foregroundStyle(Logbook.ink)
                     .contentTransition(.numericText())
             }
-            HarborProgressBar(fraction: fraction, tint: tint, height: 4)
+            HarborProgressBar(fraction: fraction, tint: tint, height: 8)
         }
     }
 
@@ -211,7 +199,7 @@ struct SessionRecapCard: View {
     let onDone: () -> Void
 
     var body: some View {
-        LedgerSection("Session logged") {
+        LedgerSection("Nice work") {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .lastTextBaseline, spacing: 8) {
                     Text("+\(points)")
@@ -284,12 +272,12 @@ struct HarborCard: View {
             HStack(spacing: 6) {
                 InkIconView(.shark, size: 16, color: Logbook.paper, weight: 2)
                 Text("\(harbor.sharks) \(harbor.sharks == 1 ? "shark" : "sharks") circling")
-                    .font(Logbook.text(12, .semibold))
+                    .font(Logbook.text(15, .semibold))
                     .foregroundStyle(Logbook.paper)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(Logbook.signal, in: RoundedRectangle(cornerRadius: 3))
+            .background(Logbook.signal, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .padding(14)
         }
     }
@@ -354,9 +342,9 @@ struct BuildingNowRow: View {
                         .foregroundStyle(Logbook.inkSoft)
                 }
             }
-            InkGauge(fraction: fraction, tint: Logbook.ink, ticks: 8, height: 10)
+            InkGauge(fraction: fraction, tint: Logbook.rope, height: 12)
             Text(caption)
-                .font(Logbook.note(14))
+                .font(Logbook.note(15))
                 .foregroundStyle(Logbook.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -417,7 +405,7 @@ struct BandPickerSheet: View {
                                 InkIconView(.heart, size: 18, color: Logbook.signal)
                                 Text(device.name).font(Logbook.text(16, .medium))
                                 Spacer()
-                                Text("Connect").font(Logbook.text(13, .semibold)).foregroundStyle(Logbook.sea)
+                                Text("Connect").font(Logbook.text(14, .semibold)).foregroundStyle(Logbook.sea)
                             }
                             .foregroundStyle(Logbook.ink)
                             .padding(.vertical, 14)

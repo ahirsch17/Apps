@@ -18,7 +18,7 @@ struct MockupScheduleStack: View {
         HStack(alignment: .top, spacing: 10) {
             Text(timeColumn(for: item))
                 .font(.caption2.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(SparqTheme.muted)
                 .frame(width: 54, alignment: .trailing)
                 .padding(.top, 14)
 
@@ -58,11 +58,11 @@ struct MockupScheduleStack: View {
                 if let section {
                     Text("Sec \(section.sectionLabel) · \(section.location)")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(SparqTheme.muted)
                 }
                 Text(item.timeRangeLabel)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
 
                 if !connections.isEmpty {
                     HStack(spacing: -8) {
@@ -89,7 +89,7 @@ struct MockupScheduleStack: View {
                 .foregroundStyle(SparqTheme.free)
             Text(item.timeRangeLabel)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(SparqTheme.muted)
 
             if !item.friendOverlaps.isEmpty {
                 HStack(spacing: -8) {
@@ -99,7 +99,7 @@ struct MockupScheduleStack: View {
                 }
                 Text("\(item.friendOverlaps.count) friends free")
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
             }
 
             HStack(spacing: 8) {
@@ -145,11 +145,11 @@ struct MockupDailyInsight: View {
                     .font(.subheadline.weight(.semibold))
                 Text("You have \(formatMinutes(freeMinutes)) free today.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
                 if let overlapHint {
                     Text(overlapHint)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(SparqTheme.muted)
                 }
             }
         }

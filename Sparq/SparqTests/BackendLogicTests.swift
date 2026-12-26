@@ -3,6 +3,9 @@ import XCTest
 @testable import Sparq
 
 final class BackendLogicTests: XCTestCase {
+    /// A class day, so the plan has something in it whenever the tests run.
+    private let mondayMorning = Calendar.current.date(from: DateComponents(year: 2026, month: 9, day: 14, hour: 7))!
+
     func testCourseHashDeterministic() {
         let a = CourseHashService.hash(canonicalCourseId: "CSE-1002", schoolId: "vt")
         let b = CourseHashService.hash(canonicalCourseId: "CSE-1002", schoolId: "vt")
@@ -86,7 +89,7 @@ final class BackendLogicTests: XCTestCase {
                 friendRequests: db.friendRequests,
                 presenceByStudentId: Dictionary(uniqueKeysWithValues: db.presence.map { ($0.studentId, $0) }),
                 plans: db.plans,
-                syncTime: Date(),
+                syncTime: mondayMorning,
                 shareFreeTimeWithByStudentId: [:],
                 myShareFreeTimeWith: friendIds,
                 contactMatchedStudentIds: [],
@@ -109,7 +112,7 @@ final class BackendLogicTests: XCTestCase {
                 friendRequests: db.friendRequests,
                 presenceByStudentId: Dictionary(uniqueKeysWithValues: db.presence.map { ($0.studentId, $0) }),
                 plans: db.plans,
-                syncTime: Date(),
+                syncTime: mondayMorning,
                 shareFreeTimeWithByStudentId: sharePrefs,
                 myShareFreeTimeWith: friendIds,
                 contactMatchedStudentIds: [],
@@ -124,11 +127,11 @@ final class BackendLogicTests: XCTestCase {
         let db = try TestFixtures.seedDatabase()
         let contacts = [
             DeviceContactEntry(displayName: "John Martinez", phoneNumber: "+15405559876"),
-            DeviceContactEntry(displayName: "Parker Lewis", phoneNumber: "+15405554101"),
+            DeviceContactEntry(displayName: "Emerson Clark", phoneNumber: "+15405554101"),
         ]
         let matched = ContactSuggestionMatcher.matchedStudentIds(students: db.students, deviceContacts: contacts)
         XCTAssertTrue(matched.contains("stu-john"))
-        XCTAssertTrue(matched.contains("stu-sug-01"))
+        XCTAssertTrue(matched.contains("stu-sug-00"))
         XCTAssertFalse(matched.contains("stu-rachel"))
 
         guard let me = db.students.first(where: { $0.id == "stu-alex" }) else {
@@ -142,10 +145,10 @@ final class BackendLogicTests: XCTestCase {
                 sections: db.sections,
                 enrollments: db.enrollments,
                 friendships: db.friendships,
-                friendRequests: db.friendRequests,
+                friendRequests: [],
                 presenceByStudentId: Dictionary(uniqueKeysWithValues: db.presence.map { ($0.studentId, $0) }),
                 plans: db.plans,
-                syncTime: Date(),
+                syncTime: mondayMorning,
                 shareFreeTimeWithByStudentId: [:],
                 myShareFreeTimeWith: friendIds,
                 contactMatchedStudentIds: matched,
@@ -153,8 +156,8 @@ final class BackendLogicTests: XCTestCase {
             )
         )
         let contactSuggestions = dashboard.suggestedStudents.filter { $0.suggestedVia == "contacts" }
-        XCTAssertTrue(contactSuggestions.contains { $0.id == "stu-john" })
-        XCTAssertTrue(contactSuggestions.contains { $0.id == "stu-sug-01" })
+        XCTAssertFalse(contactSuggestions.contains { $0.id == "stu-john" }, "already a friend")
+        XCTAssertTrue(contactSuggestions.contains { $0.id == "stu-sug-00" })
     }
 
     func testOverlapTimelinePicksTopStarredFriends() throws {
@@ -173,7 +176,7 @@ final class BackendLogicTests: XCTestCase {
                 friendRequests: db.friendRequests,
                 presenceByStudentId: Dictionary(uniqueKeysWithValues: db.presence.map { ($0.studentId, $0) }),
                 plans: db.plans,
-                syncTime: Date(),
+                syncTime: mondayMorning,
                 shareFreeTimeWithByStudentId: [:],
                 myShareFreeTimeWith: friendIds,
                 contactMatchedStudentIds: [],

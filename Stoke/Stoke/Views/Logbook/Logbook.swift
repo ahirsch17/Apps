@@ -2,47 +2,48 @@ import CoreText
 import SwiftUI
 import UIKit
 
-/// The harbor logbook: warm chart paper, navy ink, a red signal used once per screen.
+/// Colors come from the island itself: sea, grass, thatch. White page, deep-sea text,
+/// green for the action that starts something, red only for warnings and the heart.
 enum Logbook {
     // MARK: Palette
 
-    static let paper = Color(hex: 0xF3EAD7)
-    /// Bands, slips and pressed states, a shade darker than the page.
-    static let paperDeep = Color(hex: 0xE8DBBF)
-    static let paperEdge = Color(hex: 0xD6C29C)
-    static let ink = Color(hex: 0x1E2A3A)
-    /// Secondary text. 5.6:1 on paper.
-    static let inkSoft = Color(hex: 0x4F5B69)
-    static let inkFaint = Color(hex: 0x1E2A3A, opacity: 0.18)
-    static let sea = Color(hex: 0x2D6A88)
-    static let seaPale = Color(hex: 0xC9DCDB)
-    static let rope = Color(hex: 0xB48A57)
-    /// Rope dark enough for text. 4.6:1 on paper.
-    static let ropeDeep = Color(hex: 0x86602F)
-    /// The one key action or alert on a screen.
-    static let signal = Color(hex: 0xBF3B2B)
-    /// Live and positive. 4.7:1 on paper.
-    static let seafoam = Color(hex: 0x2A7A66)
-    static let seafoamPale = Color(hex: 0xCFE5DA)
+    static let paper = Color(hex: 0xFFFFFF)
+    /// Bands, selected rows and pressed states.
+    static let paperDeep = Color(hex: 0xE9F4F5)
+    static let paperEdge = Color(hex: 0xC9E0E3)
+    static let ink = Color(hex: 0x12303D)
+    /// Secondary text. 6.4:1 on white.
+    static let inkSoft = Color(hex: 0x4B626D)
+    static let inkFaint = Color(hex: 0x12303D, opacity: 0.13)
+    static let sea = Color(hex: 0x0B6E85)
+    static let seaPale = Color(hex: 0xC5E5EA)
+    static let rope = Color(hex: 0xF2B134)
+    /// Thatch dark enough for text. 5:1 on white.
+    static let ropeDeep = Color(hex: 0x8A5F00)
+    /// The heart, warnings, and ending things. Never the button that starts a workout.
+    static let signal = Color(hex: 0xC8372D)
+    /// Go, live and positive. 5.3:1 on white, both ways round.
+    static let seafoam = Color(hex: 0x1B7A43)
+    static let seafoamPale = Color(hex: 0xD5EEDD)
 
     // MARK: Type
 
-    /// Big numerals and hero headings: soft, wide-optical Fraunces.
+    /// Big numerals and hero headings.
     static func display(_ size: CGFloat, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
         registerFonts
-        return .custom("StokeFraunces-Display", size: size, relativeTo: style)
+        return .custom("StokeRubik-Bold", size: size, relativeTo: style)
     }
 
     /// Section and screen headings.
     static func heading(_ size: CGFloat) -> Font {
         registerFonts
-        return .custom("StokeFraunces-Heading", size: size, relativeTo: textStyle(for: size))
+        return .custom("StokeRubik-SemiBold", size: size, relativeTo: textStyle(for: size))
     }
 
-    /// Serif notes: log entries, quiet captions.
+    /// Quiet captions.
     static func note(_ size: CGFloat) -> Font {
         registerFonts
-        return .custom("StokeFraunces-Text", size: size, relativeTo: textStyle(for: size))
+        return .custom("StokeRubik-Regular", size: size, relativeTo: textStyle(for: size))
     }
 
     /// Plain text face for everything readable.
@@ -50,10 +51,10 @@ enum Logbook {
         registerFonts
         let name: String
         switch weight {
-        case .bold, .heavy, .black: name = "StokePlex-Bold"
-        case .semibold: name = "StokePlex-SemiBold"
-        case .medium: name = "StokePlex-Medium"
-        default: name = "StokePlex-Regular"
+        case .bold, .heavy, .black: name = "StokeRubik-Bold"
+        case .semibold: name = "StokeRubik-SemiBold"
+        case .medium: name = "StokeRubik-Medium"
+        default: name = "StokeRubik-Regular"
         }
         return .custom(name, size: size, relativeTo: textStyle(for: size))
     }
@@ -87,70 +88,16 @@ enum Logbook {
     static func register() { registerFonts }
 }
 
-// MARK: - Paper
+// MARK: - Page
 
-/// Seeded speckle and fibre texture, drawn once and tiled.
-enum PaperGrain {
-    static let tile: UIImage = {
-        let size = CGSize(width: 220, height: 220)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 2
-        format.opaque = false
-        return UIGraphicsImageRenderer(size: size, format: format).image { context in
-            var random = HarborRandom(seed: "paper-grain")
-            let cg = context.cgContext
-            for _ in 0..<2600 {
-                let x = CGFloat(random.unit()) * size.width
-                let y = CGFloat(random.unit()) * size.height
-                let r = 0.25 + CGFloat(random.unit()) * 0.6
-                let dark = random.unit() < 0.7
-                let alpha = CGFloat(0.025 + random.unit() * 0.05)
-                cg.setFillColor(dark ? UIColor(red: 0.30, green: 0.22, blue: 0.12, alpha: alpha).cgColor : UIColor(white: 1, alpha: alpha * 1.6).cgColor)
-                cg.fillEllipse(in: CGRect(x: x, y: y, width: r, height: r))
-            }
-            cg.setLineCap(.round)
-            for _ in 0..<70 {
-                let x = CGFloat(random.unit()) * size.width
-                let y = CGFloat(random.unit()) * size.height
-                let angle = CGFloat(random.unit()) * .pi
-                let length = 3 + CGFloat(random.unit()) * 9
-                cg.setStrokeColor(UIColor(red: 0.42, green: 0.32, blue: 0.18, alpha: 0.05).cgColor)
-                cg.setLineWidth(0.4)
-                cg.move(to: CGPoint(x: x, y: y))
-                cg.addLine(to: CGPoint(x: x + cos(angle) * length, y: y + sin(angle) * length))
-                cg.strokePath()
-            }
-        }
-    }()
-}
-
-/// The page every logbook screen sits on.
+/// The page every screen sits on.
 struct PaperBackground: View {
     var tint: Color = Logbook.paper
-    /// Faint chart linework behind the content.
-    var chart = false
 
     var body: some View {
-        ZStack {
-            tint
-            Image(uiImage: PaperGrain.tile)
-                .resizable(resizingMode: .tile)
-            RadialGradient(colors: [.clear, Logbook.paperEdge.opacity(0.35)], center: .center, startRadius: 200, endRadius: 700)
-            if chart {
-                GeometryReader { proxy in
-                    DepthContours()
-                        .stroke(Logbook.sea.opacity(0.10), lineWidth: 0.8)
-                        .frame(width: proxy.size.width * 1.3, height: 360)
-                        .offset(x: -proxy.size.width * 0.15, y: proxy.size.height * 0.62)
-                    CompassRose()
-                        .stroke(Logbook.ink.opacity(0.08), lineWidth: 0.8)
-                        .frame(width: 220, height: 220)
-                        .offset(x: proxy.size.width - 120, y: -40)
-                }
-            }
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+        tint
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
     }
 }
 
@@ -158,18 +105,14 @@ struct PaperBackground: View {
 
 struct InkRule: View {
     var color: Color = Logbook.inkFaint
-    var double = false
 
     var body: some View {
-        VStack(spacing: 2) {
-            Rectangle().fill(color).frame(height: double ? 1.2 : 0.8)
-            if double { Rectangle().fill(color).frame(height: 0.6) }
-        }
-        .accessibilityHidden(true)
+        Rectangle().fill(color).frame(height: 1)
+            .accessibilityHidden(true)
     }
 }
 
-/// Small-caps label above a section: "SHIP'S LOG", "SIDE QUESTS".
+/// A small line above or beside something bigger.
 struct LogLabel: View {
     let text: String
     var color: Color = Logbook.inkSoft
@@ -180,15 +123,13 @@ struct LogLabel: View {
     }
 
     var body: some View {
-        Text(text.uppercased())
-            .font(Logbook.text(11, .semibold))
-            .tracking(1.8)
+        Text(text)
+            .font(Logbook.text(15, .medium))
             .foregroundStyle(color)
-            .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// A ruled ledger section: label, double rule, content. Replaces rounded cards.
+/// A titled block of the page. Space separates blocks, not boxes or rules.
 struct LedgerSection<Content: View, Trailing: View>: View {
     let title: String
     @ViewBuilder var trailing: Trailing
@@ -201,13 +142,15 @@ struct LedgerSection<Content: View, Trailing: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                LogLabel(title)
+                Text(title)
+                    .font(Logbook.heading(20))
+                    .foregroundStyle(Logbook.ink)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 trailing
             }
-            InkRule(color: Logbook.ink.opacity(0.55), double: true)
             content
         }
     }
@@ -215,12 +158,11 @@ struct LedgerSection<Content: View, Trailing: View>: View {
 
 // MARK: - Progress
 
-/// A chart-scale gauge: a hairline with ticks, an inked run up to `fraction`, and an optional pace mark.
+/// Progress so far, with a mark for where an even week would be by now.
 struct InkGauge: View {
     var fraction: Double
     var pace: Double?
     var tint: Color = Logbook.ink
-    var ticks = 10
     var height: CGFloat = 14
 
     var body: some View {
@@ -228,34 +170,19 @@ struct InkGauge: View {
             let w = proxy.size.width
             let f = min(max(fraction, 0), 1)
             ZStack(alignment: .leading) {
-                Path { p in
-                    p.move(to: CGPoint(x: 0, y: height * 0.7))
-                    p.addLine(to: CGPoint(x: w, y: height * 0.7))
-                    for i in 0...ticks {
-                        let x = w * CGFloat(i) / CGFloat(ticks)
-                        let major = i % 5 == 0
-                        p.move(to: CGPoint(x: x, y: height * 0.7))
-                        p.addLine(to: CGPoint(x: x, y: major ? 0 : height * 0.35))
-                    }
-                }
-                .stroke(Logbook.inkFaint.opacity(1.6), lineWidth: 0.8)
-                Rectangle()
+                Capsule().fill(Logbook.inkFaint)
+                Capsule()
                     .fill(tint)
-                    .frame(width: max(w * f, f > 0 ? 3 : 0), height: 4)
-                    .offset(y: height * 0.7 - height / 2)
-                if let pace {
-                    let x = w * min(max(pace, 0), 1)
-                    Path { p in
-                        p.move(to: CGPoint(x: x - 4, y: height + 3))
-                        p.addLine(to: CGPoint(x: x + 4, y: height + 3))
-                        p.addLine(to: CGPoint(x: x, y: height * 0.7 + 2))
-                        p.closeSubpath()
-                    }
-                    .fill(Logbook.ropeDeep)
+                    .frame(width: f > 0 ? max(w * f, height) : 0)
+                if let pace, pace > 0.02, pace < 0.98 {
+                    Capsule()
+                        .fill(f > pace ? Logbook.paper : Logbook.ink)
+                        .frame(width: 3, height: height - 4)
+                        .offset(x: w * pace - 1.5)
                 }
             }
         }
-        .frame(height: height + 4)
+        .frame(height: height)
         .animation(.easeOut(duration: 0.5), value: fraction)
         .accessibilityElement()
         .accessibilityValue("\(Int((min(max(fraction, 0), 1) * 100).rounded())) percent")
@@ -284,42 +211,32 @@ struct TallyMarks: View {
 
 // MARK: - Stamps
 
-/// An inked seal: double ring, a word or two, a slight tilt. For chests, goals and achievements.
+/// A badge for chests, goals and landmarks.
 struct Stamp: View {
     var top: String
     var main: String
     var bottom: String? = nil
-    var color: Color = Logbook.signal
+    var color: Color = Logbook.sea
     var size: CGFloat = 96
     var tilt: Double = -9
 
     var body: some View {
         ZStack {
-            Circle().strokeBorder(color, lineWidth: size * 0.035)
-            Circle().inset(by: size * 0.085).strokeBorder(color, lineWidth: size * 0.012)
-            VStack(spacing: size * 0.02) {
-                Text(top.uppercased())
-                    .font(.custom("StokePlex-Bold", size: size * 0.1))
-                    .tracking(size * 0.015)
-                Text(main.uppercased())
-                    .font(.custom("StokeFraunces-Display", size: size * 0.24))
+            Circle().fill(color)
+            VStack(spacing: 0) {
+                Text(top).font(.custom("StokeRubik-Medium", size: size * 0.15))
+                Text(main)
+                    .font(.custom("StokeRubik-Bold", size: size * 0.28))
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                 if let bottom {
-                    Text(bottom.uppercased())
-                        .font(.custom("StokePlex-Bold", size: size * 0.085))
-                        .tracking(size * 0.012)
+                    Text(bottom).font(.custom("StokeRubik-Medium", size: size * 0.12))
                 }
             }
-            .padding(.horizontal, size * 0.16)
-            .foregroundStyle(color)
+            .padding(.horizontal, size * 0.1)
+            .foregroundStyle(.white)
         }
         .frame(width: size, height: size)
-        // Speckled, slightly uneven ink, like a real rubber stamp.
-        .overlay { Image(uiImage: PaperGrain.tile).resizable(resizingMode: .tile).blendMode(.destinationOut) }
-        .overlay { Image(uiImage: PaperGrain.tile).resizable(resizingMode: .tile).scaleEffect(1.7).blendMode(.destinationOut) }
-        .compositingGroup()
-        .opacity(0.9)
         .rotationEffect(.degrees(tilt))
         .accessibilityElement()
         .accessibilityLabel([top, main, bottom].compactMap { $0 }.joined(separator: " "))
@@ -327,60 +244,30 @@ struct Stamp: View {
     }
 }
 
-// MARK: - Torn paper
+// MARK: - Floating panel
 
-/// A rectangle whose top and/or bottom edges are torn, with seeded jitter so it never repeats evenly.
-struct TornEdge: Shape {
-    var top = false
-    var bottom = true
-    var depth: CGFloat = 4
-    var seed = "slip"
-
-    func path(in rect: CGRect) -> Path {
-        var random = HarborRandom(seed: seed)
-        func edge(_ y: CGFloat, from x0: CGFloat, to x1: CGFloat, into p: inout Path, sign: CGFloat) {
-            var x = x0
-            let dir: CGFloat = x1 > x0 ? 1 : -1
-            while (x1 - x) * dir > 0 {
-                let step = CGFloat(5 + random.unit() * 7)
-                x = dir > 0 ? min(x + step, x1) : max(x - step, x1)
-                p.addLine(to: CGPoint(x: x, y: y + sign * CGFloat(random.unit()) * depth))
-            }
-        }
-        var p = Path()
-        p.move(to: CGPoint(x: rect.minX, y: rect.minY + (top ? depth : 0)))
-        if top { edge(rect.minY, from: rect.minX, to: rect.maxX, into: &p, sign: 1) } else { p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY)) }
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - (bottom ? depth : 0)))
-        if bottom { edge(rect.maxY, from: rect.maxX, to: rect.minX, into: &p, sign: -1) } else { p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY)) }
-        p.closeSubpath()
-        return p
-    }
-}
-
-/// A slip of paper laid on top of something: torn edge, grain, a soft drop shadow.
-struct PaperSlip: ViewModifier {
-    var top = false
-    var bottom = true
-    var seed = "slip"
-    var tint: Color = Logbook.paper
+/// A panel laid over the island. Square at the bottom when it meets the edge of the screen.
+struct FloatingPanel: ViewModifier {
+    var meetsBottomEdge = false
 
     func body(content: Content) -> some View {
-        content
-            .background {
-                TornEdge(top: top, bottom: bottom, seed: seed)
-                    .fill(tint)
-                    .overlay {
-                        Image(uiImage: PaperGrain.tile).resizable(resizingMode: .tile)
-                            .clipShape(TornEdge(top: top, bottom: bottom, seed: seed))
-                    }
-                    .shadow(color: Logbook.ink.opacity(0.18), radius: 6, x: 0, y: 3)
-            }
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: 22,
+            bottomLeadingRadius: meetsBottomEdge ? 0 : 22,
+            bottomTrailingRadius: meetsBottomEdge ? 0 : 22,
+            topTrailingRadius: 22,
+            style: .continuous
+        )
+        content.background {
+            shape.fill(Logbook.paper)
+                .shadow(color: Logbook.ink.opacity(0.16), radius: 14, x: 0, y: 4)
+        }
     }
 }
 
 extension View {
-    func paperSlip(top: Bool = false, bottom: Bool = true, seed: String = "slip", tint: Color = Logbook.paper) -> some View {
-        modifier(PaperSlip(top: top, bottom: bottom, seed: seed, tint: tint))
+    func floatingPanel(meetsBottomEdge: Bool = false) -> some View {
+        modifier(FloatingPanel(meetsBottomEdge: meetsBottomEdge))
     }
 }
 
@@ -388,35 +275,35 @@ extension View {
 
 struct LogbookButtonStyle: ButtonStyle {
     enum Kind {
-        /// The one key action on the screen: signal red.
+        /// Starts something or moves on: green.
         case signal
         /// Solid ink.
         case ink
         /// Outlined in ink.
         case outline
-        /// Plain underlined text.
+        /// Plain text.
         case text
     }
     var kind: Kind
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Logbook.text(16, .semibold))
+            .font(Logbook.text(17, .semibold))
             .foregroundStyle(foreground)
             .padding(.horizontal, kind == .text ? 0 : 16)
             .background(background(pressed: configuration.isPressed))
             .overlay {
                 if kind == .outline {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Logbook.ink, lineWidth: 1.4)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Logbook.inkFaint, lineWidth: 1.5)
                 }
             }
-            .offset(y: configuration.isPressed && kind != .text ? 1.5 : 0)
+            .scaleEffect(configuration.isPressed && kind != .text ? 0.98 : 1)
             .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
     }
 
     private var foreground: Color {
         switch kind {
-        case .signal, .ink: Logbook.paper
+        case .signal, .ink: .white
         case .outline: Logbook.ink
         case .text: Logbook.sea
         }
@@ -425,15 +312,13 @@ struct LogbookButtonStyle: ButtonStyle {
     @ViewBuilder private func background(pressed: Bool) -> some View {
         switch kind {
         case .signal:
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(Logbook.signal.opacity(pressed ? 0.85 : 1))
-                .shadow(color: Logbook.ink.opacity(pressed ? 0 : 0.25), radius: 0, x: 0, y: 2)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Logbook.seafoam.opacity(pressed ? 0.85 : 1))
         case .ink:
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(Logbook.ink.opacity(pressed ? 0.85 : 1))
-                .shadow(color: Logbook.ink.opacity(pressed ? 0 : 0.25), radius: 0, x: 0, y: 2)
         case .outline:
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(pressed ? Logbook.paperDeep : Color.clear)
         case .text:
             Color.clear
@@ -443,7 +328,7 @@ struct LogbookButtonStyle: ButtonStyle {
 
 // MARK: - Tabular display numerals
 
-/// Fraunces has no tabular figures, so each digit gets a fixed cell. Keeps a live BPM from jittering.
+/// Each digit gets a fixed cell. Keeps a live BPM from jittering.
 struct TabularNumerals: View {
     let text: String
     var size: CGFloat

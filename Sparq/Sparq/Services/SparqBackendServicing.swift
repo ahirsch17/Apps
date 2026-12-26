@@ -16,6 +16,8 @@ protocol SparqBackendServicing: Sendable {
     func setActivityMode(session: AuthSession, mode: ActivityMode) async throws
     func fetchEvents(session: AuthSession) async throws -> EventsData
     func markEventInterested(session: AuthSession, eventId: String) async throws
+    func unmarkEvent(session: AuthSession, eventId: String) async throws
+    func createEvent(session: AuthSession, draft: EventDraft) async throws
     func markLookingForPartner(session: AuthSession, eventId: String, note: String, experience: String) async throws
     func updateInterests(session: AuthSession, interestIds: [String]) async throws
     func updateShareFreeTime(session: AuthSession, friendId: String, allowed: Bool) async throws

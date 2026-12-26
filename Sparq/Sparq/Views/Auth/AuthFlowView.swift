@@ -20,148 +20,98 @@ struct AuthFlowView: View {
     }
 
     private var welcomeScreen: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             Spacer()
 
-            SparqBrandLockup(style: .welcome)
-
-            Text("See what’s happening on campus\nand actually show up.")
-                .font(SparqFont.secondary())
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+            SparqMark(size: .hero)
+                .padding(.bottom, 24)
+            Text("What's on at Virginia Tech")
+                .font(.largeTitle.weight(.heavy))
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Games, clubs and pickup spots, all in one calendar.")
+                .font(.title3)
+                .foregroundStyle(SparqTheme.muted)
                 .padding(.top, 8)
-                .padding(.horizontal, 32)
 
-            VTPilotBadge()
-                .padding(.top, 12)
-
-            VStack(alignment: .leading, spacing: 14) {
-                featureRow(icon: "sparkles", text: "Official games, clubs, and pop-ups in one place")
-                featureRow(icon: "bell", text: "Keep me posted - private, no commitment")
-                featureRow(icon: "sportscourt", text: "IM team fills and pickup spots you’d otherwise miss")
-            }
-            .padding(.horizontal, 36)
-            .padding(.top, 32)
-
+            Spacer()
             Spacer()
 
             VStack(spacing: 12) {
-                Button {
-                    viewModel.authStep = .sso
-                    viewModel.errorMessage = nil
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "building.columns.fill")
-                        Text("Sign in with Virginia Tech")
-                    }
-                }
-                .buttonStyle(SparqPrimaryButtonStyle())
-
-                Button {
-                    viewModel.authStep = .newUser
-                    viewModel.errorMessage = nil
-                } label: {
-                    Text("New to Sparq? Activate account")
-                }
-                .buttonStyle(SparqSecondaryButtonStyle())
-
-                Text("Sparq uses VT SSO. We never see or store your password.")
-                    .font(SparqFont.caption())
-                    .foregroundStyle(.tertiary)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 4)
+                Button("Sign in with your VT email") { go(.sso) }
+                    .buttonStyle(SparqPrimaryButtonStyle())
+                Button("I have an activation code") { go(.newUser) }
+                    .buttonStyle(SparqSecondaryButtonStyle())
             }
-            .padding(.horizontal, 28)
-            .padding(.bottom, 40)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 24)
     }
 
-    private func featureRow(icon: String, text: String) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.body)
-                .foregroundStyle(SparqTheme.accent)
-                .frame(width: 32)
-            Text(text)
-                .font(SparqFont.secondary())
-        }
+    private func go(_ step: AuthStep) {
+        viewModel.authStep = step
+        viewModel.errorMessage = nil
+    }
+
+    private var emailField: some View {
+        TextField("you@vt.edu", text: $viewModel.loginEmail)
+            .textContentType(.emailAddress)
+            .keyboardType(.emailAddress)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .modifier(SparqField())
     }
 
     private var ssoScreen: some View {
-        authForm(
-            title: "Virginia Tech SSO",
-            subtitle: "Sign in with your @vt.edu account. Virginia Tech verifies your identity. Sparq never sees your password."
-        ) {
-            VTPilotBadge()
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            TextField("you@vt.edu", text: $viewModel.loginEmail)
-                .textContentType(.emailAddress)
-                .keyboardType(.emailAddress)
-                .autocapitalization(.none)
-                .padding(12)
-                .background(SparqTheme.surfaceMuted(colorScheme))
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "lock.shield.fill")
-                    .foregroundStyle(SparqTheme.vtMaroon)
-                Text("Only verified VT students can sign in. Your schedule stays encrypted on your device.")
-                    .font(SparqFont.caption())
-                    .foregroundStyle(.secondary)
-            }
+        authForm(title: "What's your VT email?", subtitle: nil) {
+            emailField
 
             #if DEBUG
             Text("Demo: alex.demo@vt.edu")
                 .font(SparqFont.caption())
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(SparqTheme.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
             #endif
 
             Button {
                 Task { await viewModel.loginWithSSO() }
             } label: {
-                HStack {
-                    if viewModel.isLoading { ProgressView().tint(.white) }
-                    Text(viewModel.isLoading ? "Verifying with VT…" : "Continue with Virginia Tech")
-                }
+                progressLabel("Continue", busy: "Signing in…")
             }
             .buttonStyle(SparqPrimaryButtonStyle())
             .disabled(!isValidVTEmail(viewModel.loginEmail) || viewModel.isLoading)
         }
     }
 
+    private func progressLabel(_ title: String, busy: String) -> some View {
+        HStack(spacing: 8) {
+            if viewModel.isLoading { ProgressView().tint(SparqTheme.ink) }
+            Text(viewModel.isLoading ? busy : title)
+        }
+    }
+
     private var newUserScreen: some View {
         authForm(
-            title: "Activate your account",
-            subtitle: "Use the email from your welcome message. Pilot accounts must already exist on the VT roster in Sparq."
+            title: "Enter your code",
+            subtitle: "It's in your welcome email."
         ) {
-            TextField("you@vt.edu", text: $viewModel.loginEmail)
-                .textContentType(.emailAddress)
-                .keyboardType(.emailAddress)
-                .autocapitalization(.none)
-                .padding(12)
-                .background(SparqTheme.surfaceMuted(colorScheme))
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            emailField
 
             TextField("6-digit code", text: $viewModel.activationCode)
                 .keyboardType(.numberPad)
-                .padding(12)
-                .background(SparqTheme.surfaceMuted(colorScheme))
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .textContentType(.oneTimeCode)
+                .modifier(SparqField())
 
             #if DEBUG
             Text("Demo code: 482910")
                 .font(SparqFont.caption())
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(SparqTheme.muted)
             #endif
 
             Button {
                 Task { await viewModel.activateNewUser() }
             } label: {
-                HStack {
-                    if viewModel.isLoading { ProgressView().tint(.white) }
-                    Text(viewModel.isLoading ? "Activating…" : "Continue")
-                }
+                progressLabel("Continue", busy: "Checking…")
             }
             .buttonStyle(SparqPrimaryButtonStyle())
             .disabled(
@@ -178,20 +128,15 @@ struct AuthFlowView: View {
 
     private func authForm<Content: View>(
         title: String,
-        subtitle: String,
+        subtitle: String?,
         @ViewBuilder fields: () -> Content
     ) -> some View {
         VStack(spacing: 0) {
             HStack {
-                Button {
-                    viewModel.authStep = .welcome
-                    viewModel.errorMessage = nil
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "chevron.left")
-                        Text("Back")
-                    }
-                    .font(SparqFont.secondary())
+                Button { go(.welcome) } label: {
+                    Label("Back", systemImage: "chevron.left")
+                        .font(.body)
+                        .frame(minHeight: 44)
                 }
                 Spacer()
             }
@@ -203,9 +148,11 @@ struct AuthFlowView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(title)
                             .font(SparqFont.screenTitle())
-                        Text(subtitle)
-                            .font(SparqFont.secondary())
-                            .foregroundStyle(.secondary)
+                        if let subtitle {
+                            Text(subtitle)
+                                .font(.body)
+                                .foregroundStyle(SparqTheme.muted)
+                        }
                     }
 
                     VStack(spacing: 14) {
@@ -221,5 +168,18 @@ struct AuthFlowView: View {
                 .padding(20)
             }
         }
+    }
+}
+
+private struct SparqField: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content
+            .font(.body)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            .background(SparqTheme.surfaceMuted(colorScheme))
+            .clipShape(RoundedRectangle(cornerRadius: SparqTheme.buttonRadius, style: .continuous))
     }
 }

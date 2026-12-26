@@ -13,7 +13,7 @@ enum StokeTheme {
     static let shoreSand = Color(red: 0.82, green: 0.74, blue: 0.58)
 
     // MARK: Brand
-    static let terracotta = Logbook.signal
+    static let terracotta = Logbook.sea
     static let terracottaDeep = Logbook.ropeDeep
     static let sage = Logbook.seafoam
     static let sageDeep = Logbook.seafoam
@@ -26,7 +26,7 @@ enum StokeTheme {
     static let paceFill = lakeLight.opacity(0.9)
 
     /// Filled buttons with white text.
-    static let buttonFill = Logbook.ink
+    static let buttonFill = Logbook.seafoam
 
     static let emberTop = Logbook.sea
     static let emberBottom = Logbook.ink
@@ -48,8 +48,8 @@ enum StokeTheme {
     static let spaceS: CGFloat = 10
     static let spaceM: CGFloat = 14
     static let spaceL: CGFloat = 20
-    static let radiusCard: CGFloat = 4
-    static let radiusChip: CGFloat = 4
+    static let radiusCard: CGFloat = 18
+    static let radiusChip: CGFloat = 14
     static let tapMin: CGFloat = 44
 
     // MARK: Type
@@ -218,9 +218,7 @@ struct StokeSurface: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(Logbook.paper.opacity(0.7), in: Rectangle())
-            .overlay(alignment: .top) { InkRule(color: Logbook.ink.opacity(0.55), double: true) }
-            .overlay(alignment: .bottom) { InkRule() }
+            .background(Logbook.paperDeep, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }
 }
 

@@ -60,7 +60,8 @@ enum EventsBuilder {
                     isLookingForPartner: isLooking,
                     canViewPartners: canView,
                     partnerProfiles: profiles,
-                    coverImageName: event.coverImageName
+                    coverImageName: event.coverImageName,
+                    startTime: event.startTime
                 )
             }
 
@@ -82,7 +83,7 @@ enum EventsBuilder {
     }
 
     private static func minutes(from date: Date) -> Int {
-        let cal = Calendar.current
+        let cal = Calendar.campus
         return cal.component(.hour, from: date) * 60 + cal.component(.minute, from: date)
     }
 }

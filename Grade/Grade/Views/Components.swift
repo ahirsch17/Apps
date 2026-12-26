@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 
 enum Theme {
-    static let accent = Color(red: 1.0, green: 0.62, blue: 0.38)
+    /// White, so nothing in the controls tints how you see the photo's own colors.
+    static let accent = Color(white: 0.96)
     static let panel = Color(white: 0.09)
     static let card = Color(white: 0.14)
 }
@@ -24,7 +25,7 @@ struct LabeledSlider: View {
     @Binding var value: Float
     var range: ClosedRange<Float> = -1...1
     var neutral: Float = 0
-    var format: (Float) -> String = { String(format: "%+.0f", $0 * 100) }
+    var format: (Float) -> String = { signed($0 * 100) }
 
     var body: some View {
         VStack(spacing: 2) {
@@ -33,9 +34,10 @@ struct LabeledSlider: View {
                 Spacer()
                 Text(format(value))
                     .monospacedDigit()
+                    .fontWeight(value == neutral ? .regular : .semibold)
                     .foregroundStyle(value == neutral ? Color.secondary : Theme.accent)
             }
-            .font(.caption)
+            .font(.subheadline)
             .contentShape(Rectangle())
             .onTapGesture(count: 2) { value = neutral }
             Slider(value: $value, in: range)
@@ -54,9 +56,9 @@ struct HueSlider: View {
                 Spacer()
                 Circle()
                     .fill(Color(hue: Double(hue) / 360, saturation: 0.8, brightness: 0.95))
-                    .frame(width: 12, height: 12)
+                    .frame(width: 16, height: 16)
             }
-            .font(.caption)
+            .font(.subheadline)
             Slider(value: $hue, in: 0...360)
                 .background(
                     LinearGradient(
@@ -86,17 +88,17 @@ struct LookTile: View {
                     Theme.card.overlay(ProgressView().controlSize(.small))
                 }
             }
-            .frame(width: 72, height: 72)
+            .frame(width: 76, height: 76)
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
                     .strokeBorder(selected ? Theme.accent : .clear, lineWidth: 2.5)
             )
             Text(name)
-                .font(.caption2.weight(selected ? .semibold : .regular))
+                .font(.caption.weight(selected ? .semibold : .regular))
                 .foregroundStyle(selected ? Theme.accent : .primary)
                 .lineLimit(1)
-                .frame(width: 76)
+                .frame(width: 80)
         }
     }
 }
@@ -177,4 +179,29 @@ extension View {
         }
         .animation(.easeOut(duration: 0.2), value: text.wrappedValue)
     }
+}
+
+/// A pill for picking one of a few things. Filled white when it's on.
+struct PillLabel: ViewModifier {
+    let selected: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .font(.subheadline.weight(selected ? .semibold : .regular))
+            .padding(.horizontal, 14)
+            .frame(minHeight: 40)
+            .background(selected ? Theme.accent : Theme.card, in: Capsule())
+            .foregroundStyle(selected ? Color.black : Color.primary)
+            .contentShape(Capsule())
+    }
+}
+
+extension View {
+    func pill(selected: Bool = false) -> some View { modifier(PillLabel(selected: selected)) }
+}
+
+/// "+12", "-5", and a plain "0".
+func signed(_ value: Float) -> String {
+    let whole = Int(value.rounded())
+    return whole > 0 ? "+\(whole)" : "\(whole)"
 }

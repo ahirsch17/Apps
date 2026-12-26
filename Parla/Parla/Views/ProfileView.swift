@@ -28,7 +28,6 @@ struct ProfileView: View {
                     case .settings:
                         preferencesCard
                         keyCard
-                        howItWorks
                         privacyCard
                         eraseCard
                     }
@@ -64,9 +63,6 @@ struct ProfileView: View {
                 Text("Confidence \(settings.confidence)")
                     .font(Parla.ui(14))
                     .foregroundStyle(Parla.accent)
-                Text(settings.practicedToday ? "You’re still on the road today." : "One short session keeps the journey alive.")
-                    .font(Parla.ui(14))
-                    .foregroundStyle(Parla.muted)
                 Button("Edit look") { editingLook = true }
                     .font(Parla.uiBold(14))
                     .foregroundStyle(Parla.accent)
@@ -77,10 +73,6 @@ struct ProfileView: View {
         .padding(16)
         .background(Parla.surface)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Parla.line, lineWidth: 1)
-        )
     }
 
     private var guideCard: some View {
@@ -114,10 +106,6 @@ struct ProfileView: View {
         .padding(16)
         .background(Parla.surface)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Parla.line, lineWidth: 1)
-        )
     }
 
     private var preferencesCard: some View {
@@ -138,8 +126,8 @@ struct ProfileView: View {
                 .pickerStyle(.menu)
             }
 
-            labeledPicker("Level cap") {
-                Picker("Level cap", selection: $settings.level) {
+            labeledPicker("Level") {
+                Picker("Level", selection: $settings.level) {
                     ForEach(ConversationLevel.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.menu)
@@ -149,26 +137,18 @@ struct ProfileView: View {
                 .font(Parla.ui(13))
                 .foregroundStyle(Parla.muted)
 
-            labeledPicker("Topic vibe") {
-                Picker("Topic vibe", selection: $settings.topic) {
+            labeledPicker("Topics") {
+                Picker("Topics", selection: $settings.topic) {
                     ForEach(ConversationTopic.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.menu)
             }
-
-            Text("Each language keeps its own journey. Free talk stays inside lines you’ve earned.")
-                .font(Parla.ui(13))
-                .foregroundStyle(Parla.muted)
 
             VoiceStatusRow(language: settings.language)
         }
         .padding(16)
         .background(Parla.surface)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Parla.line, lineWidth: 1)
-        )
     }
 
     private var keyCard: some View {
@@ -203,10 +183,6 @@ struct ProfileView: View {
         .padding(16)
         .background(Parla.surface)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Parla.line, lineWidth: 1)
-        )
     }
 
     /// Chat, Talk and coaching use the learner's own OpenAI key. Kept folded away, since lessons never need it.
@@ -271,7 +247,7 @@ struct ProfileView: View {
                         .font(Parla.ui(15))
                         .foregroundStyle(Parla.ink)
                     Text("What you type and say in Chat and Talk, so replies can come back.")
-                        .font(Parla.ui(12))
+                        .font(Parla.ui(13))
                         .foregroundStyle(Parla.muted)
                 }
             }
@@ -309,17 +285,13 @@ struct ProfileView: View {
                 .padding(.vertical, 8)
             }
             .buttonStyle(.plain)
-            Text("Parla has no accounts and no servers of ours. Everything stays on this iPhone unless you turn on sending to OpenAI.")
+            Text("Everything stays on this iPhone unless you turn on sending to OpenAI.")
                 .font(Parla.ui(13))
                 .foregroundStyle(Parla.muted)
         }
         .padding(16)
         .background(Parla.surface)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Parla.line, lineWidth: 1)
-        )
     }
 
     private var eraseCard: some View {
@@ -327,7 +299,7 @@ struct ProfileView: View {
             Text("Your data")
                 .font(Parla.uiBold(17))
                 .foregroundStyle(Parla.ink)
-            Text("Erase all my data removes your progress, name, age, hometown, look, money, home, settings and OpenAI key from this iPhone. It can't be undone.")
+            Text("Removes your progress, details, settings and OpenAI key from this iPhone. It can't be undone.")
                 .font(Parla.ui(13))
                 .foregroundStyle(Parla.muted)
             Button("Erase all my data", role: .destructive) {
@@ -345,41 +317,11 @@ struct ProfileView: View {
         .padding(16)
         .background(Parla.surface)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Parla.line, lineWidth: 1)
-        )
-    }
-
-    private var howItWorks: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("How Parla works")
-                .font(Parla.uiBold(17))
-                .foregroundStyle(Parla.ink)
-            labeled("Speak", "You live here, fullscreen with \(settings.character.name). The menu button, top right, is one step back.")
-            labeled("Journey", "Where you are now. The long road stays optional.")
-            labeled("Talk freely", "Optional. Chat, Talk and Deep talk open as you go.")
-            labeled("My place", "Shift pay from your conversations builds up your room.")
-        }
-        .padding(16)
-        .background(Parla.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Parla.line, lineWidth: 1)
-        )
-    }
-
-    private func labeled(_ t: String, _ b: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(t).font(Parla.uiBold(15)).foregroundStyle(Parla.ink)
-            Text(b).font(Parla.ui(14)).foregroundStyle(Parla.muted)
-        }
     }
 
     private func labeledPicker<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         HStack {
-            Text(title).font(Parla.ui(15)).foregroundStyle(Parla.ink)
+            Text(title).font(Parla.ui(17)).foregroundStyle(Parla.ink)
             Spacer()
             content()
         }

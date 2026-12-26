@@ -79,7 +79,7 @@ struct HomeTabView: View {
             if viewModel.fullDayPlan.isEmpty {
                 Text("No classes on the schedule today.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SparqTheme.muted)
             } else {
                 MockupHomeTimeline(
                     items: viewModel.fullDayPlan,
@@ -128,7 +128,7 @@ private struct FreeNowListSheet: View {
                             if !friend.location.isEmpty {
                                 Text(friend.location)
                                     .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(SparqTheme.muted)
                             }
                         }
                         Spacer()

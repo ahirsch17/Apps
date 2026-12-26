@@ -49,6 +49,14 @@ describe('DataStore event mutations', () => {
     assert.equal(after.interestedCount, 12);
   });
 
+  it('unmarkEvent takes the student back off the count', () => {
+    store.markEventInterested('stu-alex', 'evt-vb-im');
+    assert.ok(store.unmarkEvent('stu-alex', 'evt-vb-im'));
+    const vb = store.events('stu-alex').events.find((e) => e.id === 'evt-vb-im');
+    assert.equal(vb.isInterested, false);
+    assert.equal(vb.interestedCount, 11);
+  });
+
   it('markEventInterested rejects unknown student', () => {
     assert.equal(store.markEventInterested('stu-fake', 'evt-vb-im'), false);
   });

@@ -22,14 +22,14 @@ struct ChestsCard: View {
     var body: some View {
         LedgerSection("The hold") {
             Text("\(collection.uniqueCount) of \(CollectibleCatalog.all.count) logged")
-                .font(Logbook.figures(12, .medium))
+                .font(Logbook.figures(13, .medium))
                 .foregroundStyle(Logbook.inkSoft)
         } content: {
             HStack(alignment: .center, spacing: 16) {
                 ZStack {
                     InkIconView(.chest, size: 54, color: Logbook.ropeDeep, weight: 1.5)
                     if pending > 0 {
-                        Stamp(top: "Aboard", main: "\(pending)", color: Logbook.signal, size: 62, tilt: -12)
+                        Stamp(top: "Aboard", main: "\(pending)", color: Logbook.sea, size: 62, tilt: -12)
                             .offset(x: 30, y: -14)
                     }
                 }
@@ -39,7 +39,7 @@ struct ChestsCard: View {
                         .font(Logbook.heading(20))
                         .foregroundStyle(Logbook.ink)
                     Text("One every 30 zone minutes. Can't be bought.")
-                        .font(Logbook.text(13))
+                        .font(Logbook.text(14))
                         .foregroundStyle(Logbook.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -67,7 +67,7 @@ struct SideQuestsCard: View {
     var body: some View {
         LedgerSection("Side quests") {
             Text("optional · this week")
-                .font(Logbook.note(13))
+                .font(Logbook.note(14))
                 .foregroundStyle(Logbook.inkSoft)
         } content: {
             VStack(spacing: 0) {
@@ -81,7 +81,7 @@ struct SideQuestsCard: View {
                                 .foregroundStyle(Logbook.ink)
                                 .strikethrough(quest.done, color: Logbook.ink.opacity(0.5))
                             Text(quest.done ? "\(quest.quest.branch.name) built" : "Builds the \(quest.quest.branch.name.lowercased())")
-                                .font(Logbook.note(13))
+                                .font(Logbook.note(14))
                                 .foregroundStyle(quest.done ? Logbook.seafoam : Logbook.inkSoft)
                         }
                         Spacer(minLength: 6)
@@ -109,7 +109,7 @@ struct SideQuestsCard: View {
     }
 }
 
-/// Every collectible set, owned pieces inked in and missing ones as dotted outlines.
+/// Every collectible set, with missing pieces greyed out.
 struct CollectionView: View {
     let collection: HarborCollection
     @Environment(\.dismiss) private var dismiss
@@ -119,8 +119,6 @@ struct CollectionView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     VStack(alignment: .leading, spacing: 6) {
-                        LogLabel("Specimen book")
-                            .padding(.top, 36)
                         HStack(alignment: .firstTextBaseline) {
                             Text("Collection")
                                 .font(Logbook.display(36))
@@ -130,15 +128,16 @@ struct CollectionView: View {
                                 .font(Logbook.display(26, relativeTo: .title2))
                                 .foregroundStyle(Logbook.inkSoft)
                         }
-                        Text("Earned in your zones. Doubles become planks. Nothing here is for sale.")
-                            .font(Logbook.note(14))
+                        Text("Found in chests you earn by working out.")
+                            .font(Logbook.note(16))
                             .foregroundStyle(Logbook.inkSoft)
                     }
+                    .padding(.top, 44)
                     ForEach(CollectibleSet.allCases) { set in
                         let items = CollectibleCatalog.items(in: set)
                         LedgerSection(set.name) {
                             Text("\(collection.count(in: set)) of \(items.count)")
-                                .font(Logbook.figures(12, .medium))
+                                .font(Logbook.figures(13, .medium))
                                 .foregroundStyle(Logbook.inkSoft)
                         } content: {
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 98), spacing: 0)], spacing: 0) {
@@ -165,26 +164,24 @@ struct CollectionView: View {
         return VStack(spacing: 6) {
             ZStack {
                 if owned {
-                    Circle().fill(item.rarity.color.opacity(0.14)).frame(width: 44, height: 44)
+                    Circle().fill(item.rarity.color.opacity(0.16)).frame(width: 60, height: 60)
                 } else {
-                    Circle().strokeBorder(Logbook.inkFaint, style: StrokeStyle(lineWidth: 1, dash: [2, 3])).frame(width: 44, height: 44)
+                    Circle().fill(Logbook.ink.opacity(0.05)).frame(width: 60, height: 60)
                 }
-                InkIconView(item.set.inkIcon, size: 26, color: owned ? Logbook.ink : Logbook.inkFaint, weight: 1.5)
+                InkIconView(item.set.inkIcon, size: 34, color: owned ? Logbook.ink : Logbook.inkFaint, weight: 1.5)
             }
             Text(owned ? item.name : "Not yet")
-                .font(owned ? Logbook.text(13, .medium) : Logbook.note(13))
+                .font(owned ? Logbook.text(14, .medium) : Logbook.note(14))
                 .foregroundStyle(owned ? Logbook.ink : Logbook.inkSoft)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
-            Text(item.rarity.name.uppercased())
-                .font(Logbook.text(9, .bold))
-                .tracking(1.2)
+            Text(item.rarity.name)
+                .font(Logbook.text(13, .bold))
                 .foregroundStyle(owned ? item.rarity.color : Logbook.inkSoft.opacity(0.7))
         }
         .frame(maxWidth: .infinity, minHeight: 112)
         .padding(.vertical, 8)
-        .overlay(alignment: .bottom) { InkRule() }
-        .overlay(alignment: .trailing) { Rectangle().fill(Logbook.inkFaint).frame(width: 0.8) }
+
         .accessibilityElement(children: .combine)
         .accessibilityLabel(owned ? "\(item.name), \(item.rarity.name)" : "Missing \(item.rarity.name) piece")
     }
