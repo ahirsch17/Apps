@@ -345,7 +345,7 @@ struct PlacementView: View {
                         .foregroundStyle(.white.opacity(0.75))
                 }
                 ProgressView(value: Double(itemIndex), total: Double(max(items.count, 1)))
-                    .tint(Parla.turn)
+                    .tint(Parla.turnOnDark)
 
                 VStack(alignment: .leading, spacing: 10) {
                     if !item.phrase.cue.isEmpty {
@@ -372,7 +372,7 @@ struct PlacementView: View {
 
                 HStack(spacing: 8) {
                     Image(systemName: listening ? "waveform" : "mic.slash")
-                        .foregroundStyle(listening ? Parla.turn : .white.opacity(0.6))
+                        .foregroundStyle(listening ? Parla.turnOnDark : .white.opacity(0.6))
                     Text(speech.transcript.isEmpty ? (listening ? "Listening…" : "Getting the mic ready…") : speech.transcript)
                         .font(Parla.ui(15))
                         .foregroundStyle(.white)
@@ -381,7 +381,7 @@ struct PlacementView: View {
                 if let feedback {
                     Text(feedback)
                         .font(Parla.uiBold(14))
-                        .foregroundStyle(Parla.turn)
+                        .foregroundStyle(Parla.turnOnDark)
                 }
                 Spacer(minLength: 0)
                 Button("I’m done, check it") { speech.commitUtterance() }

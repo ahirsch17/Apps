@@ -166,7 +166,7 @@ struct PlaceView: View {
             if life.rentNotice > 0 {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "envelope.open.fill")
-                        .foregroundStyle(Parla.turn)
+                        .foregroundStyle(Parla.turnOnDark)
                     Text("Rent day. The landlord took \(Money.label(life.rentNotice)).")
                         .font(Parla.uiBold(14))
                         .foregroundStyle(.white)
@@ -207,10 +207,10 @@ struct PlaceView: View {
                     Spacer()
                     Text(dueLabel)
                         .font(Parla.uiBold(13))
-                        .foregroundStyle(covered ? Parla.success : Parla.turn)
+                        .foregroundStyle(covered ? Parla.successOnDark : Parla.turnOnDark)
                 }
                 ProgressView(value: Double(min(max(life.money, 0), rent)), total: Double(rent))
-                    .tint(covered ? Parla.success : Parla.turn)
+                    .tint(covered ? Parla.successOnDark : Parla.turnOnDark)
                 Text(covered ? "Covered · you have \(settings.moneyLabel)" : "You have \(settings.moneyLabel)")
                     .font(Parla.ui(13))
                     .foregroundStyle(.white.opacity(0.8))
@@ -241,7 +241,7 @@ struct PlaceView: View {
                 Spacer()
                 Text("\(life.fixedCount) of \(items.count)")
                     .font(Parla.uiBold(13))
-                    .foregroundStyle(life.fixedUp ? Parla.success : .white.opacity(0.75))
+                    .foregroundStyle(life.fixedUp ? Parla.successOnDark : .white.opacity(0.75))
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                 ForEach(items) { item in
@@ -274,14 +274,14 @@ struct PlaceView: View {
                     .frame(height: 30)
                 Text(owned ? "Done" : (item.cost == 0 ? "Free" : "\(Money.label(item.cost))"))
                     .font(Parla.caption(12))
-                    .foregroundStyle(owned ? Parla.success : (affordable ? Parla.turn : .white.opacity(0.55)))
+                    .foregroundStyle(owned ? Parla.successOnDark : (affordable ? Parla.turnOnDark : .white.opacity(0.55)))
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .background(Color.white.opacity(affordable && !owned ? 0.12 : 0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(affordable && !owned ? Parla.turn.opacity(0.8) : .clear, lineWidth: 1.5)
+                    .stroke(affordable && !owned ? Parla.turnOnDark.opacity(0.8) : .clear, lineWidth: 1.5)
             )
         }
         .buttonStyle(.plain)
@@ -393,7 +393,7 @@ struct PlaceView: View {
     private func requirement(done: Bool, text: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(done ? Parla.success : .white.opacity(0.6))
+                .foregroundStyle(done ? Parla.successOnDark : .white.opacity(0.6))
             Text(text)
                 .font(Parla.ui(14))
                 .foregroundStyle(.white)

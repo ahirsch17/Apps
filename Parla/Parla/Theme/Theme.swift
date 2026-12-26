@@ -20,6 +20,9 @@ enum Parla {
     static let successSoft = Color(red: 0.24, green: 0.49, blue: 0.38).opacity(0.14)
     static let turn = Color(red: 0.69, green: 0.34, blue: 0.32) // coral, deepened so corrections read as text
     static let turnSoft = Color(red: 0.69, green: 0.34, blue: 0.32).opacity(0.14)
+    // The same coral and green for text on dark photo cards, where the deep versions drop below 2:1.
+    static let turnOnDark = Color(red: 1.0, green: 0.72, blue: 0.66)
+    static let successOnDark = Color(red: 0.58, green: 0.88, blue: 0.72)
     static let danger = Color(red: 0.72, green: 0.25, blue: 0.29)
     static let dangerSoft = Color(red: 0.72, green: 0.25, blue: 0.29).opacity(0.12)
 

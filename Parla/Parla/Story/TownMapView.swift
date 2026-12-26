@@ -6,6 +6,8 @@ struct TownMapView: View {
     var currentTopicID: String?
     var passedKinds: Set<String> = []
     var compact = false
+    /// True on dark photo cards. On the light Journey card the title and caption need ink, not white.
+    var onDark = true
     var onSelect: ((GeoPin) -> Void)?
 
     private var pins: [GeoPin] { TownGeography.pins(for: language) }
@@ -19,12 +21,12 @@ struct TownMapView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(TownGeography.mapTitle(for: language))
                     .font(Parla.display(compact ? 18 : 22))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(onDark ? .white : Parla.ink)
                 Spacer(minLength: 0)
                 if let active {
                     Text(active.title)
                         .font(Parla.caption(12))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(onDark ? .white.opacity(0.85) : Parla.muted)
                         .lineLimit(1)
                 }
             }
@@ -48,10 +50,10 @@ struct TownMapView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(active.blurb)
                         .font(Parla.uiBold(14))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(onDark ? .white : Parla.ink)
                     Text(active.history)
                         .font(Parla.ui(13))
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(onDark ? .white.opacity(0.8) : Parla.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

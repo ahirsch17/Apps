@@ -651,7 +651,7 @@ private struct PracticeSessionView: View {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(part.part)
                             .font(Parla.uiBold(13))
-                            .foregroundStyle(Parla.turn)
+                            .foregroundStyle(Parla.turnOnDark)
                         Text(part.meaning)
                             .font(Parla.caption(12))
                             .foregroundStyle(.white.opacity(0.65))
@@ -740,7 +740,7 @@ private struct PracticeSessionView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Label("Got it", systemImage: "checkmark.circle.fill")
                         .font(Parla.uiBold(15))
-                        .foregroundStyle(Parla.success)
+                        .foregroundStyle(Parla.successOnDark)
                     Text(success.english)
                         .font(Parla.display(26))
                         .foregroundStyle(.white.opacity(0.85))
@@ -769,7 +769,7 @@ private struct PracticeSessionView: View {
                     if answerShown || correcting {
                         Text(target(idx))
                             .font(Parla.uiBold(22))
-                            .foregroundStyle(Parla.turn)
+                            .foregroundStyle(Parla.turnOnDark)
                             .fixedSize(horizontal: false, vertical: true)
                         if !topic.phrases[idx].gloss.isEmpty {
                             glossStrip(topic.phrases[idx].gloss)
@@ -778,7 +778,7 @@ private struct PracticeSessionView: View {
                     if let feedback, !Self.goodFeedback.contains(feedback) {
                         Text(feedback)
                             .font(Parla.ui(14))
-                            .foregroundStyle(Parla.turn)
+                            .foregroundStyle(Parla.turnOnDark)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 2)
                     }
@@ -819,7 +819,7 @@ private struct PracticeSessionView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Text(item.line)
                         .font(Parla.uiBold(20))
-                        .foregroundStyle(Parla.turn)
+                        .foregroundStyle(Parla.turnOnDark)
                         .fixedSize(horizontal: false, vertical: true)
                     if !item.gloss.isEmpty {
                         glossStrip(item.gloss)
@@ -827,7 +827,7 @@ private struct PracticeSessionView: View {
                     if let feedback, !Self.goodFeedback.contains(feedback) {
                         Text(feedback)
                             .font(Parla.ui(14))
-                            .foregroundStyle(Parla.turn)
+                            .foregroundStyle(Parla.turnOnDark)
                     }
                 }
                 .padding(18)
@@ -910,7 +910,7 @@ private struct PracticeSessionView: View {
                     if answerShown {
                         Text(SpeechGrade.coachOptions(replyLine).first ?? replyLine)
                             .font(Parla.uiBold(18))
-                            .foregroundStyle(Parla.turn)
+                            .foregroundStyle(Parla.turnOnDark)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
@@ -1056,7 +1056,7 @@ private struct PracticeSessionView: View {
                         .foregroundStyle(.white.opacity(0.65))
                     Text(turn.ok ? "Landed" : "Line to say: \(turn.coach)")
                         .font(Parla.caption(13))
-                        .foregroundStyle(turn.ok ? Parla.success : Parla.turn)
+                        .foregroundStyle(turn.ok ? Parla.successOnDark : Parla.turnOnDark)
                 }
                 .padding(.vertical, 4)
             }
@@ -1228,12 +1228,12 @@ private struct PracticeSessionView: View {
         if Self.goodFeedback.contains(text) {
             Label(text, systemImage: "checkmark.circle.fill")
                 .font(Parla.uiBold(16))
-                .foregroundStyle(Parla.success)
+                .foregroundStyle(Parla.successOnDark)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
             Text(text)
                 .font(Parla.uiBold(15))
-                .foregroundStyle(Parla.turn)
+                .foregroundStyle(Parla.turnOnDark)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

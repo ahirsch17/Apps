@@ -24,7 +24,8 @@ struct PathOverviewView: View {
                     passedKinds: Set(settings.passedScenes.compactMap { id -> String? in
                         guard let dash = id.firstIndex(of: "-") else { return nil }
                         return String(id[id.index(after: dash)...])
-                    })
+                    }),
+                    onDark: false
                 )
                 .padding(14)
                 .background(Parla.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
