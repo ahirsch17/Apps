@@ -26,6 +26,7 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             guard programStore.onboardingComplete else { return }
+            if phase == .background { HealthKitSyncCoordinator.shared.saveBeforeSuspending() }
             guard phase == .active else { return }
             HealthKitSyncCoordinator.shared.scheduleDebouncedRefresh()
         }

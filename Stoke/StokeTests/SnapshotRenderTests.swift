@@ -40,6 +40,7 @@ final class SnapshotRenderTests: XCTestCase {
                 HealthWarningBanner(problem: .watchHeartRatePaused(lastSample: nil, latestSteps: Date())) {}
                 WeekProgressRingView(actualFraction: 0.62, paceDisplayFraction: 0.5, weekPoints: 64, periodTarget: 104)
                     .frame(width: 230, height: 230)
+                SessionRecapCard(minutes: 32, points: 48, remaining: 27, nextLandmark: "windmill", onDone: {})
                 GoLiveCard(starting: false, bandName: nil, message: nil, onWatch: {}, onBand: {})
                 HarborCard(harbor: harbor, showsScene: false) {}
             }

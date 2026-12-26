@@ -1,12 +1,5 @@
 import Foundation
 
-/// One heart-rate sample as Apple Health reports it.
-struct HeartRateReading: Equatable {
-    let bpm: Double
-    let start: Date
-    let end: Date
-}
-
 /// A strength workout (weights, functional strength) as Apple Health records it.
 struct StrengthSession: Equatable {
     let start: Date
@@ -20,6 +13,8 @@ protocol HealthDataSource: AnyObject {
     func requestAuthorization() async throws
     /// Samples that overlap `from ..< to` (same rule HealthKit's default predicate uses).
     func heartRateReadings(from: Date, to: Date) async throws -> [HeartRateReading]
+    /// Readings already in memory from a live stream. Never touches Health, so it's instant.
+    func liveReadings(from: Date, to: Date) -> [HeartRateReading]
     func restingHeartRateReadings(from: Date, to: Date) async throws -> [Double]
     func enableBackgroundDeliveryForTrackedTypesIfPossible() async
     /// When the newest heart-rate sample in Health was recorded, however long ago. Nil if Health has none.
@@ -159,140 +154,81 @@ enum CardioEffortCredit {
     }
 }
 
-/// The points math, in one pure place so the app and the tests score samples identically.
-enum HeartRateScoring {
-    /// A sample counts for at most this long, so one stray reading can't claim an hour of effort.
-    static let maxSampleMinutes = 5.0
-    /// Apple Watch + Garmin/Whoop can both land in Health for the same second. Collapse near-duplicates
-    /// so live multi-device sync never stretches the same minute twice.
-    static let duplicateWindow: TimeInterval = 2.0
+/// Everything a day is scored from, read once. Kept in memory for today so a live reading can be scored on the spot
+/// without asking Health again.
+struct DayInputs {
+    var readings: [HeartRateReading] = []
+    var strength: [StrengthSession] = []
+    var cardio: [StrengthSession] = []
+    var steps = 0.0
+    var flights = 0.0
+    var exercise = 0.0
+}
 
-    static func score(
-        _ readings: [HeartRateReading],
-        zones: HeartRateZones
-    ) -> (points: Double, sampleCount: Int, zoneMinutes: [String: Double]) {
-        let samples = dedupe(readings)
+struct DayScore {
+    var points: Double
+    var sampleCount: Int
+    var zoneMinutes: [String: Double]
+    var activity = HarborActivity()
 
-        var totalPoints: Double = 0
-        var z2: Double = 0
-        var z3: Double = 0
-        var z4: Double = 0
-        var z5: Double = 0
+    /// The one place a day becomes points. Full refreshes and live ticks both go through here, so they can't disagree.
+    static func make(_ inputs: DayInputs, from start: Date, to end: Date, zones: HeartRateZones) -> DayScore {
+        // Folded once here; folding again inside each step changes nothing and is quick on an already folded list.
+        let readings = HeartRateScoring.dedupe(inputs.readings)
+        let scored = HeartRateScoring.score(readings, zones: zones)
+        var result = DayScore(points: scored.points, sampleCount: scored.sampleCount, zoneMinutes: scored.zoneMinutes)
+        guard start < end else { return result }
 
-        for index in samples.indices {
-            let sample = samples[index]
-            let duration = minutes(forSampleAt: index, in: samples)
-            totalPoints += zones.pointsPerMinute(for: sample.bpm) * duration
-            if zones.zone2.contains(sample.bpm) { z2 += duration }
-            else if zones.zone3.contains(sample.bpm) { z3 += duration }
-            else if zones.zone4.contains(sample.bpm) { z4 += duration }
-            else if sample.bpm > zones.zone4.upperBound, sample.bpm <= zones.ceilingBpm { z5 += duration }
-        }
-
-        return (totalPoints, samples.count, ["zone2": z2, "zone3": z3, "zone4": z4, "zone5": z5])
-    }
-
-    /// Keeps one reading per ~2s window. Keeps the earliest start (so duration isn't shortened),
-    /// the later end, and the higher bpm. Live multi-device sync then matches a single-watch clock.
-    static func dedupe(_ readings: [HeartRateReading]) -> [HeartRateReading] {
-        let sorted = readings.sorted { $0.start < $1.start }
-        var result: [HeartRateReading] = []
-        for sample in sorted {
-            if let last = result.last, sample.start.timeIntervalSince(last.start) < duplicateWindow {
-                result[result.count - 1] = HeartRateReading(
-                    bpm: max(last.bpm, sample.bpm),
-                    start: last.start,
-                    end: max(last.end, sample.end)
-                )
-            } else {
-                result.append(sample)
+        if !inputs.strength.isEmpty {
+            let lift = StrengthCredit.credit(sessions: inputs.strength, readings: readings, zones: zones, window: start..<end)
+            if lift.sessionMinutes > 0 {
+                result.points += lift.credit
+                result.zoneMinutes["lift"] = lift.sessionMinutes
+                result.zoneMinutes["liftCredit"] = lift.credit
             }
         }
-        return result
-    }
-
-    /// How long sample `index` counts for: until the next sample, capped. `samples` must be sorted by start.
-    static func minutes(forSampleAt index: Int, in samples: [HeartRateReading]) -> Double {
-        let sample = samples[index]
-        let nextStart = index + 1 < samples.count ? samples[index + 1].start : sample.end
-        return min(nextStart.timeIntervalSince(sample.start) / 60.0, maxSampleMinutes)
-    }
-
-    static func median(_ values: [Double]) -> Double? {
-        guard !values.isEmpty else { return nil }
-        let sorted = values.sorted()
-        let mid = sorted.count / 2
-        if sorted.count.isMultiple(of: 2) {
-            return (sorted[mid - 1] + sorted[mid]) / 2
+        // Cardio floors: a live HR gap must not discard a recorded run/ride sitting in Health.
+        if !inputs.cardio.isEmpty {
+            let floor = CardioEffortCredit.credit(sessions: inputs.cardio, readings: readings, zones: zones, window: start..<end)
+            if floor.sessionMinutes > 0 {
+                result.points += floor.credit
+                result.zoneMinutes["cardio"] = floor.sessionMinutes
+                result.zoneMinutes["cardioCredit"] = floor.credit
+            }
         }
-        return sorted[mid]
+        // Steps / stairs / exercise feed the village haul only. Never week points.
+        if inputs.steps > 0 || inputs.flights > 0 || inputs.exercise > 0 {
+            result.zoneMinutes["steps"] = inputs.steps
+            result.zoneMinutes["flights"] = inputs.flights
+            result.zoneMinutes["exercise"] = inputs.exercise
+            let haul = MovementCredit.haul(steps: inputs.steps, flights: inputs.flights, exerciseMinutes: inputs.exercise)
+            result.zoneMinutes["stepWood"] = haul.wood
+            result.zoneMinutes["stepStone"] = haul.stone
+        }
+        result.activity = HarborActivity.detect(readings: readings, strength: inputs.strength, zones: zones, window: start..<end)
+        return result
     }
 }
 
 extension HealthDataSource {
-    func points(
-        from start: Date,
-        to end: Date,
-        zones: HeartRateZones
-    ) async throws -> (points: Double, sampleCount: Int, zoneMinutes: [String: Double], activity: HarborActivity) {
-        let readings = try await heartRateReadings(from: start, to: end)
-        let scored = HeartRateScoring.score(readings, zones: zones)
-        var result = (points: scored.points, sampleCount: scored.sampleCount, zoneMinutes: scored.zoneMinutes, activity: HarborActivity())
-        var lifts: [StrengthSession] = []
+    /// Nothing live unless the source has a stream (see `LiveMergedHealthSource`).
+    func liveReadings(from start: Date, to end: Date) -> [HeartRateReading] { [] }
 
-        // Workouts are a bonus on top of heart rate: if they can't be read (or access wasn't given), heart rate
-        // still counts exactly as before. Prefer a thrown error over a silent empty — callers can cache-fallback.
-        if start < end {
-            do {
-                let sessions = try await strengthSessions(from: start, to: end)
-                lifts = sessions
-                if !sessions.isEmpty {
-                    let lift = StrengthCredit.credit(sessions: sessions, readings: readings, zones: zones, window: start..<end)
-                    if lift.sessionMinutes > 0 {
-                        result.points += lift.credit
-                        result.zoneMinutes["lift"] = (result.zoneMinutes["lift"] ?? 0) + lift.sessionMinutes
-                        result.zoneMinutes["liftCredit"] = (result.zoneMinutes["liftCredit"] ?? 0) + lift.credit
-                    }
-                }
-            } catch {
-                // Keep HR points; lift credit waits for the next successful read.
-            }
+    /// Heart rate is required; everything else is a bonus on top, so if workouts or steps can't be read,
+    /// heart rate still counts and the rest waits for the next successful read.
+    func dayInputs(from start: Date, to end: Date) async throws -> DayInputs {
+        var inputs = DayInputs(readings: try await heartRateReadings(from: start, to: end))
+        guard start < end else { return inputs }
+        inputs.strength = (try? await strengthSessions(from: start, to: end)) ?? []
+        inputs.cardio = (try? await cardioSessions(from: start, to: end)) ?? []
+        inputs.steps = (try? await stepCount(from: start, to: end)) ?? 0
+        inputs.flights = (try? await flightsClimbed(from: start, to: end)) ?? 0
+        inputs.exercise = (try? await exerciseMinutes(from: start, to: end)) ?? 0
+        return inputs
+    }
 
-            // Cardio floors: live HR gap must not discard a recorded run/ride sitting in Health.
-            do {
-                let cardio = try await cardioSessions(from: start, to: end)
-                if !cardio.isEmpty {
-                    let floor = CardioEffortCredit.credit(
-                        sessions: cardio,
-                        readings: readings,
-                        zones: zones,
-                        window: start..<end
-                    )
-                    if floor.sessionMinutes > 0 {
-                        result.points += floor.credit
-                        result.zoneMinutes["cardio"] = (result.zoneMinutes["cardio"] ?? 0) + floor.sessionMinutes
-                        result.zoneMinutes["cardioCredit"] = (result.zoneMinutes["cardioCredit"] ?? 0) + floor.credit
-                    }
-                }
-            } catch {
-                // Keep HR / lift points; cardio floor waits for the next successful read.
-            }
-
-            // Steps / stairs / exercise → village haul only (faster shore feedback). Never week points.
-            let steps = (try? await stepCount(from: start, to: end)) ?? 0
-            let flights = (try? await flightsClimbed(from: start, to: end)) ?? 0
-            let exercise = (try? await exerciseMinutes(from: start, to: end)) ?? 0
-            if steps > 0 || flights > 0 || exercise > 0 {
-                result.zoneMinutes["steps"] = steps
-                result.zoneMinutes["flights"] = flights
-                result.zoneMinutes["exercise"] = exercise
-                let haul = MovementCredit.haul(steps: steps, flights: flights, exerciseMinutes: exercise)
-                result.zoneMinutes["stepWood"] = haul.wood
-                result.zoneMinutes["stepStone"] = haul.stone
-            }
-            result.activity = HarborActivity.detect(readings: readings, strength: lifts, zones: zones, window: start..<end)
-        }
-        return result
+    func points(from start: Date, to end: Date, zones: HeartRateZones) async throws -> DayScore {
+        DayScore.make(try await dayInputs(from: start, to: end), from: start, to: end, zones: zones)
     }
 
     /// Median resting heart rate across recent samples (usually from Apple Watch). Nil if none.

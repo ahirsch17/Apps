@@ -25,6 +25,10 @@ struct StokeApp: App {
             let (store, container) = DemoMode.makeStore()
             self.container = container
             _programStore = State(initialValue: store)
+            if DemoMode.streamsLive {
+                HealthKitSyncCoordinator.shared.bind(programStore: store, modelContext: container.mainContext)
+                HealthKitSyncCoordinator.shared.startLiveStream()
+            }
             return
         }
         #endif

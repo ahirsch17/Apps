@@ -208,24 +208,26 @@ struct HarborState: Equatable {
         var fishStock = 0.0
         var completedCount = 0
         var chests: [HarborChest] = []
+        // Tallied as chests are earned. Recounting every chest for every week made a year of history slow to draw.
+        var collection = HarborCollection()
         var bonusPlanks = 0
         var branchTiers: [HarborBranch: Int] = [:]
         var branchBuilds: [HarborBranchBuild] = []
         let sharkCap = maxSharks(for: founder)
         let startingVillagers = shipwreck ? castawaysAtStart : villagersAtStart
 
-        func boatsBuilt(_ completed: Int) -> Int {
-            (0..<completed).filter { project(at: $0, founder: founder).isBoat }.count
-        }
-        func homesBuilt(_ completed: Int) -> Int {
-            (0..<completed).filter { project(at: $0, founder: founder).isHome }.count
-        }
+        // Running totals over the builds finished so far. Builds only ever get added, so nothing is recounted.
+        var tally = BuildTally(founder: founder)
+        func boatsBuilt(_ completed: Int) -> Int { tally.advance(to: completed); return tally.boats }
+        func homesBuilt(_ completed: Int) -> Int { tally.advance(to: completed); return tally.homes }
         func villagerCount(completed: Int, landmarks: Int) -> Int {
             startingVillagers + 2 * homesBuilt(completed) + landmarks
         }
         func earn(week: HarborWeek, key: Int, goalMet: Bool, quests: Bool = true) {
-            chests += HarborChest.earned(weekKey: key, activity: week.activity, goalMet: goalMet, playerID: playerID)
-            bonusPlanks = HarborCollection(chests: chests).duplicatePlanks
+            let earned = HarborChest.earned(weekKey: key, activity: week.activity, goalMet: goalMet, playerID: playerID)
+            chests += earned
+            collection.add(earned)
+            bonusPlanks = collection.duplicatePlanks
             // Side quests open with the harbor, after a shipwreck's first week.
             guard quests else { return }
             for quest in SideQuest.allCases where quest.isDone(in: week.activity) {
@@ -290,7 +292,7 @@ struct HarborState: Equatable {
 
         let laid = planks(for: harborLifetime) + bonusPlanks
         let completed = projectsCompleted(planks: laid)
-        let spent = (0..<completed).reduce(0) { $0 + project(at: $1).planks }
+        let spent = (0..<completed).reduce(0) { $0 + plankCost(at: $1) }
 
         return HarborState(
             founder: founder,
@@ -308,7 +310,7 @@ struct HarborState: Equatable {
             homes: homesBuilt(completed),
             thisWeekLandmarkBuilt: currentWeekMet,
             chests: chests,
-            collection: HarborCollection(chests: chests),
+            collection: collection,
             branchBuilds: branchBuilds,
             quests: SideQuest.allCases.map { SideQuestProgress(quest: $0, progress: $0.progress(in: currentActivity)) },
             camp: camp,
@@ -359,11 +361,40 @@ struct HarborState: Equatable {
     static func projectsCompleted(planks: Int) -> Int {
         var remaining = planks
         var index = 0
-        while remaining >= project(at: index).planks {
-            remaining -= project(at: index).planks
+        while index < planCosts.count {
+            guard remaining >= planCosts[index] else { return index }
+            remaining -= planCosts[index]
             index += 1
         }
-        return index
+        return index + max(remaining, 0) / overflowCost
+    }
+
+    static func plankCost(at index: Int) -> Int {
+        index < planCosts.count ? planCosts[index] : overflowCost
+    }
+
+    /// Boats and homes among the first `count` builds, counted forward as the harbor grows.
+    private struct BuildTally {
+        let kinds: [HarborProject.Kind]
+        let cycle: [HarborProject.Kind]
+        private(set) var count = 0
+        private(set) var boats = 0
+        private(set) var homes = 0
+
+        init(founder: HarborFounder?) {
+            kinds = HarborState.plan(for: founder).map(\.0)
+            cycle = HarborState.overflowCycle(for: founder).map(\.0)
+        }
+
+        mutating func advance(to target: Int) {
+            if target < count { count = 0; boats = 0; homes = 0 }
+            while count < target {
+                let kind = count < kinds.count ? kinds[count] : cycle[(count - kinds.count) % cycle.count]
+                if kind == .rowboat || kind == .fishingBoat || kind == .sailboat { boats += 1 }
+                if kind == .hut { homes += 1 }
+                count += 1
+            }
+        }
     }
 
     /// Plank cost by position. Shared by every founder so the same effort finishes the same number of builds.

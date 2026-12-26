@@ -103,6 +103,9 @@ struct HarborSceneView: UIViewRepresentable {
         /// The raft's first trip, played once when its reveal starts.
         private var raftTrip: (entity: Entity, start: Double)?
         private var lastLandmarkCount = -1
+        private var lastState: HarborState?
+        private var lastLayout: HarborLayout?
+        private var lastProjectCount = -1
         private var island = Entity()
         private var seaFoam: [Entity] = []
         private var founder: HarborFounder?
@@ -165,7 +168,13 @@ struct HarborSceneView: UIViewRepresentable {
         // MARK: Diffing
 
         func apply(_ state: HarborState, animated isAnimated: Bool) {
+            // SwiftUI calls this on every redraw, about once a second while live. Most of the time nothing here moved.
+            guard state != lastState else { return }
+            lastState = state
             let layout = HarborLayout.make(state)
+            guard layout != lastLayout || state.isCampStage != wildIsland || state.completedProjects.count != lastProjectCount else { return }
+            lastLayout = layout
+            lastProjectCount = state.completedProjects.count
             walkSpots = layout.walkSpots
             frameCamp(state.isCampStage)
             mounds = layout.placements.compactMap { $0.item == .mound ? SIMD2($0.position.x, $0.position.z) : nil }
@@ -470,8 +479,17 @@ struct HarborSceneView: UIViewRepresentable {
 
         // MARK: Animation
 
-        private func tick(dt: Double) {
-            let dt = min(dt, 1.0 / 20)
+        private var skippedTime = 0.0
+        private var skipThisFrame = false
+
+        private func tick(dt frame: Double) {
+            // The Home card is small and up for a whole workout: half the frames look the same and cost half the battery.
+            if style == .card {
+                skipThisFrame.toggle()
+                if skipThisFrame { skippedTime = frame; return }
+            }
+            let dt = min(frame + skippedTime, 1.0 / 20)
+            skippedTime = 0
             time += dt
             let t = Float(time)
 

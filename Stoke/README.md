@@ -17,7 +17,7 @@ Weekly heart-rate goal for building a cardio base. Stoke reads heart rate from A
 | First week | A new player starts shipwrecked: campfire, salvage, lean-to, fishing spot, then a raft when the first goal is met. |
 | Chests | One for every 30 zone minutes (up to 12 a week). 44 collectibles. Duplicates become planks. Nothing is for sale. |
 | Side quests | Optional each week: intervals, one long easy session, two strength sessions. Each adds a building. |
-| Live | The Watch app, or a Bluetooth heart-rate band, sends heart rate during a session so points move every few seconds. |
+| Live | The Watch app, or a Bluetooth heart-rate band, sends heart rate during a session. A reading shows as it arrives and points climb every second. Warm-up shows how far heart rate is from the easy zone, and a recap shows what the session came to. |
 | Reminders | At most one gentle notification a day, 9am–8pm, only when you're behind pace. Asked for at the end of onboarding. |
 
 ## Reliability
@@ -27,6 +27,9 @@ Weekly heart-rate goal for building a cardio base. Stoke reads heart rate from A
 - Health background delivery refreshes the week when new heart-rate samples arrive. Observers are registered at app launch, and iOS is told the work is done only after the refresh finishes.
 - A saved day is never overwritten with 0 when Health returns an empty result (revoked access, a mid-sync Watch, a read glitch).
 - Saved points show immediately on launch, before Health answers. Refreshes asked for mid-refresh run again instead of being dropped.
+- Live readings are scored in memory on top of the last Health read, so points never wait for Health. Today's number only goes up.
+- A session survives dropouts of up to 10 minutes and a force-quit. Watch messages are judged by when they were sent, so a late "ended" can't stop a newer session. The two copies of each Watch reading are kept once.
+- Live progress is written every 15 seconds and when the app leaves the screen.
 - Closing a week saves history, then profile, then the "closed" marker, and skips a week already in history, so an interrupted close can't double count a streak.
 
 ## The harbor
@@ -38,7 +41,7 @@ Weekly heart-rate goal for building a cardio base. Stoke reads heart rate from A
 
 ## Watch app
 
-`StokeWatch` runs a workout session, sends heart rate to the phone, and saves the workout to Apple Health. watchOS 10+. It is embedded in the iPhone app, so it installs with it.
+`StokeWatch` runs a workout session, sends heart rate to the phone, and saves the workout to Apple Health. It scores the session itself with the same code (`Shared/`), so zone, points and progress show on the wrist even away from the phone, with a tap for each point and each zone reached. Age, resting heart rate and the week's numbers come from the iPhone after Stoke has been opened there once. watchOS 10+. It is embedded in the iPhone app, so it installs with it.
 
 ## Keeping data across updates
 
@@ -78,6 +81,8 @@ calendar, then run the real `ProgramStore` and SwiftData code against them (`Sto
 - `ChaosSimulationTests`: a perfect user versus a chaotic one (skipped days and weeks, force-quits, locked phone, Health errors) living the same workouts. Both must end with identical history, streaks, goals, and harbor. A failure prints the seed to replay.
 - `HarborTests`, `HarborRewardsTests`, `ShipwreckTests`: projects, landmarks, sharks, chests, and the first week.
 - `ScoringTests`, `StrengthAndIntensityTests`, `CalendarTests`: the points math, lifting credit, and the calendar.
+- `LiveSessionRobustnessTests`: dropouts, late and repeated Watch messages, force-quits, midnight, and Health being slow mid-session.
+- `LivePerformanceTests`: a year of history and a week of dense readings must not slow down a live session.
 - `LiveHeartRateTests`, `WatchSyncTests`: live sessions, and warning when a Watch stops syncing without scaring anyone on a rest day.
 
 Before shipping an update that touches saved data, run the suite, and add a test that loads a store in the *previous* shape.

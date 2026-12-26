@@ -8,7 +8,7 @@ import WatchConnectivity
 /// The Watch runs a workout session, which keeps its heart-rate sensor reading every few seconds, and streams each
 /// reading here two ways: workout mirroring (iOS 17+, which also wakes Stoke in the background) and
 /// WatchConnectivity messages while the phone app is reachable. Both carry the same timestamped samples, and the hub
-/// dedupes them through scoring, so receiving one twice is harmless.
+/// keeps only the first copy of each.
 @Observable
 @MainActor
 final class WatchLiveLink: NSObject {
@@ -27,6 +27,7 @@ final class WatchLiveLink: NSObject {
     private let hub: LiveHeartRateHub
     private let healthStore = HKHealthStore()
     private var mirroredSession: HKWorkoutSession?
+    private var lastProfile: WatchProfile?
 
     init(hub: LiveHeartRateHub) {
         self.hub = hub
@@ -67,10 +68,37 @@ final class WatchLiveLink: NSObject {
         if let mirroredSession, let data = stop.encoded() {
             Task { try? await mirroredSession.sendToRemoteWorkoutSession(data: data) }
         }
-        if WCSession.isSupported(), WCSession.default.isReachable {
-            WCSession.default.sendMessage(stop.dictionary, replyHandler: nil)
+        if WCSession.isSupported(), WCSession.default.activationState == .activated {
+            if WCSession.default.isReachable {
+                WCSession.default.sendMessage(stop.dictionary, replyHandler: nil)
+            } else if isWatchAppInstalled {
+                // Delivered when the Watch is next in range. It carries its own time, so it can't stop a later session.
+                WCSession.default.transferUserInfo(stop.dictionary)
+            }
         }
         hub.endSession()
+    }
+
+    /// Gives the Watch what it needs to show zones and points. Sent only when something on it changed.
+    func sendProfile(from store: ProgramStore) {
+        guard store.onboardingComplete, WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isWatchAppInstalled else { return }
+        let profile = WatchProfile(
+            age: store.age,
+            gender: store.gender,
+            restingHeartRate: store.restingHeartRateBpm,
+            weekPoints: Int(store.weekPoints.rounded(.down)),
+            weekTarget: store.periodTarget,
+            weekEnds: Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: store.currentPeriod.end)) ?? store.currentPeriod.end
+        )
+        guard profile != lastProfile else { return }
+        do {
+            try session.updateApplicationContext(profile.dictionary)
+            lastProfile = profile
+        } catch {
+            // Tried again on the next refresh.
+        }
     }
 
     private func refreshPairing() {
@@ -101,7 +129,7 @@ extension WatchLiveLink: HKWorkoutSessionDelegate {
     ) {
         guard toState == .ended || toState == .stopped else { return }
         Task { @MainActor in
-            self.hub.endSession()
+            self.hub.handle(.ended(at: date))
             self.mirroredSession = nil
         }
     }

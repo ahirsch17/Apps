@@ -114,6 +114,15 @@ final class ProgramStore {
         let merged = (activityLedger[key] ?? HarborActivity()).merged(with: activity)
         guard merged != activityLedger[key] else { return }
         activityLedger[key] = merged
+        ledgerNeedsSaving = true
+    }
+
+    /// The ledger covers every day since install, so it's written when a refresh finishes, not on every heartbeat.
+    @ObservationIgnored private var ledgerNeedsSaving = false
+
+    private func saveActivityLedgerIfNeeded() {
+        guard ledgerNeedsSaving else { return }
+        ledgerNeedsSaving = false
         if let data = try? JSONEncoder().encode(activityLedger) {
             defaults.set(data, forKey: Keys.activityLedger)
         }
@@ -233,7 +242,24 @@ final class ProgramStore {
         return !Calendar.current.isDate(pointsPeriodEnd, inSameDayAs: currentPeriod.end)
     }
 
-    /// The harbor game, worked out fresh from the week log and this week's points.
+    /// Everything the harbor is worked out from.
+    private struct HarborInputs: Equatable {
+        var closedWeeks: [HarborWeek]
+        var waiting: [HarborWeek]
+        var points: Double
+        var met: Bool
+        var weekKey: Int
+        var activity: HarborActivity
+        var founder: HarborFounder?
+        var playerID: String
+        var shipwreck: Bool
+        var target: Double
+    }
+
+    /// The last harbor and what it came from. Home asks for the harbor many times per redraw.
+    @ObservationIgnored private var harborMemo: (inputs: HarborInputs, state: HarborState)?
+
+    /// The harbor game, always worked out from the week log and this week's points, and only when one of them changed.
     var harbor: HarborState {
         var waiting = unclosedWeeks
         var points = harborWeekPoints
@@ -249,18 +275,33 @@ final class ProgramStore {
             ))
             points = 0
         }
-        return HarborState.compute(
+        let inputs = HarborInputs(
             closedWeeks: closedWeeks,
-            unclosedWeeks: waiting,
-            currentWeekPoints: points,
-            currentWeekMet: goalMetThisWeek,
-            currentWeekKey: HarborWeek.key(for: currentPeriod.end),
-            currentActivity: currentWeekActivity,
+            waiting: waiting,
+            points: points,
+            met: goalMetThisWeek,
+            weekKey: HarborWeek.key(for: currentPeriod.end),
+            activity: currentWeekActivity,
             founder: founder,
             playerID: playerID,
             shipwreck: shipwreckStart,
-            currentWeekTarget: Double(periodTarget)
+            target: Double(periodTarget)
         )
+        if let harborMemo, harborMemo.inputs == inputs { return harborMemo.state }
+        let state = HarborState.compute(
+            closedWeeks: inputs.closedWeeks,
+            unclosedWeeks: inputs.waiting,
+            currentWeekPoints: inputs.points,
+            currentWeekMet: inputs.met,
+            currentWeekKey: inputs.weekKey,
+            currentActivity: inputs.activity,
+            founder: inputs.founder,
+            playerID: inputs.playerID,
+            shipwreck: inputs.shipwreck,
+            currentWeekTarget: inputs.target
+        )
+        harborMemo = (inputs, state)
+        return state
     }
 
     /// The newest landmark the player hasn't watched go up yet.
@@ -458,6 +499,8 @@ final class ProgramStore {
         founder = nil
         shipwreckStart = false
         activityLedger = [:]
+        ledgerNeedsSaving = false
+        todayInputs = nil
         chestsOpened = []
         family.resetAll()
 
@@ -610,38 +653,82 @@ final class ProgramStore {
         await flight.value
     }
 
-    private var liveTickInFlight = false
+    /// Today as Health last described it. Live readings are scored on top of this in memory.
+    @ObservationIgnored private var todayInputs: (dayStart: Date, inputs: DayInputs)?
+    @ObservationIgnored private var lastLiveSave: Date = .distantPast
+    @ObservationIgnored private var liveChangesNeedSaving = false
+    static let liveSaveInterval: TimeInterval = 15
 
-    /// Rescores only today, for live samples arriving every few seconds. A full pass re-reads the whole week,
-    /// closes weeks, and asks Health about resting heart rate, which is too much to repeat per heartbeat.
-    /// If a full pass is already running it picks the new samples up, so this just asks it to go around again.
+    /// Rescores today for live readings, about once a second during a session. It never waits on Health, not even when
+    /// a full refresh is running, so effort shows up as it happens. Health is asked only if today hasn't been read yet.
     func refreshLive(modelContext: ModelContext) async {
         guard onboardingComplete else { return }
-        if refreshInFlight != nil {
-            refreshRerunRequested = true
-            return
+        let todayStart = Calendar.current.startOfDay(for: clock())
+        if weekPointsAreStale || (todayInputs?.dayStart != todayStart && refreshInFlight == nil) {
+            // A new week, a new day, or a cold launch: the old numbers can't be added to.
+            await refresh(modelContext: modelContext)
         }
-        guard !liveTickInFlight else { return }
-        liveTickInFlight = true
-        defer { liveTickInFlight = false }
+        rescoreToday(modelContext: modelContext)
+    }
 
+    /// Scores today from memory. Today's number only ever goes up: a reading can add effort, never take it away.
+    private func rescoreToday(modelContext: ModelContext) {
+        guard !weekPointsAreStale else { return }
         let calendar = Calendar.current
         let now = clock()
         let todayStart = calendar.startOfDay(for: now)
-        let period = currentPeriod
-        guard period.datesInPeriod().contains(where: { calendar.isDate($0, inSameDayAs: now) }) else { return }
+        guard currentPeriod.datesInPeriod().contains(where: { calendar.isDate($0, inSameDayAs: now) }) else { return }
 
-        let reading = await readDay(dayStart: todayStart, dayEnd: now, context: modelContext)
-        guard !reading.readFailed, let points = reading.points else { return }
-        dayPointsInPeriod[todayStart] = points
-        weekPoints = dayPointsInPeriod.values.reduce(0, +)
-        pointsPeriodEnd = period.end
+        let live = health.liveReadings(from: todayStart, to: now)
+        guard !live.isEmpty else { return }
+        hydrateFromCacheIfNeeded(modelContext: modelContext)
+        var inputs = todayInputs.flatMap { $0.dayStart == todayStart ? $0.inputs : nil } ?? DayInputs()
+        inputs.readings = merge(inputs.readings, live)
+        let score = DayScore.make(inputs, from: todayStart, to: now, zones: zones)
+
+        let before = dayPointsInPeriod[todayStart] ?? 0
+        let points = max(score.points, before)
+        if points != before || dayPointsInPeriod[todayStart] == nil {
+            dayPointsInPeriod[todayStart] = points
+            weekPoints = dayPointsInPeriod.values.reduce(0, +)
+            todayPoints = points
+            liveChangesNeedSaving = true
+        }
+        pointsPeriodEnd = currentPeriod.end
         cachedWeekPoints = nil
-        todayPoints = points
-        if let zoneMinutes = reading.zoneMinutes {
-            todayZoneMinutes = zoneMinutes
+        if todayZoneMinutes != score.zoneMinutes { todayZoneMinutes = score.zoneMinutes }
+        recordActivity(score.activity, day: todayStart)
+        if now.timeIntervalSince(lastLiveSave) >= Self.liveSaveInterval { saveLiveProgress(modelContext: modelContext) }
+    }
+
+    /// Two lists already in time order, combined in one pass.
+    private func merge(_ a: [HeartRateReading], _ b: [HeartRateReading]) -> [HeartRateReading] {
+        guard !a.isEmpty else { return b }
+        var result: [HeartRateReading] = []
+        result.reserveCapacity(a.count + b.count)
+        var i = 0, j = 0
+        while i < a.count || j < b.count {
+            if j == b.count || (i < a.count && a[i].start <= b[j].start) {
+                result.append(a[i]); i += 1
+            } else {
+                result.append(b[j]); j += 1
+            }
+        }
+        return result
+    }
+
+    /// Writes live progress to disk. Also call when a session ends or the app is about to be suspended.
+    func saveLiveProgress(modelContext: ModelContext) {
+        lastLiveSave = clock()
+        guard liveChangesNeedSaving else { return }
+        liveChangesNeedSaving = false
+        let todayStart = Calendar.current.startOfDay(for: clock())
+        if let points = dayPointsInPeriod[todayStart] {
+            let saved = fetchDayRecord(dayStart: todayStart, context: modelContext)?.points ?? 0
+            upsertDayRecord(dayStart: todayStart, points: max(points, saved), context: modelContext)
         }
         saveHarborCache()
+        saveActivityLedgerIfNeeded()
         try? modelContext.save()
     }
 
@@ -763,7 +850,13 @@ final class ProgramStore {
     private func readDay(dayStart: Date, dayEnd: Date, context: ModelContext) async -> DayReading {
         let cached = fetchDayRecord(dayStart: dayStart, context: context)
         do {
-            let result = try await health.points(from: dayStart, to: dayEnd, zones: zones)
+            let inputs = try await health.dayInputs(from: dayStart, to: dayEnd)
+            if Calendar.current.isDate(dayStart, inSameDayAs: clock()) {
+                var sorted = inputs
+                sorted.readings = HeartRateScoring.dedupe(inputs.readings)
+                todayInputs = (dayStart, sorted)
+            }
+            let result = DayScore.make(inputs, from: dayStart, to: dayEnd, zones: zones)
             // Lift-only days often have 0 HR samples (phone workout / Watch between sets). Treat lift
             // minutes as a real signal so we never discard a fresh lift in favor of an older cache,
             // and never wipe a saved day when Health briefly returns empty.
@@ -845,13 +938,22 @@ final class ProgramStore {
             }
         }
 
+        // Live ticks keep scoring while this reads Health, so today may already be further along than what was read.
+        let todayStart = calendar.startOfDay(for: clock())
+        if !weekPointsAreStale, pointsPeriodEnd != nil, let shown = dayPointsInPeriod[todayStart], shown > (byDay[todayStart] ?? 0) {
+            weekTotal += shown - (byDay[todayStart] ?? 0)
+            byDay[todayStart] = shown
+            liveChangesNeedSaving = true
+        }
         dayPointsInPeriod = byDay
         weekPoints = weekTotal
         pointsPeriodEnd = period.end
         cachedWeekPoints = nil
         todayPoints = byDay[calendar.startOfDay(for: clock())] ?? 0
         todayZoneMinutes = zoneMinutesToday ?? [:]
+        rescoreToday(modelContext: modelContext)
         saveHarborCache()
+        saveActivityLedgerIfNeeded()
 
         lastRefreshHeartRateSampleCount = totalHeartRateSamples
 

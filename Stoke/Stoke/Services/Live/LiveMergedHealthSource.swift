@@ -29,6 +29,10 @@ final class LiveMergedHealthSource: HealthDataSource {
         }
     }
 
+    func liveReadings(from start: Date, to end: Date) -> [HeartRateReading] {
+        live.readings(from: start, to: end)
+    }
+
     func latestHeartRateSampleDate() async throws -> Date? {
         let liveLatest = live.latest?.at
         do {

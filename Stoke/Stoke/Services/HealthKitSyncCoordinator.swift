@@ -39,8 +39,22 @@ final class HealthKitSyncCoordinator {
         ]
         observerQueries = HealthKitService.shared.startObserverQueries(sampleTypes: types) { [weak self] in
             // No debounce here: refreshes already coalesce, and this must finish before iOS suspends us.
-            await self?.runRefreshUsingBindContext()
+            await self?.refreshForHealthUpdate()
         }
+    }
+
+    private var lastHealthRefresh: Date = .distantPast
+    static let healthRefreshIntervalWhileLive: TimeInterval = 30
+
+    /// During a session Health also announces every few readings. The live stream already has them, and re-reading the
+    /// whole week each time would compete with drawing.
+    private func refreshForHealthUpdate() async {
+        if hub?.isLive == true, Date().timeIntervalSince(lastHealthRefresh) < Self.healthRefreshIntervalWhileLive {
+            scheduleLiveTick()
+            return
+        }
+        lastHealthRefresh = Date()
+        await runRefreshUsingBindContext()
     }
 
     /// Debounce multiple HK callbacks (HR + resting) and rapid foreground events into one `refresh`.
@@ -58,13 +72,18 @@ final class HealthKitSyncCoordinator {
         }
     }
 
+    private var hub: LiveHeartRateHub?
     private var liveTickTask: Task<Void, Never>?
     private var lastLiveTick: Date = .distantPast
-    static let liveTickInterval: TimeInterval = 3
+    /// About once a second: a new reading shows up right away, and points climb between readings.
+    static let liveTickInterval: TimeInterval = 1
 
-    /// Live samples from the Watch app or a Bluetooth band rescore today, at most every few seconds.
+    /// Live samples from the Watch app or a Bluetooth band rescore today as they land.
     func startLiveStream(hub: LiveHeartRateHub = .shared) {
+        self.hub = hub
         hub.onSamplesChanged = { [weak self] in self?.scheduleLiveTick() }
+        // A session that was running when the app was killed keeps going, or gets closed if it's long over.
+        if hub.sessionStartedAt != nil { scheduleLiveTick() }
     }
 
     private func scheduleLiveTick() {
@@ -75,14 +94,42 @@ final class HealthKitSyncCoordinator {
             guard let self else { return }
             self.lastLiveTick = Date()
             self.liveTickTask = nil
-            guard let programStore = self.programStore, let modelContext = self.modelContext else { return }
-            await programStore.refreshLive(modelContext: modelContext)
+            self.liveTick()
         }
+    }
+
+    private func liveTick() {
+        guard let hub else { return }
+        hub.endSessionIfAbandoned()
+        // Keep going between readings, and through a dropout, until the session ends.
+        if hub.sessionStartedAt != nil { scheduleLiveTick() }
+        guard let programStore, let modelContext else { return }
+        guard hub.sessionStartedAt != nil else {
+            Task {
+                await programStore.refreshLive(modelContext: modelContext)
+                programStore.saveLiveProgress(modelContext: modelContext)
+                WatchLiveLink.shared.sendProfile(from: programStore)
+            }
+            return
+        }
+        guard hub.isLive else { return }
+        Task {
+            await programStore.refreshLive(modelContext: modelContext)
+            WatchLiveLink.shared.sendProfile(from: programStore)
+        }
+    }
+
+    /// The app is leaving the screen and may be suspended or killed at any time.
+    func saveBeforeSuspending() {
+        hub?.persist()
+        guard let programStore, let modelContext else { return }
+        programStore.saveLiveProgress(modelContext: modelContext)
     }
 
     private func runRefreshUsingBindContext() async {
         guard let programStore else { return }
         guard let modelContext else { return }
         await programStore.refresh(modelContext: modelContext)
+        WatchLiveLink.shared.sendProfile(from: programStore)
     }
 }

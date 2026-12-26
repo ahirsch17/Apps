@@ -22,6 +22,15 @@ final class FakeHealth: HealthDataSource {
 
     private(set) var queryCount = 0
 
+    /// Health takes its time: the next heart-rate read waits until `release()`.
+    var stall = false
+    private var waiting: CheckedContinuation<Void, Never>?
+    var isStalled: Bool { waiting != nil }
+    func release() {
+        waiting?.resume()
+        waiting = nil
+    }
+
     struct Boom: Error {}
 
     func requestAuthorization() async throws {
@@ -30,6 +39,10 @@ final class FakeHealth: HealthDataSource {
 
     func heartRateReadings(from: Date, to: Date) async throws -> [HeartRateReading] {
         queryCount += 1
+        if stall {
+            stall = false
+            await withCheckedContinuation { waiting = $0 }
+        }
         if let readError { throw readError }
         if let cutoff = failReadsStartingBefore, from < cutoff { throw Boom() }
         if returnsNothing { return [] }

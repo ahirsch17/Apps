@@ -142,8 +142,8 @@ final class LiveHeartRateTests: XCTestCase {
         for (earlier, later) in zip(planks, planks.dropFirst()) {
             XCTAssertGreaterThanOrEqual(later - earlier, 2, "Every minute of tempo lays two planks: \(planks)")
         }
-        XCTAssertEqual(world.store.harbor.currentProject.name, "Fishing pier")
-        XCTAssertEqual(world.store.harbor.currentPlanks, world.store.harbor.planksLaid)
+        XCTAssertEqual(world.store.harbor.planksLaid, 12, "Six tempo minutes, counted right up to now.")
+        XCTAssertEqual(world.store.harbor.completedProjects.map(\.name), ["Fishing pier"])
     }
 
     // MARK: - Hub

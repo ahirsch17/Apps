@@ -12,6 +12,7 @@ struct HomeView: View {
     @State private var showBandPicker = false
     @State private var revealing: HarborLandmark?
     @State private var startingWatch = false
+    @State private var watchStartTimeout: Task<Void, Never>?
     @State private var liveMessage: String?
     @State private var toast: String?
     @State private var lastPlanks = -1
@@ -29,7 +30,8 @@ struct HomeView: View {
     private let watch = WatchLiveLink.shared
     private let band = BluetoothHeartRateMonitor.shared
 
-    private var isLive: Bool { hub.isLive || hub.sessionActive }
+    /// The session, not the last reading: pressing End has to change the screen at once.
+    private var isLive: Bool { hub.sessionActive }
 
     var body: some View {
         let harbor = programStore.harbor
@@ -55,6 +57,31 @@ struct HomeView: View {
                     hero(harbor)
 
                     VStack(alignment: .leading, spacing: 28) {
+                        // First under the card: the one button you need mid-workout shouldn't take scrolling.
+                        if isLive {
+                            Button(action: endSession) {
+                                Text("End session").frame(maxWidth: .infinity, minHeight: 48)
+                            }
+                            .buttonStyle(LogbookButtonStyle(kind: .outline))
+                        } else {
+                            if let finished = hub.finished, finished.end.timeIntervalSinceNow > -12 * 3600 {
+                                SessionRecapCard(
+                                    minutes: finished.minutes,
+                                    points: Int(sessionPoints(finished).rounded(.down)),
+                                    remaining: max(programStore.periodTarget - Int(programStore.weekPoints.rounded(.down)), 0),
+                                    nextLandmark: harbor.nextLandmark.name.lowercased(),
+                                    onDone: { withAnimation { hub.dismissFinished() } }
+                                )
+                            }
+                            GoLiveCard(
+                                starting: startingWatch,
+                                bandName: band.savedDeviceName,
+                                message: liveMessage,
+                                onWatch: startWatch,
+                                onBand: { showBandPicker = true }
+                            )
+                        }
+
                         BuildingNowRow(harbor: harbor, weekPoints: Int(programStore.weekPoints.rounded(.down)), weekGoal: programStore.periodTarget)
                             .contentShape(Rectangle())
                             .onTapGesture { revealing = nil; showHarbor = true }
@@ -63,21 +90,6 @@ struct HomeView: View {
                             DefensesRow(defenses: harbor.defenses, sharks: harbor.sharks, founder: harbor.founder)
                                 .contentShape(Rectangle())
                                 .onTapGesture { revealing = nil; showHarbor = true }
-                        }
-
-                        if isLive {
-                            Button(action: endSession) {
-                                Text("End session").frame(maxWidth: .infinity, minHeight: 48)
-                            }
-                            .buttonStyle(LogbookButtonStyle(kind: .outline))
-                        } else {
-                            GoLiveCard(
-                                starting: startingWatch,
-                                bandName: band.savedDeviceName,
-                                message: liveMessage,
-                                onWatch: startWatch,
-                                onBand: { showBandPicker = true }
-                            )
                         }
 
                         let pendingChests = programStore.pendingChests
@@ -243,6 +255,19 @@ struct HomeView: View {
                 healthPollTask?.cancel()
                 healthPollTask = nil
             }
+            keepScreenAwakeWhileLive()
+        }
+        .onChange(of: hub.sessionStartedAt, initial: true) { old, started in
+            keepScreenAwakeWhileLive()
+            guard started != nil else {
+                if old != nil { LogHaptics.success() }
+                return
+            }
+            // The Watch answered, or a band started streaming.
+            watchStartTimeout?.cancel()
+            if startingWatch { LogHaptics.thunk() }
+            startingWatch = false
+            liveMessage = nil
         }
         .onChange(of: showProfile) { _, showing in
             guard !showing else { return }
@@ -264,10 +289,10 @@ struct HomeView: View {
                     .accessibilityAddTraits(.isHeader)
             }
             Spacer(minLength: 0)
-            if isLive, let source = hub.activeSource {
+            if isLive {
                 HStack(spacing: 5) {
                     Circle().fill(Logbook.seafoam).frame(width: 7, height: 7)
-                    Text("Live · \(source.label)")
+                    Text("Live")
                         .font(Logbook.text(12, .semibold))
                         .foregroundStyle(Logbook.seafoam)
                 }
@@ -303,7 +328,8 @@ struct HomeView: View {
     private func hero(_ harbor: HarborState) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
-                if scenePhase == .active && !showHarbor {
+                // Kept through brief interruptions (a banner, Control Center): rebuilding the island takes a moment.
+                if scenePhase != .background && !showHarbor {
                     HarborSceneView(state: harbor, style: .card)
                         .allowsHitTesting(false)
                 } else {
@@ -420,7 +446,9 @@ struct HomeView: View {
                 weekPoints: Int(programStore.weekPoints.rounded(.down)),
                 periodTarget: programStore.periodTarget,
                 nextPointFraction: harbor.nextPointFraction,
-                waiting: !hub.isLive
+                waiting: !hub.isLive,
+                warmUp: hub.currentBpm.flatMap { LiveSessionSummary.warmUp(bpm: Double($0), zones: programStore.zones) },
+                chestMinutes: chestMinutes
             )
         }
     }
@@ -433,16 +461,47 @@ struct HomeView: View {
         startingWatch = true
         Task {
             let result = await watch.startWatchSession()
-            startingWatch = false
             switch result {
             case .started:
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                LogHaptics.tick()
+                waitForWatch()
             case .watchAppMissing:
+                startingWatch = false
                 liveMessage = "Install Stoke on your Watch from the Watch app on this iPhone, then try again."
             case .failed(let reason):
+                startingWatch = false
                 liveMessage = "Couldn't reach the Watch (\(reason)). Open Stoke on the Watch and tap Start."
             }
         }
+    }
+
+    /// The Watch accepted, but nothing has arrived yet. Stay in "starting" until it does, and say what to do if it doesn't.
+    private func waitForWatch() {
+        guard hub.sessionStartedAt == nil else { startingWatch = false; return }
+        watchStartTimeout?.cancel()
+        watchStartTimeout = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(25))
+            guard !Task.isCancelled, startingWatch else { return }
+            startingWatch = false
+            liveMessage = "The Watch hasn't answered. Check that it's unlocked and nearby, or open Stoke on it and tap Start."
+        }
+    }
+
+    /// The phone would lock itself in the middle of a workout and hide the numbers.
+    private func keepScreenAwakeWhileLive() {
+        UIApplication.shared.isIdleTimerDisabled = hub.sessionStartedAt != nil && scenePhase == .active
+    }
+
+    /// Minutes into the next zone chest, or nil once this week's are all earned.
+    private var chestMinutes: Int? {
+        let minutes = programStore.currentWeekActivity.zoneMinutes
+        guard minutes < HarborChest.zoneMinutesPerChest * Double(HarborChest.maxZoneChestsPerWeek) else { return nil }
+        return Int(minutes.truncatingRemainder(dividingBy: HarborChest.zoneMinutesPerChest))
+    }
+
+    private func sessionPoints(_ session: LiveHeartRateHub.FinishedSession) -> Double {
+        let readings = hub.readings(from: session.start, to: session.end.addingTimeInterval(0.001))
+        return HeartRateScoring.score(readings, zones: programStore.zones).points
     }
 
     private func endSession() {

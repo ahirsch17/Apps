@@ -221,6 +221,10 @@ struct HarborCollection: Equatable {
     private(set) var counts: [String: Int] = [:]
 
     init(chests: [HarborChest] = []) {
+        add(chests)
+    }
+
+    mutating func add(_ chests: [HarborChest]) {
         for chest in chests {
             for item in chest.contents { counts[item.id, default: 0] += 1 }
         }

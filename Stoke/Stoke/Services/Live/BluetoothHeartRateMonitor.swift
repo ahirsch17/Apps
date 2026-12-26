@@ -252,8 +252,8 @@ extension BluetoothHeartRateMonitor: CBCentralManagerDelegate, CBPeripheralDeleg
     nonisolated func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         MainActor.assumeIsolated {
             guard !paused, hasSavedDevice, peripheral.identifier == self.peripheral?.identifier else { return }
+            // Usually a short dropout. The session keeps its time and points, and ends by itself if the band stays away.
             state = .waitingForBand(peripheral.name ?? savedDeviceName ?? "Band")
-            hub.endSession()
             central.connect(peripheral, options: nil)
         }
     }

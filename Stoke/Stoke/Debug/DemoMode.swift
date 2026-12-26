@@ -8,6 +8,8 @@ import SwiftData
 ///     -demoWeeks 6                  how many weeks of history (default 5)
 ///     -demoFounder ranger           fisher | builder | ranger (omit to get the founder pick)
 ///     -demoLive                     stream fake live heart rate into LiveHeartRateHub every 2 s
+///     -demoWarmUp                   with -demoLive: start near resting and climb, like the first minutes of a workout
+///     -demoEndAfter 70              with -demoLive: end the session after this many seconds
 ///     -demoHealthProblem            Watch heart rate looks paused (steps fresh, heart rate 40 h old)
 ///     -demoOnboarding               start at onboarding instead of an onboarded profile
 ///     -demoScreen harbor            harbor | chest | reveal | collection | healthHelp
@@ -120,8 +122,11 @@ enum DemoMode {
         guard streamsLive, liveTask == nil else { return }
         liveTask = Task { @MainActor in
             var tick = 0.0
+            let endAfter = value(after: "-demoEndAfter").flatMap(Double.init) ?? .infinity
             while !Task.isCancelled {
-                let bpm = 138 + 6 * sin(tick / 9) + Double(Int(tick) % 3)
+                if tick * 2 >= endAfter { LiveHeartRateHub.shared.endSession(); return }
+                let effort = arguments.contains("-demoWarmUp") ? min(84 + tick * 1.5, 138) : 138
+                let bpm = effort + 6 * sin(tick / 9) + Double(Int(tick) % 3)
                 LiveHeartRateHub.shared.ingest(bpm: bpm, at: Date(), source: .watch)
                 tick += 1
                 try? await Task.sleep(for: .seconds(2))

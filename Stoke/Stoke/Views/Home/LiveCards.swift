@@ -22,7 +22,7 @@ struct GoLiveCard: View {
                         } else {
                             InkIconView(.watch, size: 20, color: Logbook.paper, weight: 1.8)
                         }
-                        Text("Start on Watch")
+                        Text(starting ? "Starting on your Watch…" : "Start on Watch")
                     }
                     .frame(maxWidth: .infinity, minHeight: 52)
                 }
@@ -63,6 +63,10 @@ struct LiveSessionCard: View {
     /// Progress toward the next whole point, 0..<1.
     var nextPointFraction: Double
     var waiting: Bool
+    /// Set until heart rate reaches the easy zone.
+    var warmUp: LiveSessionSummary.WarmUp? = nil
+    /// Zone minutes toward the next chest, 0..<30. Nil when this week's chests are all earned.
+    var chestMinutes: Int? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -97,6 +101,10 @@ struct LiveSessionCard: View {
 
             zoneScale
 
+            if let warmUp, !waiting {
+                meter("Warming up", "\(warmUp.bpmToGo) bpm to Easy", fraction: warmUp.fraction, tint: Logbook.seafoam)
+            }
+
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text("Next point")
@@ -108,7 +116,7 @@ struct LiveSessionCard: View {
                             .font(Logbook.figures(13))
                             .foregroundStyle(Logbook.ink)
                     } else {
-                        Text(waiting ? "waiting for heart rate" : "pick up the pace")
+                        Text(waiting ? "waiting for heart rate" : "starts just below Easy")
                             .font(Logbook.note(13))
                             .foregroundStyle(Logbook.inkSoft)
                     }
@@ -116,11 +124,16 @@ struct LiveSessionCard: View {
                 HarborProgressBar(fraction: nextPointFraction, tint: waiting ? Logbook.inkFaint : Logbook.ink, height: 4)
             }
 
+            if let chestMinutes, warmUp == nil {
+                meter("Next chest", "\(chestMinutes) of \(Int(HarborChest.zoneMinutesPerChest)) min",
+                      fraction: Double(chestMinutes) / HarborChest.zoneMinutesPerChest, tint: Logbook.ropeDeep)
+            }
+
             InkRule()
             HStack(spacing: 0) {
-                entry("\(summary.sessionMinutes)", "min")
+                entry(LiveSessionSummary.clockText(seconds: max(summary.sessionSeconds, summary.sessionMinutes * 60)), "")
                 Text("  ·  ").foregroundStyle(Logbook.inkFaint)
-                entry("+\(Int(summary.sessionPoints.rounded(.down)))", "this session", tint: Logbook.seafoam)
+                entry(LiveSessionSummary.pointsText(summary.sessionPoints), "this session", tint: Logbook.seafoam)
                 Spacer(minLength: 4)
                 entry("\(weekPoints)", "/ \(periodTarget) wk")
             }
@@ -131,7 +144,7 @@ struct LiveSessionCard: View {
 
     private var rateText: String {
         let rate = summary.pointsPerMinute
-        guard rate > 0.05 else { return "no points yet" }
+        guard rate > 0.05 else { return waiting ? "–" : warmUp != nil ? "warming up" : "0 a minute" }
         let shown = rate >= 0.95 ? String(Int(rate.rounded())) : String(format: "%.1f", rate)
         return "+\(shown) a minute"
     }
@@ -165,12 +178,66 @@ struct LiveSessionCard: View {
         .accessibilityLabel(summary.band.map { "Zone: \($0.title)" } ?? "No zone yet")
     }
 
+    private func meter(_ title: String, _ detail: String, fraction: Double, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title).font(Logbook.text(13)).foregroundStyle(Logbook.inkSoft)
+                Spacer()
+                Text(detail)
+                    .font(Logbook.figures(13))
+                    .foregroundStyle(Logbook.ink)
+                    .contentTransition(.numericText())
+            }
+            HarborProgressBar(fraction: fraction, tint: tint, height: 4)
+        }
+    }
+
     private func entry(_ value: String, _ label: String, tint: Color = Logbook.ink) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 3) {
             Text(value).font(Logbook.figures(15)).foregroundStyle(tint)
                 .contentTransition(.numericText())
             Text(label).foregroundStyle(Logbook.inkSoft)
         }
+    }
+}
+
+/// What the session that just ended came to. Stays on Home until it's dismissed.
+struct SessionRecapCard: View {
+    var minutes: Int
+    var points: Int
+    /// Points still to go this week.
+    var remaining: Int
+    var nextLandmark: String
+    let onDone: () -> Void
+
+    var body: some View {
+        LedgerSection("Session logged") {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .lastTextBaseline, spacing: 8) {
+                    Text("+\(points)")
+                        .font(Logbook.display(44))
+                        .foregroundStyle(Logbook.seafoam)
+                    Text("\(points == 1 ? "point" : "points") in \(minutes) min")
+                        .font(Logbook.text(15, .medium))
+                        .foregroundStyle(Logbook.inkSoft)
+                    Spacer(minLength: 0)
+                }
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                Text(line)
+                    .font(Logbook.note(15))
+                    .foregroundStyle(Logbook.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Done", action: onDone)
+                    .buttonStyle(LogbookButtonStyle(kind: .text))
+            }
+        }
+    }
+
+    private var line: String {
+        if remaining == 0 { return "This week's goal is met. Everything now is extra planks." }
+        if points == 0 { return "An easy one. It still counts as showing up." }
+        let planks = points == 1 ? "1 plank laid" : "\(points) planks laid"
+        return "\(planks). \(remaining) to go for the \(nextLandmark)."
     }
 }
 
