@@ -20,12 +20,13 @@ struct HarborSceneView: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(style: style) }
 
-    /// The island on screen most recently, so the share card can show the real one.
-    @MainActor private static weak var latest: ARView?
+    /// Every island being drawn, so the share card can show the real one. Weak: opening and closing the
+    /// full-screen island must not leave the card pointing at a view that's gone.
+    @MainActor private static let drawn = NSHashTable<ARView>.weakObjects()
 
     /// A picture of the player's island as it looks right now. Nil when no island has been drawn yet.
     @MainActor static func picture() async -> UIImage? {
-        guard let view = latest, view.window != nil, view.bounds.width > 0 else { return nil }
+        guard let view = drawn.allObjects.first(where: { $0.window != nil && $0.bounds.width > 0 }) else { return nil }
         return await withCheckedContinuation { continuation in
             view.snapshot(saveToHDR: false) { continuation.resume(returning: $0) }
         }
@@ -45,7 +46,7 @@ struct HarborSceneView: UIViewRepresentable {
         }
         context.coordinator.attach(to: view)
         context.coordinator.apply(state, animated: false)
-        Self.latest = view
+        Self.drawn.add(view)
         return view
     }
 

@@ -30,11 +30,8 @@ struct ShareProgressLink<Label: View>: View {
             }
         }
         .task(id: shareKey) {
-            // A card right away, then one with the island once it has had a moment to draw.
-            prepareShare()
-            try? await Task.sleep(for: .seconds(2))
-            guard !Task.isCancelled, let island = await HarborSceneView.picture() else { return }
-            prepareShare(island: island)
+            // The island is already on Home behind this screen, so its picture is ready at once.
+            prepareShare(island: await HarborSceneView.picture())
         }
     }
 
