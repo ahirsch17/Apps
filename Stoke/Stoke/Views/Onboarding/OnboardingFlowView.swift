@@ -81,6 +81,7 @@ struct OnboardingFlowView: View {
             .pickerStyle(.wheel)
             .frame(height: 168)
             .readableWheelPickerChrome()
+        } footer: {
             primaryButton("Continue") { step = 2 }
         }
     }
@@ -98,6 +99,7 @@ struct OnboardingFlowView: View {
                     }
                 }
             }
+        } footer: {
             primaryButton("Continue") { step = 3 }
                 .disabled(!pickedGender)
                 .opacity(pickedGender ? 1 : 0.45)
@@ -107,7 +109,7 @@ struct OnboardingFlowView: View {
     private var activityStep: some View {
         onboardingPage(
             title: "What fits you lately?",
-            subtitle: "Pick the closest match. You don't have to be exact. Stoke learns from your weeks."
+            subtitle: "Pick the closest. Stoke adjusts as you go."
         ) {
             VStack(spacing: 0) {
                 ForEach(ActivityLevel.allCases) { level in
@@ -116,6 +118,7 @@ struct OnboardingFlowView: View {
                     }
                 }
             }
+        } footer: {
             primaryButton("Continue") { step = 4 }
         }
     }
@@ -123,17 +126,12 @@ struct OnboardingFlowView: View {
     private var healthStep: some View {
         onboardingPage(
             title: "Apple Health",
-            subtitle: "Turn On All when iOS asks. Stoke needs heart rate, workouts, steps, and stairs. Watch, Garmin, Whoop, and other bands count once they write to Health."
+            subtitle: "Tap Turn On All when asked. Garmin, Whoop and other bands work too if they save to Health."
         ) {
-            Text(MedicalDisclaimer.short)
-                .font(.caption2)
-                .foregroundStyle(StokeTheme.inkMuted)
-                .multilineTextAlignment(.center)
-
             VStack(alignment: .leading, spacing: 6) {
-                Label { Text("Heart rate & resting HR") } icon: { InkIconView(.heart, size: 18, color: Logbook.signal) }
-                Label { Text("Workouts (lifts, runs, rides)") } icon: { InkIconView(.intervals, size: 18, color: Logbook.ink) }
-                Label { Text("Steps, stairs, exercise minutes") } icon: { InkIconView(.longEasy, size: 18, color: Logbook.ink) }
+                Label { Text("Heart rate") } icon: { InkIconView(.heart, size: 18, color: Logbook.signal) }
+                Label { Text("Workouts") } icon: { InkIconView(.intervals, size: 18, color: Logbook.ink) }
+                Label { Text("Steps and stairs") } icon: { InkIconView(.longEasy, size: 18, color: Logbook.ink) }
             }
             .font(Logbook.text(15, .medium))
             .foregroundStyle(StokeTheme.ink)
@@ -141,6 +139,11 @@ struct OnboardingFlowView: View {
             .padding(.vertical, 12)
             .overlay(alignment: .top) { InkRule() }
             .overlay(alignment: .bottom) { InkRule() }
+
+            Text(MedicalDisclaimer.short)
+                .font(Logbook.text(14))
+                .foregroundStyle(StokeTheme.inkMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             if let healthProblem {
                 HealthAccessHelpCard(problem: healthProblem, onCheckAgain: {
@@ -165,6 +168,7 @@ struct OnboardingFlowView: View {
                 .font(.subheadline)
                 .padding(.top, 4)
             }
+        } footer: {
             if healthProblem == nil {
                 primaryButton(isCalibrating ? "Connecting…" : "Allow Apple Health") {
                     Task { await connectHealth() }
@@ -183,24 +187,14 @@ struct OnboardingFlowView: View {
                 Text("\(thisWeekGoal)")
                     .font(Logbook.display(64))
                     .foregroundStyle(Logbook.ink)
-                Text(prospectivePeriod.dayCount < 7 ? "pts through Saturday" : "points this week")
-                    .font(.title3)
+                Text(prospectivePeriod.dayCount < 7 ? "points by Saturday" : "points this week")
+                    .font(Logbook.text(20))
                     .foregroundStyle(StokeTheme.inkMuted)
                 if prospectivePeriod.dayCount < 7 {
-                    Text("All cycles end Saturday.")
-                        .font(.subheadline)
+                    Text("Your first full week starts Sunday.")
+                        .font(Logbook.text(16))
                         .foregroundStyle(StokeTheme.inkMuted)
-                        .multilineTextAlignment(.center)
-                    Text("Your first 7-day cycle starts this upcoming \(prospectivePeriod.formattedSundayStartingNextSevenDayCycle()).")
-                        .font(.subheadline)
-                        .foregroundStyle(StokeTheme.inkMuted)
-                        .multilineTextAlignment(.center)
                 }
-                Text("First job: a short walk, some stairs, a quick workout. The first minutes lay the first planks.")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(StokeTheme.ink)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 6)
             }
             .padding(.vertical, 8)
 
@@ -214,17 +208,18 @@ struct OnboardingFlowView: View {
                     .font(Logbook.heading(20))
                     .padding(.vertical, 10)
                     .overlay(alignment: .bottom) { InkRule(color: Logbook.ink.opacity(0.6)) }
-                Text("Shows on weekly snapshots you share. Optional.")
-                    .font(.caption)
+                Text("Optional. Shows on pictures you share.")
+                    .font(Logbook.text(14))
                     .foregroundStyle(StokeTheme.inkMuted)
             }
 
-            Text("Next, Stoke asks to send notifications: at most one gentle reminder a day, only when you're behind pace.")
-                .font(.caption)
+            Text("Next, Stoke asks to send reminders. At most one a day, only when you're behind.")
+                .font(Logbook.text(14))
                 .foregroundStyle(StokeTheme.inkMuted)
                 .multilineTextAlignment(.center)
 
-            primaryButton(isFinishingOnboarding ? "Opening..." : "Start") {
+        } footer: {
+            primaryButton(isFinishingOnboarding ? "Opening…" : "Start") {
                 Task { await finishOnboarding() }
             }
             .disabled(isFinishingOnboarding)
@@ -244,10 +239,11 @@ struct OnboardingFlowView: View {
         return nil
     }
 
-    private func onboardingPage<Content: View>(
+    private func onboardingPage<Content: View, Footer: View>(
         title: String,
         subtitle: String?,
-        @ViewBuilder content: () -> Content
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder footer: () -> Footer
     ) -> some View {
         ScrollView {
         VStack(spacing: 22) {
@@ -273,6 +269,14 @@ struct OnboardingFlowView: View {
         .padding(.bottom, 24)
         }
         .scrollBounceBehavior(.basedOnSize)
+        // Same place on every page, so the thumb never has to look for it.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 4) { footer() }
+                .padding(.horizontal, 24)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+                .background(Logbook.paper)
+        }
     }
 
     private func selectionRow(

@@ -32,7 +32,7 @@ struct HealthWarningBanner: View {
 
     static func headline(_ problem: HealthProblem) -> String {
         switch problem {
-        case .watchHeartRatePaused: return "Watch paused heart rate. Live sessions still log."
+        case .watchHeartRatePaused: return "Watch paused heart rate. Workouts still count."
         case .stale: return "No heart rate from the Watch lately."
         case .nothingAtAll: return "Stoke can't see your heart rate yet."
         case .heartRateQuiet: return "Heart rate's quiet. Lifts still count."
@@ -132,13 +132,13 @@ struct HealthHelpSheet: View {
     static func explanation(_ problem: HealthProblem) -> String {
         switch problem {
         case .watchHeartRatePaused:
-            return "Steps still sync, so the link is fine. The Watch stopped background heart rate, usually Low Power Mode. A live session keeps the sensor on regardless."
+            return "This is usually Low Power Mode. Your steps still sync, and starting a workout in Stoke turns the sensor back on."
         case .stale(let last):
-            return "Last reading in Health: \(last.formatted(.dateTime.month(.abbreviated).day().hour().minute())). Late readings still count when they land. A live session skips the wait."
+            return "Last reading in Health: \(last.formatted(.dateTime.month(.abbreviated).day().hour().minute())). Late readings still count when they land. Starting a workout skips the wait."
         case .nothingAtAll:
-            return "Health has no heart rate Stoke may read. Turn on Heart Rate for Stoke in Health, or go live from the Watch or a Bluetooth band."
+            return "Health has no heart rate Stoke may read. Turn on Heart Rate for Stoke in Health, or start a workout with your Watch or a Bluetooth band."
         case .heartRateQuiet:
-            return "The Watch syncs, but continuous heart rate is thin. Workouts and lifts still move your week."
+            return "The Watch syncs, but sends few heart rate readings. Workouts and lifts still move your week."
         }
     }
 

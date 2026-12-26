@@ -102,11 +102,12 @@ struct StokeIntroView: View {
         case 0:
             island(.compute(closedWeeks: [], currentWeekPoints: 0, currentWeekMet: false, shipwreck: true, currentWeekTarget: 90))
         case 1:
-            HStack(alignment: .bottom, spacing: 26) {
+            HStack(alignment: .bottom, spacing: 8) {
                 effortStack("Easy", points: 1)
                 effortStack("Tempo", points: 2)
                 effortStack("Hard", points: 3)
             }
+            .padding(.horizontal, 20)
         default:
             island(.display(builds: 12, landmarks: 3))
         }
@@ -132,10 +133,12 @@ struct StokeIntroView: View {
             Text(name)
                 .font(Logbook.heading(18))
                 .foregroundStyle(Logbook.ink)
-            Text(points == 1 ? "1 point a minute" : "\(points) points a minute")
+            Text(points == 1 ? "1 point\na minute" : "\(points) points\na minute")
+                .multilineTextAlignment(.center)
                 .font(Logbook.figures(14, .medium))
                 .foregroundStyle(Logbook.inkSoft)
         }
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
     }
 }

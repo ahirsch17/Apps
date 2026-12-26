@@ -100,7 +100,7 @@ struct WeekRecapCardView: View {
                 Text("Week \(recap.weekNumber) recap")
                     .font(.headline)
                 Spacer()
-                Text(recap.metTarget ? "Complete" : "Incomplete")
+                Text(recap.metTarget ? "Goal met" : "Missed")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(recap.metTarget ? StokeTheme.sage : StokeTheme.inkMuted)
             }

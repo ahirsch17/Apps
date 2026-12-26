@@ -20,6 +20,17 @@ struct HarborSceneView: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(style: style) }
 
+    /// The island on screen most recently, so the share card can show the real one.
+    @MainActor private static weak var latest: ARView?
+
+    /// A picture of the player's island as it looks right now. Nil when no island has been drawn yet.
+    @MainActor static func picture() async -> UIImage? {
+        guard let view = latest, view.window != nil, view.bounds.width > 0 else { return nil }
+        return await withCheckedContinuation { continuation in
+            view.snapshot(saveToHDR: false) { continuation.resume(returning: $0) }
+        }
+    }
+
     func makeUIView(context: Context) -> ARView {
         let view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
         view.renderOptions = [.disableMotionBlur, .disableDepthOfField, .disableCameraGrain, .disablePersonOcclusion]
@@ -34,6 +45,7 @@ struct HarborSceneView: UIViewRepresentable {
         }
         context.coordinator.attach(to: view)
         context.coordinator.apply(state, animated: false)
+        Self.latest = view
         return view
     }
 

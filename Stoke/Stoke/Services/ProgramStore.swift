@@ -610,9 +610,9 @@ final class ProgramStore {
         ["S", "M", "T", "W", "T", "F", "S"][Calendar.current.component(.weekday, from: date) - 1]
     }
 
-    func shareProgressUIImage() -> UIImage? {
+    func shareProgressUIImage(island: UIImage? = nil) -> UIImage? {
         let payload = sharePayload()
-        let card = StokeShareCardView(payload: payload)
+        let card = StokeShareCardView(payload: payload, island: island)
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
         return renderer.uiImage

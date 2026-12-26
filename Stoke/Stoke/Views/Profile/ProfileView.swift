@@ -43,7 +43,7 @@ struct ProfileView: View {
                 weekProgressSections
 
                 Section {
-                    TextField("Name on snapshot", text: $shareName)
+                    TextField("Your name on the picture", text: $shareName)
                         .textContentType(.givenName)
                         .autocorrectionDisabled()
                         .onSubmit { saveShareName() }
@@ -80,6 +80,7 @@ struct ProfileView: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .tint(Logbook.sea)
             .background(StokeTheme.cream)
             .navigationTitle("Profile")
             .navigationBarTitleDisplayMode(.inline)

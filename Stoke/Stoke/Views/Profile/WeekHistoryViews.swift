@@ -58,10 +58,10 @@ struct WeekHistoryRowView: View {
     @ViewBuilder
     private var statusLabel: some View {
         Group {
-            if inProgress {
+            if inProgress, earned.rounded(.down) < Double(target) {
                 Text("In progress")
                     .foregroundStyle(StokeTheme.terracottaDeep)
-            } else if met == true {
+            } else if met == true || inProgress {
                 Text("Goal met")
                     .foregroundStyle(StokeTheme.sageDeep)
             } else {
@@ -213,9 +213,8 @@ struct WeekHistoryDetailItem: Identifiable {
     }
 
     var statusText: String {
-        if inProgress { return "In progress" }
-        if metTarget == true { return "Complete" }
-        return "Incomplete"
+        if metTarget == true || (inProgress && earned.rounded(.down) >= Double(target)) { return "Goal met" }
+        return inProgress ? "In progress" : "Missed"
     }
 
     var statusColor: Color {

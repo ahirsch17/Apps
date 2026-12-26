@@ -116,7 +116,7 @@ struct HealthAccessHelpCard: View {
         case .stale(let last): return "No heart rate since \(last.formatted(.dateTime.month(.abbreviated).day()))"
         case .nothingAtAll: return "Can't see your heart rate"
         case .heartRateQuiet:
-            return "Heart rate is quiet — lifts still count"
+            return "Heart rate is quiet. Lifts still count."
         case .watchHeartRatePaused:
             return "Watch stopped measuring heart rate"
         }
@@ -125,17 +125,17 @@ struct HealthAccessHelpCard: View {
     var message: String {
         switch problem {
         case .stale(let last):
-            return "Health is connected, but nothing new since \(last.formatted(.dateTime.month(.abbreviated).day().hour().minute())). Wear the Watch and sync — later readings still count."
+            return "Health is connected, but nothing new since \(last.formatted(.dateTime.month(.abbreviated).day().hour().minute())). Wear the Watch and sync. Later readings still count."
         case .nothingAtAll:
             return "Apple Health has no heart rate Stoke can read. Turn Heart Rate on for Stoke and sync your Watch."
         case .heartRateQuiet(_, let workout):
             if let workout {
-                return "Stoke sees a workout from \(workout.formatted(.dateTime.month(.abbreviated).day().hour().minute())). Recorded lifts still move your week even when continuous heart rate is sparse — confirm Heart Rate + Workouts are on for Stoke in Health."
+                return "Stoke sees a workout from \(workout.formatted(.dateTime.month(.abbreviated).day().hour().minute())). Recorded lifts still move your week even when continuous heart rate is sparse. Check that Heart Rate and Workouts are on for Stoke in Health."
             }
             return "Your Watch is syncing to this iPhone (resting heart rate is fresh), but continuous heart rate looks quiet. Lifts still count. Open Heart Rate on the Watch once, then pull to refresh."
         case .watchHeartRatePaused(let last, _):
             let since = last.map { "Last automatic heart rate: \($0.formatted(.dateTime.month(.abbreviated).day()))." } ?? "No automatic heart rate in Health."
-            return "\(since) Your Watch is still sending steps — so this isn't a sync failure. Background heart rate is paused on the Watch (Low Power Mode is the usual cause). Opening the Heart Rate app forces one reading; turning Low Power Mode off brings continuous measuring back. A live session from the Stoke Watch app keeps the sensor on regardless."
+            return "\(since) Your Watch is still sending steps, so syncing works. Background heart rate is paused on the Watch (Low Power Mode is the usual cause). Opening the Heart Rate app forces one reading; turning Low Power Mode off brings continuous measuring back. A live session from the Stoke Watch app keeps the sensor on regardless."
         }
     }
 
@@ -143,27 +143,27 @@ struct HealthAccessHelpCard: View {
         switch problem {
         case .stale:
             return [
-                "Health → profile → Apps → Stoke → Heart Rate ON (Turn On All)",
-                "Open the Health app on the iPhone once so the Watch can sync",
-                "On the Watch, open Heart Rate once, then pull to refresh in Stoke",
+                "In Health, tap your picture, then Apps, then Stoke. Tap Turn On All.",
+                "Leave Health open for a moment so the Watch can sync.",
+                "Open Heart Rate on the Watch once, then pull down on Home.",
             ]
         case .nothingAtAll:
             return [
-                "Health → profile → Apps → Stoke → Turn On All",
-                "Confirm Watch is connected",
+                "In Health, tap your picture, then Apps, then Stoke. Tap Turn On All.",
+                "Check that your Watch is connected.",
             ]
         case .heartRateQuiet:
             return [
-                "Health → profile → Apps → Stoke → Heart Rate + Workouts on",
-                "Open Health on the iPhone once (that kicks a Watch sync)",
-                "Pull to refresh on Home",
+                "In Health, tap your picture, then Apps, then Stoke. Turn on Heart Rate and Workouts.",
+                "Leave Health open for a moment so the Watch can sync.",
+                "Pull down on Home.",
             ]
         case .watchHeartRatePaused:
             return [
-                "On the Watch: swipe up Control Center → turn OFF Low Power Mode",
-                "iPhone Watch app → My Watch → Passcode → Wrist Detection ON",
-                "iPhone Watch app → Privacy → Heart Rate + Fitness Tracking ON",
-                "Wear the Watch snug; open Heart Rate once to wake the sensor, then leave it",
+                "On the Watch, press the side button and turn off Low Power Mode.",
+                "In the Watch app on your iPhone, tap Passcode and turn on Wrist Detection.",
+                "In the same app, tap Privacy and turn on Heart Rate and Fitness Tracking.",
+                "Wear the Watch snug and open Heart Rate once.",
             ]
         }
     }

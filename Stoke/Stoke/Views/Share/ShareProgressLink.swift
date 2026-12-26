@@ -17,7 +17,7 @@ struct ShareProgressLink<Label: View>: View {
             } else if let shareImage {
                 ShareLink(
                     item: shareImage,
-                    preview: SharePreview("Stoke Weekly Snapshot", image: shareImage)
+                    preview: SharePreview("My week in Stoke", image: shareImage)
                 ) {
                     label()
                 }
@@ -30,17 +30,21 @@ struct ShareProgressLink<Label: View>: View {
             }
         }
         .task(id: shareKey) {
+            // A card right away, then one with the island once it has had a moment to draw.
             prepareShare()
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, let island = await HarborSceneView.picture() else { return }
+            prepareShare(island: island)
         }
     }
 
     private var shareKey: String {
-        "\(Int(programStore.weekPoints.rounded()))-\(programStore.periodTarget)-\(programStore.consecutiveWeeksMet)-\(programStore.displayName)"
+        "\(Int(programStore.weekPoints.rounded()))-\(programStore.periodTarget)-\(programStore.consecutiveWeeksMet)-\(programStore.displayName)-\(programStore.harbor.completedProjects.count)"
     }
 
     @MainActor
-    private func prepareShare() {
-        if let ui = programStore.shareProgressUIImage() {
+    private func prepareShare(island: UIImage? = nil) {
+        if let ui = programStore.shareProgressUIImage(island: island) {
             shareImage = Image(uiImage: ui)
             useTextOnly = false
         } else {

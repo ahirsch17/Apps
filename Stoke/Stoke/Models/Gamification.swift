@@ -65,7 +65,7 @@ enum GamificationEngine {
         [
             MilestoneBadge(
                 id: "first_goal",
-                title: "First ring",
+                title: "First goal",
                 subtitle: "Completed a weekly goal",
                 systemImage: "circle.circle",
                 earned: weeksCompleted >= 1
