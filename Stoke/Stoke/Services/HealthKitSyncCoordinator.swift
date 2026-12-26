@@ -32,9 +32,14 @@ final class HealthKitSyncCoordinator {
         let types: [HKSampleType] = [
             HKQuantityType(.heartRate),
             HKQuantityType(.restingHeartRate),
+            HKQuantityType(.stepCount),
+            HKQuantityType(.flightsClimbed),
+            HKQuantityType(.appleExerciseTime),
+            HKObjectType.workoutType(),
         ]
         observerQueries = HealthKitService.shared.startObserverQueries(sampleTypes: types) { [weak self] in
-            self?.scheduleDebouncedRefresh()
+            // No debounce here: refreshes already coalesce, and this must finish before iOS suspends us.
+            await self?.runRefreshUsingBindContext()
         }
     }
 
@@ -45,10 +50,33 @@ final class HealthKitSyncCoordinator {
 
         debounceTask?.cancel()
         debounceTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 850_000_000)
+            // Short debounce so a Watch workout still in progress lands within a couple of seconds.
+            try? await Task.sleep(nanoseconds: 350_000_000)
             guard let self else { return }
             guard !Task.isCancelled else { return }
             await self.runRefreshUsingBindContext()
+        }
+    }
+
+    private var liveTickTask: Task<Void, Never>?
+    private var lastLiveTick: Date = .distantPast
+    static let liveTickInterval: TimeInterval = 3
+
+    /// Live samples from the Watch app or a Bluetooth band rescore today, at most every few seconds.
+    func startLiveStream(hub: LiveHeartRateHub = .shared) {
+        hub.onSamplesChanged = { [weak self] in self?.scheduleLiveTick() }
+    }
+
+    private func scheduleLiveTick() {
+        guard liveTickTask == nil else { return }
+        let wait = max(0, Self.liveTickInterval - Date().timeIntervalSince(lastLiveTick))
+        liveTickTask = Task { @MainActor [weak self] in
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            guard let self else { return }
+            self.lastLiveTick = Date()
+            self.liveTickTask = nil
+            guard let programStore = self.programStore, let modelContext = self.modelContext else { return }
+            await programStore.refreshLive(modelContext: modelContext)
         }
     }
 

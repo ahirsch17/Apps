@@ -11,6 +11,13 @@ struct StokeSharePayload: Equatable {
     let dateRange: String
     let periodEndDay: Date
     let issuedAt: Date
+    /// For the picture on the card. Optional so a plain payload still works.
+    var harborBuilds = 0
+    var harborLandmarks = 0
+    var litDays: [Bool] = []
+    var dayLetters: [String] = []
+    /// Earned over goal, up to 2.0 (the ring's bonus lap).
+    var earnedFraction: Double = 0
 
     /// Short mark printed on the card (visual only).
     var stampMark: String {

@@ -11,6 +11,7 @@ struct OnboardingFlowView: View {
     @State private var firstName = ""
     @State private var age = 60
     @State private var gender: UserGender = .woman
+    @State private var pickedGender = false
     @State private var activity: ActivityLevel = .sedentary
     @State private var isCalibrating = false
     @State private var fullWeeklyGoal = 52
@@ -18,6 +19,8 @@ struct OnboardingFlowView: View {
     @State private var usedHealthData = false
     @State private var healthNotice: String?
     @State private var errorMessage: String?
+    @State private var healthProblem: HealthProblem?
+    @State private var showSetupCheck = false
     @State private var isFinishingOnboarding = false
 
     private var prospectivePeriod: WeekPeriod {
@@ -41,28 +44,26 @@ struct OnboardingFlowView: View {
                 .tabViewStyle(.page(indexDisplayMode: .never))
                 .animation(.easeInOut, value: step)
             }
-            .background(StokeTheme.cream)
+            .background(PaperBackground())
+            .preferredColorScheme(.light)
             .navigationBarHidden(true)
+            .sheet(isPresented: $showSetupCheck) { SetupCheckView() }
         }
     }
 
     private var progressDots: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
             ForEach(0..<6, id: \.self) { index in
-                Circle()
-                    .fill(index <= step ? StokeTheme.terracotta : StokeTheme.paceTrack)
-                    .frame(width: 8, height: 8)
+                Rectangle()
+                    .fill(index <= step ? Logbook.ink : Logbook.inkFaint)
+                    .frame(width: 22, height: index == step ? 3 : 1.5)
             }
         }
+        .accessibilityLabel("Step \(step + 1) of 6")
     }
 
     private var welcomeStep: some View {
-        onboardingPage(
-            title: "Stoke",
-            subtitle: "Build your cardiovascular engine, week by week."
-        ) {
-            primaryButton("Get started") { step = 1 }
-        }
+        StokeIntroView { step = 1 }
     }
 
     private var ageStep: some View {
@@ -89,25 +90,28 @@ struct OnboardingFlowView: View {
             title: "Sex",
             subtitle: "Used only to estimate your max heart rate."
         ) {
-            VStack(spacing: 12) {
+            VStack(spacing: 0) {
                 ForEach(UserGender.allCases) { option in
-                    selectionRow(option.displayName, selected: gender == option) {
+                    selectionRow(option.displayName, selected: pickedGender && gender == option) {
                         gender = option
+                        pickedGender = true
                     }
                 }
             }
             primaryButton("Continue") { step = 3 }
+                .disabled(!pickedGender)
+                .opacity(pickedGender ? 1 : 0.45)
         }
     }
 
     private var activityStep: some View {
         onboardingPage(
-            title: "How active lately?",
-            subtitle: nil
+            title: "What fits you lately?",
+            subtitle: "Pick the closest match. You don't have to be exact. Stoke learns from your weeks."
         ) {
-            VStack(spacing: 12) {
+            VStack(spacing: 0) {
                 ForEach(ActivityLevel.allCases) { level in
-                    selectionRow(level.displayName, selected: activity == level) {
+                    selectionRow(level.displayName, detail: level.detail, selected: activity == level) {
                         activity = level
                     }
                 }
@@ -119,14 +123,36 @@ struct OnboardingFlowView: View {
     private var healthStep: some View {
         onboardingPage(
             title: "Apple Health",
-            subtitle: "Stoke uses your heart-rate data here. Tap Allow below to continue."
+            subtitle: "Turn On All when iOS asks. Stoke needs heart rate, workouts, steps, and stairs now — so nothing pops up mid-run later. Watch, Garmin, Whoop, and other bands count once they write to Health."
         ) {
             Text(MedicalDisclaimer.short)
                 .font(.caption2)
                 .foregroundStyle(StokeTheme.inkMuted)
                 .multilineTextAlignment(.center)
 
-            if let errorMessage {
+            VStack(alignment: .leading, spacing: 6) {
+                Label { Text("Heart rate & resting HR") } icon: { InkIconView(.heart, size: 18, color: Logbook.signal) }
+                Label { Text("Workouts (lifts, runs, rides)") } icon: { InkIconView(.intervals, size: 18, color: Logbook.ink) }
+                Label { Text("Steps, stairs, exercise minutes") } icon: { InkIconView(.longEasy, size: 18, color: Logbook.ink) }
+            }
+            .font(Logbook.text(15, .medium))
+            .foregroundStyle(StokeTheme.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 12)
+            .overlay(alignment: .top) { InkRule() }
+            .overlay(alignment: .bottom) { InkRule() }
+
+            if let healthProblem {
+                HealthAccessHelpCard(problem: healthProblem, onCheckAgain: {
+                    Task { await connectHealth() }
+                })
+                Button("Continue without heart rate") {
+                    self.healthProblem = nil
+                    step = 5
+                }
+                .font(.subheadline)
+                .foregroundStyle(StokeTheme.inkMuted)
+            } else if let errorMessage {
                 Text(errorMessage)
                     .font(.subheadline)
                     .foregroundStyle(.red)
@@ -139,10 +165,12 @@ struct OnboardingFlowView: View {
                 .font(.subheadline)
                 .padding(.top, 4)
             }
-            primaryButton(isCalibrating ? "Connecting..." : "Allow Apple Health access") {
-                Task { await connectHealth() }
+            if healthProblem == nil {
+                primaryButton(isCalibrating ? "Connecting…" : "Allow Apple Health") {
+                    Task { await connectHealth() }
+                }
+                .disabled(isCalibrating)
             }
-            .disabled(isCalibrating)
         }
     }
 
@@ -153,8 +181,8 @@ struct OnboardingFlowView: View {
         ) {
             VStack(spacing: 8) {
                 Text("\(thisWeekGoal)")
-                    .font(.system(size: 56, weight: .semibold, design: .rounded))
-                    .foregroundStyle(StokeTheme.terracottaDeep)
+                    .font(Logbook.display(64))
+                    .foregroundStyle(Logbook.ink)
                 Text(prospectivePeriod.dayCount < 7 ? "pts through Saturday" : "points this week")
                     .font(.title3)
                     .foregroundStyle(StokeTheme.inkMuted)
@@ -168,6 +196,11 @@ struct OnboardingFlowView: View {
                         .foregroundStyle(StokeTheme.inkMuted)
                         .multilineTextAlignment(.center)
                 }
+                Text("First job: a short walk, some stairs, a quick workout. The first minutes lay the first planks.")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(StokeTheme.ink)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 6)
             }
             .padding(.vertical, 8)
 
@@ -178,9 +211,9 @@ struct OnboardingFlowView: View {
                 TextField("First name", text: $firstName)
                     .textContentType(.givenName)
                     .autocorrectionDisabled()
-                    .padding(14)
-                    .background(Color.white.opacity(0.6))
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .font(Logbook.heading(20))
+                    .padding(.vertical, 10)
+                    .overlay(alignment: .bottom) { InkRule(color: Logbook.ink.opacity(0.6)) }
                 Text("Shows on weekly snapshots you share. Optional.")
                     .font(.caption)
                     .foregroundStyle(StokeTheme.inkMuted)
@@ -195,6 +228,9 @@ struct OnboardingFlowView: View {
                 Task { await finishOnboarding() }
             }
             .disabled(isFinishingOnboarding)
+
+            Button("Test that my Watch is recording") { showSetupCheck = true }
+                .buttonStyle(LogbookButtonStyle(kind: .text))
         }
     }
 
@@ -213,59 +249,80 @@ struct OnboardingFlowView: View {
         subtitle: String?,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(spacing: 24) {
-            Spacer(minLength: 12)
-            VStack(spacing: 10) {
+        ScrollView {
+        VStack(spacing: 22) {
+            VStack(alignment: .leading, spacing: 10) {
+                LogLabel("Register · entry \(step)", color: Logbook.ropeDeep)
                 Text(title)
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                    .foregroundStyle(StokeTheme.ink)
-                    .multilineTextAlignment(.center)
+                    .font(Logbook.display(36))
+                    .foregroundStyle(Logbook.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                InkRule(color: Logbook.ink.opacity(0.55), double: true)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.body)
-                        .foregroundStyle(StokeTheme.inkMuted)
-                        .multilineTextAlignment(.center)
+                        .font(Logbook.text(16))
+                        .foregroundStyle(Logbook.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, 28)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 26)
+            .padding(.top, 24)
 
             content()
                 .padding(.horizontal, 24)
-
-            Spacer()
         }
+        .padding(.bottom, 24)
+        }
+        .scrollBounceBehavior(.basedOnSize)
     }
 
-    private func selectionRow(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func selectionRow(
+        _ title: String,
+        detail: String? = nil,
+        selected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
-            HStack {
-                Text(title)
-                    .font(.body)
-                    .foregroundStyle(StokeTheme.ink)
-                    .multilineTextAlignment(.leading)
-                Spacer()
-                if selected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(StokeTheme.terracotta)
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(Logbook.heading(19))
+                        .foregroundStyle(StokeTheme.ink)
+                        .multilineTextAlignment(.leading)
+                    if let detail {
+                        Text(detail)
+                            .font(Logbook.text(14))
+                            .foregroundStyle(StokeTheme.inkMuted)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                Spacer(minLength: 0)
+                ZStack {
+                    Circle().stroke(Logbook.ink.opacity(selected ? 1 : 0.35), lineWidth: 1.2)
+                    if selected {
+                        InkIconView(.check, size: 16, color: Logbook.ink, weight: 1.8)
+                    }
+                }
+                .frame(width: 26, height: 26)
             }
-            .padding(16)
-            .background(selected ? StokeTheme.parchment : Color.white.opacity(0.5))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(.vertical, 14)
+            .padding(.horizontal, 12)
+            .background(selected ? Logbook.paperDeep : Color.clear)
+            .overlay(alignment: .bottom) { InkRule() }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func primaryButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .background(StokeTheme.terracotta)
-                .foregroundStyle(.white)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .frame(maxWidth: .infinity, minHeight: 52)
         }
+        .buttonStyle(LogbookButtonStyle(kind: .signal))
         .padding(.top, 8)
     }
 
@@ -309,7 +366,8 @@ struct OnboardingFlowView: View {
             let history = try await HealthKitService.shared.dailyPointsHistory(days: 14, zones: zones)
             let assessment = HealthDataAssessment.analyze(dailyPoints: history, daysQueried: 14)
             applyCalibration(history: history, assessment: assessment)
-            step = 5
+            healthProblem = await HealthKitService.shared.heartRateProblem()
+            if healthProblem == nil { step = 5 }
         } catch {
             let desc = error.localizedDescription.isEmpty ? "Could not reach Apple Health." : error.localizedDescription
             errorMessage =

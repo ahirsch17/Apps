@@ -32,7 +32,7 @@ struct BadgeCabinetView: View {
             if badgesEarned > 0 {
                 HStack(spacing: 6) {
                     Image(systemName: "seal.fill")
-                        .foregroundStyle(StokeTheme.sage)
+                        .foregroundStyle(StokeTheme.sageDeep)
                     Text("\(badgesEarned) badge\(badgesEarned == 1 ? "" : "s") earned")
                         .font(.caption)
                         .foregroundStyle(StokeTheme.inkMuted)
@@ -137,7 +137,7 @@ struct StreakSummaryView: View {
             HStack(spacing: 4) {
                 Image(systemName: icon)
                     .font(.caption2)
-                    .foregroundStyle(StokeTheme.terracotta)
+                    .foregroundStyle(StokeTheme.terracottaDeep)
                 Text(value)
                     .font(.title3.weight(.semibold))
                     .monospacedDigit()

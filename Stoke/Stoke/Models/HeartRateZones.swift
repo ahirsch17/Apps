@@ -2,7 +2,7 @@ import Foundation
 
 /// Training intensity from Apple Watch / Health heart rate, with optional **heart-rate reserve**
 /// (Karvonen-style) when resting HR is known. Zone edges are smoothed so a few BPM differences
-/// don't create hard cliffs. Plateau rates (1 / 2 / 1 / 0.5 pt/min) match the prior game balance.
+/// don't create hard cliffs. Plateau rates are 1 / 2 / 3 / 3 pt/min (easy, tempo, brisk, very hard), fading to 0 at the ceiling.
 struct HeartRateZones: Equatable {
     enum IntensityModel: Equatable {
         case heartRateReserve
@@ -20,7 +20,8 @@ struct HeartRateZones: Equatable {
     /// Display alias for settings / copy.
     var maxHR: Double { estimatedMaxHR }
 
-    /// Upper cap for BPM when awarding points beyond the modeled “brisk” band.
+    /// Above this the reading is treated as a sensor glitch, not effort, and earns nothing.
+    var ceilingBpm: Double { highEffortUpperBpm }
     private var highEffortUpperBpm: Double { estimatedMaxHR * 1.10 }
 
     /// Age- and sex-based max HR **estimate** (Tanaka-style), used as MHR in Karvonen or as zone reference.
@@ -77,13 +78,15 @@ struct HeartRateZones: Equatable {
         let z4U = zone4.upperBound
         let hiCap = highEffortUpperBpm
 
-        // Inter-zone plateaus: tempo (Z3) earns more per minute than easy (Z2) or brisk (Z4),
-        // matching common training guidance while keeping prior weekly point scaling.
+        // Harder minutes never pay less than easier ones: 1, 2, then 3 per minute from brisk upward.
+        // Three is the top rate on purpose: it rewards intervals and hard bursts without making
+        // "go as hard as you can" the best way to earn points. Readings above the ceiling are sensor
+        // glitches and earn nothing.
         let r0: Double = 0
         let rEasy: Double = 1
         let rTempo: Double = 2
-        let rBrisk: Double = 1
-        let rHard: Double = 0.5
+        let rBrisk: Double = 3
+        let rHard: Double = 3
         let rWarm: Double = 0.2
 
         let warmUpper = z2L - bw
@@ -118,13 +121,11 @@ struct HeartRateZones: Equatable {
         if bpm < z4U + bw {
             return smoothTransition(bpm, edge: z4U, halfWidth: bw, low: rBrisk, high: rHard)
         }
-        if bpm < hiCap - bw {
+        // Fade out completely by the ceiling (no cliff): full rate until two blend-widths below it.
+        if bpm < hiCap - 2 * bw {
             return rHard
         }
-        if bpm <= hiCap {
-            return smoothTransition(bpm, edge: hiCap, halfWidth: bw, low: rHard, high: r0)
-        }
-        return r0
+        return max(0, smoothTransition(bpm, edge: hiCap - bw, halfWidth: bw, low: rHard, high: r0))
     }
 
     /// Human-readable note for settings (zones are still estimates; not medical-grade).
@@ -158,8 +159,8 @@ struct HeartRateZones: Equatable {
             ("Warm-up", warmRange, "~0.2 pt/min"),
             ("Easy aerobic", "\(Int(zone2.lowerBound))-\(Int(zone2.upperBound))", "~1 pt/min plateau"),
             ("Base building (tempo)", "\(Int(zone3.lowerBound))-\(Int(zone3.upperBound))", "~2 pt/min plateau"),
-            ("Brisk", "\(Int(zone4.lowerBound))-\(Int(zone4.upperBound))", "~1 pt/min plateau"),
-            ("Very hard", veryHardRange, "~0.5 pt/min, fades out at ceiling"),
+            ("Brisk", "\(Int(zone4.lowerBound))-\(Int(zone4.upperBound))", "~3 pt/min plateau"),
+            ("Very hard", veryHardRange, "~3 pt/min, fades out at ceiling"),
         ]
     }
 

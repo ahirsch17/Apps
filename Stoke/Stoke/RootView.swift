@@ -16,6 +16,11 @@ struct RootView: View {
         .background(StokeTheme.cream.ignoresSafeArea())
         .task(id: programStore.onboardingComplete) {
             guard programStore.onboardingComplete else { return }
+            #if DEBUG
+            if DemoMode.isActive { return }
+            #endif
+            // Catch-up when we add Health types: one sheet up front, never mid-workout.
+            await HealthKitService.shared.ensureFullAuthorizationCatchUpIfNeeded()
             HealthKitSyncCoordinator.shared.bind(programStore: programStore, modelContext: modelContext)
             HealthKitSyncCoordinator.shared.startObserversIfPossible()
         }

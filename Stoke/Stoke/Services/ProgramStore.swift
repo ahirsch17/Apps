@@ -6,7 +6,12 @@ import UIKit
 @Observable
 @MainActor
 final class ProgramStore {
+    /// Bump when the shape or meaning of a UserDefaults value changes, and add a step to `runDataMigrations()`.
+    /// Never rename or reuse an existing key: those values are the user's progress.
+    static let currentDataVersion = 1
+
     private enum Keys {
+        static let dataVersion = "stokeDataVersion"
         static let onboardingComplete = "onboardingComplete"
         static let age = "age"
         static let gender = "gender"
@@ -26,6 +31,126 @@ final class ProgramStore {
         static let displayName = "displayName"
         static let consecutiveWeeksMet = "consecutiveWeeksMet"
         static let bestWeekStreak = "bestWeekStreak"
+        static let silentWeeksInARow = "silentWeeksInARow"
+        static let comebackNoticeTarget = "comebackNoticeTarget"
+        static let landmarksRevealed = "harbor.landmarksRevealed"
+        static let harborCache = "harbor.cache"
+        static let founder = "harbor.founder"
+        static let shipwreckStart = "harbor.shipwreckStart"
+        static let activityLedger = "harbor.activityLedger"
+        static let chestsOpened = "harbor.chestsOpened"
+    }
+
+    /// The harbor's inputs as of the last refresh, so it's drawn right away at launch. A copy of the week log,
+    /// rewritten on every refresh, never a source of truth.
+    private struct HarborCache: Codable {
+        var closedWeeks: [HarborWeek]
+        var unclosedPoints: Double
+        var unclosedWeeks: [HarborWeek]?
+        var weekPoints: Double
+        var periodEnd: Date
+    }
+
+    private func saveHarborCache() {
+        let cache = HarborCache(
+            closedWeeks: closedWeeks,
+            unclosedPoints: 0,
+            unclosedWeeks: unclosedWeeks,
+            weekPoints: harborWeekPoints,
+            periodEnd: pointsPeriodEnd ?? currentPeriod.end
+        )
+        if let data = try? JSONEncoder().encode(cache) {
+            defaults.set(data, forKey: Keys.harborCache)
+        }
+    }
+
+    private func loadHarborCache() {
+        guard let data = defaults.data(forKey: Keys.harborCache),
+              let cache = try? JSONDecoder().decode(HarborCache.self, from: data) else { return }
+        closedWeeks = cache.closedWeeks
+        var waiting = cache.unclosedWeeks ?? []
+        if cache.unclosedPoints > 0 { waiting.append(HarborWeek(points: cache.unclosedPoints, met: false, closed: false)) }
+        if Calendar.current.isDate(cache.periodEnd, inSameDayAs: currentPeriod.end) {
+            cachedWeekPoints = cache.weekPoints
+            pointsPeriodEnd = cache.periodEnd
+        } else {
+            // The week turned over while the app was closed; its points wait as unclosed until the refresh closes it.
+            let key = HarborWeek.key(for: cache.periodEnd)
+            waiting.append(HarborWeek(points: cache.weekPoints, met: false, closed: false, key: key, activity: activity(forWeekEnding: cache.periodEnd)))
+        }
+        unclosedWeeks = waiting
+    }
+
+    // MARK: Founder, activity, chests
+
+    /// Who settled the island. Nil until picked; the harbor uses its classic layout until then.
+    private(set) var founder: HarborFounder?
+
+    /// The player started from a shipwreck: their first week builds a camp and a raft before the harbor opens.
+    /// Only ever set for someone brand new, so an existing island is never rebuilt.
+    private(set) var shipwreckStart = false
+
+    /// `freshStart` is a brand-new player picking their first founder (not an existing player being asked to pick).
+    func chooseFounder(_ pick: HarborFounder, freshStart: Bool = false) {
+        founder = pick
+        defaults.set(pick.rawValue, forKey: Keys.founder)
+        if freshStart, closedWeeks.isEmpty, unclosedWeeks.isEmpty, !shipwreckStart {
+            shipwreckStart = true
+            defaults.set(true, forKey: Keys.shipwreckStart)
+        }
+    }
+
+    /// Seeds every chest. The family ID is created once per install, kept in settings, and survives updates.
+    var playerID: String { family.myID }
+
+    /// Each day's activity (zone minutes, interval, long easy and strength sessions), keyed yyyymmdd.
+    /// Health only ever gains samples, so each reading is merged by taking the larger count.
+    private var activityLedger: [String: HarborActivity] = [:]
+
+    private func ledgerKey(_ day: Date) -> String { String(HarborWeek.key(for: day)) }
+
+    private func recordActivity(_ activity: HarborActivity, day: Date) {
+        let key = ledgerKey(day)
+        let merged = (activityLedger[key] ?? HarborActivity()).merged(with: activity)
+        guard merged != activityLedger[key] else { return }
+        activityLedger[key] = merged
+        if let data = try? JSONEncoder().encode(activityLedger) {
+            defaults.set(data, forKey: Keys.activityLedger)
+        }
+    }
+
+    private func activity(from start: Date, through end: Date) -> HarborActivity {
+        let calendar = Calendar.current
+        var day = calendar.startOfDay(for: start)
+        let last = calendar.startOfDay(for: end)
+        var total = HarborActivity()
+        while day <= last {
+            if let entry = activityLedger[ledgerKey(day)] { total = total + entry }
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return total
+    }
+
+    private func activity(forWeekEnding end: Date) -> HarborActivity {
+        let period = WeekPeriod.current(onboardingDate: onboardingDate, now: end)
+        return activity(from: period.start, through: period.end)
+    }
+
+    var currentWeekActivity: HarborActivity {
+        activity(from: currentPeriod.start, through: currentPeriod.end)
+    }
+
+    private(set) var chestsOpened: Set<String> = []
+
+    /// Earned chests the player hasn't opened yet, oldest first.
+    var pendingChests: [HarborChest] {
+        harbor.chests.filter { !chestsOpened.contains($0.id) }
+    }
+
+    func markChestsOpened(_ ids: [String]) {
+        chestsOpened.formUnion(ids)
+        defaults.set(Array(chestsOpened).sorted(), forKey: Keys.chestsOpened)
     }
 
     var onboardingComplete = false
@@ -42,6 +167,10 @@ final class ProgramStore {
     var displayName = ""
     var consecutiveWeeksMet = 0
     var bestWeekStreak = 0
+    /// Weeks in a row that closed with no heart rate at all in Health. Paused, never counted as missed.
+    var silentWeeksInARow = 0
+    /// Set when a long silence eased the goal: the new goal, shown once as a "welcome back" note on Home.
+    var comebackNoticeTarget: Int?
     /// Median resting HR from Apple Health (cached). Zones use Karvonen when valid.
     var restingHeartRateBpm: Double?
 
@@ -50,7 +179,7 @@ final class ProgramStore {
     }
 
     var currentPeriod: WeekPeriod {
-        WeekPeriod.current(onboardingDate: onboardingDate)
+        WeekPeriod.current(onboardingDate: onboardingDate, now: clock())
     }
 
     var periodTarget: Int {
@@ -78,6 +207,86 @@ final class ProgramStore {
         return "Short week through Saturday. Full weeks run Sun to Sat."
     }
 
+    /// Finished weeks, oldest first, read from the week log on each refresh. The harbor is built from these.
+    private(set) var closedWeeks: [HarborWeek] = []
+    /// Earlier weeks whose points are saved but which haven't closed yet, so the harbor never shrinks while they wait.
+    private(set) var unclosedWeeks: [HarborWeek] = []
+
+    /// This week's goal is met and counts. Not while an earlier week is still waiting to close: the goal shown
+    /// then is the old one, so meeting it means nothing yet.
+    var goalMetThisWeek: Bool {
+        !weekPointsAreStale && earlierWeeksAreClosed && periodTarget > 0 && harborWeekPoints >= Double(periodTarget)
+    }
+
+    /// The week `weekPoints` was read for. Behind the clock when a new week starts before the next refresh.
+    private var pointsPeriodEnd: Date?
+
+    /// This week's total from the harbor cache, so the harbor is whole at launch before Health is read.
+    private var cachedWeekPoints: Double?
+
+    private var harborWeekPoints: Double {
+        dayPointsInPeriod.isEmpty ? max(weekPoints, cachedWeekPoints ?? 0) : weekPoints
+    }
+
+    private var weekPointsAreStale: Bool {
+        guard let pointsPeriodEnd else { return false }
+        return !Calendar.current.isDate(pointsPeriodEnd, inSameDayAs: currentPeriod.end)
+    }
+
+    /// The harbor game, worked out fresh from the week log and this week's points.
+    var harbor: HarborState {
+        var waiting = unclosedWeeks
+        var points = harborWeekPoints
+        if weekPointsAreStale, let pointsPeriodEnd {
+            // The week just ended and hasn't closed yet: it waits like any other, under its own key,
+            // so its chests keep their ids and its landmark comes when it closes.
+            waiting.append(HarborWeek(
+                points: points,
+                met: false,
+                closed: false,
+                key: HarborWeek.key(for: pointsPeriodEnd),
+                activity: activity(forWeekEnding: pointsPeriodEnd)
+            ))
+            points = 0
+        }
+        return HarborState.compute(
+            closedWeeks: closedWeeks,
+            unclosedWeeks: waiting,
+            currentWeekPoints: points,
+            currentWeekMet: goalMetThisWeek,
+            currentWeekKey: HarborWeek.key(for: currentPeriod.end),
+            currentActivity: currentWeekActivity,
+            founder: founder,
+            playerID: playerID,
+            shipwreck: shipwreckStart,
+            currentWeekTarget: Double(periodTarget)
+        )
+    }
+
+    /// The newest landmark the player hasn't watched go up yet.
+    var pendingLandmarkReveal: HarborLandmark? {
+        let landmarks = harbor.landmarks
+        guard landmarks.count > landmarksRevealed, let newest = landmarks.last else { return nil }
+        return newest
+    }
+
+    private(set) var landmarksRevealed = 0
+
+    func markLandmarksRevealed() {
+        landmarksRevealed = harbor.landmarks.count
+        defaults.set(landmarksRevealed, forKey: Keys.landmarksRevealed)
+    }
+
+    /// The people on your family board. Saved on this phone only.
+    let family: FamilyStore
+
+    private let defaults: UserDefaults
+    private let health: any HealthDataSource
+    /// The app's idea of "now". Real time in the app; a controllable clock in tests.
+    private let clock: () -> Date
+    private let isProtectedDataAvailable: @MainActor () -> Bool
+    private let sendsPaceNudges: Bool
+
     var todayPoints: Double = 0
     /// Minutes today in each effort zone ("zone2" easy, "zone3" tempo, "zone4" brisk).
     var todayZoneMinutes: [String: Double] = [:]
@@ -88,18 +297,48 @@ final class ProgramStore {
     var lastRefreshed: Date?
     /// Heart-rate samples read from Health on the most recent successful refresh (all days in period).
     var lastRefreshHeartRateSampleCount: Int = 0
+    /// Set when heart rate has stopped arriving (or never has), so Home can say so instead of showing a quiet zero.
+    var healthProblem: HealthProblem?
+    private var healthAuthorizationFailed = false
+    /// When the newest heart-rate sample in Health was recorded, as of the last refresh that could read Health.
+    var lastHeartRateSample: Date?
+    var healthLooksDisconnected: Bool { healthProblem != nil }
 
-    init() {
+    init(
+        defaults: UserDefaults = .standard,
+        health: (any HealthDataSource)? = nil,
+        clock: @escaping () -> Date = { Date() },
+        isProtectedDataAvailable: @escaping @MainActor () -> Bool = { UIApplication.shared.isProtectedDataAvailable },
+        sendsPaceNudges: Bool = true
+    ) {
+        self.defaults = defaults
+        self.health = health ?? LiveMergedHealthSource(health: HealthKitService.shared, live: .shared)
+        self.clock = clock
+        self.isProtectedDataAvailable = isProtectedDataAvailable
+        self.sendsPaceNudges = sendsPaceNudges
+        self.family = FamilyStore(defaults: defaults)
+        runDataMigrations()
         loadPersistedState()
     }
 
+    /// Runs once per version step, in order, before state is loaded. Steps must be safe to re-run.
+    private func runDataMigrations() {
+        let stored = defaults.integer(forKey: Keys.dataVersion)
+        guard stored < Self.currentDataVersion else { return }
+
+        // v0 -> v1: first versioned release. Nothing to convert; existing keys are already the v1 layout.
+        // Future example:
+        // if stored < 2 { /* convert old values here */ }
+
+        defaults.set(Self.currentDataVersion, forKey: Keys.dataVersion)
+    }
+
     private func loadPersistedState() {
-        let defaults = UserDefaults.standard
         onboardingComplete = defaults.bool(forKey: Keys.onboardingComplete)
         age = defaults.integer(forKey: Keys.age)
         gender = UserGender(rawValue: defaults.string(forKey: Keys.gender) ?? "") ?? .woman
         activityLevel = ActivityLevel(rawValue: defaults.string(forKey: Keys.activityLevel) ?? "") ?? .sedentary
-        onboardingDate = defaults.object(forKey: Keys.onboardingDate) as? Date ?? Date()
+        onboardingDate = defaults.object(forKey: Keys.onboardingDate) as? Date ?? clock()
         let storedWeek = defaults.integer(forKey: Keys.weekNumber)
         weekNumber = storedWeek == 0 ? 1 : storedWeek
         let storedTarget = defaults.integer(forKey: Keys.weeklyTarget)
@@ -112,6 +351,18 @@ final class ProgramStore {
         displayName = defaults.string(forKey: Keys.displayName) ?? ""
         consecutiveWeeksMet = max(defaults.integer(forKey: Keys.consecutiveWeeksMet), 0)
         bestWeekStreak = max(defaults.integer(forKey: Keys.bestWeekStreak), 0)
+        silentWeeksInARow = max(defaults.integer(forKey: Keys.silentWeeksInARow), 0)
+        let storedComeback = defaults.integer(forKey: Keys.comebackNoticeTarget)
+        comebackNoticeTarget = storedComeback > 0 ? storedComeback : nil
+        landmarksRevealed = max(defaults.integer(forKey: Keys.landmarksRevealed), 0)
+        founder = defaults.string(forKey: Keys.founder).flatMap(HarborFounder.init(rawValue:))
+        shipwreckStart = defaults.bool(forKey: Keys.shipwreckStart)
+        if let data = defaults.data(forKey: Keys.activityLedger),
+           let ledger = try? JSONDecoder().decode([String: HarborActivity].self, from: data) {
+            activityLedger = ledger
+        }
+        chestsOpened = Set(defaults.stringArray(forKey: Keys.chestsOpened) ?? [])
+        loadHarborCache()
         if defaults.object(forKey: Keys.restingHeartRateBpm) != nil {
             let cached = defaults.double(forKey: Keys.restingHeartRateBpm)
             if cached >= 35, cached <= 115 {
@@ -121,7 +372,6 @@ final class ProgramStore {
     }
 
     private func persistProfile() {
-        let defaults = UserDefaults.standard
         defaults.set(onboardingComplete, forKey: Keys.onboardingComplete)
         defaults.set(age, forKey: Keys.age)
         defaults.set(gender.rawValue, forKey: Keys.gender)
@@ -136,6 +386,14 @@ final class ProgramStore {
         defaults.set(displayName, forKey: Keys.displayName)
         defaults.set(consecutiveWeeksMet, forKey: Keys.consecutiveWeeksMet)
         defaults.set(bestWeekStreak, forKey: Keys.bestWeekStreak)
+        defaults.set(silentWeeksInARow, forKey: Keys.silentWeeksInARow)
+        defaults.set(comebackNoticeTarget ?? 0, forKey: Keys.comebackNoticeTarget)
+    }
+
+    /// The "welcome back" note has been read.
+    func dismissComebackNotice() {
+        comebackNoticeTarget = nil
+        persistProfile()
     }
 
     func completeOnboarding(
@@ -152,15 +410,16 @@ final class ProgramStore {
         }
         self.activityLevel = activity
         self.weeklyTarget = weeklyTarget
-        self.onboardingDate = Date()
+        self.onboardingDate = clock()
         self.weekNumber = 1
         self.onboardingComplete = true
         self.badgeTilesRequired = BadgeCycle.tilesRequired(badgeIndex: 0)
         self.badgeTilesCompleted = 0
         self.badgesEarned = 0
         self.unlockedTileActivities = 0
+        self.silentWeeksInARow = 0
+        self.comebackNoticeTarget = nil
 
-        let defaults = UserDefaults.standard
         defaults.removeObject(forKey: Keys.lastRolloverPeriodEnd)
         defaults.removeObject(forKey: Keys.previousWeekEarned)
         defaults.removeObject(forKey: Keys.previousWeekTarget)
@@ -175,6 +434,58 @@ final class ProgramStore {
             self.displayName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         persistProfile()
+    }
+
+    /// Erases everything Stoke saved on this device. Apple Health data isn't touched: Stoke only reads it.
+    func deleteAllLocalData(modelContext: ModelContext) {
+        try? modelContext.delete(model: WeekHistoryRecord.self)
+        try? modelContext.delete(model: DayPointsRecord.self)
+        try? modelContext.delete(model: WeekRecapRecord.self)
+        try? modelContext.save()
+
+        if defaults === UserDefaults.standard, let bundleID = Bundle.main.bundleIdentifier {
+            defaults.removePersistentDomain(forName: bundleID)
+        } else {
+            for key in defaults.dictionaryRepresentation().keys { defaults.removeObject(forKey: key) }
+        }
+        let center = UNUserNotificationCenter.current()
+        center.removeAllPendingNotificationRequests()
+        center.removeAllDeliveredNotifications()
+
+        closedWeeks = []
+        unclosedWeeks = []
+        landmarksRevealed = 0
+        founder = nil
+        shipwreckStart = false
+        activityLedger = [:]
+        chestsOpened = []
+        family.resetAll()
+
+        onboardingComplete = false
+        age = 0
+        gender = .woman
+        activityLevel = .sedentary
+        onboardingDate = clock()
+        weekNumber = 1
+        weeklyTarget = 52
+        badgeTilesRequired = BadgeCycle.tilesRequired(badgeIndex: 0)
+        badgeTilesCompleted = 0
+        badgesEarned = 0
+        unlockedTileActivities = 0
+        displayName = ""
+        consecutiveWeeksMet = 0
+        bestWeekStreak = 0
+        silentWeeksInARow = 0
+        comebackNoticeTarget = nil
+        restingHeartRateBpm = nil
+        todayPoints = 0
+        todayZoneMinutes = [:]
+        weekPoints = 0
+        dayPointsInPeriod = [:]
+        cachedWeekPoints = nil
+        pointsPeriodEnd = nil
+        lastRefreshed = nil
+        refreshError = nil
     }
 
     func updateDisplayName(_ name: String) {
@@ -201,6 +512,38 @@ final class ProgramStore {
         GamificationEngine.weekCompletionPercent(earned: weekPoints, target: periodTarget)
     }
 
+    /// Which days of the current week were lit (moved at all), in order.
+    func litDaysThisWeek() -> [Bool] {
+        let calendar = Calendar.current
+        return currentPeriod.datesInPeriod().map { (dayPointsInPeriod[calendar.startOfDay(for: $0)] ?? 0) >= 0.5 }
+    }
+
+    /// What goes out in a family link: this week, as a percent of your own goal.
+    func familySnapshot() -> FamilySnapshot {
+        let period = currentPeriod
+        let lit = litDaysThisWeek()
+        let harbor = harbor
+        return FamilySnapshot(
+            id: family.myID,
+            name: displayName.isEmpty ? "Friend" : displayName,
+            percent: weekCompletionPercent,
+            earned: Int(weekPoints.rounded()),
+            target: periodTarget,
+            streak: consecutiveWeeksMet,
+            weekNumber: weekNumber,
+            weekEnd: Calendar.current.startOfDay(for: period.end).timeIntervalSince1970,
+            litDays: lit.filter { $0 }.count,
+            days: period.dayCount,
+            buildings: harbor.completedProjects.count,
+            sentAt: clock().timeIntervalSince1970,
+            landmarks: harbor.landmarks.count,
+            boats: harbor.boats,
+            villagers: harbor.villagers,
+            founder: founder?.rawValue,
+            collection: harbor.collection.setCounts
+        )
+    }
+
     func sharePayload() -> StokeSharePayload {
         let period = currentPeriod
         return GamificationEngine.makeSharePayload(
@@ -211,8 +554,17 @@ final class ProgramStore {
             streak: consecutiveWeeksMet,
             dateRange: WeekHistoryFormatting.dateRange(start: period.start, end: period.end),
             periodEnd: period.end,
-            issuedAt: lastRefreshed ?? Date()
+            issuedAt: lastRefreshed ?? clock(),
+            harborBuilds: harbor.completedProjects.count,
+            harborLandmarks: harbor.landmarks.count,
+            litDays: litDaysThisWeek(),
+            dayLetters: period.datesInPeriod().map { Self.dayLetter(for: $0) },
+            earnedFraction: actualProgressFraction()
         )
+    }
+
+    nonisolated static func dayLetter(for date: Date) -> String {
+        ["S", "M", "T", "W", "T", "F", "S"][Calendar.current.component(.weekday, from: date) - 1]
     }
 
     func shareProgressUIImage() -> UIImage? {
@@ -223,19 +575,116 @@ final class ProgramStore {
         return renderer.uiImage
     }
 
+    /// False while an earlier week is still waiting to be closed (Health errored, phone locked, or data not trusted yet).
+    /// The goal shown for the new week is the old one until that week closes, so a build shouldn't be granted against it.
+    private var earlierWeeksAreClosed = true
+
     private var refreshInFlight: Task<Void, Never>?
+    /// Set when someone asks for a refresh while one is running (new heart-rate samples may have landed
+    /// after that pass already read Health), so the running pass goes around once more.
+    private var refreshRerunRequested = false
 
     func refresh(modelContext: ModelContext) async {
+        // Always mark "need a pass." If a refresh is already running, join it — the in-flight loop
+        // keeps going until this flag stays clear. Fixes a race where Watch samples landed after
+        // the last Health read but before refreshInFlight was cleared, and the joiner returned
+        // without ever reading them (looked like "Health has HR, Stoke doesn't").
+        refreshRerunRequested = true
         if let flight = refreshInFlight {
             await flight.value
             return
         }
         let flight = Task { @MainActor in
-            await self.executeRefreshPass(modelContext: modelContext)
+            while self.refreshRerunRequested {
+                self.refreshRerunRequested = false
+                await self.executeRefreshPass(modelContext: modelContext)
+            }
+            self.refreshInFlight = nil
+            // Someone may have requested another pass in the gap after the while-check and before nil —
+            // start a fresh flight rather than dropping those samples.
+            if self.refreshRerunRequested {
+                Task { await self.refresh(modelContext: modelContext) }
+            }
         }
         refreshInFlight = flight
         await flight.value
-        refreshInFlight = nil
+    }
+
+    private var liveTickInFlight = false
+
+    /// Rescores only today, for live samples arriving every few seconds. A full pass re-reads the whole week,
+    /// closes weeks, and asks Health about resting heart rate, which is too much to repeat per heartbeat.
+    /// If a full pass is already running it picks the new samples up, so this just asks it to go around again.
+    func refreshLive(modelContext: ModelContext) async {
+        guard onboardingComplete else { return }
+        if refreshInFlight != nil {
+            refreshRerunRequested = true
+            return
+        }
+        guard !liveTickInFlight else { return }
+        liveTickInFlight = true
+        defer { liveTickInFlight = false }
+
+        let calendar = Calendar.current
+        let now = clock()
+        let todayStart = calendar.startOfDay(for: now)
+        let period = currentPeriod
+        guard period.datesInPeriod().contains(where: { calendar.isDate($0, inSameDayAs: now) }) else { return }
+
+        let reading = await readDay(dayStart: todayStart, dayEnd: now, context: modelContext)
+        guard !reading.readFailed, let points = reading.points else { return }
+        dayPointsInPeriod[todayStart] = points
+        weekPoints = dayPointsInPeriod.values.reduce(0, +)
+        pointsPeriodEnd = period.end
+        cachedWeekPoints = nil
+        todayPoints = points
+        if let zoneMinutes = reading.zoneMinutes {
+            todayZoneMinutes = zoneMinutes
+        }
+        saveHarborCache()
+        try? modelContext.save()
+    }
+
+    private func loadClosedWeeks(modelContext: ModelContext) {
+        let descriptor = FetchDescriptor<WeekHistoryRecord>(sortBy: [SortDescriptor(\.endDate)])
+        guard let records = try? modelContext.fetch(descriptor) else { return }
+        closedWeeks = records.map {
+            HarborWeek(
+                points: $0.pointsEarned,
+                met: $0.metTarget,
+                key: HarborWeek.key(for: $0.endDate),
+                activity: activity(from: $0.startDate, through: $0.endDate)
+            )
+        }
+
+        let calendar = Calendar.current
+        let currentStart = calendar.startOfDay(for: currentPeriod.start)
+        let lastClosed = defaults.object(forKey: Keys.lastRolloverPeriodEnd) as? Date
+        let firstOpenDay = lastClosed
+            .flatMap { calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: $0)) }
+            ?? calendar.startOfDay(for: onboardingDate)
+        guard firstOpenDay < currentStart else {
+            unclosedWeeks = []
+            return
+        }
+        let days = FetchDescriptor<DayPointsRecord>(
+            predicate: #Predicate { $0.dayStart >= firstOpenDay && $0.dayStart < currentStart }
+        )
+        // Grouped by the week each day belongs to, so each waiting week seeds its own chests.
+        var byWeek: [Date: Double] = [:]
+        for record in (try? modelContext.fetch(days)) ?? [] {
+            let end = calendar.startOfDay(for: WeekPeriod.current(onboardingDate: onboardingDate, now: record.dayStart).end)
+            byWeek[end, default: 0] += max(record.points, 0)
+        }
+        unclosedWeeks = byWeek.keys.sorted().map { end in
+            HarborWeek(
+                points: byWeek[end] ?? 0,
+                met: false,
+                closed: false,
+                key: HarborWeek.key(for: end),
+                activity: activity(forWeekEnding: end)
+            )
+        }
     }
 
     private func executeRefreshPass(modelContext: ModelContext) async {
@@ -243,29 +692,113 @@ final class ProgramStore {
         refreshError = nil
         defer { isRefreshing = false }
 
+        // Show saved numbers immediately, so the ring is never empty while Health is still answering
+        // (or if it never does).
+        hydrateFromCacheIfNeeded(modelContext: modelContext)
+
+        // A failed permission call must not skip the rest: closing weeks and the cache fallback still work.
         do {
-            try await HealthKitService.shared.requestAuthorization()
-            await refreshRestingHeartRateFromHealth()
-            await performRolloverIfNeeded(modelContext: modelContext)
-            await reloadPoints(modelContext: modelContext)
-            await PaceNudgeService.shared.maybeSendOffPaceNudge(
-                weekPoints: weekPoints,
-                expectedPoints: expectedPointsSoFar(),
-                periodTarget: periodTarget,
-                weekNumber: weekNumber,
-                period: currentPeriod
-            )
-            lastRefreshed = Date()
-            await HealthKitService.shared.enableBackgroundDeliveryForTrackedTypesIfPossible()
+            try await health.requestAuthorization()
+            healthAuthorizationFailed = false
         } catch {
             refreshError = error.localizedDescription
+            healthAuthorizationFailed = true
+        }
+
+        // Poke Health before scoring — opening a short recent query encourages Watch sync the same way
+        // opening the Health app does, and warms the process before day-by-day reads.
+        _ = try? await health.heartRateReadings(
+            from: clock().addingTimeInterval(-3 * 3600),
+            to: clock()
+        )
+        _ = try? await health.latestHeartRateSampleDate()
+        _ = try? await health.latestWorkoutEndDate()
+
+        await refreshRestingHeartRateFromHealth()
+        await performRolloverIfNeeded(modelContext: modelContext)
+        await reloadPoints(modelContext: modelContext)
+        if sendsPaceNudges { await PaceNudgeService.shared.maybeSendOffPaceNudge(
+            weekPoints: weekPoints,
+            expectedPoints: expectedPointsSoFar(),
+            periodTarget: periodTarget,
+            weekNumber: weekNumber,
+            period: currentPeriod
+        ) }
+        lastRefreshed = clock()
+        await health.enableBackgroundDeliveryForTrackedTypesIfPossible()
+    }
+
+    /// Fills this week's points from the saved per-day cache before the first Health read lands.
+    private func hydrateFromCacheIfNeeded(modelContext: ModelContext) {
+        guard lastRefreshed == nil, dayPointsInPeriod.isEmpty else { return }
+        loadClosedWeeks(modelContext: modelContext)
+        let calendar = Calendar.current
+        var byDay: [Date: Double] = [:]
+        for day in currentPeriod.datesInPeriod() {
+            let dayStart = calendar.startOfDay(for: day)
+            if let cached = fetchDayRecord(dayStart: dayStart, context: modelContext) {
+                byDay[dayStart] = cached.points
+            }
+        }
+        guard !byDay.isEmpty else { return }
+        dayPointsInPeriod = byDay
+        weekPoints = byDay.values.reduce(0, +)
+        pointsPeriodEnd = currentPeriod.end
+        cachedWeekPoints = nil
+        todayPoints = byDay[calendar.startOfDay(for: clock())] ?? 0
+    }
+
+    /// One day's points from Health, never worse than what was already saved for that day.
+    /// - `points` is nil only when Health couldn't be read and nothing was cached.
+    private struct DayReading {
+        var points: Double?
+        var zoneMinutes: [String: Double]?
+        var sampleCount = 0
+        var readFailed = false
+        /// True when `points` is a saved value written after the day had ended, so it can't be missing a late
+        /// workout. A value saved mid-week is only a snapshot of that moment.
+        var savedValueIsComplete = false
+    }
+
+    private func readDay(dayStart: Date, dayEnd: Date, context: ModelContext) async -> DayReading {
+        let cached = fetchDayRecord(dayStart: dayStart, context: context)
+        do {
+            let result = try await health.points(from: dayStart, to: dayEnd, zones: zones)
+            // Lift-only days often have 0 HR samples (phone workout / Watch between sets). Treat lift
+            // minutes as a real signal so we never discard a fresh lift in favor of an older cache,
+            // and never wipe a saved day when Health briefly returns empty.
+            let liftMinutes = result.zoneMinutes["lift"] ?? 0
+            let hasFreshSignal = result.sampleCount > 0 || liftMinutes > 0 || result.points > 0
+            if !hasFreshSignal, let cached, cached.points > 0 {
+                // Health answered "nothing" for a day we already scored. Revoked access, a mid-sync Watch,
+                // or a read hiccup all look like an empty result. Keep the saved score rather than zeroing it.
+                return DayReading(points: cached.points, savedValueIsComplete: (cached.lastRefreshed ?? .distantPast) >= dayEnd)
+            }
+            if let cached, cached.points > result.points, !hasFreshSignal {
+                return DayReading(points: cached.points, savedValueIsComplete: (cached.lastRefreshed ?? .distantPast) >= dayEnd)
+            }
+            // Prefer the better of fresh vs saved when both exist (Watch backlog can raise a day later).
+            let points = max(result.points, cached?.points ?? 0)
+            upsertDayRecord(dayStart: dayStart, points: points, context: context)
+            recordActivity(result.activity, day: dayStart)
+            return DayReading(
+                points: points,
+                zoneMinutes: result.zoneMinutes,
+                sampleCount: result.sampleCount,
+                savedValueIsComplete: false
+            )
+        } catch {
+            return DayReading(
+                points: cached?.points,
+                readFailed: true,
+                savedValueIsComplete: cached.map { ($0.lastRefreshed ?? .distantPast) >= dayEnd } ?? false
+            )
         }
     }
 
     private func refreshRestingHeartRateFromHealth() async {
-        let defaults = UserDefaults.standard
         do {
-            if let median = try await HealthKitService.shared.medianRestingHeartRateBpm() {
+            if let median = try await health.medianRestingHeartRateBpm(now: clock()) {
                 restingHeartRateBpm = median
                 defaults.set(median, forKey: Keys.restingHeartRateBpm)
             }
@@ -283,45 +816,42 @@ final class ProgramStore {
         var freshQueryFailureCount = 0
         var totalHeartRateSamples = 0
         var zoneMinutesToday: [String: Double]?
+        loadClosedWeeks(modelContext: modelContext)
 
         for day in period.datesInPeriod() {
             let dayStart = calendar.startOfDay(for: day)
             let dayEnd: Date
-            if calendar.isDateInToday(day) {
-                dayEnd = Date()
+            if calendar.isDate(day, inSameDayAs: clock()) {
+                dayEnd = clock()
             } else if let next = calendar.date(byAdding: .day, value: 1, to: dayStart) {
                 dayEnd = next
             } else {
                 continue
             }
 
-            do {
-                let result = try await HealthKitService.shared.points(
-                    from: dayStart,
-                    to: dayEnd,
-                    zones: zones
-                )
-                freshQuerySuccessCount += 1
-                totalHeartRateSamples += result.sampleCount
-                byDay[dayStart] = result.points
-                weekTotal += result.points
-                if calendar.isDateInToday(day) {
-                    zoneMinutesToday = result.zoneMinutes
-                }
-                upsertDayRecord(dayStart: dayStart, points: result.points, context: modelContext)
-            } catch {
+            let reading = await readDay(dayStart: dayStart, dayEnd: dayEnd, context: modelContext)
+            if reading.readFailed {
                 freshQueryFailureCount += 1
-                if let cached = fetchDayRecord(dayStart: dayStart, context: modelContext) {
-                    byDay[dayStart] = cached.points
-                    weekTotal += cached.points
-                }
+            } else {
+                freshQuerySuccessCount += 1
+                totalHeartRateSamples += reading.sampleCount
+            }
+            if let points = reading.points {
+                byDay[dayStart] = points
+                weekTotal += points
+            }
+            if calendar.isDate(day, inSameDayAs: clock()), let zoneMinutes = reading.zoneMinutes {
+                zoneMinutesToday = zoneMinutes
             }
         }
 
         dayPointsInPeriod = byDay
         weekPoints = weekTotal
-        todayPoints = byDay[calendar.startOfDay(for: Date())] ?? 0
+        pointsPeriodEnd = period.end
+        cachedWeekPoints = nil
+        todayPoints = byDay[calendar.startOfDay(for: clock())] ?? 0
         todayZoneMinutes = zoneMinutesToday ?? [:]
+        saveHarborCache()
 
         lastRefreshHeartRateSampleCount = totalHeartRateSamples
 
@@ -329,21 +859,45 @@ final class ProgramStore {
             refreshError = "Could not read Apple Health right now. Showing last saved points."
         } else if freshQueryFailureCount > 0 {
             refreshError = "Some days did not refresh. Pull down to try again."
-        } else if freshQuerySuccessCount > 0, totalHeartRateSamples == 0 {
-            refreshError =
-                "No heart rate in Apple Health this week. Check your Watch sync, then Settings, Health, Apps, Stoke, Heart Rate."
+        }
+        // Only judge Health when it answered every question: an error says nothing about the Watch.
+        if freshQueryFailureCount == 0 {
+            do {
+                lastHeartRateSample = try await health.latestHeartRateSampleDate()
+                let latestWorkout = try? await health.latestWorkoutEndDate()
+                let latestResting = try? await health.latestRestingHeartRateSampleDate()
+                let latestSteps = try? await health.latestStepSampleDate()
+                healthProblem = HealthProblem.judge(
+                    latestSample: lastHeartRateSample,
+                    latestWorkout: latestWorkout,
+                    latestResting: latestResting,
+                    latestSteps: latestSteps,
+                    now: clock()
+                )
+            } catch {
+                healthProblem = nil
+            }
+        } else {
+            // A read error alone may be transient, but a failed permission request is a setup problem worth showing.
+            healthProblem = healthAuthorizationFailed && freshQuerySuccessCount == 0 ? .nothingAtAll : nil
         }
         try? modelContext.save()
     }
 
     private func performRolloverIfNeeded(modelContext: ModelContext) async {
+        // Published once at the end, so the harbor's landmark for this week doesn't flicker off mid-refresh.
+        var closed = false
+        defer { earlierWeeksAreClosed = closed }
         // Health data is encrypted while the phone is locked (background delivery); closing a week then would read zeros.
-        guard UIApplication.shared.isProtectedDataAvailable else { return }
+        guard isProtectedDataAvailable() else {
+            // Stays "not closed" so this week's landmark waits until an unlocked refresh closes earlier weeks.
+            return
+        }
 
         let calendar = Calendar.current
-        let now = Date()
+        let now = clock()
         var checkDate = onboardingDate
-        if let lastClosed = UserDefaults.standard.object(forKey: Keys.lastRolloverPeriodEnd) as? Date,
+        if let lastClosed = defaults.object(forKey: Keys.lastRolloverPeriodEnd) as? Date,
            let dayAfterClosed = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: lastClosed)) {
             checkDate = dayAfterClosed
         }
@@ -353,9 +907,12 @@ final class ProgramStore {
             let periodEndDay = calendar.startOfDay(for: period.end)
             guard let dayAfterPeriod = calendar.date(byAdding: .day, value: 1, to: periodEndDay) else { break }
 
-            if now < dayAfterPeriod { break }
+            if now < dayAfterPeriod {
+                closed = true
+                break
+            }
 
-            if let lastClosed = UserDefaults.standard.object(forKey: Keys.lastRolloverPeriodEnd) as? Date,
+            if let lastClosed = defaults.object(forKey: Keys.lastRolloverPeriodEnd) as? Date,
                calendar.startOfDay(for: lastClosed) >= periodEndDay {
                 // This week is already closed. Keep walking; stopping here would freeze every later week.
                 if dayAfterPeriod <= checkDate { break }
@@ -363,19 +920,54 @@ final class ProgramStore {
                 continue
             }
 
-            guard let pointsByDay = await archivedDayPoints(for: period, modelContext: modelContext) else {
+            guard let closing = await archivedDayPoints(for: period, modelContext: modelContext) else {
                 // Retry on a later refresh instead of locking in a week that looks empty.
                 break
             }
-            archivePeriod(period, pointsByDay: pointsByDay, modelContext: modelContext)
-            UserDefaults.standard.set(period.end, forKey: Keys.lastRolloverPeriodEnd)
+            let pointsByDay = closing.pointsByDay
+
+            if closing.silent {
+                // Not a missed week: Health held no heart rate at all, which a broken Watch and a week off look like.
+                // Pause instead: no history entry, streak and week number stay put, nothing is granted.
+                pausePeriod()
+                persistProfile()
+            } else if weekAlreadyArchived(period, modelContext: modelContext) {
+                // A previous run saved this week's record but was interrupted before marking it closed.
+                // Don't count it (or its streak step) twice.
+            } else {
+                archivePeriod(period, pointsByDay: pointsByDay, modelContext: modelContext)
+                // History first, then the profile it changed, then the "closed" marker. If the app is killed
+                // between steps, the next run re-checks and never double counts a week.
+                try? modelContext.save()
+                persistProfile()
+            }
+            defaults.set(period.end, forKey: Keys.lastRolloverPeriodEnd)
             checkDate = dayAfterPeriod
         }
 
         try? modelContext.save()
     }
 
+    private func weekAlreadyArchived(_ period: WeekPeriod, modelContext: ModelContext) -> Bool {
+        let periodEnd = period.end
+        let descriptor = FetchDescriptor<WeekHistoryRecord>(
+            predicate: #Predicate { $0.endDate == periodEnd }
+        )
+        return ((try? modelContext.fetchCount(descriptor)) ?? 0) > 0
+    }
+
+    /// A silent week: remember it, and after a long enough silence ease the goal once so coming back is winnable.
+    private func pausePeriod() {
+        silentWeeksInARow += 1
+        guard silentWeeksInARow == LapsePolicy.silentWeeksBeforeEasing else { return }
+        let eased = LapsePolicy.easedTarget(current: weeklyTarget)
+        guard eased < weeklyTarget else { return }
+        weeklyTarget = eased
+        comebackNoticeTarget = eased
+    }
+
     private func archivePeriod(_ period: WeekPeriod, pointsByDay: [Date: Double], modelContext: ModelContext) {
+        silentWeeksInARow = 0
         let target = periodTarget(for: period, week: weekNumber)
         let earned = pointsByDay.values.reduce(0, +)
         let met = earned >= Double(target)
@@ -400,7 +992,6 @@ final class ProgramStore {
         )
         modelContext.insert(record)
 
-        let defaults = UserDefaults.standard
         let prevEarned = defaults.object(forKey: Keys.previousWeekEarned) as? Double
         let prevTarget = defaults.object(forKey: Keys.previousWeekTarget) as? Int
         let prevMet = defaults.object(forKey: Keys.previousWeekMet) as? Bool
@@ -412,7 +1003,6 @@ final class ProgramStore {
         if met {
             consecutiveWeeksMet += 1
             bestWeekStreak = max(bestWeekStreak, consecutiveWeeksMet)
-
             let result = WeekProgression.nextTarget(
                 current: weeklyTarget,
                 earned: earned,
@@ -429,7 +1019,6 @@ final class ProgramStore {
             record.wasRecalibrated = result.wasRecalibrated
             awardBadgeTileProgress()
             weekNumber += 1
-            persistProfile()
         } else {
             consecutiveWeeksMet = 0
             if let eased = WeekProgression.targetAfterMiss(current: weeklyTarget, previousWeekMet: prevMet) {
@@ -437,7 +1026,6 @@ final class ProgramStore {
                 nextTargetAfterWeek = eased
                 wasEased = true
             }
-            persistProfile()
         }
 
         let recap = WeekRecapRecord(
@@ -469,41 +1057,53 @@ final class ProgramStore {
 
     /// Fresh Health numbers per day, falling back to the points cached during the week.
     /// Nil means Health couldn't be read and the week ended recently — better to wait than archive zeros.
-    private func archivedDayPoints(for period: WeekPeriod, modelContext: ModelContext) async -> [Date: Double]? {
+    private func archivedDayPoints(for period: WeekPeriod, modelContext: ModelContext) async -> ClosingWeek? {
         let calendar = Calendar.current
         var byDay: [Date: Double] = [:]
         var unreadableDays = 0
+        var totalSamples = 0
         for day in period.datesInPeriod() {
             let dayStart = calendar.startOfDay(for: day)
             let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
-            do {
-                let result = try await HealthKitService.shared.points(from: dayStart, to: dayEnd, zones: zones)
-                byDay[dayStart] = result.points
-                upsertDayRecord(dayStart: dayStart, points: result.points, context: modelContext)
-            } catch {
-                if let cached = fetchDayRecord(dayStart: dayStart, context: modelContext) {
-                    byDay[dayStart] = cached.points
-                } else {
-                    unreadableDays += 1
-                }
+            let reading = await readDay(dayStart: dayStart, dayEnd: dayEnd, context: modelContext)
+            if let points = reading.points {
+                byDay[dayStart] = points
             }
+            // A failed read that fell back to a mid-week snapshot is as untrustworthy as no number at all.
+            if reading.points == nil || (reading.readFailed && !reading.savedValueIsComplete) {
+                unreadableDays += 1
+            }
+            totalSamples += reading.sampleCount
         }
 
-        if unreadableDays > 0 {
-            let graceDays = 3
-            let periodEndDay = calendar.startOfDay(for: period.end)
-            let daysSinceEnd = calendar.dateComponents([.day], from: periodEndDay, to: calendar.startOfDay(for: Date())).day ?? 0
-            if daysSinceEnd <= graceDays { return nil }
-        }
-        return byDay
+        // Two different kinds of "can't trust this week yet":
+        //  - Health threw an error (or only a mid-week snapshot is saved). Errors are transient, and archiving
+        //    stale numbers is permanent, so keep waiting for a good read. The cap just stops it waiting forever.
+        //  - Health answered "nothing at all" for the whole week. That looks the same as a permission hiccup or a
+        //    Watch that hasn't synced, so give it a short grace period. A genuinely empty week still closes.
+        let heardNothingAllWeek = totalSamples == 0 && byDay.values.allSatisfy { $0 <= 0 }
+        let periodEndDay = calendar.startOfDay(for: period.end)
+        let daysSinceEnd = calendar.dateComponents([.day], from: periodEndDay, to: calendar.startOfDay(for: clock())).day ?? 0
+
+        let readFailureGraceDays = 30
+        let emptyWeekGraceDays = 3
+        if unreadableDays > 0, daysSinceEnd <= readFailureGraceDays { return nil }
+        if heardNothingAllWeek, daysSinceEnd <= emptyWeekGraceDays { return nil }
+        return ClosingWeek(pointsByDay: byDay, silent: heardNothingAllWeek)
+    }
+
+    /// A week ready to close: its points per day, and whether Health had no heart rate at all for it.
+    private struct ClosingWeek {
+        let pointsByDay: [Date: Double]
+        let silent: Bool
     }
 
     private func upsertDayRecord(dayStart: Date, points: Double, context: ModelContext) {
         if let existing = fetchDayRecord(dayStart: dayStart, context: context) {
             existing.points = points
-            existing.lastRefreshed = Date()
+            existing.lastRefreshed = clock()
         } else {
-            context.insert(DayPointsRecord(dayStart: dayStart, points: points, lastRefreshed: Date()))
+            context.insert(DayPointsRecord(dayStart: dayStart, points: points, lastRefreshed: clock()))
         }
     }
 
@@ -515,16 +1115,16 @@ final class ProgramStore {
         return try? context.fetch(descriptor).first
     }
 
-    func expectedPointsSoFar(now: Date = Date()) -> Double {
+    func expectedPointsSoFar(now: Date? = nil) -> Double {
         PaceCurve.expectedPointsSoFar(
             period: currentPeriod,
             periodTarget: periodTarget,
-            now: now,
+            now: now ?? clock(),
             calendar: Calendar.current
         )
     }
 
-    func paceStatus(now: Date = Date()) -> String {
+    func paceStatus(now: Date? = nil) -> String {
         PaceMessaging.status(
             weekPoints: weekPoints,
             expectedPoints: expectedPointsSoFar(now: now),
@@ -532,21 +1132,22 @@ final class ProgramStore {
         )
     }
 
-    func expectedProgressFraction(now: Date = Date()) -> Double {
+    func expectedProgressFraction(now: Date? = nil) -> Double {
         guard periodTarget > 0 else { return 0 }
         let expected = expectedPointsSoFar(now: now)
         return min(expected / Double(periodTarget), 1.0)
     }
 
     /// Outer pace ring: time-based expectation through each calendar day (aligned with HealthKit day buckets).
-    func paceRingDisplayFraction(now: Date = Date()) -> Double {
+    func paceRingDisplayFraction(now: Date? = nil) -> Double {
         expectedProgressFraction(now: now)
     }
 
-    /// Inner progress ring: earned points only, 0 until Health data adds to the week.
+    /// Inner progress ring: earned points over the goal, 0 until Health data adds to the week.
+    /// Goes past 1.0 once the goal is met (the ring draws a bonus lap), capped at two laps.
     func actualProgressFraction() -> Double {
         guard periodTarget > 0 else { return 0 }
-        return min(max(weekPoints, 0) / Double(periodTarget), 1.0)
+        return min(max(weekPoints, 0) / Double(periodTarget), 2.0)
     }
 
     private func awardBadgeTileProgress() {

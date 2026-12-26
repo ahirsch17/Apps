@@ -1,0 +1,220 @@
+#if DEBUG
+import Foundation
+import SwiftData
+
+/// Debug-only launch arguments for looking at the app in the simulator without a Watch or Apple Health:
+///
+///     -stokeDemo                    use a fake Health with weeks of varied workouts, a throwaway store, and fresh settings
+///     -demoWeeks 6                  how many weeks of history (default 5)
+///     -demoFounder ranger           fisher | builder | ranger (omit to get the founder pick)
+///     -demoLive                     stream fake live heart rate into LiveHeartRateHub every 2 s
+///     -demoHealthProblem            Watch heart rate looks paused (steps fresh, heart rate 40 h old)
+///     -demoOnboarding               start at onboarding instead of an onboarded profile
+///     -demoScreen harbor            harbor | chest | reveal | collection | healthHelp
+///     -demoShipwreck mid            a fresh start's first week: day1 | fire | mid | reveal | week3 (founder defaults to fisher)
+///
+/// `-demoLive` also works without `-stokeDemo`, on top of real data.
+enum DemoMode {
+    static let arguments = CommandLine.arguments
+
+    static var isActive: Bool { arguments.contains("-stokeDemo") }
+    static var streamsLive: Bool { arguments.contains("-demoLive") }
+    static var healthProblem: Bool { arguments.contains("-demoHealthProblem") }
+    static var startsAtOnboarding: Bool { arguments.contains("-demoOnboarding") }
+    static var screen: String? { value(after: "-demoScreen") }
+    static var yaw: Float? { value(after: "-demoYaw").flatMap(Float.init) }
+    static var distance: Float? { value(after: "-demoDistance").flatMap(Float.init) }
+    static var founder: HarborFounder? { value(after: "-demoFounder").flatMap(HarborFounder.init(rawValue:)) }
+    static var weeks: Int { value(after: "-demoWeeks").flatMap(Int.init) ?? 5 }
+    static var shipwreck: Shipwreck? { value(after: "-demoShipwreck").flatMap(Shipwreck.init(rawValue:)) }
+
+    enum Shipwreck: String {
+        /// Washed up this morning, nothing done yet.
+        case day1
+        /// Eight easy minutes today: the fire's lit.
+        case fire
+        /// Started Sunday, about 32 points in: lean-to up, raft frame on the sand.
+        case mid
+        /// Started Sunday, goal met: the raft sails.
+        case reveal
+        /// Two weeks on: the raft came home, week two was missed, a shark is circling and the lookout is up.
+        case week3
+    }
+
+    private static func value(after flag: String) -> String? {
+        guard let index = arguments.firstIndex(of: flag), index + 1 < arguments.count else { return nil }
+        return arguments[index + 1]
+    }
+
+    static let defaultsSuite = "stoke.demo"
+
+    /// Fresh settings every launch, with an onboarded profile whose history starts `weeks` weeks ago.
+    @MainActor
+    static func makeStore() -> (ProgramStore, ModelContainer) {
+        UserDefaults().removePersistentDomain(forName: defaultsSuite)
+        LiveHeartRateHub.shared.removeAll()
+        let defaults = UserDefaults(suiteName: defaultsSuite)!
+        let calendar = Calendar.current
+        let now = Date()
+        let today = calendar.startOfDay(for: now)
+        let sunday = calendar.date(byAdding: .day, value: -(calendar.component(.weekday, from: today) - 1), to: today)!
+        let start: Date = switch shipwreck {
+        case .day1, .fire: today
+        case .mid, .reveal: sunday
+        case .week3: calendar.date(byAdding: .day, value: -14, to: sunday)!
+        case nil: calendar.date(byAdding: .day, value: -7 * weeks, to: today)!
+        }
+        if !startsAtOnboarding {
+            defaults.set(true, forKey: "onboardingComplete")
+            defaults.set(34, forKey: "age")
+            defaults.set(UserGender.woman.rawValue, forKey: "gender")
+            defaults.set(ActivityLevel.sedentary.rawValue, forKey: "activityLevel")
+            defaults.set(start, forKey: "onboardingDate")
+            defaults.set(90, forKey: "weeklyTarget")
+            defaults.set("Alex", forKey: "displayName")
+            defaults.set("demo-player", forKey: "family.myId")
+            if let founder { defaults.set(founder.rawValue, forKey: "harbor.founder") }
+            // Earlier landmarks were already seen, so only this week's (if any) is revealed.
+            let revealPending = screen == nil || screen == "reveal"
+            defaults.set(revealPending ? max(weeks - 2, 0) : weeks, forKey: "harbor.landmarksRevealed")
+            if let shipwreck {
+                defaults.set(true, forKey: "harbor.shipwreckStart")
+                defaults.set((founder ?? .fisher).rawValue, forKey: "harbor.founder")
+                defaults.set(shipwreck == .week3 ? 1 : 0, forKey: "harbor.landmarksRevealed")
+            }
+        }
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("stoke-demo", isDirectory: true)
+        try? FileManager.default.removeItem(at: directory)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let container = StokePersistence.makeContainer(storeURL: directory.appendingPathComponent("Demo.store"), backupsRoot: directory)
+
+        let zones = HeartRateZones.compute(age: 34, gender: .woman)
+        // The store scores with resting heart rate from Health (60 below), so script sessions against those zones.
+        let scored = HeartRateZones.compute(age: 34, gender: .woman, restingHeartRate: 60)
+        let easy = (scored.zone2.lowerBound + scored.zone2.upperBound) / 2
+        let tempo = (scored.zone3.lowerBound + scored.zone3.upperBound) / 2
+        let earlier = max(today.addingTimeInterval(60), now.addingTimeInterval(-2 * 3600))
+        let sundayMorning = sunday.addingTimeInterval(9 * 3600)
+        let health: DemoHealthSource = switch shipwreck {
+        case .day1: DemoHealthSource(sessions: [], now: now)
+        case .fire: DemoHealthSource(sessions: [(earlier, easy, 8)], now: now)
+        case .mid: DemoHealthSource(sessions: [(sundayMorning, easy, 20), (earlier, easy, 12)], now: now)
+        case .reveal: DemoHealthSource(sessions: [(sundayMorning, tempo, 45), (earlier, easy, 12)], now: now)
+        case .week3: DemoHealthSource(start: start, now: now, zones: zones, leanWeek: 1)
+        case nil: DemoHealthSource(start: start, now: now, zones: zones)
+        }
+        let store = ProgramStore(
+            defaults: defaults,
+            health: LiveMergedHealthSource(health: health, live: .shared),
+            sendsPaceNudges: false
+        )
+        return (store, container)
+    }
+
+    private static var liveTask: Task<Void, Never>?
+
+    /// A steady tempo effort with gentle drift, like a Stairmaster session.
+    @MainActor
+    static func startLiveStream() {
+        guard streamsLive, liveTask == nil else { return }
+        liveTask = Task { @MainActor in
+            var tick = 0.0
+            while !Task.isCancelled {
+                let bpm = 138 + 6 * sin(tick / 9) + Double(Int(tick) % 3)
+                LiveHeartRateHub.shared.ingest(bpm: bpm, at: Date(), source: .watch)
+                tick += 1
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+}
+
+/// Plays the part of Apple Health with a believable mix: tempo runs, intervals, long walks, and lifts.
+@MainActor
+final class DemoHealthSource: HealthDataSource {
+    private var readings: [HeartRateReading] = []
+    private var lifts: [StrengthSession] = []
+    private let now: Date
+
+    /// Just these sessions: start, steady bpm, minutes.
+    init(sessions: [(Date, Double, Int)], now: Date) {
+        self.now = now
+        for (start, bpm, minutes) in sessions { add(bpm: bpm, from: start, minutes: minutes) }
+        readings.removeAll { $0.start > now }
+    }
+
+    init(start: Date, now: Date, zones: HeartRateZones, leanWeek leanIndex: Int = 2) {
+        self.now = now
+        let calendar = Calendar.current
+        let easy = (zones.zone2.lowerBound + zones.zone2.upperBound) / 2
+        let tempo = (zones.zone3.lowerBound + zones.zone3.upperBound) / 2
+        let brisk = (zones.zone4.lowerBound + zones.zone4.upperBound) / 2
+        var day = start
+        var index = 0
+        while day < now {
+            let morning = calendar.date(bySettingHour: 7, minute: 0, second: 0, of: day)!
+            add(bpm: 64, from: calendar.date(bySettingHour: 6, minute: 0, second: 0, of: day)!, minutes: 0)
+            // Week three is a lean week, so a shark shows up and the harbor recovers after.
+            let leanWeek = index / 7 == leanIndex
+            switch index % 7 {
+            case 1 where !leanWeek: add(bpm: tempo, from: morning, minutes: 35)
+            case 2: intervals(from: morning, reps: 5, hard: brisk, easy: easy - 8)
+            case 3 where !leanWeek: lifts.append(StrengthSession(start: morning, end: morning.addingTimeInterval(40 * 60)))
+                add(bpm: easy - 12, from: morning, minutes: 40)
+            case 4 where !leanWeek: add(bpm: easy, from: morning, minutes: 50)
+            case 5 where !leanWeek: intervals(from: morning, reps: 4, hard: brisk, easy: easy - 8)
+            case 6 where !leanWeek: add(bpm: tempo, from: morning, minutes: 30)
+                lifts.append(StrengthSession(start: morning.addingTimeInterval(3600), end: morning.addingTimeInterval(3600 + 35 * 60)))
+            default: break
+            }
+            day = calendar.date(byAdding: .day, value: 1, to: day)!
+            index += 1
+        }
+        readings.removeAll { $0.start > now }
+        lifts.removeAll { $0.start > now }
+    }
+
+    private func add(bpm: Double, from start: Date, minutes: Int) {
+        for minute in 0...minutes {
+            let t = start.addingTimeInterval(Double(minute) * 60)
+            readings.append(HeartRateReading(bpm: bpm + Double(minute % 4) - 1.5, start: t, end: t))
+        }
+    }
+
+    private func intervals(from start: Date, reps: Int, hard: Double, easy: Double) {
+        for rep in 0..<reps {
+            for half in 0..<8 {
+                let t = start.addingTimeInterval(Double(rep * 240 + half * 30))
+                readings.append(HeartRateReading(bpm: half < 4 ? hard : easy, start: t, end: t))
+            }
+        }
+    }
+
+    func requestAuthorization() async throws {}
+
+    func heartRateReadings(from: Date, to: Date) async throws -> [HeartRateReading] {
+        readings.filter { $0.end >= from && $0.start < to }.sorted { $0.start < $1.start }
+    }
+
+    func restingHeartRateReadings(from: Date, to: Date) async throws -> [Double] { [58, 60, 61] }
+    func enableBackgroundDeliveryForTrackedTypesIfPossible() async {}
+
+    func latestHeartRateSampleDate() async throws -> Date? {
+        DemoMode.healthProblem ? now.addingTimeInterval(-40 * 3600) : readings.map(\.end).max() ?? now.addingTimeInterval(-600)
+    }
+
+    func latestRestingHeartRateSampleDate() async throws -> Date? { DemoMode.healthProblem ? nil : now }
+    func latestWorkoutEndDate() async throws -> Date? { DemoMode.healthProblem ? nil : lifts.map(\.end).max() }
+
+    func strengthSessions(from: Date, to: Date) async throws -> [StrengthSession] {
+        lifts.filter { $0.end > from && $0.start < to }
+    }
+
+    func cardioSessions(from: Date, to: Date) async throws -> [StrengthSession] { [] }
+    func stepCount(from: Date, to: Date) async throws -> Double { 6_000 }
+    func exerciseMinutes(from: Date, to: Date) async throws -> Double { 20 }
+    func flightsClimbed(from: Date, to: Date) async throws -> Double { 4 }
+    func latestStepSampleDate() async throws -> Date? { now.addingTimeInterval(-600) }
+}
+#endif

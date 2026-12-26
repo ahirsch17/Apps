@@ -1,5 +1,19 @@
 import Foundation
 
+/// What happens when Health goes silent for whole weeks (a Watch that stopped recording or syncing, a break from
+/// wearing it). Stoke can't tell that from a quiet week, so it never punishes it: the week is paused, not missed.
+enum LapsePolicy {
+    /// This many silent weeks in a row before the goal is eased.
+    static let silentWeeksBeforeEasing = 2
+    /// The goal is eased once per lapse, to this share of what it was. Normal progression then climbs back at
+    /// a few percent per goal week, so it recovers in a few weeks.
+    static let easeFactor = 0.85
+
+    static func easedTarget(current: Int) -> Int {
+        max(Int((Double(current) * easeFactor).rounded()), WeekProgression.minimumTarget)
+    }
+}
+
 enum WeekProgression {
     static let minimumTarget = 30
     static var maximumTarget: Int { hardCap }
@@ -19,13 +33,10 @@ enum WeekProgression {
     private static let solidThreshold = 1.25
     private static let easyWeeksThreshold = 1.30
 
-    /// Week 1 (or prorated first period): starting goal was likely miscalibrated.
-    private static let weekOneBlowoutRatio = 1.55
-    /// Any week: earned nearly 2× the bar → one-time catch-up, not +8%.
-    private static let singleWeekExtremeRatio = 1.90
-    /// Share of actual earned used when recalibrating (same factor as two-week path).
-    private static let recalibrationEarnedFraction = 0.85
-
+    /// Next week's goal after a met week.
+    ///
+    /// A blowout week is a reward (camp resources, challenges), never a new expectation. The bar only
+    /// creeps up a few percent so a good week never becomes a punishment the week after.
     static func nextTarget(
         current: Int,
         earned: Double,
@@ -42,7 +53,7 @@ enum WeekProgression {
 
         let ratio = earned / Double(periodTarget)
 
-        // Two consecutive strong weeks → smooth upward reset.
+        // Two easy weeks in a row: a slightly bigger step, still a small percent — not a jump to what they earned.
         if let prevEarned = previousWeekEarned,
            let prevTarget = previousWeekTarget,
            let prevMet = previousWeekMet,
@@ -50,52 +61,29 @@ enum WeekProgression {
            ratio >= easyWeeksThreshold,
            prevEarned >= Double(prevTarget) * easyWeeksThreshold
         {
-            let average = (normalizedFullWeekEarned(earned: earned, dayCount: dayCount)
-                + normalizedFullWeekEarned(earned: prevEarned, dayCount: 7)) / 2.0
-            let recalibrated = Int((average * recalibrationEarnedFraction).rounded())
-            let bumped = max(current, min(recalibrated, hardCap))
-            return (bumped, true)
+            let step = current >= plateauThreshold ? 1.04 : 1.05
+            return (min(Int((Double(current) * step).rounded()), hardCap), false)
         }
 
-        // First completed week blew past a low starting bar (onboarding was off).
-        if weekNumber == 1, ratio >= weekOneBlowoutRatio {
-            return recalibratedTarget(fromEarned: earned, dayCount: dayCount, floor: current)
-        }
-
-        // Rare any-week blowout (e.g. 80 vs 37 later) — catch up once, still below what they did.
-        if ratio >= singleWeekExtremeRatio {
-            return recalibratedTarget(fromEarned: earned, dayCount: dayCount, floor: current)
+        // Week 1 starting bar was clearly too low: nudge once, still far below what they actually did.
+        if weekNumber == 1, ratio >= 1.55 {
+            let nudged = min(current + max(12, Int((Double(current) * 0.12).rounded())), hardCap)
+            return (max(current, nudged), true)
         }
 
         let increment: Double
         if current >= plateauThreshold {
-            increment = ratio < barelyThreshold ? 1.02 : 1.03
+            increment = ratio < barelyThreshold ? 1.015 : 1.025
         } else if ratio < barelyThreshold {
-            increment = 1.04
+            increment = 1.03
         } else if ratio < solidThreshold {
-            increment = 1.06
+            increment = 1.04
         } else {
-            increment = 1.08
+            // Blowout week: still only a small bump. The reward is the camp haul, not a higher bar.
+            increment = 1.04
         }
 
         let next = Int((Double(current) * increment).rounded())
-        return (min(next, hardCap), false)
-    }
-
-    /// Scale short first periods up to a 7-day equivalent before setting the next full-week goal.
-    private static func normalizedFullWeekEarned(earned: Double, dayCount: Int) -> Double {
-        guard dayCount > 0, dayCount < 7 else { return earned }
-        return earned * 7.0 / Double(dayCount)
-    }
-
-    private static func recalibratedTarget(
-        fromEarned earned: Double,
-        dayCount: Int,
-        floor current: Int
-    ) -> (target: Int, wasRecalibrated: Bool) {
-        let fullWeekBasis = normalizedFullWeekEarned(earned: earned, dayCount: dayCount)
-        let recalibrated = Int((fullWeekBasis * recalibrationEarnedFraction).rounded())
-        let bumped = max(current, min(recalibrated, hardCap))
-        return (bumped, true)
+        return (min(max(next, current), hardCap), false)
     }
 }

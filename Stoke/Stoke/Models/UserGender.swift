@@ -19,24 +19,39 @@ enum ActivityLevel: String, Codable, CaseIterable, Identifiable {
     case sedentary
     case light
     case moderate
+    /// Trains hard most days. Without this, a very fit person with an empty Health app starts far too low.
+    case athletic
 
     var id: String { rawValue }
 
     var displayName: String {
         switch self {
-        case .veryLow: return "Mostly seated"
-        case .sedentary: return "A few short walks"
-        case .light: return "Walk most days"
-        case .moderate: return "Move most days"
+        case .veryLow: return "Just getting started"
+        case .sedentary: return "Coming back after a break"
+        case .light: return "Mostly lift"
+        case .moderate: return "Lift and some cardio"
+        case .athletic: return "Cardio most days"
+        }
+    }
+
+    /// One line under the title so real mixed routines feel covered.
+    var detail: String {
+        switch self {
+        case .veryLow: return "Barely moving lately. That's fine, we start light."
+        case .sedentary: return "Used to train, got rusty, ready to rebuild."
+        case .light: return "Weights a few times a week, little or no running."
+        case .moderate: return "Some lifts, some runs or machines when you can."
+        case .athletic: return "Running, classes, or hard sessions most weeks."
         }
     }
 
     var suggestedWeeklyTarget: Int {
         switch self {
         case .veryLow: return 40
-        case .sedentary: return 52
-        case .light: return 68
-        case .moderate: return 90
+        case .sedentary: return 55
+        case .light: return 72
+        case .moderate: return 88
+        case .athletic: return 110
         }
     }
 }

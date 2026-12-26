@@ -125,7 +125,12 @@ enum GamificationEngine {
         streak: Int,
         dateRange: String,
         periodEnd: Date,
-        issuedAt: Date = Date()
+        issuedAt: Date = Date(),
+        harborBuilds: Int = 0,
+        harborLandmarks: Int = 0,
+        litDays: [Bool] = [],
+        dayLetters: [String] = [],
+        earnedFraction: Double = 0
     ) -> StokeSharePayload {
         let earnedInt = Int(earned.rounded())
         let trimmedName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -139,7 +144,12 @@ enum GamificationEngine {
             streak: streak,
             dateRange: dateRange,
             periodEndDay: periodEndDay,
-            issuedAt: issuedAt
+            issuedAt: issuedAt,
+            harborBuilds: harborBuilds,
+            harborLandmarks: harborLandmarks,
+            litDays: litDays,
+            dayLetters: dayLetters,
+            earnedFraction: earnedFraction
         )
     }
 }

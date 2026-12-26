@@ -60,10 +60,10 @@ struct WeekHistoryRowView: View {
         Group {
             if inProgress {
                 Text("In progress")
-                    .foregroundStyle(StokeTheme.terracotta)
+                    .foregroundStyle(StokeTheme.terracottaDeep)
             } else if met == true {
                 Text("Complete")
-                    .foregroundStyle(StokeTheme.sage)
+                    .foregroundStyle(StokeTheme.sageDeep)
             } else {
                 Text("Incomplete")
                     .foregroundStyle(StokeTheme.inkMuted)

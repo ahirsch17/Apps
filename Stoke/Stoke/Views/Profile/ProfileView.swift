@@ -12,7 +12,6 @@ struct ProfileView: View {
     @Query(sort: \WeekRecapRecord.endDate, order: .reverse) private var recaps: [WeekRecapRecord]
 
     @State private var showSettings = false
-    @State private var showFamily = false
     @State private var selectedWeekDetail: WeekHistoryDetailItem?
     @State private var shareName = ""
 
@@ -48,16 +47,11 @@ struct ProfileView: View {
                         .textContentType(.givenName)
                         .autocorrectionDisabled()
                         .onSubmit { saveShareName() }
-                    Button {
-                        showFamily = true
-                    } label: {
-                        Label("Family progress", systemImage: "person.3.fill")
-                    }
                     ShareProgressLink {
                         Label("Share my week", systemImage: "square.and.arrow.up")
                     }
                 } footer: {
-                    Text("Sends a weekly snapshot image. Set your name so the card does not say \"You\".")
+                    Text("Shares a local image of your week (like “147% of goal”). No account, no family sync, no server.")
                         .font(.caption2)
                         .foregroundStyle(StokeTheme.inkMuted)
                 }
@@ -96,10 +90,6 @@ struct ProfileView: View {
             }
             .sheet(isPresented: $showSettings) {
                 SettingsView()
-            }
-            .sheet(isPresented: $showFamily) {
-                FamilyProgressSheet()
-                    .presentationBackground(StokeTheme.cream)
             }
             .sheet(item: $selectedWeekDetail) { item in
                 WeekHistoryDetailSheet(item: item)
@@ -228,11 +218,14 @@ struct SettingsView: View {
     @Environment(ProgramStore.self) private var programStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.modelContext) private var modelContext
+    @State private var confirmDelete = false
+    @State private var healthReport: String?
+    @State private var showSetupCheck = false
 
     @State private var age: Int = 60
     @State private var gender: UserGender = .woman
     @State private var name: String = ""
-    @State private var weeklyGoal: Int = 52
     @State private var reminderStatus: UNAuthorizationStatus = .notDetermined
 
     var body: some View {
@@ -254,20 +247,19 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Stepper(value: $weeklyGoal, in: WeekProgression.minimumTarget...WeekProgression.maximumTarget, step: 2) {
-                        LabeledContent("Full-week goal", value: "\(weeklyGoal) pts")
-                    }
+                    LabeledContent("This week's goal", value: "\(programStore.periodTarget) pts")
+                    LabeledContent("Full-week pace", value: "\(programStore.weeklyTarget) pts")
                 } header: {
                     Text("Weekly goal")
                 } footer: {
-                    Text("Stoke adjusts this after every week on its own. Change it here if life gets in the way (travel, illness). It applies to this week too.")
+                    Text("Stoke sets this from how you move and nudges it a little after each week. A big week is a reward for your camp. It doesn't suddenly raise the bar.")
                 }
 
                 Section("Reminders") {
                     switch reminderStatus {
                     case .authorized, .provisional, .ephemeral:
                         Label("Pace reminders on", systemImage: "bell.fill")
-                            .foregroundStyle(StokeTheme.sage)
+                            .foregroundStyle(StokeTheme.sageDeep)
                     case .denied:
                         Button("Turn on in iPhone Settings") {
                             if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -312,12 +304,44 @@ struct SettingsView: View {
                     if let refreshed = programStore.lastRefreshed {
                         LabeledContent("Last refresh", value: refreshed.formatted(date: .omitted, time: .shortened))
                     }
+                    Button("Check my setup") { showSetupCheck = true }
+                    Button("Check Apple Health") {
+                        Task { healthReport = await HealthKitService.shared.diagnose() }
+                    }
+                    if let healthReport {
+                        Text(healthReport)
+                            .font(.caption)
+                            .textSelection(.enabled)
+                    }
+                }
+
+                Section {
+                    Button("Delete all Stoke data", role: .destructive) {
+                        confirmDelete = true
+                    }
+                } header: {
+                    Text("Your data")
+                } footer: {
+                    Text("Stoke keeps everything on this iPhone and sends nothing to us. Deleting clears your profile, goal, history, camp and reminders here. Heart-rate data stays in Apple Health; remove it there if you want.")
                 }
 
                 Section {
                     Text(MedicalDisclaimer.text)
                         .font(.footnote)
                 }
+            }
+            .sheet(isPresented: $showSetupCheck) { SetupCheckView() }
+            .confirmationDialog(
+                "Delete all Stoke data?",
+                isPresented: $confirmDelete,
+                titleVisibility: .visible
+            ) {
+                Button("Delete everything", role: .destructive) {
+                    programStore.deleteAllLocalData(modelContext: modelContext)
+                    dismiss()
+                }
+            } message: {
+                Text("This can't be undone.")
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -328,9 +352,6 @@ struct SettingsView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         programStore.updateProfile(age: age, gender: gender, displayName: name)
-                        if weeklyGoal != programStore.weeklyTarget {
-                            programStore.updateWeeklyTarget(weeklyGoal)
-                        }
                         dismiss()
                     }
                 }
@@ -339,7 +360,6 @@ struct SettingsView: View {
                 age = programStore.age
                 gender = programStore.gender
                 name = programStore.displayName
-                weeklyGoal = programStore.weeklyTarget
             }
             .task {
                 reminderStatus = await PaceNudgeService.shared.authorizationStatus()

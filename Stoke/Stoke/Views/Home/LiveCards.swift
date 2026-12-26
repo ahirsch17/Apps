@@ -1,0 +1,393 @@
+import SwiftUI
+
+/// Start streaming heart rate: from the Stoke Watch app, or from any Bluetooth band (Garmin, Whoop, Polar, chest straps).
+struct GoLiveCard: View {
+    var starting: Bool
+    var bandName: String?
+    var message: String?
+    let onWatch: () -> Void
+    let onBand: () -> Void
+
+    var body: some View {
+        LedgerSection("Go live") {
+            Text("Points every few seconds")
+                .font(Logbook.note(13))
+                .foregroundStyle(Logbook.inkSoft)
+        } content: {
+            VStack(alignment: .leading, spacing: 10) {
+                Button(action: onWatch) {
+                    HStack(spacing: 8) {
+                        if starting {
+                            ProgressView().tint(Logbook.paper)
+                        } else {
+                            InkIconView(.watch, size: 20, color: Logbook.paper, weight: 1.8)
+                        }
+                        Text("Start on Watch")
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                }
+                .buttonStyle(LogbookButtonStyle(kind: .signal))
+                .disabled(starting)
+
+                Button(action: onBand) {
+                    HStack(spacing: 8) {
+                        InkIconView(.band, size: 18, color: Logbook.inkSoft, weight: 1.6)
+                        Text(bandName.map { "Or use \($0)" } ?? "Chest strap instead? Pair a band")
+                            .underline(color: Logbook.inkFaint)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .font(Logbook.text(14, .medium))
+                    .foregroundStyle(Logbook.inkSoft)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if let message {
+                    Text(message)
+                        .font(Logbook.text(13))
+                        .foregroundStyle(Logbook.signal)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+}
+
+/// The live readout as a log entry: heart rate, zone, what it's earning, and how close the next point is.
+struct LiveSessionCard: View {
+    var summary: LiveSessionSummary
+    var sourceLabel: String
+    var weekPoints: Int
+    var periodTarget: Int
+    /// Progress toward the next whole point, 0..<1.
+    var nextPointFraction: Double
+    var waiting: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                LogLabel("Log · \(Date.now.formatted(date: .omitted, time: .shortened))")
+                Spacer()
+                HStack(spacing: 5) {
+                    Circle().fill(waiting ? Logbook.ropeDeep : Logbook.seafoam).frame(width: 7, height: 7)
+                    Text(waiting ? "Waiting for \(sourceLabel)" : sourceLabel)
+                        .font(Logbook.text(12, .semibold))
+                        .foregroundStyle(waiting ? Logbook.ropeDeep : Logbook.seafoam)
+                }
+            }
+
+            HStack(alignment: .lastTextBaseline, spacing: 10) {
+                TabularNumerals(text: summary.bpm.map(String.init) ?? "––", size: 64)
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                VStack(alignment: .leading, spacing: 2) {
+                    LiveHeart(beating: summary.bpm != nil)
+                    Text("bpm").font(Logbook.text(13)).foregroundStyle(Logbook.inkSoft)
+                }
+                Spacer(minLength: 4)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(summary.band?.title ?? (waiting ? "–" : "Resting"))
+                        .font(Logbook.heading(22))
+                        .foregroundStyle(Logbook.ink)
+                    Text(rateText)
+                        .font(Logbook.figures(14))
+                        .foregroundStyle(summary.pointsPerMinute > 0.05 ? Logbook.seafoam : Logbook.inkSoft)
+                }
+            }
+
+            zoneScale
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Next point")
+                        .font(Logbook.text(13))
+                        .foregroundStyle(Logbook.inkSoft)
+                    Spacer()
+                    if let seconds = LiveSessionSummary.secondsToNextPoint(fractionDone: nextPointFraction, pointsPerMinute: summary.pointsPerMinute) {
+                        Text("\(seconds) s")
+                            .font(Logbook.figures(13))
+                            .foregroundStyle(Logbook.ink)
+                    } else {
+                        Text(waiting ? "waiting for heart rate" : "pick up the pace")
+                            .font(Logbook.note(13))
+                            .foregroundStyle(Logbook.inkSoft)
+                    }
+                }
+                HarborProgressBar(fraction: nextPointFraction, tint: waiting ? Logbook.inkFaint : Logbook.ink, height: 4)
+            }
+
+            InkRule()
+            HStack(spacing: 0) {
+                entry("\(summary.sessionMinutes)", "min")
+                Text("  ·  ").foregroundStyle(Logbook.inkFaint)
+                entry("+\(Int(summary.sessionPoints.rounded(.down)))", "this session", tint: Logbook.seafoam)
+                Spacer(minLength: 4)
+                entry("\(weekPoints)", "/ \(periodTarget) wk")
+            }
+            .font(Logbook.text(13))
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var rateText: String {
+        let rate = summary.pointsPerMinute
+        guard rate > 0.05 else { return "no points yet" }
+        let shown = rate >= 0.95 ? String(Int(rate.rounded())) : String(format: "%.1f", rate)
+        return "+\(shown) a minute"
+    }
+
+    /// The five zones as a chart scale. Only the current zone is marked: an inked tab with its name reversed out.
+    private var zoneScale: some View {
+        HStack(spacing: 3) {
+            ForEach(LiveSessionSummary.Band.allCases, id: \.rawValue) { band in
+                let active = summary.band == band
+                VStack(spacing: 5) {
+                    Rectangle()
+                        .fill(active ? Logbook.ink : Logbook.inkFaint)
+                        .frame(height: active ? 4 : 1)
+                        .frame(height: 4, alignment: .bottom)
+                    Text(band.title)
+                        .font(Logbook.text(11, active ? .bold : .regular))
+                        .foregroundStyle(active ? Logbook.paper : Logbook.inkSoft)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 2)
+                        .frame(maxWidth: .infinity)
+                        .background(active ? Logbook.ink : Color.clear, in: RoundedRectangle(cornerRadius: 2))
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
+            }
+        }
+        .transaction { $0.animation = nil }
+        .accessibilityElement()
+        .accessibilityLabel(summary.band.map { "Zone: \($0.title)" } ?? "No zone yet")
+    }
+
+    private func entry(_ value: String, _ label: String, tint: Color = Logbook.ink) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text(value).font(Logbook.figures(15)).foregroundStyle(tint)
+                .contentTransition(.numericText())
+            Text(label).foregroundStyle(Logbook.inkSoft)
+        }
+    }
+}
+
+/// An ink heart that beats slowly while readings come in.
+private struct LiveHeart: View {
+    var beating: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !beating || reduceMotion)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            let beat = beating && !reduceMotion ? max(0, sin(t * 2 * .pi * 1.1)) : 0
+            InkIconView(.heart, size: 18, color: Logbook.signal, weight: 2)
+                .scaleEffect(1 + 0.12 * beat)
+        }
+    }
+}
+
+/// The harbor as the page's hero: the 3D island, then what's being built.
+struct HarborCard: View {
+    var harbor: HarborState
+    var showsScene = true
+    var sceneHeight: CGFloat = 190
+    let onOpen: () -> Void
+
+    var body: some View {
+        Button(action: onOpen) {
+            VStack(alignment: .leading, spacing: 14) {
+                if showsScene {
+                    HarborSceneView(state: harbor, style: .card)
+                        .frame(height: sceneHeight)
+                        .allowsHitTesting(false)
+                        .overlay(alignment: .topLeading) { sharkTag }
+                }
+                BuildingNowRow(harbor: harbor)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens your harbor")
+    }
+
+    @ViewBuilder private var sharkTag: some View {
+        if harbor.sharks > 0 {
+            HStack(spacing: 6) {
+                InkIconView(.shark, size: 16, color: Logbook.paper, weight: 2)
+                Text("\(harbor.sharks) \(harbor.sharks == 1 ? "shark" : "sharks") circling")
+                    .font(Logbook.text(12, .semibold))
+                    .foregroundStyle(Logbook.paper)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Logbook.signal, in: RoundedRectangle(cornerRadius: 3))
+            .padding(14)
+        }
+    }
+}
+
+struct BuildingNowRow: View {
+    var harbor: HarborState
+    /// This week's points and goal, for the raft in a shipwreck's first week.
+    var weekPoints: Int = 0
+    var weekGoal: Int = 0
+
+    var body: some View {
+        if harbor.isCampStage, let camp = harbor.camp {
+            campBody(camp)
+        } else {
+            harborBody
+        }
+    }
+
+    private var harborBody: some View {
+        row(icon: .hammer, label: "Building now", name: harbor.currentProject.name,
+            count: harbor.currentPlanks, of: harbor.currentProject.planks, fraction: harbor.projectFraction, caption: caption)
+    }
+
+    @ViewBuilder private func campBody(_ camp: ShipwreckCamp) -> some View {
+        let next = camp.nextStep
+        let isRaft = next == .raft || next == nil
+        let need = next.flatMap { ShipwreckCamp.thresholds[$0] }.map { Int($0) } ?? weekGoal
+        let count = isRaft ? weekPoints : Int(camp.points.rounded(.down))
+        row(icon: next?.icon ?? .raft, label: "Making camp", name: next.map(camp.name) ?? camp.name(.raft),
+            count: min(count, need), of: need, fraction: isRaft ? camp.raftFraction : camp.stepFraction,
+            caption: camp.caption(weekPoints: weekPoints, weekGoal: weekGoal))
+    }
+
+    private func row(icon: InkIcon, label: String, name: String, count: Int, of total: Int, fraction: Double, caption: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                InkIconView(icon, size: 20, color: Logbook.ropeDeep, weight: 1.8)
+                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
+                VStack(alignment: .leading, spacing: 1) {
+                    LogLabel(label)
+                    Text(name)
+                        .font(Logbook.heading(20))
+                        .foregroundStyle(Logbook.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                Spacer()
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text("\(count)")
+                        .font(Logbook.display(26, relativeTo: .title2))
+                        .foregroundStyle(Logbook.ink)
+                        .contentTransition(.numericText(value: Double(count)))
+                    Text("/\(total)")
+                        .font(Logbook.figures(14, .medium))
+                        .foregroundStyle(Logbook.inkSoft)
+                }
+            }
+            InkGauge(fraction: fraction, tint: Logbook.ink, ticks: 8, height: 10)
+            Text(caption)
+                .font(Logbook.note(14))
+                .foregroundStyle(Logbook.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var caption: String {
+        let toGo = harbor.planksToGo
+        switch toGo {
+        case 0: return "Done. Next job's on the slip."
+        case 1: return "One plank to go."
+        case 2...6: return "\(toGo) planks to go. Nearly there."
+        default: return "\(toGo) planks to go. The crew's waiting."
+        }
+    }
+}
+
+/// Pick a Bluetooth heart-rate band. Garmin, Whoop, Polar and most chest straps broadcast the standard service.
+struct BandPickerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    var monitor: BluetoothHeartRateMonitor
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            LogLabel("Go live")
+            Text("Connect a band")
+                .font(Logbook.heading(28))
+                .foregroundStyle(Logbook.ink)
+            Text("Turn on heart-rate broadcast on the band. Garmin: Broadcast Heart Rate. Whoop: HR Broadcast. Polar and chest straps broadcast on their own.")
+                .font(Logbook.text(14))
+                .foregroundStyle(Logbook.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+
+            statusRow
+
+            if monitor.hasSavedDevice, !monitor.isStreaming, let saved = monitor.savedDeviceName {
+                Button {
+                    monitor.reconnect()
+                    dismiss()
+                } label: {
+                    Text("Connect \(saved)").frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .buttonStyle(LogbookButtonStyle(kind: .signal))
+            }
+
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(monitor.discovered) { device in
+                        Button {
+                            monitor.connect(device)
+                            dismiss()
+                        } label: {
+                            HStack(spacing: 12) {
+                                InkIconView(.heart, size: 18, color: Logbook.signal)
+                                Text(device.name).font(Logbook.text(16, .medium))
+                                Spacer()
+                                Text("Connect").font(Logbook.text(13, .semibold)).foregroundStyle(Logbook.sea)
+                            }
+                            .foregroundStyle(Logbook.ink)
+                            .padding(.vertical, 14)
+                            .overlay(alignment: .bottom) { InkRule() }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            if monitor.hasSavedDevice {
+                Button("Forget \(monitor.savedDeviceName ?? "band")") {
+                    monitor.forget()
+                }
+                .buttonStyle(LogbookButtonStyle(kind: .text))
+            }
+        }
+        .padding(22)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(PaperBackground())
+        .presentationDragIndicator(.visible)
+        .preferredColorScheme(.light)
+        .onAppear { monitor.startScanning() }
+        .onDisappear { monitor.stopScanning() }
+    }
+
+    @ViewBuilder private var statusRow: some View {
+        HStack(spacing: 10) {
+            switch monitor.state {
+            case .off:
+                InkIconView(.warning, size: 16, color: Logbook.signal)
+                Text("Bluetooth is off. Turn it on in Control Center.")
+            case .unauthorized:
+                InkIconView(.warning, size: 16, color: Logbook.signal)
+                Text("Stoke needs Bluetooth. Allow it in Settings.")
+            case .streaming(let name):
+                InkIconView(.check, size: 16, color: Logbook.seafoam, weight: 2.2)
+                Text("Streaming from \(name)")
+            case .connecting(let name), .waitingForBand(let name):
+                ProgressView().tint(Logbook.ink)
+                Text("Waiting for \(name)…")
+            case .scanning, .idle:
+                ProgressView().tint(Logbook.ink)
+                Text(monitor.discovered.isEmpty ? "Looking for bands…" : "Tap your band")
+            }
+        }
+        .font(Logbook.text(14, .medium))
+        .foregroundStyle(Logbook.ink)
+    }
+}

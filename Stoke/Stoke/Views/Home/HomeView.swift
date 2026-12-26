@@ -5,223 +5,527 @@ struct HomeView: View {
     @Environment(ProgramStore.self) private var programStore
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
-    @Query(sort: \WeekRecapRecord.endDate, order: .reverse) private var recaps: [WeekRecapRecord]
     @State private var showProfile = false
-    @State private var showFamily = false
+    @State private var showHarbor = false
+    @State private var showSetupCheck = false
+    @State private var showHealthHelp = false
+    @State private var showBandPicker = false
+    @State private var revealing: HarborLandmark?
+    @State private var startingWatch = false
+    @State private var liveMessage: String?
+    @State private var toast: String?
+    @State private var lastPlanks = -1
+    @State private var lastProjects = -1
+    @State private var lastChests = -1
+    @State private var showFounderPick = false
+    @State private var founderPickForExistingPlayer = false
+    @State private var scrollTarget: String?
+    @State private var openingChests: [HarborChest] = []
+    @State private var showCollection = false
+    /// Keeps pulling Health while Home is open, for samples that arrive through Health rather than a live stream.
+    @State private var healthPollTask: Task<Void, Never>?
+
+    private let hub = LiveHeartRateHub.shared
+    private let watch = WatchLiveLink.shared
+    private let band = BluetoothHeartRateMonitor.shared
+
+    private var isLive: Bool { hub.isLive || hub.sessionActive }
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                StokeTheme.cream
-                    .ignoresSafeArea()
+        let harbor = programStore.harbor
+        ZStack(alignment: .top) {
+            PaperBackground(chart: true)
 
-                ScrollView {
-                    VStack(spacing: 24) {
-                        if programStore.consecutiveWeeksMet >= 2 {
-                            streakChip
+            ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    masthead
+                        .padding(.horizontal, 20)
+
+                    if let problem = programStore.healthProblem, !hub.isLive {
+                        HealthWarningBanner(problem: problem) { showHealthHelp = true }
+                            .padding(.horizontal, 20)
+                    }
+
+                    if let target = programStore.comebackNoticeTarget, programStore.weekPoints > 0 {
+                        welcomeBackCard(target: target)
+                            .padding(.horizontal, 20)
+                    }
+
+                    hero(harbor)
+
+                    VStack(alignment: .leading, spacing: 28) {
+                        BuildingNowRow(harbor: harbor, weekPoints: Int(programStore.weekPoints.rounded(.down)), weekGoal: programStore.periodTarget)
+                            .contentShape(Rectangle())
+                            .onTapGesture { revealing = nil; showHarbor = true }
+
+                        if !harbor.isCampStage, harbor.camp != nil || harbor.sharks > 0 || harbor.defenses.tier > 0 {
+                            DefensesRow(defenses: harbor.defenses, sharks: harbor.sharks, founder: harbor.founder)
+                                .contentShape(Rectangle())
+                                .onTapGesture { revealing = nil; showHarbor = true }
                         }
-                        if let recap = recentRecap {
-                            recapCard(recap)
+
+                        if isLive {
+                            Button(action: endSession) {
+                                Text("End session").frame(maxWidth: .infinity, minHeight: 48)
+                            }
+                            .buttonStyle(LogbookButtonStyle(kind: .outline))
+                        } else {
+                            GoLiveCard(
+                                starting: startingWatch,
+                                bandName: band.savedDeviceName,
+                                message: liveMessage,
+                                onWatch: startWatch,
+                                onBand: { showBandPicker = true }
+                            )
                         }
-                        todayCard
-                        weekSection
-                        paceLine
+
+                        let pendingChests = programStore.pendingChests
+                        if !pendingChests.isEmpty || harbor.collection.uniqueCount > 0 {
+                            ChestsCard(
+                                pending: pendingChests.count,
+                                collection: harbor.collection,
+                                onOpen: { openingChests = pendingChests },
+                                onCollection: { showCollection = true }
+                            )
+                        }
+
+                        if harbor.isCampStage, let camp = harbor.camp {
+                            CampLogCard(camp: camp, weekPoints: Int(programStore.weekPoints.rounded(.down)), weekGoal: programStore.periodTarget)
+                                .id("quests")
+                        } else {
+                            SideQuestsCard(quests: harbor.quests)
+                                .id("quests")
+                        }
+
+                        LedgerSection("This week's log") {
+                            EmberWeekView(
+                                dates: programStore.currentPeriod.datesInPeriod(),
+                                pointsByDay: programStore.dayPointsInPeriod,
+                                periodTarget: programStore.periodTarget
+                            )
+                            .padding(.top, 4)
+                        }
+
                         if let error = programStore.refreshError {
                             Text(error)
-                                .font(.footnote)
-                                .foregroundStyle(StokeTheme.terracottaDeep)
+                                .font(Logbook.note(13))
+                                .foregroundStyle(Logbook.inkSoft)
+                                .frame(maxWidth: .infinity)
                                 .multilineTextAlignment(.center)
-                        }
-                        if let refreshed = programStore.lastRefreshed {
-                            Text("Updated \(refreshed.formatted(date: .omitted, time: .shortened)) · pull to refresh")
-                                .font(.caption2)
-                                .foregroundStyle(StokeTheme.inkMuted)
                         }
                     }
                     .padding(.horizontal, 20)
-                    .padding(.bottom, 32)
                 }
-                .refreshable {
-                    await programStore.refresh(modelContext: modelContext)
-                }
+                .padding(.top, 8)
+                .padding(.bottom, 40)
+                .animation(.easeInOut(duration: 0.3), value: isLive)
             }
-            .toolbarBackground(StokeTheme.cream, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text("Week \(programStore.weekNumber)")
-                        .font(.system(.headline, design: .serif))
+            .refreshable { await programStore.refresh(modelContext: modelContext) }
+            .onChange(of: scrollTarget) { _, target in
+                guard let target else { return }
+                withAnimation { proxy.scrollTo(target, anchor: .bottom) }
+            }
+            }
+
+            Color.clear
+                .frame(height: 0)
+                .background(alignment: .bottom) {
+                    Logbook.paper.opacity(0.96)
+                        .frame(height: 80)
+                        .ignoresSafeArea(edges: .top)
                 }
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        showFamily = true
-                    } label: {
-                        Image(systemName: "person.3")
-                            .font(.body)
-                            .foregroundStyle(StokeTheme.terracottaDeep)
+                .allowsHitTesting(false)
+
+            if let toast {
+                HStack(spacing: 10) {
+                    InkIconView(.check, size: 16, color: Logbook.seafoam, weight: 2.2)
+                    Text(toast)
+                        .font(Logbook.text(15, .semibold))
+                        .foregroundStyle(Logbook.ink)
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, 10)
+                .padding(.bottom, 14)
+                .paperSlip(seed: toast)
+                .padding(.top, 6)
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .preferredColorScheme(.light)
+        .sheet(isPresented: $showProfile) {
+            ProfileView()
+                .presentationBackground(StokeTheme.cream)
+        }
+        .sheet(isPresented: $showSetupCheck) { SetupCheckView() }
+        .sheet(isPresented: $showHealthHelp) {
+            if let problem = programStore.healthProblem {
+                HealthHelpSheet(
+                    problem: problem,
+                    onStartWatch: watch.isPaired ? startWatch : nil,
+                    onFullCheck: { showSetupCheck = true }
+                )
+                .presentationDetents([.medium, .large])
+            }
+        }
+        .sheet(isPresented: $showBandPicker) {
+            BandPickerSheet(monitor: band)
+                .presentationDetents([.medium, .large])
+        }
+        .fullScreenCover(isPresented: $showHarbor) {
+            HarborView(reveal: revealing)
+        }
+        .fullScreenCover(isPresented: $showFounderPick) {
+            FounderPickView(isExistingPlayer: founderPickForExistingPlayer) { pick in
+                programStore.chooseFounder(pick, freshStart: !founderPickForExistingPlayer)
+                showFounderPick = false
+            }
+        }
+        .fullScreenCover(isPresented: Binding(get: { !openingChests.isEmpty }, set: { if !$0 { openingChests = [] } })) {
+            ChestOpenView(
+                chests: openingChests,
+                allChests: programStore.harbor.chests,
+                startOpen: Self.demoChestStartsOpen,
+                onOpened: { programStore.markChestsOpened($0) },
+                onDone: { openingChests = [] }
+            )
+        }
+        .sheet(isPresented: $showCollection) {
+            CollectionView(collection: programStore.harbor.collection)
+        }
+        .task {
+            if programStore.founder == nil {
+                founderPickForExistingPlayer = programStore.harbor.lifetimePoints > 0 || !programStore.closedWeeks.isEmpty
+                showFounderPick = true
+            }
+            await programStore.refresh(modelContext: modelContext)
+            lastPlanks = programStore.harbor.planksLaid
+            lastProjects = programStore.harbor.completedProjects.count
+            lastChests = programStore.harbor.chests.count
+            #if DEBUG
+            openDemoScreen()
+            #endif
+            presentRevealIfDue()
+            startHealthPoll()
+        }
+        .onChange(of: programStore.harbor.planksLaid) { _, planks in
+            reactToPlanks(planks)
+        }
+        .onChange(of: programStore.harbor.camp?.built.count ?? 0) { old, new in
+            guard lastPlanks >= 0, new > old, let camp = programStore.harbor.camp, let step = camp.built.last, step != .raft else { return }
+            show(toast: step.doneLine)
+            LogHaptics.success()
+        }
+        .onChange(of: Int(programStore.harbor.camp?.points ?? 0)) { old, new in
+            if isLive, programStore.harbor.isCampStage, new > old { LogHaptics.tick() }
+        }
+        .onChange(of: programStore.harbor.chests.count) { _, count in
+            defer { lastChests = count }
+            guard lastChests >= 0, count > lastChests, let newest = programStore.harbor.chests.last else { return }
+            show(toast: "Chest aboard: \(newest.title)")
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
+        .onChange(of: programStore.harbor.landmarks.count) { _, _ in
+            presentRevealIfDue()
+        }
+        .onChange(of: showHarbor) { _, showing in
+            if !showing { presentRevealIfDue() }
+        }
+        .onChange(of: showFounderPick) { _, showing in
+            if !showing { presentRevealIfDue() }
+        }
+        .onDisappear { healthPollTask?.cancel(); healthPollTask = nil }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await programStore.refresh(modelContext: modelContext) }
+                startHealthPoll()
+            } else {
+                healthPollTask?.cancel()
+                healthPollTask = nil
+            }
+        }
+        .onChange(of: showProfile) { _, showing in
+            guard !showing else { return }
+            Task { await programStore.refresh(modelContext: modelContext) }
+        }
+    }
+
+    // MARK: - Masthead
+
+    private var masthead: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                LogLabel(isLive
+                         ? "Harbor log · Week \(programStore.weekNumber)"
+                         : "Harbor log · Week \(programStore.weekNumber) · \(Date.now.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))")
+                Text("Stoke")
+                    .font(Logbook.display(38))
+                    .foregroundStyle(Logbook.ink)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            Spacer(minLength: 0)
+            if isLive, let source = hub.activeSource {
+                HStack(spacing: 5) {
+                    Circle().fill(Logbook.seafoam).frame(width: 7, height: 7)
+                    Text("Live · \(source.label)")
+                        .font(Logbook.text(12, .semibold))
+                        .foregroundStyle(Logbook.seafoam)
+                }
+            } else if programStore.consecutiveWeeksMet >= 2 {
+                Stamp(top: "Streak", main: "\(programStore.consecutiveWeeksMet) wk", color: Logbook.sea, size: 58, tilt: 8)
+            }
+            Button { showProfile = true } label: {
+                Text(initial)
+                    .font(Logbook.heading(18))
+                    .foregroundStyle(Logbook.ink)
+                    .frame(width: 40, height: 40)
+                    .overlay(Circle().strokeBorder(Logbook.ink, lineWidth: 1.4))
+                    .overlay(Circle().inset(by: 3).strokeBorder(Logbook.ink.opacity(0.4), lineWidth: 0.6))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Profile")
+        }
+        .frame(minHeight: 44)
+    }
+
+    private var initial: String {
+        programStore.displayName.first.map { String($0).uppercased() } ?? "You"
+    }
+
+    // MARK: - Hero
+
+    /// Health hasn't answered yet and nothing is saved: don't flash "0 pts, behind pace".
+    private var checkingLog: Bool {
+        programStore.lastRefreshed == nil && programStore.dayPointsInPeriod.isEmpty && programStore.weekPoints == 0
+    }
+
+    /// The island, full bleed, with this week's tally (or the live log entry) laid over it on a slip of paper.
+    private func hero(_ harbor: HarborState) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                if scenePhase == .active && !showHarbor {
+                    HarborSceneView(state: harbor, style: .card)
+                        .allowsHitTesting(false)
+                } else {
+                    Logbook.seaPale
+                }
+                if harbor.sharks > 0 {
+                    HStack(spacing: 6) {
+                        InkIconView(.shark, size: 16, color: Logbook.paper, weight: 2)
+                        Text("\(harbor.sharks) \(harbor.sharks == 1 ? "shark" : "sharks") circling")
+                            .font(Logbook.text(12, .semibold))
+                            .foregroundStyle(Logbook.paper)
                     }
-                    .accessibilityLabel("Family")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showProfile = true
-                    } label: {
-                        Image(systemName: "person.circle")
-                            .font(.title3)
-                            .foregroundStyle(StokeTheme.terracottaDeep)
-                    }
-                    .accessibilityLabel("Profile")
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Logbook.signal, in: RoundedRectangle(cornerRadius: 3))
+                    .padding(20)
                 }
             }
-            .sheet(isPresented: $showProfile) {
-                ProfileView()
-                    .presentationBackground(StokeTheme.cream)
+            .frame(height: isLive ? 250 : 300)
+            .clipShape(TornEdge(top: true, bottom: false, depth: 5, seed: "hero"))
+            .contentShape(Rectangle())
+            .onTapGesture { revealing = nil; showHarbor = true }
+            .accessibilityElement()
+            .accessibilityLabel(HarborSceneView.accessibilitySummary(harbor))
+            .accessibilityHint("Opens your harbor")
+            .accessibilityAddTraits(.isButton)
+
+            Group {
+                if isLive {
+                    liveCard(harbor)
+                } else {
+                    tallySlip(harbor)
+                }
             }
-            .sheet(isPresented: $showFamily) {
-                FamilyProgressSheet()
-                    .presentationBackground(StokeTheme.cream)
+            .padding(.horizontal, 18)
+            .padding(.top, 14)
+            .padding(.bottom, 18)
+            .paperSlip(top: false, bottom: true, seed: isLive ? "live" : "tally")
+            .rotationEffect(.degrees(isLive ? 0 : -0.6))
+            .padding(.horizontal, 14)
+            .padding(.top, isLive ? -64 : -84)
+        }
+    }
+
+    private func tallySlip(_ harbor: HarborState) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .lastTextBaseline, spacing: 8) {
+                if checkingLog {
+                    Text("––")
+                        .font(Logbook.display(54))
+                        .foregroundStyle(Logbook.inkFaint)
+                } else {
+                    Text("\(Int(programStore.weekPoints.rounded(.down)))")
+                        .font(Logbook.display(54))
+                        .foregroundStyle(Logbook.ink)
+                        .contentTransition(.numericText(value: programStore.weekPoints))
+                }
+                Text("of \(programStore.periodTarget) pts this week")
+                    .font(Logbook.text(14, .medium))
+                    .foregroundStyle(Logbook.inkSoft)
+                Spacer(minLength: 0)
+                if programStore.goalMetThisWeek && !checkingLog {
+                    Stamp(top: "Goal", main: "Met", color: Logbook.seafoam, size: 64, tilt: -10)
+                        .padding(.bottom, -10)
+                }
             }
-            .task {
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            InkGauge(
+                fraction: checkingLog ? 0 : programStore.actualProgressFraction(),
+                pace: checkingLog ? nil : programStore.paceRingDisplayFraction(),
+                tint: programStore.goalMetThisWeek ? Logbook.seafoam : Logbook.ink
+            )
+            Text(checkingLog ? "Checking the log…" : paceLine(harbor))
+                .font(Logbook.note(15))
+                .foregroundStyle(checkingLog ? Logbook.inkSoft : Logbook.ink)
+            if let caption = programStore.goalCaption, !checkingLog {
+                Text(caption)
+                    .font(Logbook.text(12))
+                    .foregroundStyle(Logbook.inkSoft)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func paceLine(_ harbor: HarborState) -> String {
+        if programStore.goalMetThisWeek {
+            guard let built = harbor.landmarks.last else { return "Goal met." }
+            return built.kind == .raft ? "Goal met. The \(built.name.lowercased())'s away." : "Goal met. The \(built.name.lowercased())'s up."
+        }
+        let remaining = max(programStore.periodTarget - Int(programStore.weekPoints.rounded(.down)), 0)
+        let expected = programStore.expectedPointsSoFar()
+        let next = harbor.nextLandmark.name.lowercased()
+        if programStore.weekPoints + 0.5 >= expected {
+            return "On pace. \(remaining) to the \(next)."
+        }
+        if harbor.isCampStage {
+            return "No rush this week. \(remaining) to the \(next)."
+        }
+        return "A little behind. One good session closes the gap: \(remaining) to the \(next)."
+    }
+
+    private func liveCard(_ harbor: HarborState) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let summary = LiveSessionSummary.make(
+                bpm: hub.currentBpm,
+                sessionStart: hub.sessionStartedAt,
+                readings: hub.sessionStartedAt.map { hub.readings(from: $0, to: context.date) } ?? [],
+                zones: programStore.zones,
+                now: context.date
+            )
+            LiveSessionCard(
+                summary: summary,
+                sourceLabel: hub.activeSource?.label ?? "Apple Watch",
+                weekPoints: Int(programStore.weekPoints.rounded(.down)),
+                periodTarget: programStore.periodTarget,
+                nextPointFraction: harbor.nextPointFraction,
+                waiting: !hub.isLive
+            )
+        }
+    }
+
+    // MARK: - Live
+
+    private func startWatch() {
+        guard !startingWatch else { return }
+        liveMessage = nil
+        startingWatch = true
+        Task {
+            let result = await watch.startWatchSession()
+            startingWatch = false
+            switch result {
+            case .started:
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            case .watchAppMissing:
+                liveMessage = "Install Stoke on your Watch from the Watch app on this iPhone, then try again."
+            case .failed(let reason):
+                liveMessage = "Couldn't reach the Watch (\(reason)). Open Stoke on the Watch and tap Start."
+            }
+        }
+    }
+
+    private func endSession() {
+        watch.stopWatchSession()
+        band.disconnect()
+        hub.endSession()
+        Task { await programStore.refresh(modelContext: modelContext) }
+    }
+
+    /// Every plank laid gets a tick; a finished build gets a toast.
+    private func reactToPlanks(_ planks: Int) {
+        defer { lastPlanks = planks }
+        guard lastPlanks >= 0, planks > lastPlanks else { return }
+        let projects = programStore.harbor.completedProjects
+        if projects.count > lastProjects, let finished = projects.last {
+            lastProjects = projects.count
+            show(toast: "\(finished.name) built")
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        } else if isLive {
+            LogHaptics.tick()
+        }
+    }
+
+    private func show(toast text: String) {
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { toast = text }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.6))
+            if toast == text {
+                withAnimation(.easeOut(duration: 0.25)) { toast = nil }
+            }
+        }
+    }
+
+    #if DEBUG
+    private static var demoChestStartsOpen: Bool { DemoMode.isActive && DemoMode.screen == "chestOpen" }
+    #else
+    private static let demoChestStartsOpen = false
+    #endif
+
+    #if DEBUG
+    private func openDemoScreen() {
+        guard DemoMode.isActive, !showFounderPick else { return }
+        switch DemoMode.screen {
+        case "home": programStore.markLandmarksRevealed()
+        case "homeQuests": programStore.markLandmarksRevealed(); scrollTarget = "quests"
+        case "harbor": revealing = nil; programStore.markLandmarksRevealed(); showHarbor = true
+        case "reveal": revealing = programStore.harbor.landmarks.last; showHarbor = true
+        case "chest", "chestOpen": openingChests = Array(programStore.pendingChests.suffix(3))
+        case "collection": programStore.markLandmarksRevealed(); showCollection = true
+        case "healthHelp": programStore.markLandmarksRevealed(); showHealthHelp = programStore.healthProblem != nil
+        default: break
+        }
+    }
+    #endif
+
+    private func presentRevealIfDue() {
+        guard !showHarbor, !showFounderPick, openingChests.isEmpty, let pending = programStore.pendingLandmarkReveal else { return }
+        revealing = pending
+        showHarbor = true
+    }
+
+    private func startHealthPoll() {
+        healthPollTask?.cancel()
+        healthPollTask = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(isLive ? 30 : 12))
+                guard !Task.isCancelled, scenePhase == .active else { return }
                 await programStore.refresh(modelContext: modelContext)
             }
-            .onChange(of: scenePhase) { _, phase in
-                guard phase == .active else { return }
-                Task {
-                    await programStore.refresh(modelContext: modelContext)
-                }
-            }
-            .onChange(of: showProfile) { _, showing in
-                guard !showing else { return }
-                Task {
-                    await programStore.refresh(modelContext: modelContext)
-                }
-            }
         }
     }
 
-    private var streakChip: some View {
-        Label("\(programStore.consecutiveWeeksMet) week streak", systemImage: "flame.fill")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(StokeTheme.sage)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 4)
-    }
-
-    private var todayCard: some View {
-        VStack(spacing: 4) {
-            Text("Today")
-                .font(.subheadline)
-                .foregroundStyle(StokeTheme.inkMuted)
-            Text("\(Int(programStore.todayPoints.rounded()))")
-                .font(.system(size: 44, weight: .semibold, design: .rounded))
-                .foregroundStyle(StokeTheme.terracottaDeep)
-            Text("points")
-                .font(.footnote)
-                .foregroundStyle(StokeTheme.inkMuted)
-            if let zoneLine {
-                Text(zoneLine)
-                    .font(.caption)
-                    .foregroundStyle(StokeTheme.inkMuted)
-                    .padding(.top, 4)
+    /// Shown once, after a long silence ends: the goal was eased while nothing was recorded, and why.
+    private func welcomeBackCard(target: Int) -> some View {
+        LedgerSection("Welcome back") {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("No heart rate for a while, so nothing counted against you. Streak and harbor are safe. This week's goal is \(target), so it's winnable.")
+                    .font(Logbook.text(14))
+                    .foregroundStyle(Logbook.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Got it") { programStore.dismissComebackNotice() }
+                    .buttonStyle(LogbookButtonStyle(kind: .text))
             }
-        }
-        .frame(maxWidth: .infinity)
-        .stokeCard()
-    }
-
-    /// "12 min easy · 8 min tempo" — shows where today's points came from.
-    private var zoneLine: String? {
-        let minutes = programStore.todayZoneMinutes
-        let labeled: [(String, Double)] = [
-            ("easy", minutes["zone2"] ?? 0),
-            ("tempo", minutes["zone3"] ?? 0),
-            ("brisk", minutes["zone4"] ?? 0),
-        ]
-        let parts = labeled
-            .filter { $0.1 >= 1 }
-            .map { "\(Int($0.1.rounded())) min \($0.0)" }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-
-    /// Last week's recap for the first few days of a new week.
-    private var recentRecap: WeekRecapRecord? {
-        guard let recap = recaps.first else { return nil }
-        let calendar = Calendar.current
-        let days = calendar.dateComponents(
-            [.day],
-            from: calendar.startOfDay(for: recap.endDate),
-            to: calendar.startOfDay(for: Date())
-        ).day ?? 99
-        return days <= 3 ? recap : nil
-    }
-
-    private func recapCard(_ recap: WeekRecapRecord) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(
-                recap.metTarget ? "Last week: goal met" : "Last week",
-                systemImage: recap.metTarget ? "checkmark.seal.fill" : "calendar"
-            )
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(recap.metTarget ? StokeTheme.sage : StokeTheme.terracottaDeep)
-            Text(recap.summary)
-                .font(.subheadline)
-                .foregroundStyle(StokeTheme.ink)
-            Text("\(recap.greenDayCount) of \(recap.dayCount) strong days")
-                .font(.caption)
-                .foregroundStyle(StokeTheme.inkMuted)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .stokeCard()
-    }
-
-    private var weekSection: some View {
-        VStack(spacing: 16) {
-            TimelineView(.periodic(from: .now, by: 60.0)) { context in
-                WeekProgressRingView(
-                    actualFraction: programStore.actualProgressFraction(),
-                    paceDisplayFraction: programStore.paceRingDisplayFraction(now: context.date),
-                    weekPoints: Int(programStore.weekPoints.rounded()),
-                    periodTarget: programStore.periodTarget
-                )
-            }
-
-            HStack(spacing: 16) {
-                legendItem(color: StokeTheme.progressFill, label: "You")
-                legendItem(color: StokeTheme.paceFill, label: "Pace")
-            }
-            .font(.caption)
-            .foregroundStyle(StokeTheme.inkMuted)
-
-            DayTilesView(
-                dates: programStore.currentPeriod.datesInPeriod(),
-                pointsByDay: programStore.dayPointsInPeriod
-            )
-
-            if let caption = programStore.goalCaption {
-                Text(caption)
-                    .font(.caption)
-                    .foregroundStyle(StokeTheme.inkMuted)
-                    .multilineTextAlignment(.center)
-            }
-        }
-        .stokeCard()
-    }
-
-    private var paceLine: some View {
-        TimelineView(.periodic(from: .now, by: 60.0)) { context in
-            Text(programStore.paceStatus(now: context.date))
-                .font(.body.weight(.medium))
-                .foregroundStyle(StokeTheme.ink)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-        }
-    }
-
-    private func legendItem(color: Color, label: String) -> some View {
-        HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            Text(label)
         }
     }
 }
