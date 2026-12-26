@@ -1343,6 +1343,43 @@ enum HarborModels {
         return root
     }
 
+    /// An arm with a hammer that swings from the shoulder.
+    static func hammerArm() -> Entity {
+        var m = IslandMesh()
+        m.paint(.skin2)
+        m.rod(from: .zero, to: [0, -0.01, 0.05], radius: 0.01, segments: 5)
+        m.paint(.woodDark, 2)
+        m.rod(from: [0, -0.03, 0.05], to: [0, 0.06, 0.055], radius: 0.006, segments: 5)
+        m.paint(.ink, 3)
+        m.box([0.022, 0.022, 0.05], at: xf(0, 0.062, 0.055), radius: 0.003)
+        let arm = m.entity(name: "tool")
+        arm.position = [0.04, 0.128, 0.006]
+        return arm
+    }
+
+    /// What someone carries in front of them.
+    static func cargo(_ cargo: HarborWorker.Cargo) -> Entity {
+        var rng = IslandRandom("cargo")
+        var m = IslandMesh()
+        switch cargo {
+        case .fish:
+            m.crate([0, 0.07, 0.075], size: 0.085, rng: &rng, fish: true)
+        case .planks:
+            for i in 0..<3 {
+                m.paint(.wood, rng.shade(2))
+                m.box([0.24, 0.014, 0.034], at: xf(rng.jitter(0.012), 0.09 + Float(i) * 0.015, 0.06), radius: 0.003)
+            }
+        }
+        return m.entity(name: "cargo")
+    }
+
+    static func spyglass() -> Entity {
+        var m = IslandMesh()
+        m.paint(.yellow, 3)
+        m.rod(from: [0.012, 0.184, 0.03], to: [0.012, 0.19, 0.1], radius: 0.008, segments: 6)
+        return m.entity(name: "spyglass")
+    }
+
     static func sharkFin() -> Entity {
         var m = IslandMesh()
         m.paint(.shark)

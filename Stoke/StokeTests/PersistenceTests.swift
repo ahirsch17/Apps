@@ -110,7 +110,7 @@ final class PersistenceTests: XCTestCase {
         await world.playDay(.easy(20))
         let before = world.store.harbor
         XCTAssertEqual(before.landmarks.count, 1)
-        XCTAssertEqual(before.planksLaid, 80)
+        XCTAssertEqual(before.planksFromEffort, 80)
         world.store.markLandmarksRevealed()
 
         world.relaunch()

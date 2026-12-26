@@ -133,7 +133,7 @@ final class HarborRewardsTests: XCTestCase {
         let harbor = HarborState.compute(closedWeeks: weeks, currentWeekPoints: 0, currentWeekMet: false, playerID: "dupes")
         XCTAssertGreaterThan(harbor.duplicatePlanks, 0, "Hundreds of chests from a 44-piece catalog must repeat.")
         XCTAssertEqual(harbor.planksFromEffort, 30 * 120)
-        XCTAssertEqual(harbor.planksLaid, 30 * 120 + harbor.duplicatePlanks)
+        XCTAssertEqual(harbor.planksLaid, 30 * 120 + harbor.duplicatePlanks + harbor.economy.tradePlanks)
         XCTAssertEqual(harbor.chests.count, 30 * (8 + 1))
     }
 

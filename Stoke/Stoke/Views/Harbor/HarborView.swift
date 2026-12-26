@@ -26,9 +26,9 @@ struct HarborView: View {
                 if !showingReveal {
                     VStack(alignment: .leading, spacing: 12) {
                         BuildingNowRow(harbor: harbor, weekPoints: Int(programStore.weekPoints.rounded(.down)), weekGoal: programStore.periodTarget)
-                        if !harbor.isCampStage, harbor.sharks > 0 || harbor.defenses.tier > 0 || harbor.camp != nil {
+                        if !harbor.isCampStage {
                             InkRule()
-                            DefensesRow(defenses: harbor.defenses, sharks: harbor.sharks, founder: harbor.founder)
+                            IslandLifeRow(harbor: harbor)
                         }
                         InkRule()
                         HStack(alignment: .firstTextBaseline) {
@@ -109,7 +109,7 @@ struct HarborView: View {
     private func sharkBanner(_ harbor: HarborState) -> some View {
         HStack(alignment: .top, spacing: 10) {
             InkIconView(.shark, size: 22, color: Logbook.paper, weight: 1.8)
-            Text(Self.sharkLine(harbor.sharks, taking: Int((100 * (1 - harbor.fishRate / HarborState.fishRate(boats: harbor.boats, sharks: 0, founder: harbor.founder))).rounded())))
+            Text(Self.sharkLine(harbor.sharks, taking: Int((100 * (1 - harbor.fishRate / HarborState.fishRate(boats: harbor.economy.fishers, sharks: 0, founder: harbor.founder))).rounded())))
                 .font(Logbook.text(14, .medium))
                 .foregroundStyle(Logbook.paper)
                 .fixedSize(horizontal: false, vertical: true)

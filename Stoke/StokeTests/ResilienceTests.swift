@@ -245,7 +245,8 @@ final class ResilienceTests: XCTestCase {
         XCTAssertTrue(world.history().isEmpty, "Week 1 is still waiting for a good read.")
         XCTAssertEqual(world.store.weekPoints, 102, accuracy: 0.01)
         XCTAssertEqual(world.store.harbor.landmarks.count, 0, "102 beats the old goal (100) but not the real one (103), and week 1's landmark waits for it to close.")
-        XCTAssertEqual(world.store.harbor.planksLaid, 162, "Planks from the waiting week still stand: the harbor never shrinks while a week waits.")
+        let whileWaiting = world.store.harbor.planksLaid
+        XCTAssertEqual(world.store.harbor.planksFromEffort, 162, "Planks from the waiting week still stand: the harbor never shrinks while a week waits.")
 
         // Health recovers. Week 1 closes (raising the goal to 103), and 102 correctly does not earn week 2's build.
         world.health.failReadsStartingBefore = nil
@@ -253,6 +254,7 @@ final class ResilienceTests: XCTestCase {
         XCTAssertEqual(world.store.weeklyTarget, 103)
         XCTAssertEqual(world.history().count, 1)
         XCTAssertEqual(world.store.harbor.landmarks.count, 1, "Only week 1's landmark; week 2 earned none.")
-        XCTAssertEqual(world.store.harbor.planksLaid, 162, "Closing the week moves its planks into history without counting them twice.")
+        XCTAssertGreaterThanOrEqual(world.store.harbor.planksLaid, whileWaiting, "Closing a week never takes planks back.")
+        XCTAssertEqual(world.store.harbor.planksFromEffort, 162, "Closing the week moves its planks into history without counting them twice.")
     }
 }

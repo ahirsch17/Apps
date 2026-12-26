@@ -228,6 +228,15 @@ On camp open the player should see within ~2 seconds:
 - Hauls from Health minutes + village extras.  
 - Auto-progress spends stock so spectator play still moves roofs (no Build/Train/Move chore UI).
 
+### The working economy (`HarborEconomy.swift`)
+Effort → crewed boats → fish → food first, spare traded for planks → homes and boats → people → crew.
+- One point always lays at least one plank. Trade is extra, and capped so effort builds most of the island.
+- Every founder lays the same planks for the same effort. Perks only change the larder.
+- No trade while there's less than a week of food, so the first week never trades.
+- Planks, people and buildings shown are never taken back, including while a finished week waits to close.
+- Newcomers may wait for food; meeting the weekly goal always lets them in. Nobody leaves or starves.
+- Worked out from week history every time. Only `harbor.openDoorsThrough` is saved, so older islands keep everyone.
+
 ### Art bar (non-negotiable for “not slop”)
 - Pier = packed planks under buildings that belong on it.  
 - No free-floating pads for dock buildings.  

@@ -14,6 +14,7 @@ Weekly heart-rate goal for building a cardio base. Stoke reads heart rate from A
 | Recap | When a week closes, Home shows last week's result and next week's goal for a few days. |
 | Rewards | Week streak, badge tiles for met weeks, milestones. |
 | Harbor | The island starts broken and abandoned. Points lay planks, and the first 11 builds each repair a ruin: the pier, boats, workshops and three homes. The ground greens around every repair, and two people move in with each home. After that, new homes go up on new land that joins the island, and older homes are upgraded in place. A met week raises a landmark. A missed week brings a shark that takes fish. Buildings are never taken away. |
+| Island life | Points send crewed boats out for fish. Everyone eats first; with a week of food stored, a trader swaps the spare for extra planks. Planks become homes and boats, homes bring people, and people crew the next boat. You can see them work. It runs itself. |
 | First week | A new player starts shipwrecked: campfire, salvage, lean-to, fishing spot, then a raft when the first goal is met. |
 | Chests | One for every 30 zone minutes (up to 12 a week). 44 collectibles. Duplicates become planks. Nothing is for sale. |
 | Side quests | Optional each week: intervals, one long easy session, two strength sessions. Each adds a building. |

@@ -38,15 +38,16 @@ final class RetentionLoopTests: XCTestCase {
         // Week 2: nothing. A shark arrives when it closes.
         for _ in 0..<7 { await world.playDay() }
         XCTAssertEqual(world.store.harbor.sharks, 1)
-        let fishBefore = world.store.harbor.fish
 
         // 30 tempo minutes this week = 60 points. The shark takes its share, cut by the lookout the first 60 points built.
         await world.playDay(.tempo(30))
-        let caught = world.store.harbor.fish - fishBefore
         XCTAssertEqual(world.store.harbor.defenses.tier, 1, "60 points so far is enough for the lookout post.")
-        let rate = HarborState.fishRate(boats: world.store.harbor.boats, sharks: 1, defenses: 1)
+        let rate = HarborState.fishRate(boats: world.store.harbor.economy.fishers, sharks: 1, defenses: 1)
         XCTAssertEqual(world.store.harbor.fishRate, rate)
-        XCTAssertEqual(caught, 39, "The shark takes 35% of 60 points with the lookout up, instead of half.")
+        let unharmed = HarborState.fishRate(boats: world.store.harbor.economy.fishers, sharks: 0)
+        XCTAssertEqual(rate, unharmed * 0.65, accuracy: 0.001, "The shark takes 35% with the lookout up, instead of half.")
+        XCTAssertGreaterThan(world.store.harbor.economy.caught, 0)
+        XCTAssertLessThanOrEqual(world.store.harbor.economy.caught, 60 * rate + 0.001)
 
         // Finish the goal: the shark leaves the moment the goal is met.
         await world.playDay(.tempo(30))

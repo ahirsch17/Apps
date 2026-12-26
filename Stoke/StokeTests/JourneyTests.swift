@@ -161,7 +161,7 @@ final class JourneyTests: XCTestCase {
         XCTAssertEqual(world.store.bestWeekStreak, 2)
         XCTAssertEqual(world.store.harbor.landmarks.count, 2)
         // The harbor still got a plank for every point from the three tempo sessions.
-        XCTAssertEqual(world.store.harbor.planksLaid, 180)
+        XCTAssertEqual(world.store.harbor.planksFromEffort, 180)
         // And we're now in the week that began Sunday Jan 25.
         XCTAssertEqual(world.store.currentPeriod.start, Cal.cal.startOfDay(for: Cal.date(2026, 1, 25)))
     }

@@ -196,6 +196,7 @@ struct SessionRecapCard: View {
     /// Points still to go this week.
     var remaining: Int
     var nextLandmark: String
+    var haul = SessionHaul()
     let onDone: () -> Void
 
     var body: some View {
@@ -215,6 +216,17 @@ struct SessionRecapCard: View {
                     .font(Logbook.note(15))
                     .foregroundStyle(Logbook.ink)
                     .fixedSize(horizontal: false, vertical: true)
+                if let caught = haul.line {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        InkIconView(.fish, size: 18, color: Logbook.sea, weight: 1.8)
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
+                        Text(caught)
+                            .font(Logbook.note(15))
+                            .foregroundStyle(Logbook.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
                 Button("Done", action: onDone)
                     .buttonStyle(LogbookButtonStyle(kind: .text))
             }
@@ -363,6 +375,57 @@ struct BuildingNowRow: View {
             if project.isRepair { return "\(toGo) planks to go. Every point mends a bit more." }
             return "\(toGo) planks to go. The crew's waiting."
         }
+    }
+}
+
+/// The island's people at work: what they caught, what it was traded for, and who does what.
+struct IslandLifeRow: View {
+    var harbor: HarborState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Island life")
+                    .font(Logbook.heading(20))
+                    .foregroundStyle(Logbook.ink)
+                Spacer()
+                Text(harbor.foodLine)
+                    .font(Logbook.note(15))
+                    .foregroundStyle(Logbook.inkSoft)
+            }
+            HStack(alignment: .top, spacing: 0) {
+                fact(.fish, Int(harbor.economy.caught), "caught this week")
+                fact(.plank, harbor.economy.weekTradePlanks, "extra planks")
+                fact(.villager, harbor.villagers, harbor.villagers == 1 ? "person" : "people")
+            }
+            Text(harbor.jobs.map { $0.role.title($0.count) }.joined(separator: ", "))
+                .font(Logbook.text(14, .medium))
+                .foregroundStyle(Logbook.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(harbor.economyLine)
+                .font(Logbook.note(15))
+                .foregroundStyle(Logbook.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func fact(_ icon: InkIcon, _ value: Int, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                InkIconView(icon, size: 18, color: Logbook.sea, weight: 1.8)
+                Text("\(value)")
+                    .font(Logbook.figures(20, .bold))
+                    .foregroundStyle(Logbook.ink)
+                    .contentTransition(.numericText(value: Double(value)))
+            }
+            Text(label)
+                .font(Logbook.text(13))
+                .foregroundStyle(Logbook.inkSoft)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

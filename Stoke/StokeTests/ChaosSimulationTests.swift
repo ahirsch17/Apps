@@ -224,7 +224,7 @@ final class ChaosSimulationTests: XCTestCase {
         XCTAssertFalse(world.store.goalMetThisWeek, "A new week has started.")
         XCTAssertEqual(end.landmarks, end.weeks.filter(\.met).count, "Week 104's landmark comes when it closes.")
         XCTAssertEqual(world.store.harbor.planksFromEffort, end.weeks.reduce(0) { $0 + $1.points } + Int(world.store.weekPoints.rounded()), accuracy: end.weeks.count + 1)
-        XCTAssertEqual(end.planks, world.store.harbor.planksFromEffort + world.store.harbor.duplicatePlanks)
+        XCTAssertEqual(end.planks, world.store.harbor.planksFromEffort + world.store.harbor.duplicatePlanks + world.store.harbor.economy.tradePlanks)
         XCTAssertGreaterThan(world.store.harbor.chests.count, 103, "Two years of goal weeks earn a chest every week, plus zone chests.")
         // Nothing in the world is left half-saved after all of that.
         world.relaunch()

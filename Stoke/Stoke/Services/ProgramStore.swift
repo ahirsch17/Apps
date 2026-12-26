@@ -37,6 +37,7 @@ final class ProgramStore {
         static let harborCache = "harbor.cache"
         static let founder = "harbor.founder"
         static let shipwreckStart = "harbor.shipwreckStart"
+        static let openDoorsThrough = "harbor.openDoorsThrough"
         static let activityLedger = "harbor.activityLedger"
         static let chestsOpened = "harbor.chestsOpened"
     }
@@ -89,6 +90,10 @@ final class ProgramStore {
     /// The player started from a shipwreck: their first week builds a camp and a raft before the harbor opens.
     /// Only ever set for someone brand new, so an existing island is never rebuilt.
     private(set) var shipwreckStart = false
+
+    /// The week this island moved to the food-and-trade economy, as a week key. Weeks up to then never make people
+    /// wait for food, so nobody already living there goes missing. 0 for islands that began with it.
+    private var openDoorsThrough = 0
 
     /// `freshStart` is a brand-new player picking their first founder (not an existing player being asked to pick).
     func chooseFounder(_ pick: HarborFounder, freshStart: Bool = false) {
@@ -254,6 +259,7 @@ final class ProgramStore {
         var playerID: String
         var shipwreck: Bool
         var target: Double
+        var openDoorsThrough: Int
     }
 
     /// The last harbor and what it came from. Home asks for the harbor many times per redraw.
@@ -285,10 +291,30 @@ final class ProgramStore {
             founder: founder,
             playerID: playerID,
             shipwreck: shipwreckStart,
-            target: Double(periodTarget)
+            target: Double(periodTarget),
+            openDoorsThrough: openDoorsThrough
         )
         if let harborMemo, harborMemo.inputs == inputs { return harborMemo.state }
-        let state = HarborState.compute(
+        let state = Self.island(from: inputs)
+        harborMemo = (inputs, state)
+        return state
+    }
+
+    /// What a finished session did for the island: this week with it, less this week without it.
+    func haul(fromSession points: Double) -> SessionHaul {
+        let now = harbor.economy
+        guard points > 0, var inputs = harborMemo?.inputs else { return SessionHaul() }
+        inputs.points = max(inputs.points - points, 0)
+        let before = Self.island(from: inputs).economy
+        return SessionHaul(
+            caught: max(Int((now.caught - before.caught).rounded()), 0),
+            traded: max(Int((now.traded - before.traded).rounded()), 0),
+            planks: max(now.weekTradePlanks - before.weekTradePlanks, 0)
+        )
+    }
+
+    private static func island(from inputs: HarborInputs) -> HarborState {
+        HarborState.compute(
             closedWeeks: inputs.closedWeeks,
             unclosedWeeks: inputs.waiting,
             currentWeekPoints: inputs.points,
@@ -298,10 +324,9 @@ final class ProgramStore {
             founder: inputs.founder,
             playerID: inputs.playerID,
             shipwreck: inputs.shipwreck,
-            currentWeekTarget: inputs.target
+            currentWeekTarget: inputs.target,
+            openDoorsThrough: inputs.openDoorsThrough
         )
-        harborMemo = (inputs, state)
-        return state
     }
 
     /// The newest landmark the player hasn't watched go up yet.
@@ -398,6 +423,10 @@ final class ProgramStore {
         landmarksRevealed = max(defaults.integer(forKey: Keys.landmarksRevealed), 0)
         founder = defaults.string(forKey: Keys.founder).flatMap(HarborFounder.init(rawValue:))
         shipwreckStart = defaults.bool(forKey: Keys.shipwreckStart)
+        if defaults.object(forKey: Keys.openDoorsThrough) == nil {
+            defaults.set(onboardingComplete ? HarborWeek.key(for: currentPeriod.end) : 0, forKey: Keys.openDoorsThrough)
+        }
+        openDoorsThrough = defaults.integer(forKey: Keys.openDoorsThrough)
         if let data = defaults.data(forKey: Keys.activityLedger),
            let ledger = try? JSONDecoder().decode([String: HarborActivity].self, from: data) {
             activityLedger = ledger
@@ -461,6 +490,8 @@ final class ProgramStore {
         self.silentWeeksInARow = 0
         self.comebackNoticeTarget = nil
 
+        openDoorsThrough = 0
+        defaults.set(0, forKey: Keys.openDoorsThrough)
         defaults.removeObject(forKey: Keys.lastRolloverPeriodEnd)
         defaults.removeObject(forKey: Keys.previousWeekEarned)
         defaults.removeObject(forKey: Keys.previousWeekTarget)
@@ -498,6 +529,7 @@ final class ProgramStore {
         landmarksRevealed = 0
         founder = nil
         shipwreckStart = false
+        openDoorsThrough = 0
         activityLedger = [:]
         ledgerNeedsSaving = false
         todayInputs = nil

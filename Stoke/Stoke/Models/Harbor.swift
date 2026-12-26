@@ -82,6 +82,11 @@ struct HarborState: Equatable {
     /// Fish caught per point, before boats and sharks.
     static let fishPerPoint = 1.0
     static let fishPerBoatBonus = 0.25
+    /// Past this many boats the bay is busy, and each extra one adds less.
+    static let fullCatchBoats = 8
+    static let fishPerExtraBoatBonus = 0.1
+    /// The bay only holds so many fish: more boats than this catch no more, so stores stop piling up after a year.
+    static let busyBayBoats = 40
     /// Each villager eats this many fish a week; the rest is the stockpile.
     static let fishEatenPerVillager = 4.0
 
@@ -112,6 +117,8 @@ struct HarborState: Equatable {
     /// The shipwreck camp, for players who started from a wreck. Nil for everyone else.
     var camp: ShipwreckCamp? = nil
     var defenses = HarborDefenses(points: 0)
+    /// Who works, what they caught, and what the trader made of it.
+    var economy = HarborEconomy()
 
     /// The first week of a shipwreck start: only the camp is shown and nothing can raid it.
     var isCampStage: Bool { camp?.isActive == true }
@@ -144,15 +151,16 @@ struct HarborState: Equatable {
 
     var duplicatePlanks: Int { collection.duplicatePlanks }
 
-    /// Planks from heart-rate effort alone: one per point, before any duplicate bonus.
-    var planksFromEffort: Int { planksLaid - duplicatePlanks }
+    /// Planks from heart-rate effort alone: one per point, before duplicates and the trader's planks.
+    var planksFromEffort: Int { planksLaid - duplicatePlanks - economy.tradePlanks }
 
     /// Fish come in at a reduced rate while sharks circle.
-    var fishRate: Double { Self.fishRate(boats: boats, sharks: sharks, founder: founder, defenses: defenses.tier) }
+    var fishRate: Double { Self.fishRate(boats: economy.fishers, sharks: sharks, founder: founder, defenses: defenses.tier) }
 
     /// Sharks take half the catch (a quarter against the ranger); each defense standing cuts what they take.
     static func fishRate(boats: Int, sharks: Int, founder: HarborFounder? = nil, defenses: Int = 0) -> Double {
-        var base = fishPerPoint * (1 + fishPerBoatBonus * Double(boats))
+        let near = Double(min(boats, fullCatchBoats)), far = Double(min(max(boats - fullCatchBoats, 0), busyBayBoats - fullCatchBoats))
+        var base = fishPerPoint * (1 + fishPerBoatBonus * near + fishPerExtraBoatBonus * far)
         if founder == .fisher { base *= 1.2 }
         guard sharks > 0 else { return base }
         let taken = (founder == .ranger ? 0.25 : 0.5) * HarborDefenses.lossFactor[min(max(defenses, 0), 3)]
@@ -180,6 +188,8 @@ struct HarborState: Equatable {
     ///   - shipwreck: the player started from a wreck. Their first week builds the camp instead of the harbor,
     ///     brings no sharks, and its goal launches the raft as the first landmark.
     ///   - currentWeekTarget: this week's goal, used only to draw the raft's progress in the first week.
+    ///   - openDoorsThrough: weeks up to this key never make newcomers wait for food. Set for islands that were
+    ///     lived on before food mattered, so nobody already there goes missing.
     static func compute(
         closedWeeks: [HarborWeek],
         unclosedPoints: Double = 0,
@@ -191,7 +201,8 @@ struct HarborState: Equatable {
         founder: HarborFounder? = nil,
         playerID: String = "",
         shipwreck: Bool = false,
-        currentWeekTarget: Double = 0
+        currentWeekTarget: Double = 0,
+        openDoorsThrough: Int = 0
     ) -> HarborState {
         // A shipwreck's first week is the earliest week known: closed, waiting to close, or this one.
         enum WreckWeek { case none, closed, waiting, current }
@@ -212,8 +223,8 @@ struct HarborState: Equatable {
         var harborLifetime = 0.0
         var landmarkCount = 0
         var sharks = 0
-        var fishStock = 0.0
-        var completedCount = 0
+        // What the sharks would be without a founder's perk, for the trade every founder shares.
+        var plainSharks = 0
         var chests: [HarborChest] = []
         // Tallied as chests are earned. Recounting every chest for every week made a year of history slow to draw.
         var collection = HarborCollection()
@@ -223,13 +234,7 @@ struct HarborState: Equatable {
         let sharkCap = maxSharks(for: founder)
         let startingVillagers = shipwreck ? castawaysAtStart : villagersAtStart
 
-        // Running totals over the builds finished so far. Builds only ever get added, so nothing is recounted.
-        var tally = BuildTally(founder: founder)
-        func boatsBuilt(_ completed: Int) -> Int { tally.advance(to: completed); return tally.boats }
-        func homesBuilt(_ completed: Int) -> Int { tally.advance(to: completed); return tally.homes }
-        func villagerCount(completed: Int, landmarks: Int) -> Int {
-            startingVillagers + 2 * homesBuilt(completed) + landmarks
-        }
+        var works = IslandWorks(founder: founder, people: startingVillagers, raftFirst: raftLaunched)
         func earn(week: HarborWeek, key: Int, goalMet: Bool, quests: Bool = true) {
             let earned = HarborChest.earned(weekKey: key, activity: week.activity, goalMet: goalMet, playerID: playerID)
             chests += earned
@@ -249,25 +254,32 @@ struct HarborState: Equatable {
             let isWreck = wreckWeek == .closed && index == 0
             // Sharks that arrived after earlier misses cut this week's catch; defenses built so far cut what they take.
             let defending = HarborDefenses.tier(for: harborLifetime + (isWreck ? 0 : points))
-            // The camp doesn't fish yet: its only catch is what the raft brings back.
-            if !isWreck { fishStock += points * fishRate(boats: boatsBuilt(completedCount), sharks: sharks, founder: founder, defenses: defending) }
+            let key = week.key != 0 ? week.key : index + 1
             lifetime += points
-            if !isWreck { harborLifetime += points }
-            earn(week: week, key: week.key != 0 ? week.key : index + 1, goalMet: week.met, quests: !isWreck)
-            completedCount = projectsCompleted(planks: planks(for: harborLifetime) + bonusPlanks)
+            earn(week: week, key: key, goalMet: week.met, quests: !isWreck)
+            // The camp doesn't fish yet: its only catch is what the raft brings back.
+            if !isWreck {
+                works.openDoors = key <= openDoorsThrough
+                works.play(points: points, from: harborLifetime, bonusPlanks: bonusPlanks, landmarks: landmarkCount, sharks: sharks, plainSharks: plainSharks, defenses: defending)
+                harborLifetime += points
+            }
             if week.met {
                 landmarkCount += 1
                 sharks = 0
-                if isWreck { fishStock += ShipwreckCamp.firstCatch }
+                plainSharks = 0
+                works.meetGoal(landmarks: landmarkCount, firstCatch: isWreck)
             } else if !isWreck {
                 sharks = min(sharks + 1, sharkCap)
-                // A raid: each shark takes a villager's share of the stockpile.
-                fishStock = max(fishStock - raidLoss(sharks: sharks, founder: founder, defenses: defending), 0)
+                plainSharks = min(plainSharks + 1, maxSharks(for: nil))
+                works.raid(sharks: sharks, plainSharks: plainSharks, defenses: defending)
             }
-            fishStock = max(fishStock - Double(villagerCount(completed: completedCount, landmarks: landmarkCount)) * fishEatenPerVillager, 0)
+            works.eat()
         }
 
+        // Each open week is played with the duplicates known by its own end, just as it will be once it closes.
+        var bonusByOpenWeek: [Int] = []
         for (index, week) in unclosedWeeks.enumerated() {
+            defer { bonusByOpenWeek.append(bonusPlanks) }
             earn(week: week, key: week.key != 0 ? week.key : 100_000 + index, goalMet: false, quests: !(wreckWeek == .waiting && index == 0))
         }
         let current = HarborWeek(points: currentWeekPoints, met: currentWeekMet, closed: false, key: currentWeekKey, activity: currentActivity)
@@ -278,12 +290,29 @@ struct HarborState: Equatable {
         let thisWeekForHarbor = thisWeek - (wreckWeek == .waiting || wreckWeek == .current ? wreckPoints : 0)
         harborLifetime += thisWeekForHarbor
         let defenses = HarborDefenses(points: harborLifetime)
-        fishStock += thisWeekForHarbor * fishRate(boats: boatsBuilt(completedCount), sharks: sharks, founder: founder, defenses: defenses.tier)
+        // The first week still open starts from settled history, so its trade is final. Weeks after it might still
+        // gain a shark or an empty larder when it closes, so theirs waits: planks shown must never be taken back.
+        works.openDoors = openDoorsThrough > 0 && currentWeekKey <= openDoorsThrough
+        var laidSoFar = harborLifetime - thisWeekForHarbor
+        var tradeIsFinal = unclosedPoints <= 0
+        func playOpen(_ points: Double, bonus: Int) {
+            works.play(points: points, from: laidSoFar, bonusPlanks: bonus, landmarks: landmarkCount, sharks: sharks, plainSharks: plainSharks,
+                       defenses: HarborDefenses.tier(for: laidSoFar + points), trades: tradeIsFinal)
+            laidSoFar += points
+        }
+        if unclosedPoints > 0 { playOpen(unclosedPoints, bonus: bonusPlanks) }
+        for (index, week) in unclosedWeeks.enumerated() where !(wreckWeek == .waiting && index == 0) {
+            playOpen(max(week.points, 0), bonus: bonusByOpenWeek[index])
+            tradeIsFinal = false
+        }
+        if wreckWeek == .waiting { tradeIsFinal = false }
+        works.startCounting()
+        if wreckWeek != .current { playOpen(max(currentWeekPoints, 0), bonus: bonusPlanks) }
         lifetime += thisWeek
         if currentWeekMet {
             landmarkCount += 1
             sharks = 0
-            if wreckWeek == .current { fishStock += ShipwreckCamp.firstCatch }
+            works.meetGoal(landmarks: landmarkCount, firstCatch: wreckWeek == .current)
         }
 
         let camp: ShipwreckCamp? = wreckWeek == .none ? nil : ShipwreckCamp(
@@ -297,7 +326,7 @@ struct HarborState: Equatable {
         )
         let raftFirst = raftLaunched
 
-        let laid = planks(for: harborLifetime) + bonusPlanks
+        let laid = planks(for: harborLifetime) + bonusPlanks + works.tradePlanks
         let completed = projectsCompleted(planks: laid)
         let spent = (0..<completed).reduce(0) { $0 + plankCost(at: $1) }
 
@@ -311,17 +340,18 @@ struct HarborState: Equatable {
             nextPlankFraction: harborLifetime - Double(planks(for: harborLifetime)) * pointsPerPlank,
             landmarks: (0..<landmarkCount).map { landmark(listIndex: $0, raftFirst: raftFirst, founder: founder) },
             sharks: sharks,
-            fish: Int(fishStock.rounded(.down)),
-            villagers: villagerCount(completed: completed, landmarks: landmarkCount),
-            boats: boatsBuilt(completed),
-            homes: homesBuilt(completed),
+            fish: Int(works.home.larder.rounded(.down)),
+            villagers: works.home.people,
+            boats: works.boats(completed),
+            homes: works.homes(completed),
             thisWeekLandmarkBuilt: currentWeekMet,
             chests: chests,
             collection: collection,
             branchBuilds: branchBuilds,
             quests: SideQuest.allCases.map { SideQuestProgress(quest: $0, progress: $0.progress(in: currentActivity)) },
             camp: camp,
-            defenses: defenses
+            defenses: defenses,
+            economy: works.economy(completed: completed, landmarks: landmarkCount, defenses: defenses.tier)
         )
     }
 
@@ -337,6 +367,8 @@ struct HarborState: Equatable {
         let projects = (0..<completed).map { project(at: $0, founder: founder) }
         let landmarkList = (0..<max(landmarks, 0)).map { landmark(at: $0, founder: founder) }
         let homes = projects.filter(\.isHome).count
+        let boats = projects.filter(\.isBoat).count
+        let people = villagers ?? villagersAtStart + 2 * homes + landmarkList.count
         return HarborState(
             founder: founder,
             lifetimePoints: 0,
@@ -348,10 +380,15 @@ struct HarborState: Equatable {
             landmarks: landmarkList,
             sharks: 0,
             fish: fish ?? completed * 12,
-            villagers: villagers ?? villagersAtStart + 2 * homes + landmarkList.count,
-            boats: projects.filter(\.isBoat).count,
+            villagers: people,
+            boats: boats,
             homes: homes,
-            thisWeekLandmarkBuilt: false
+            thisWeekLandmarkBuilt: false,
+            economy: HarborEconomy(
+                fishers: HarborEconomy.crew(boats: boats, people: people),
+                hasSmoker: projects.contains { $0.kind == .dryingRack } || landmarkList.contains { $0.kind == .smokehouse },
+                hasTrader: completed > 0
+            )
         )
     }
 
@@ -376,17 +413,23 @@ struct HarborState: Equatable {
         return index + max(remaining, 0) / overflowCost
     }
 
+    /// Planks it takes to finish the first `count` builds.
+    static func planksNeeded(forBuilds count: Int) -> Int {
+        planCosts.prefix(count).reduce(0, +) + max(count - planCosts.count, 0) * overflowCost
+    }
+
     static func plankCost(at index: Int) -> Int {
         index < planCosts.count ? planCosts[index] : overflowCost
     }
 
     /// Boats and homes among the first `count` builds, counted forward as the harbor grows.
-    private struct BuildTally {
+    struct BuildTally {
         let kinds: [HarborProject.Kind]
         let cycle: [HarborProject.Kind]
         private(set) var count = 0
         private(set) var boats = 0
         private(set) var homes = 0
+        private(set) var racks = 0
 
         init(founder: HarborFounder?) {
             kinds = HarborState.plan(for: founder).map(\.0)
@@ -394,11 +437,12 @@ struct HarborState: Equatable {
         }
 
         mutating func advance(to target: Int) {
-            if target < count { count = 0; boats = 0; homes = 0 }
+            if target < count { count = 0; boats = 0; homes = 0; racks = 0 }
             while count < target {
                 let kind = count < kinds.count ? kinds[count] : cycle[(count - kinds.count) % cycle.count]
                 if kind == .rowboat || kind == .fishingBoat || kind == .sailboat { boats += 1 }
                 if kind == .hut { homes += 1 }
+                if kind == .dryingRack { racks += 1 }
                 count += 1
             }
         }
@@ -483,7 +527,8 @@ struct HarborState: Equatable {
         guard let done = completedProjects.last else { return nil }
         var line: String
         if done.isHome {
-            line = "\(done.name) \(done.isRepair ? "repaired" : "built"). 2 people moved in."
+            line = "\(done.name) \(done.isRepair ? "repaired" : "built"). "
+                + (economy.waiting == 0 ? "2 people moved in." : "People move in once there's enough fish.")
         } else if done.kind == .homeUpgrade {
             line = "\(done.name). More room for the family."
         } else {
@@ -505,7 +550,7 @@ struct HarborState: Equatable {
         .marketHall: ("Market hall", "Traders sail in for your catch."),
         .smokehouse: ("Smokehouse", "The catch keeps through lean weeks."),
         .harborWall: ("Harbor wall", "Calm water inside, whatever the sea does."),
-        .windmill: ("Windmill", "Flour for the whole village."),
+        .windmill: ("Windmill", "Bread for everyone, so the fish go further."),
         .bellTower: ("Bell tower", "Rings when the boats come in."),
         .townSquare: ("Town square", "Somewhere for everyone to gather."),
         .bridge: ("Stone bridge", "The harbor reaches the next cove."),

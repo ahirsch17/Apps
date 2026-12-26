@@ -44,6 +44,8 @@ struct HarborLayout: Equatable {
     let placements: [Placement]
     let boats: [HarborBoat]
     let villagers: Int
+    /// The people drawn ashore, the busiest first. Fishers are drawn in their boats.
+    let workers: [HarborWorker]
     let sharks: Int
     /// Points villagers stroll between.
     let walkSpots: [SIMD3<Float>]
@@ -56,7 +58,8 @@ struct HarborLayout: Equatable {
 
     static let maxVillagersShown = 14
     static let maxCratesShown = 16
-    static let fishPerCrate = 10
+    /// Four crates on the beach for every week of food in store.
+    static let cratesPerWeekOfFood = 4.0
 
     // MARK: Ground
 
@@ -235,7 +238,7 @@ struct HarborLayout: Equatable {
                 placements.append(Placement(id: "project-\(project.index)", item: .project(.pier), position: pierRoot, yaw: 0))
                 mended.append([pierRoot.x, pierRoot.z - 0.5])
             case .rowboat, .fishingBoat, .sailboat:
-                boats.append(HarborBoat(index: boats.count, kind: project.kind, mooring: mooring(boats.count)))
+                boats.append(HarborBoat(index: boats.count, kind: project.kind, mooring: mooring(boats.count), crewed: boats.count < state.economy.fishers))
                 if project.isRepair { mended.append(craftsSpot) }
             case .homeUpgrade: break
             default:
@@ -322,7 +325,7 @@ struct HarborLayout: Equatable {
             placements.append(Placement(id: "ruin-landmark-\(slot)", item: .ruinedLandmark(kind), position: ground(spot.x, spot.y), yaw: yaw(for: spot)))
         }
 
-        let crates = campStage ? 0 : min(state.fish / fishPerCrate, maxCratesShown)
+        let crates = campStage ? 0 : min(Int(min(state.weeksOfFood, 100) * cratesPerWeekOfFood), maxCratesShown)
         for i in 0..<crates {
             let x = pierRoot.x - 0.95 + Float(i % 4) * 0.17
             let z = pierRoot.z - 0.45 + Float((i / 4) % 2) * 0.17
@@ -364,6 +367,7 @@ struct HarborLayout: Equatable {
             placements: placements,
             boats: boats,
             villagers: min(state.villagers, maxVillagersShown),
+            workers: workers(state, placements: placements, stage: stage),
             sharks: state.sharks,
             walkSpots: walk,
             landStage: stage,
@@ -373,10 +377,82 @@ struct HarborLayout: Equatable {
     }
 }
 
+extension HarborLayout {
+    /// Puts everyone ashore to work: hammering at the build, hauling the catch, bringing planks, minding the racks.
+    fileprivate static func workers(_ state: HarborState, placements: [Placement], stage: Int) -> [HarborWorker] {
+        let ashore = min(max(state.villagers - state.economy.fishers, 0), maxVillagersShown)
+        var workers: [HarborWorker] = []
+
+        func dry(_ p: SIMD2<Float>) -> Bool { groundHeight(x: p.x, z: p.y, stage: stage) > 0.03 }
+        func dryPath(_ a: SIMD2<Float>, _ b: SIMD2<Float>) -> Bool {
+            (0...10).allSatisfy { dry(a + (b - a) * Float($0) / 10) }
+        }
+        /// A dry place to stand beside something, starting on the side that faces the pier.
+        func beside(_ p: SIMD3<Float>, turn: Float = 0, reach: Float = 0.36) -> SIMD2<Float>? {
+            let center = SIMD2(p.x, p.z)
+            let facing = atan2(pierRoot.x - p.x, pierRoot.z - 0.5 - p.z)
+            return stride(from: Float(0), to: 2 * .pi, by: .pi / 4).lazy
+                .map { center + SIMD2(sin(facing + turn + $0), cos(facing + turn + $0)) * reach }
+                .first(where: dry)
+        }
+        func add(_ role: HarborEconomy.Role?, at stops: [SIMD2<Float>], facing: SIMD3<Float>? = nil, cargo: HarborWorker.Cargo? = nil) {
+            guard workers.count < ashore else { return }
+            workers.append(HarborWorker(role: role, stops: stops.map { onGround($0.x, $0.y, stage: stage) },
+                                        facing: facing.map { SIMD2($0.x, $0.z) }, cargo: cargo))
+        }
+
+        let jobs = Dictionary(uniqueKeysWithValues: state.jobs.map { ($0.role, $0.count) })
+        let site = placements.first { if case .scaffold = $0.item { true } else { false } }?.position
+        let racks = placements.first { $0.item == .project(.dryingRack) || $0.item == .landmark(.smokehouse) }?.position
+        let crates = SIMD2<Float>(pierRoot.x - 0.7, pierRoot.z - 0.62)
+
+        if let site {
+            for i in 0..<(jobs[.builder] ?? 0) {
+                if let spot = beside(site, turn: Float(i) * 1.9) { add(.builder, at: [spot], facing: site) }
+            }
+        }
+        // The trader brings planks up from the beach once there's spare fish to swap.
+        if jobs[.trader] != nil {
+            let end = site.flatMap { beside($0, turn: 0.9, reach: 0.45) }
+            if let end, state.economy.isTrading, dryPath(crates, end) {
+                add(.trader, at: [crates, end], cargo: .planks)
+            } else {
+                add(.trader, at: [crates], facing: pierRoot)
+            }
+        }
+        // Someone meets the boats and carries the catch up to the racks, or to the village green.
+        if state.economy.fishers > 0 {
+            let landing = SIMD2<Float>(pierRoot.x, pierRoot.z - 0.3)
+            let end = racks.flatMap { beside($0, turn: -0.7) } ?? SIMD2(-0.2, 1.2)
+            if dryPath(landing, end) { add(nil, at: [landing, end], cargo: .fish) }
+        }
+        if jobs[.smoker] != nil, let racks, let spot = beside(racks) { add(.smoker, at: [spot], facing: racks) }
+        if jobs[.lookout] != nil, let spot = beside(onGround(lookoutSpot.x, lookoutSpot.y), reach: 0.3) {
+            add(.lookout, at: [spot], facing: [lookoutSpot.x * 3, 0, lookoutSpot.y * 3 + 3])
+        }
+        while workers.count < ashore { workers.append(HarborWorker(role: nil, stops: [], facing: nil, cargo: nil)) }
+        return workers
+    }
+}
+
+/// Someone ashore. No stops means they stroll; one means they stay at it; two means they haul between them.
+struct HarborWorker: Equatable {
+    enum Cargo: Equatable { case fish, planks }
+
+    let role: HarborEconomy.Role?
+    let stops: [SIMD3<Float>]
+    /// What they look at while they work.
+    let facing: SIMD2<Float>?
+    /// Carried from the first stop to the second.
+    let cargo: Cargo?
+}
+
 struct HarborBoat: Equatable {
     let index: Int
     let kind: HarborProject.Kind
     let mooring: SIMD3<Float>
+    /// Nobody to sail it yet, so it waits at the pier.
+    let crewed: Bool
 
     /// Boats take turns at sea: odd boats are out fishing on a slow loop while even ones rest, then they swap.
     static let tripSeconds: Double = 90

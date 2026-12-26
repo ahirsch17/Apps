@@ -105,6 +105,7 @@ struct HomeView: View {
                                     points: Int(sessionPoints(finished).rounded(.down)),
                                     remaining: max(programStore.periodTarget - Int(programStore.weekPoints.rounded(.down)), 0),
                                     nextLandmark: harbor.nextLandmark.name.lowercased(),
+                                    haul: programStore.haul(fromSession: sessionPoints(finished)),
                                     onDone: { withAnimation { hub.dismissFinished() } }
                                 )
                             }
@@ -120,6 +121,12 @@ struct HomeView: View {
                         BuildingNowRow(harbor: harbor, weekPoints: Int(programStore.weekPoints.rounded(.down)), weekGoal: programStore.periodTarget)
                             .contentShape(Rectangle())
                             .onTapGesture { revealing = nil; showHarbor = true }
+
+                        if !harbor.isCampStage {
+                            IslandLifeRow(harbor: harbor)
+                                .contentShape(Rectangle())
+                                .onTapGesture { revealing = nil; showHarbor = true }
+                        }
 
                         if !harbor.isCampStage, harbor.camp != nil || harbor.sharks > 0 || harbor.defenses.tier > 0 {
                             DefensesRow(defenses: harbor.defenses, sharks: harbor.sharks, founder: harbor.founder)
