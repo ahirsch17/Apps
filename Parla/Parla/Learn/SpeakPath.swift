@@ -24,6 +24,18 @@ enum SpeakPath {
     }
 
     private static func baseTopics(for language: Language) -> [PathTopic] {
+        insertFamily(courseTopics(for: language), language: language)
+    }
+
+    /// Meeting the family is why many people start, so it comes right after hello and how are you.
+    private static func insertFamily(_ topics: [PathTopic], language: Language) -> [PathTopic] {
+        guard let feel = topics.firstIndex(where: { $0.id.hasSuffix("-feel") }) else { return topics }
+        var out = topics
+        out.insert(contentsOf: FamilyTopics.topics(for: language), at: feel + 1)
+        return out
+    }
+
+    private static func courseTopics(for language: Language) -> [PathTopic] {
         let core: [PathTopic]
         switch language {
         case .spanish: return SpanishPath.topics
@@ -474,7 +486,7 @@ enum PatternBasics {
               tip: "Teuer = expensive. Opposite: günstig / billig.",
               cue: "Das kostet dreihundert Euro.", cueEnglish: "That costs three hundred euros.",
               gloss: "Das = that · ist = is · teuer = expensive"),
-            p("de-sv-price-cheaper", "Do you have anything cheaper?", "Haben Sie etwas Günstigeres?", ["guenstigeres", "etwas"],
+            p("de-sv-price-cheaper", "Do you have anything cheaper?", "Haben Sie etwas Günstigeres?", ["gunstigeres", "etwas"],
               tip: "Haben Sie…? is polite with shop staff.",
               cue: "Es ist sehr gute Qualität.", cueEnglish: "It's very good quality.",
               gloss: "Haben Sie = do you have · etwas = something · Günstigeres = cheaper")
@@ -483,15 +495,15 @@ enum PatternBasics {
             b("de-sv-price-q1", "Schau, diese Jacke ist aus Leder.", "Look, this jacket is leather.",
               ["was+kostet"], "Was kostet das?", nudge: "Ask the price."),
             b("de-sv-price-q2", "Das kostet fünfundvierzig Euro.", "That costs forty-five euros.",
-              ["fuenfundvierzig", "euro"], "Fünfundvierzig Euro?",
+              ["funfundvierzig"], "Fünfundvierzig Euro?",
               nudge: "Same flip pattern as zweiunddreißig — say this price back.", confirms: true),
             b("de-sv-price-q3", "Die Wolljacke kostet hundertfünfzig Euro.", "The wool one is a hundred fifty euros.",
-              ["hundertfuenfzig", "euro"], "Hundertfünfzig Euro?",
+              ["hundertfunfzig"], "Hundertfünfzig Euro?",
               nudge: "Hundert + the rest — say it back.", confirms: true),
             b("de-sv-price-q4", "Und der Mantel kostet dreihundert Euro.", "And the coat costs three hundred euros.",
               ["dreihundert", "teuer"], "Dreihundert Euro?, or Das ist teuer", confirms: true),
             b("de-sv-price-q5", "Es ist sehr gute Qualität.", "It's very good quality.",
-              ["guenstigeres", "etwas"], "Haben Sie etwas Günstigeres?",
+              ["gunstigeres", "etwas"], "Haben Sie etwas Günstigeres?",
               nudge: "Ask for something cheaper.")
         ]
     )
@@ -502,7 +514,7 @@ enum PatternBasics {
         lines: "Wie spät ist es? Es ist halb sechs. Um wie viel Uhr gehst du? Ich gehe um sechs.",
         scene: "scene_plaza",
         phrases: [
-            p("de-sv-clock-ask", "What time is it?", "Wie spät ist es?", ["spaet", "wie"],
+            p("de-sv-clock-ask", "What time is it?", "Wie spät ist es?", ["spat", "wie"],
               tip: "Everyday ask. Also: Wie viel Uhr ist es?",
               gloss: "Wie = how · spät = late · ist es = is it"),
             p("de-sv-clock-hour", "It's two o'clock (pattern)", "Es ist zwei Uhr", ["zwei", "uhr"],
@@ -517,16 +529,16 @@ enum PatternBasics {
               tip: "Um + hour answers Wann…? / Um wie viel Uhr…?",
               cue: "Um wie viel Uhr treffen wir uns?", cueEnglish: "What time shall we meet?",
               gloss: "Um = at · sieben = 7 · Uhr = o'clock"),
-            p("de-sv-clock-leave", "I get off at five (pattern)", "Ich gehe um fünf", ["gehe", "fuenf"],
+            p("de-sv-clock-leave", "I get off at five (pattern)", "Ich gehe um fünf", ["gehe", "funf"],
               tip: "Ich gehe um… = I leave / get off at… Swap the hour.",
               cue: "Um wie viel Uhr gehst du von der Arbeit?", cueEnglish: "What time do you get off work?",
               gloss: "Ich gehe = I go/leave · um = at · fünf = 5")
         ],
         beats: [
             b("de-sv-clock-q1", "Oh, wir kommen zu spät.", "Oh, we're running late.",
-              ["wie+spaet", "wie+viel"], "Wie spät ist es?", nudge: "Ask what time it is."),
+              ["wie+spat", "wie+viel"], "Wie spät ist es?", nudge: "Ask what time it is."),
             b("de-sv-clock-q2", "Wie spät ist es?", "What time is it?",
-              ["halb+fuenf", "halb"], "Es ist halb fünf",
+              ["halb+funf", "halb"], "Es ist halb fünf",
               nudge: "Same halb pattern — half toward five = 4:30."),
             b("de-sv-clock-q3", "Um wie viel Uhr gehst du von der Arbeit?", "What time do you get off work?",
               ["um+sechs", "gehe"], "Ich gehe um sechs",
@@ -636,7 +648,7 @@ enum PatternBasics {
               tip: "Magkano = how much. Ito = this.",
               cue: "Maganda ang jacket na ito.", cueEnglish: "This jacket is nice.",
               gloss: "Magkano = how much · ito = this"),
-            p("fil-sv-price-pattern", "Thirty-two pesos? (pattern)", "Trenta'y dos pesos?", ["trenta", "dos", "pesos"],
+            p("fil-sv-price-pattern", "Thirty-two pesos? (pattern)", "Trenta'y dos pesos?", ["trentay", "dos", "pesos"],
               tip: "Spanish-style market numbers are common: trenta'y dos, kuwarenta'y singko. Same shape — swap the digits.",
               cue: "Trenta'y dos pesos ito.", cueEnglish: "This is thirty-two pesos.",
               gloss: "Trenta = 30 · 'y = and · dos = 2 · pesos = pesos"),
@@ -660,7 +672,7 @@ enum PatternBasics {
               ["kuwarenta", "singko", "pesos"], "Kuwarenta'y singko pesos?",
               nudge: "Same trenta'y dos pattern — say this price back.", confirms: true),
             b("fil-sv-price-q3", "Isang daan at limampung pesos.", "A hundred fifty pesos.",
-              ["daan", "limampu"], "Isang daan at limampu?",
+              ["daan+limampu"], "Isang daan at limampu?",
               nudge: "Isang daan + the rest — say it back.", confirms: true),
             b("fil-sv-price-q4", "At ang coat, tatlong daang pesos.", "And the coat is three hundred pesos.",
               ["tatlong", "mahal"], "Tatlong daan?, or Ang mahal naman", confirms: true),
@@ -818,7 +830,7 @@ enum PatternBasics {
               tip: "सौ = 100. Then एक सौ बीस, एक सौ पचास…",
               cue: "सौ रुपये।", cueEnglish: "A hundred rupees.",
               gloss: "सौ = 100 · रुपये = rupees"),
-            p("hi-sv-price-expensive", "That's very expensive", "बहुत महँगा है", ["महँगा", "महंगा"],
+            p("hi-sv-price-expensive", "That's very expensive", "बहुत महँगा है", ["महँगा"],
               tip: "महँगा / महँगी matches the thing. Opposite: सस्ता / सस्ती.",
               cue: "तीन सौ रुपये।", cueEnglish: "Three hundred rupees.",
               gloss: "बहुत = very · महँगा = expensive · है = is"),
@@ -834,7 +846,7 @@ enum PatternBasics {
               ["पैंतालीस", "रुपये"], "पैंतालीस रुपये?",
               nudge: "Same number + रुपये — say this price back.", confirms: true),
             b("hi-sv-price-q3", "वाली ऊन की एक सौ पचास रुपये की है।", "The wool one is a hundred fifty rupees.",
-              ["पचास", "सौ"], "एक सौ पचास?",
+              ["सौ+पचास"], "एक सौ पचास?",
               nudge: "सौ + the rest — say it back.", confirms: true),
             b("hi-sv-price-q4", "और कोट तीन सौ रुपये का है।", "And the coat is three hundred rupees.",
               ["तीन+सौ", "महँगा", "महंगा"], "तीन सौ?, or बहुत महँगा है", confirms: true),
@@ -918,7 +930,7 @@ enum PatternBasics {
             b("zh-sv-price-q1", "这件夹克是皮的。", "This jacket is leather.",
               ["多少+钱"], "多少钱？", nudge: "Ask the price."),
             b("zh-sv-price-q2", "四十五块。", "Forty-five yuan.",
-              ["四十五", "块"], "四十五块？",
+              ["四十五"], "四十五块？",
               nudge: "Same 十 pattern — say this price back.", confirms: true),
             b("zh-sv-price-q3", "那件羊毛的一百五十块。", "That wool one is a hundred fifty yuan.",
               ["一百五十"], "一百五十块？",

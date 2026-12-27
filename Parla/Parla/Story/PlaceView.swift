@@ -4,12 +4,14 @@ import UIKit
 /// The main screen: your place. You go to work from here, and the pay comes back here.
 struct PlaceView: View {
     @EnvironmentObject private var settings: SettingsStore
+    @EnvironmentObject private var phrasebook: PhrasebookStore
     /// What the last shift paid, shown once when you get home.
     @Binding var homecoming: Int?
     var onWork: () -> Void
     var onMenu: () -> Void
 
     @State private var showLanguages = false
+    @State private var reviewing = false
     @State private var toast: String?
     @State private var pop = false
 
@@ -24,6 +26,7 @@ struct PlaceView: View {
                     topBar
                     header
                     room
+                    reviewCard
                     rentCard
                     if life.homeTier.next != nil { fixCard }
                     ladderCard
@@ -74,6 +77,14 @@ struct PlaceView: View {
             welcomeHome()
         }
         .onChange(of: homecoming) { _, _ in welcomeHome() }
+        .fullScreenCover(isPresented: $reviewing) {
+            ReviewView(onDone: { earned in
+                reviewing = false
+                if earned > 0 { say("+\(Money.label(earned)) for keeping your lines fresh") }
+            })
+            .environmentObject(settings)
+            .environmentObject(phrasebook)
+        }
         .sheet(isPresented: $showLanguages) {
             LanguageSwitcher()
                 .environmentObject(settings)
@@ -126,6 +137,41 @@ struct PlaceView: View {
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .scaleEffect(pop ? 1.035 : 1)
             .animation(.spring(response: 0.45, dampingFraction: 0.72), value: life.homeTier)
+    }
+
+    // MARK: Review
+
+    /// Lines you learned, coming back right before you'd forget them.
+    @ViewBuilder
+    private var reviewCard: some View {
+        let due = phrasebook.dueCount(for: settings.language)
+        if due > 0 {
+            Button { reviewing = true } label: {
+                HStack(spacing: 14) {
+                    Text("\(min(due, 99))")
+                        .font(Parla.display(26))
+                        .foregroundStyle(.white)
+                        .frame(width: 54, height: 54)
+                        .background(Parla.turn, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(due == 1 ? "line is fading" : "lines are fading")
+                            .font(Parla.uiBold(18))
+                            .foregroundStyle(Parla.ink)
+                        Text("Say \(due == 1 ? "it" : "them") once to keep \(due == 1 ? "it" : "them")")
+                            .font(Parla.ui(15))
+                            .foregroundStyle(Parla.muted)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Parla.faint)
+                }
+                .padding(12)
+                .background(Parla.canvas, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     // MARK: Rent

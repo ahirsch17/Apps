@@ -235,7 +235,8 @@ enum SpeechGrade {
             return true
         }
         // Soft pass: most content words of a valid coach line are present (STT often drops one short word).
-        if keys.contains(where: { softCredits(transcript, line: $0.line, stems: $0.stems, language: language) }) {
+        // Not when the reply repeats a price or a time back: there the one missing word is the number that matters.
+        if !beat.confirmsBack, keys.contains(where: { softCredits(transcript, line: $0.line, stems: $0.stems, language: language) }) {
             return true
         }
         // Accept groups are the beat's ground truth. Don't fail them because a sibling phrase
@@ -269,11 +270,38 @@ enum SpeechGrade {
         let required = target.filter { !rules.optionalWords.contains($0) }
         let must = required.isEmpty ? target : required
         guard must.count >= 2 else { return false }
-        let hits = must.filter { token in
-            heard.contains { wordAccepts(heard: $0, target: token, stems: stems, rules: rules, language: language) }
-        }.count
+        let missing = must.filter { token in
+            !heard.contains { wordAccepts(heard: $0, target: token, stems: stems, rules: rules, language: language) }
+        }
+        // The one word that may go missing is never the number: "at five" isn't "at eight".
+        if missing.contains(where: { isNumberWord($0, language: language) }) { return false }
+        let hits = must.count - missing.count
         // Need all but one required word, and at least half the line.
         return hits >= must.count - 1 && hits * 2 >= must.count
+    }
+
+    private static var numberWords: [Language: Set<String>] = [:]
+
+    /// Two and up. "One" doubles as "a" in most languages, so it doesn't count.
+    private static func isNumberWord(_ word: String, language: Language) -> Bool {
+        if word.contains(where: \.isNumber) { return true }
+        switch language {
+        case .korean:
+            let hours = ["한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"]
+            return hours.contains { word.hasPrefix($0 + "시") || word == $0 }
+        case .tagalog:
+            let ends = ["dalawa", "tatlo", "apat", "lima", "anim", "pito", "walo", "siyam", "sampu",
+                        "dos", "tres", "kuwatro", "singko", "sais", "siyete", "otso", "nuwebe", "diyes", "onse", "dose"]
+            return ends.contains { word == $0 || word.hasPrefix("alas") && word.hasSuffix($0) }
+        default:
+            if numberWords[language] == nil {
+                let joiners = ["y", "e", "und", "и", "और"]
+                numberWords[language] = Set((2...99).compactMap { NumberWords.spell($0, language: language) }
+                    .flatMap { words($0, language: language) }
+                    .filter { !joiners.contains($0) && NumberWords.spell(1, language: language) != $0 })
+            }
+            return numberWords[language]?.contains(word) == true
+        }
     }
 
     /// Evaluates an offline/no-key conversation reply for both meaning and storyline coherence.

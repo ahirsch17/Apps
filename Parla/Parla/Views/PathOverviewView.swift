@@ -18,27 +18,15 @@ struct PathOverviewView: View {
             VStack(alignment: .leading, spacing: 20) {
                 nearTermHeader
 
-                TownMapView(
-                    language: settings.language,
-                    currentTopicID: current?.topic.id,
-                    passedKinds: Set(settings.passedScenes.compactMap { id -> String? in
-                        guard let dash = id.firstIndex(of: "-") else { return nil }
-                        return String(id[id.index(after: dash)...])
-                    }),
-                    onDark: false
-                )
-                .padding(14)
-                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Parla.line, lineWidth: 1)
-                )
-
                 if let current, !settings.chapterLocked(current) {
                     currentHero(current)
-                    warmupCard(current.topic)
+                    HStack(spacing: 12) {
+                        shortcut("Warm up", "No talking yet", symbol: "bolt.fill", tint: Parla.turn) { warmupTopic = current.topic }
+                        shortcut("Test out", "Too easy? Skip ahead", symbol: "forward.fill", tint: Parla.accent) {
+                            testOutFrom = SpeakPath.topics(for: settings.language).firstIndex { $0.id == current.topic.id } ?? 0
+                        }
+                    }
                     comingUp(after: current)
-                    testOutRow(current)
                 } else if chapters.allSatisfy({ settings.passedScenes.contains($0.topic.id) }) {
                     journeyComplete
                 }
@@ -53,11 +41,6 @@ struct PathOverviewView: View {
                         .foregroundStyle(Parla.muted)
                 }
                 .tint(Parla.muted)
-
-                Text("Fluency takes months. One chapter is plenty for today.")
-                    .font(Parla.ui(13))
-                    .foregroundStyle(Parla.faint)
-                    .padding(.top, 4)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
@@ -93,12 +76,8 @@ struct PathOverviewView: View {
     private var nearTermHeader: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Your story in \(settings.language.displayName)")
-                .font(Parla.display(24))
+                .font(Parla.display(30))
                 .foregroundStyle(Parla.ink)
-            Text("Finish a chapter to open the next one. Later ones pay more.")
-                .font(Parla.ui(14))
-                .foregroundStyle(Parla.muted)
-                .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 14) {
                 Label(settings.relationshipLabel, systemImage: "heart.fill")
                     .foregroundStyle(Parla.accent)
@@ -111,37 +90,23 @@ struct PathOverviewView: View {
         }
     }
 
-    /// Too easy? Say the hardest lines of this stage and skip to the next one.
-    private func testOutRow(_ chapter: StoryChapter) -> some View {
-        let topics = SpeakPath.topics(for: settings.language)
-        let index = topics.firstIndex { $0.id == chapter.topic.id } ?? 0
-        let stage = topics.indices.contains(index) ? topics[index].stage : nil
-        let stageLeft = topics[index...].prefix { $0.stage == stage }.count
-        return Button {
-            testOutFrom = index
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "forward.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Parla.accent)
-                    .frame(width: 32, height: 32)
-                    .background(Parla.accentSoft, in: Circle())
+    /// Two ways in besides starting: a silent warm-up, or proving you already know it.
+    private func shortcut(_ title: String, _ detail: String, symbol: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: symbol)
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(tint, in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Too easy? Test out")
-                        .font(Parla.uiBold(15))
-                        .foregroundStyle(Parla.ink)
-                    Text("Say a few lines and skip the next \(stageLeft) \(stageLeft == 1 ? "place" : "places"). Skipped places don’t pay.")
-                        .font(Parla.ui(13))
-                        .foregroundStyle(Parla.muted)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(title).font(Parla.uiBold(17)).foregroundStyle(Parla.ink)
+                    Text(detail).font(Parla.ui(14)).foregroundStyle(Parla.muted)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Parla.faint)
             }
             .padding(14)
-            .background(Parla.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Parla.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -154,41 +119,47 @@ struct PathOverviewView: View {
     /// The next few places, with what each one pays, so there's always something ahead.
     @ViewBuilder
     private func comingUp(after chapter: StoryChapter) -> some View {
-        let upcoming = chapters.drop { $0.id != chapter.id }.dropFirst().prefix(3)
+        let upcoming = chapters.drop { $0.id != chapter.id }.dropFirst().prefix(8)
         if !upcoming.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text("Coming up")
-                    .font(Parla.caption(13))
-                    .foregroundStyle(Parla.muted)
-                    .padding(.bottom, 8)
-                ForEach(Array(upcoming)) { next in
+                    .font(Parla.display(20))
+                    .foregroundStyle(Parla.ink)
+                ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 13))
-                            .foregroundStyle(Parla.faint)
-                            .frame(width: 32, height: 32)
-                            .background(Parla.canvas, in: Circle())
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(next.title)
-                                .font(Parla.uiBold(15))
-                                .foregroundStyle(Parla.ink)
-                            Text(next.worldUnlockTitle)
-                                .font(Parla.ui(13))
-                                .foregroundStyle(Parla.muted)
-                        }
-                        Spacer()
-                        Text("\(Money.label(pay(for: next)))+")
-                            .font(Parla.uiBold(14))
-                            .foregroundStyle(Parla.accent)
+                        ForEach(Array(upcoming)) { next in placeCard(next) }
                     }
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, 20)
                 }
+                .padding(.horizontal, -20)
             }
-            .padding(16)
-            .background(Parla.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Parla.line, lineWidth: 1))
         }
+    }
+
+    private func placeCard(_ chapter: StoryChapter) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(chapter.title)
+                .font(Parla.uiBold(16))
+                .lineLimit(2)
+            Text("\(Money.label(pay(for: chapter)))+")
+                .font(Parla.uiBold(14))
+                .opacity(0.85)
+        }
+        .foregroundStyle(.white)
+        .padding(12)
+        .frame(width: 150, height: 190, alignment: .bottomLeading)
+        .background {
+            ZStack {
+                Image(Locations.resolve(chapter.sceneAsset))
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 150, height: 190)
+                LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .center, endPoint: .bottom)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens after the places before it")
     }
 
     private func currentHero(_ chapter: StoryChapter) -> some View {
@@ -206,7 +177,7 @@ struct PathOverviewView: View {
                         stage: chapter.characterStage
                     )
                     Spacer()
-                    Text("You are here")
+                    Text("Pays \(Money.label(pay(for: chapter)))+")
                         .font(Parla.caption(13))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 10)
@@ -223,24 +194,14 @@ struct PathOverviewView: View {
                     .foregroundStyle(.white.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
 
-                if !chapter.personalStake.isEmpty {
-                    Text(chapter.personalStake)
-                        .font(Parla.ui(14))
-                        .foregroundStyle(.white.opacity(0.7))
-                        .italic()
-                }
-
                 ProgressMeter(
                     done: cleans.done,
                     total: cleans.total,
                     label: settings.phrasesReady(chapter.topic)
                         ? "Ready to talk with \(settings.character.name)"
-                        : "\(progress.done) of \(progress.total) lines in this place"
+                        : "\(progress.done) of \(progress.total) lines"
                 )
 
-                Text("\(settings.chapterBeatLabel(for: chapter)) · pays \(Money.label(pay(for: chapter)))+")
-                    .font(Parla.uiBold(14))
-                    .foregroundStyle(Parla.canvas)
             }
             .padding(20)
             .padding(.top, 70)
@@ -257,46 +218,8 @@ struct PathOverviewView: View {
         .animation(.spring(response: 0.4, dampingFraction: 0.75), value: celebratingID)
     }
 
-    /// Silent rounds before the speaking drill. XP and stars only.
-    private func warmupCard(_ topic: PathTopic) -> some View {
-        Button {
-            warmupTopic = topic
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "bolt.fill")
-                    .foregroundStyle(Parla.accent)
-                    .frame(width: 36, height: 36)
-                    .background(Parla.accentSoft)
-                    .clipShape(Circle())
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Warm up first")
-                        .font(Parla.uiBold(16))
-                        .foregroundStyle(Parla.ink)
-                    Text("Quick silent rounds. Earn XP before you speak.")
-                        .font(Parla.ui(13))
-                        .foregroundStyle(Parla.muted)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(Parla.faint)
-            }
-            .padding(16)
-            .background(Parla.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(Parla.line, lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
     private var farRoadList: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("The long road is months of speaking, not a checklist to finish this week.")
-                .font(Parla.ui(13))
-                .foregroundStyle(Parla.muted)
-
             ForEach(CurriculumStage.allCases) { stage in
                 let group = chapters.filter { $0.topic.stage == stage }
                 if !group.isEmpty {

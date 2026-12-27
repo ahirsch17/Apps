@@ -75,19 +75,25 @@ enum Cast {
             s.art = "art_anna"
         case .italian:
             s.skin = p.skins[2]; s.hair = p.hairs[1]; s.hairStyle = .curly; s.eyes = p.eyes[1]; s.bottom = p.bottoms[1]
+            s.art = "art_giulia"
         case .portuguese:
             s.skin = p.skins[3]; s.hair = p.hairs[0]; s.hairStyle = .curly; s.eyes = p.eyes[0]; s.bottom = p.bottoms[1]
+            s.art = "art_julia"
         case .tagalog:
             s.skin = p.skins[4]; s.hair = p.hairs[0]; s.hairStyle = .long; s.eyes = p.eyes[0]; s.bottom = p.bottoms[2]
             s.art = "art_maya"
         case .korean:
             s.skin = p.skins[1]; s.hair = p.hairs[0]; s.hairStyle = .bob; s.eyes = p.eyes[0]; s.bottom = p.bottoms[3]
+            s.art = "art_jiyeon"
         case .hindi:
             s.skin = p.skins[4]; s.hair = p.hairs[0]; s.hairStyle = .long; s.eyes = p.eyes[0]; s.bottom = p.bottoms[1]
+            s.art = "art_priya"
         case .mandarin:
             s.skin = p.skins[1]; s.hair = p.hairs[0]; s.hairStyle = .bun; s.eyes = p.eyes[0]; s.bottom = p.bottoms[0]
+            s.art = "art_lin"
         case .russian:
             s.skin = p.skins[0]; s.hair = p.hairs[5]; s.hairStyle = .long; s.eyes = p.eyes[2]; s.bottom = p.bottoms[2]
+            s.art = "art_katya"
         }
         switch stage {
         case .stranger: s.top = RGB(0xB9AFA4); s.outfit = .tee
@@ -102,21 +108,27 @@ enum Cast {
         var s = CharacterSpec()
         switch id {
         case "mateo":
+            s.art = "art_mateo"
             s.skin = p.skins[3]; s.hair = p.hairs[0]; s.hairStyle = .short; s.build = .broad
             s.top = p.tops[6]; s.bottom = p.bottoms[2]
         case "lucia":
+            s.art = "art_lucia"
             s.skin = p.skins[1]; s.hair = p.hairs[6]; s.hairStyle = .bun; s.lashes = true
             s.outfit = .hoodie; s.top = p.tops[2]; s.bottom = p.bottoms[0]; s.freckles = true
         case "paco":
+            s.art = "art_paco"
             s.skin = p.skins[4]; s.hair = p.hairs[7]; s.hairStyle = .buzz; s.build = .broad
             s.outfit = .jacket; s.top = p.tops[3]; s.bottom = p.bottoms[1]
         case "pilar":
+            s.art = "art_pilar"
             s.skin = p.skins[0]; s.hair = p.hairs[7]; s.hairStyle = .bob; s.lashes = true; s.glasses = true
             s.top = p.tops[5]; s.bottom = p.bottoms[3]
         case "carmen":
+            s.art = "art_carmen"
             s.skin = p.skins[3]; s.hair = p.hairs[0]; s.hairStyle = .bun; s.lashes = true
             s.top = p.tops[1]; s.bottom = p.bottoms[4]
         case "dani":
+            s.art = "art_dani"
             s.skin = p.skins[2]; s.hair = p.hairs[1]; s.hairStyle = .short; s.build = .slim
             s.outfit = .jacket; s.top = p.tops[7]; s.bottom = p.bottoms[0]
         default:

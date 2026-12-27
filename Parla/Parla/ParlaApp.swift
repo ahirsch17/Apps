@@ -20,6 +20,7 @@ struct ParlaApp: App {
     }
 
     @StateObject private var settings = SettingsStore()
+    @StateObject private var phrasebook = PhrasebookStore()
     @StateObject private var conversation = ConversationController()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -27,6 +28,7 @@ struct ParlaApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(settings)
+                .environmentObject(phrasebook)
                 .environmentObject(conversation)
                 .tint(Parla.accent)
                 .preferredColorScheme(.light)
@@ -38,6 +40,7 @@ struct ParlaApp: App {
 }
 
 struct RootView: View {
+    @EnvironmentObject private var phrasebook: PhrasebookStore
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var conversation: ConversationController
 
@@ -94,16 +97,26 @@ struct RootView: View {
         .task {
             conversation.bind(settings)
             if settings.hasSeenWelcome { VoiceLibrary.shared.prepare(settings.language) }
+            catchUpReview()
         }
         .onChange(of: settings.language) { _, language in
             conversation.bind(settings)
             if settings.hasSeenWelcome { VoiceLibrary.shared.prepare(language) }
+            catchUpReview()
         }
+    }
+
+    /// Lines from lessons passed before review existed join the deck, a few a day.
+    private func catchUpReview() {
+        let language = settings.language
+        let passed = SpeakPath.topics(for: language).filter { settings.passedScenes.contains($0.id) && !FamilyTopics.isDinner($0) }
+        phrasebook.catchUp(topics: passed, language: language)
     }
 }
 
 /// Your place is the main screen. Work (the lesson) opens over it, and the pay comes back to it.
 struct ImmersiveRootView: View {
+    @EnvironmentObject private var phrasebook: PhrasebookStore
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var conversation: ConversationController
     @Environment(\.scenePhase) private var scenePhase
@@ -141,6 +154,7 @@ struct ImmersiveRootView: View {
         .fullScreenCover(isPresented: $working, onDismiss: cameHome) {
             WorkView { working = false }
                 .environmentObject(settings)
+                .environmentObject(phrasebook)
                 .environmentObject(conversation)
         }
     }
@@ -149,6 +163,10 @@ struct ImmersiveRootView: View {
     private func debugOpen(_ open: String) {
         let pages: [String: MenuDestination] = ["talk": .talk, "me": .me, "settings": .settings, "journey": .journey, "shop": .place]
         if open == "work" { goToWork(); return }
+        if open == "review" {
+            phrasebook.catchUp(topics: Array(SpeakPath.topics(for: settings.language).prefix(2)), language: settings.language)
+            return
+        }
         if open == "menu" { showMenu = true; return }
         guard let page = pages[open] else { return }
         menuStart = [page]

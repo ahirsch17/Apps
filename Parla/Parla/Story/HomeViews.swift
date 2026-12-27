@@ -808,8 +808,6 @@ struct LibraryView: View {
         let known = topic.phrases.filter { settings.reps(for: $0.id) >= SpeakPath.repsToPass }.count
         let color = spineColor(topic.id)
         return VStack(alignment: .leading, spacing: 8) {
-            Text(topic.emoji)
-                .font(.system(size: 30))
             Text(topic.title)
                 .font(Parla.uiBold(15))
                 .foregroundStyle(.white)
@@ -823,7 +821,7 @@ struct LibraryView: View {
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 132, alignment: .leading)
         .background(
-            LinearGradient(colors: [color, color.opacity(0.75)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            color,
             in: RoundedRectangle(cornerRadius: 14, style: .continuous)
         )
         .overlay(alignment: .leading) {

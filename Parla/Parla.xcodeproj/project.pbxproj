@@ -32,7 +32,6 @@
 		B00000000000000000000029 /* TextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000030 /* TextView.swift */; };
 		B00000000000000000000031 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000032 /* WelcomeView.swift */; };
 		V10000000000000000000003 /* TownGeography.swift in Sources */ = {isa = PBXBuildFile; fileRef = V10000000000000000000004 /* TownGeography.swift */; };
-		V10000000000000000000005 /* TownMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = V10000000000000000000006 /* TownMapView.swift */; };
 		B00000000000000000000037 /* PhrasebookStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000038 /* PhrasebookStore.swift */; };
 		B00000000000000000000033 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000034 /* Assets.xcassets */; };
 		C10000000000000000000031 /* SpanishAP.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000032 /* SpanishAP.swift */; };
@@ -40,10 +39,14 @@
 		E2000000000000000000001A /* PortuguesePath.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000019 /* PortuguesePath.swift */; };
 		E2000000000000000000001C /* PortugueseSurvival.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2000000000000000000001B /* PortugueseSurvival.swift */; };
 		D20000000000000000000001 /* DeepTopics.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000011 /* DeepTopics.swift */; };
+		FA3118000000000000000002 /* FamilyWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA3117000000000000000002 /* FamilyWords.swift */; };
+		FA311800000000000000000A /* Reading.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA311700000000000000000A /* Reading.swift */; };
+		FA3118000000000000000001 /* FamilyTopics.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA3117000000000000000001 /* FamilyTopics.swift */; };
 		D20000000000000000000002 /* DeepTalk.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000012 /* DeepTalk.swift */; };
 		D20000000000000000000003 /* DeepTalkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000013 /* DeepTalkView.swift */; };
 		D20000000000000000000021 /* WarmupBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000031 /* WarmupBank.swift */; };
 		D20000000000000000000022 /* WarmupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000032 /* WarmupView.swift */; };
+		FA3118000000000000000009 /* ReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA3117000000000000000009 /* ReviewView.swift */; };
 		C10000000000000000000001 /* SpanishPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000002 /* SpanishPath.swift */; };
 		E10000000000000000000001 /* CurriculumSchema.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000002 /* CurriculumSchema.swift */; };
 		E10000000000000000000003 /* SpeechGrade.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000004 /* SpeechGrade.swift */; };
@@ -116,7 +119,6 @@
 		B00000000000000000000030 /* TextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextView.swift; sourceTree = "<group>"; };
 		B00000000000000000000032 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
 		V10000000000000000000004 /* TownGeography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TownGeography.swift; sourceTree = "<group>"; };
-		V10000000000000000000006 /* TownMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TownMapView.swift; sourceTree = "<group>"; };
 		B00000000000000000000038 /* PhrasebookStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhrasebookStore.swift; sourceTree = "<group>"; };
 		B00000000000000000000034 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B00000000000000000000035 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -126,10 +128,14 @@
 		E20000000000000000000019 /* PortuguesePath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortuguesePath.swift; sourceTree = "<group>"; };
 		E2000000000000000000001B /* PortugueseSurvival.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortugueseSurvival.swift; sourceTree = "<group>"; };
 		D20000000000000000000011 /* DeepTopics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepTopics.swift; sourceTree = "<group>"; };
+		FA3117000000000000000002 /* FamilyWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyWords.swift; sourceTree = "<group>"; };
+		FA311700000000000000000A /* Reading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reading.swift; sourceTree = "<group>"; };
+		FA3117000000000000000001 /* FamilyTopics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyTopics.swift; sourceTree = "<group>"; };
 		D20000000000000000000012 /* DeepTalk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepTalk.swift; sourceTree = "<group>"; };
 		D20000000000000000000013 /* DeepTalkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepTalkView.swift; sourceTree = "<group>"; };
 		D20000000000000000000031 /* WarmupBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WarmupBank.swift; sourceTree = "<group>"; };
 		D20000000000000000000032 /* WarmupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WarmupView.swift; sourceTree = "<group>"; };
+		FA3117000000000000000009 /* ReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewView.swift; sourceTree = "<group>"; };
 		C10000000000000000000002 /* SpanishPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpanishPath.swift; sourceTree = "<group>"; };
 		E10000000000000000000002 /* CurriculumSchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurriculumSchema.swift; sourceTree = "<group>"; };
 		E10000000000000000000004 /* SpeechGrade.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechGrade.swift; sourceTree = "<group>"; };
@@ -252,7 +258,6 @@
 				D10000000000000000000006 /* LifeState.swift */,
 				E2000000000000000000001D /* TownStory.swift */,
 				V10000000000000000000004 /* TownGeography.swift */,
-				V10000000000000000000006 /* TownMapView.swift */,
 				E2000000000000000000001F /* TownChapters.swift */,
 			);
 			path = Story;
@@ -303,6 +308,9 @@
 				E10000000000000000000020 /* MandarinPath.swift */,
 				E10000000000000000000022 /* RussianPath.swift */,
 				D20000000000000000000011 /* DeepTopics.swift */,
+				FA3117000000000000000002 /* FamilyWords.swift */,
+				FA311700000000000000000A /* Reading.swift */,
+				FA3117000000000000000001 /* FamilyTopics.swift */,
 				D20000000000000000000031 /* WarmupBank.swift */,
 			);
 			path = Learn;
@@ -340,6 +348,7 @@
 				B00000000000000000000024 /* CallView.swift */,
 				D20000000000000000000013 /* DeepTalkView.swift */,
 				D20000000000000000000032 /* WarmupView.swift */,
+				FA3117000000000000000009 /* ReviewView.swift */,
 				B00000000000000000000028 /* ProfileView.swift */,
 				B00000000000000000000030 /* TextView.swift */,
 				B00000000000000000000032 /* WelcomeView.swift */,
@@ -495,10 +504,14 @@
 				E10000000000000000000019 /* MandarinPath.swift in Sources */,
 				E10000000000000000000021 /* RussianPath.swift in Sources */,
 				D20000000000000000000001 /* DeepTopics.swift in Sources */,
+				FA3118000000000000000002 /* FamilyWords.swift in Sources */,
+				FA311800000000000000000A /* Reading.swift in Sources */,
+				FA3118000000000000000001 /* FamilyTopics.swift in Sources */,
 				D20000000000000000000002 /* DeepTalk.swift in Sources */,
 				D20000000000000000000003 /* DeepTalkView.swift in Sources */,
 				D20000000000000000000021 /* WarmupBank.swift in Sources */,
 				D20000000000000000000022 /* WarmupView.swift in Sources */,
+				FA3118000000000000000009 /* ReviewView.swift in Sources */,
 				C10000000000000000000003 /* PracticeView.swift in Sources */,
 				E20000000000000000000018 /* CloudSpeechSetupSheet.swift in Sources */,
 				E20000000000000000000001 /* PlayerDetailsView.swift in Sources */,
@@ -521,7 +534,6 @@
 				D10000000000000000000005 /* LifeState.swift in Sources */,
 				E2000000000000000000001E /* TownStory.swift in Sources */,
 				V10000000000000000000003 /* TownGeography.swift in Sources */,
-				V10000000000000000000005 /* TownMapView.swift in Sources */,
 				E20000000000000000000020 /* TownChapters.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

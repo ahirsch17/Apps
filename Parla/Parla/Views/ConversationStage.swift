@@ -12,6 +12,10 @@ struct SpeechBubble: View {
     var tail: Tail = .leading
     var italic = false
     var onReplay: (() -> Void)?
+    /// Set while the words are hidden for listening practice. Tapping shows them.
+    var onReveal: (() -> Void)?
+    /// Set to spell out how the line sounds, for languages with their own script.
+    var language: Language?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -30,15 +34,32 @@ struct SpeechBubble: View {
                     .accessibilityLabel("Hear it again")
                 }
             }
+            if let onReveal {
+                Button(action: onReveal) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "waveform")
+                            .font(.system(size: 26, weight: .semibold))
+                            .foregroundStyle(Parla.turn)
+                        Text("Show words")
+                            .font(Parla.uiBold(15))
+                            .foregroundStyle(Parla.accent)
+                    }
+                    .frame(minHeight: 36)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
             Text(text)
                 .font(italic ? Parla.ui(16).italic() : Parla.uiBold(18))
                 .foregroundStyle(Parla.ink)
                 .fixedSize(horizontal: false, vertical: true)
+            if let language { ReadingText(line: text, language: language, onPhoto: false) }
             if let translation, !translation.isEmpty {
                 Text(translation)
                     .font(Parla.ui(14))
                     .foregroundStyle(Parla.muted)
                     .fixedSize(horizontal: false, vertical: true)
+            }
             }
         }
         .padding(.horizontal, 14)
@@ -87,6 +108,8 @@ struct ConversationStage: View {
         var text: String
         var translation: String?
         var italic = false
+        var onReveal: (() -> Void)?
+        var language: Language?
     }
 
     let guide: Side
@@ -115,7 +138,9 @@ struct ConversationStage: View {
                             text: line.text,
                             translation: line.translation,
                             tail: line.speaker == .guide ? .leading : .trailing,
-                            italic: line.italic
+                            italic: line.italic,
+                            onReveal: line.onReveal,
+                            language: line.language
                         )
                         .frame(maxWidth: 280, alignment: line.speaker == .guide ? .leading : .trailing)
                         if line.speaker == .guide { Spacer(minLength: 40) }
@@ -273,3 +298,19 @@ struct StagePreview: View {
     }
 }
 #endif
+
+/// How the line above sounds, in Latin letters. Nothing for languages that already use them.
+struct ReadingText: View {
+    let line: String
+    let language: Language
+    var onPhoto = true
+
+    var body: some View {
+        if let reading = Reading.of(line, language: language) {
+            Text(reading)
+                .font(Parla.caption(16))
+                .foregroundStyle(onPhoto ? Parla.turnOnDark : Parla.turn)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}

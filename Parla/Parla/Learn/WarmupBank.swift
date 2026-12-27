@@ -19,12 +19,21 @@ enum WarmupGame: String, CaseIterable, Identifiable {
         }
     }
 
+    var symbol: String {
+        switch self {
+        case .match: return "rectangle.on.rectangle"
+        case .ear: return "ear.fill"
+        case .order: return "arrow.left.arrow.right"
+        case .tense: return "clock.arrow.circlepath"
+        }
+    }
+
     func blurb(for language: Language) -> String {
         switch self {
-        case .match: return "A \(language.displayName) line from this place. Pick what it means."
-        case .ear: return "Hear a line from this place. Pick what it means."
-        case .order: return "Four orders of the same words. Pick the one that's right."
-        case .tense: return "Pick the verb form that fits the time. Past, now, or later?"
+        case .match: return "Read it. Pick the meaning."
+        case .ear: return "Hear it. Pick the meaning."
+        case .order: return "Put the words in order."
+        case .tense: return "Past, now or later?"
         }
     }
 

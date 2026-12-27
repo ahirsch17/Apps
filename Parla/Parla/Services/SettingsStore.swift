@@ -405,6 +405,8 @@ final class SettingsStore: ObservableObject {
     }
 
     func topicLocked(_ topic: PathTopic) -> Bool {
+        // A lesson you've passed stays open even when new ones are added ahead of it.
+        if passedScenes.contains(topic.id) { return false }
         let topics = SpeakPath.topics(for: language)
         guard let idx = topics.firstIndex(where: { $0.id == topic.id }), idx > 0 else { return false }
         return !passedScenes.contains(topics[idx - 1].id)

@@ -32,13 +32,9 @@ struct WarmupView: View {
     private var menu: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Warm up for \(topic.title)")
-                    .font(Parla.uiBold(20))
+                Text(topic.title)
+                    .font(Parla.display(30))
                     .foregroundStyle(Parla.ink)
-                Text("Quick silent rounds. They earn XP, and beating your best stars pays a bonus. They don't replace saying the lines out loud.")
-                    .font(Parla.ui(15))
-                    .foregroundStyle(Parla.muted)
-                    .lineSpacing(2)
 
                 ForEach(WarmupGame.allCases.filter { $0.isAvailable(for: settings.language) && WarmupBank.isPlayable($0, topic: topic, language: settings.language) }) { game in
                     gameCard(game)
@@ -55,7 +51,14 @@ struct WarmupView: View {
         return Button {
             active = game
         } label: {
-            VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 14) {
+            Image(systemName: game.symbol)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 52, height: 52)
+                .background([Parla.accent, Parla.turn, Parla.success, Parla.accentDeep][WarmupGame.allCases.firstIndex(of: game) ?? 0],
+                            in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(game.title)
                         .font(Parla.uiBold(17))
@@ -71,13 +74,9 @@ struct WarmupView: View {
                     .foregroundStyle(Parla.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(16)
-            .background(Parla.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(Parla.line, lineWidth: 1)
-            )
+            }
+            .padding(14)
+            .background(Parla.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
     }

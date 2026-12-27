@@ -719,6 +719,16 @@ extension SettingsStore {
         return reward
     }
 
+    /// Keeping old lines fresh pays a little per line.
+    func collectReview(landed: Int) -> Int {
+        guard landed > 0 else { return 0 }
+        let pay = landed * 2
+        life.money += pay
+        xp += landed * 2
+        markPracticedToday()
+        return pay
+    }
+
     /// False when the decision was already made or the player can't pay for this option.
     @discardableResult
     func applyDecision(_ decision: StoryDecision, option: DecisionOption) -> Bool {

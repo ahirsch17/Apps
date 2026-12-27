@@ -95,7 +95,7 @@ enum StoryPath {
     static func chapters(for language: Language) -> [StoryChapter] {
         switch language {
         case .spanish:
-            return SpanishStory.chapters
+            return SpanishStory.withFamily
         default:
             let guide = TutorCharacter.forLanguage(language).name
             return wrap(SpeakPath.topics(for: language), language: language, guide: guide)
@@ -112,13 +112,19 @@ enum StoryPath {
 
     private static func wrap(_ topics: [PathTopic], language: Language, guide: String) -> [StoryChapter] {
         let fallbackScenes = ["scene_cafe", "scene_terrace", "scene_plaza", "scene_road", "scene_cabin", "scene_stall", "scene_sunset"]
-        return topics.enumerated().map { idx, topic in
+        // Pay and decisions are remembered by chapter id, so the family lessons are numbered apart
+        // and every other chapter keeps the id it had before they were added.
+        var family = 0, regular = 0
+        return topics.map { topic in
+            let isFamily = FamilyTopics.isFamily(topic)
+            if isFamily { family += 1 } else { regular += 1 }
+            let idx = (isFamily ? family : regular) - 1
             let stage = topic.stage.characterStage
             let scene = topic.sceneAsset.isEmpty ? fallbackScenes[idx % fallbackScenes.count] : topic.sceneAsset
             let kind = topic.id.split(separator: "-", maxSplits: 1).last.map(String.init) ?? ""
             let town = TownChapters.beat(language: language, kind: kind)
             return StoryChapter(
-                id: "\(language.rawValue)-ch-\(idx + 1)",
+                id: "\(language.rawValue)-ch-\(isFamily ? "f" : "")\(idx + 1)",
                 title: town?.title ?? topic.title,
                 storyBeat: town?.story ?? (topic.situation.isEmpty ? "Practice this scene with \(guide)." : topic.situation),
                 personalStake: TownChapters.stake(language: language, index: idx),
@@ -128,13 +134,25 @@ enum StoryPath {
                 characterAsset: "\(TutorCharacter.forLanguage(language).assetPrefix)_\(stage.rawValue)",
                 topic: topic,
                 keywordScenes: [],
-                isFullStory: idx == 0
+                isFullStory: idx == 0 && !isFamily
             )
         }
+    }
+
+    /// The family lessons as chapters, for the one course whose chapters are written by hand.
+    fileprivate static func familyChapters(for language: Language) -> [StoryChapter] {
+        wrap(FamilyTopics.topics(for: language), language: language, guide: TutorCharacter.forLanguage(language).name)
     }
 }
 
 enum SpanishStory {
+    static let withFamily: [StoryChapter] = {
+        var all = chapters
+        let feel = all.firstIndex { $0.topic.id == "es-feel" } ?? 0
+        all.insert(contentsOf: StoryPath.familyChapters(for: .spanish), at: feel + 1)
+        return all
+    }()
+
     /// The story foundations (15 chapters), then one chapter per AP topic.
     static let chapters: [StoryChapter] = {
         let all = core + survivalChapters + apChapters(startingAt: core.count + 1)

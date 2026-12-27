@@ -33,7 +33,7 @@ final class PhrasebookStore: ObservableObject {
     @Published private(set) var phrases: [SavedPhrase] = []
 
     private let storageKey = "phrasebook.v1"
-    private let maxPhrases = 600
+    private let maxPhrases = 1500
     private static let intervals: [TimeInterval] = [0, 1, 3, 7, 16, 35].map { $0 * 86_400 }
 
     init() {
@@ -82,6 +82,50 @@ final class PhrasebookStore: ObservableObject {
         trimIfNeeded()
         save()
         return true
+    }
+
+    /// A finished lesson's lines join the deck: due tomorrow, or in ten minutes when you missed them.
+    func learn(_ topic: PathTopic, language: Language, missed: Set<String> = [], now: Date = .now) {
+        let slipped = Set(missed.map(PhraseText.normalize))
+        for phrase in topic.phrases where !phrase.line.contains("…") {
+            let key = PhraseText.normalize(phrase.line)
+            let wrong = slipped.contains(key)
+            if let i = phrases.firstIndex(where: { $0.language == language && PhraseText.normalize($0.phrase) == key }) {
+                if wrong { phrases[i].box = 0; phrases[i].dueAt = now.addingTimeInterval(600) }
+                continue
+            }
+            // The dinner draws on every family lesson. Only what slipped there joins the deck.
+            if FamilyTopics.isDinner(topic), !wrong { continue }
+            phrases.append(SavedPhrase(
+                id: UUID(), language: language, phrase: phrase.line, prompt: phrase.english, note: phrase.gloss,
+                source: .lesson, createdAt: now, box: wrong ? 0 : 1,
+                dueAt: now.addingTimeInterval(wrong ? 600 : Self.intervals[1])
+            ))
+        }
+        trimIfNeeded()
+        save()
+    }
+
+    /// Lessons passed before review existed. Their lines come due a few a day instead of all at once.
+    func catchUp(topics: [PathTopic], language: Language, now: Date = .now) {
+        let have = Set(phrases.filter { $0.language == language }.map { PhraseText.normalize($0.phrase) })
+        var seen = have
+        let old = topics.flatMap(\.phrases).filter { !$0.line.contains("…") && seen.insert(PhraseText.normalize($0.line)).inserted }
+        guard !old.isEmpty else { return }
+        for (index, phrase) in old.enumerated() {
+            phrases.append(SavedPhrase(
+                id: UUID(), language: language, phrase: phrase.line, prompt: phrase.english, note: phrase.gloss,
+                source: .lesson, createdAt: now, box: 1,
+                dueAt: now.addingTimeInterval(Double(index / 8) * 86_400)
+            ))
+        }
+        trimIfNeeded()
+        save()
+    }
+
+    /// When the next line comes due, for "nothing to review until…".
+    func nextDue(for language: Language, now: Date = .now) -> Date? {
+        phrases.filter { $0.language == language && $0.dueAt > now }.map(\.dueAt).min()
     }
 
     func record(_ id: UUID, remembered: Bool, now: Date = .now) {
