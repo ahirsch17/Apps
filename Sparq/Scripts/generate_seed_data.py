@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 # Core cast - phone numbers are directory/signup data only (not “in contacts” flags).
 CAST = [
-    {"id": "stu-alex", "name": "Alex Hirsch", "email": "alex.demo@vt.edu", "year": "Senior", "major": "CS",
+    {"id": "stu-alex", "name": "Alex Demo", "email": "alex.demo@vt.edu", "year": "Senior", "major": "CS",
      "phone": "+15405551234"},
     {"id": "stu-john", "name": "John Martinez", "email": "john.martinez@vt.edu", "year": "Senior", "major": "CS",
      "phone": "+15405559876"},
@@ -200,11 +200,11 @@ def build_friend_requests():
     now = datetime.now(timezone.utc)
     return [
         {"id": "req-0001", "fromStudentId": "stu-sug-00", "toStudentId": "stu-alex",
-         "status": "pending", "createdAt": (now - timedelta(hours=5)).isoformat()},
+         "status": "pending", "createdAt": (now - timedelta(hours=5)).isoformat(timespec="seconds")},
         {"id": "req-0002", "fromStudentId": "stu-sug-01", "toStudentId": "stu-alex",
-         "status": "pending", "createdAt": (now - timedelta(days=1)).isoformat()},
+         "status": "pending", "createdAt": (now - timedelta(days=1)).isoformat(timespec="seconds")},
         {"id": "req-0003", "fromStudentId": "stu-sug-02", "toStudentId": "stu-alex",
-         "status": "pending", "createdAt": (now - timedelta(days=2)).isoformat()},
+         "status": "pending", "createdAt": (now - timedelta(days=2)).isoformat(timespec="seconds")},
     ]
 
 
@@ -225,7 +225,7 @@ def build_presence(students):
             st, act, loc = "busy", "In class", LOCATIONS[i % len(LOCATIONS)]
         records.append({
             "studentId": s["id"], "status": st, "activity": act, "location": loc,
-            "lastUpdated": (now - timedelta(minutes=(i * 3) % 25)).isoformat(),
+            "lastUpdated": (now - timedelta(minutes=(i * 3) % 25)).isoformat(timespec="seconds"),
         })
     return records
 
@@ -234,7 +234,7 @@ def build_plans():
     now = datetime.now(timezone.utc)
     return [
         {"id": "plan-0001", "creatorId": "stu-john", "type": "food", "title": "Lunch at Turner",
-         "location": "Turner Place", "startTime": (now + timedelta(minutes=90)).isoformat(),
+         "location": "Turner Place", "startTime": (now + timedelta(minutes=90)).isoformat(timespec="seconds"),
          "visibility": "friends"},
     ]
 
@@ -297,8 +297,8 @@ def build_campus_events():
             "title": title,
             "description": description,
             "location": location,
-            "startTime": starts.astimezone(timezone.utc).isoformat(),
-            "endTime": ends.astimezone(timezone.utc).isoformat(),
+            "startTime": starts.astimezone(timezone.utc).isoformat(timespec="seconds"),
+            "endTime": ends.astimezone(timezone.utc).isoformat(timespec="seconds"),
             "matchingKind": matching,
             "isRecurring": repeats is not None,
             "recurrenceLabel": repeats,
@@ -445,7 +445,7 @@ def generate_data():
     students = build_students()
     now = datetime.now(timezone.utc)
     return {
-        "generatedAt": now.isoformat(),
+        "generatedAt": now.isoformat(timespec="seconds"),
         "universities": [{"id": "vt", "name": "Virginia Tech", "emailDomain": "vt.edu",
                           "timezone": "America/New_York"}],
         "sections": build_sections(),

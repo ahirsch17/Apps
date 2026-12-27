@@ -1,19 +1,19 @@
-name: Between tests
+name: Sparq tests
 
 on:
   push:
     paths:
-      - 'Between/**'
+      - 'Sparq/**'
   pull_request:
     paths:
-      - 'Between/**'
+      - 'Sparq/**'
 
 jobs:
   seed-and-api:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: Between
+        working-directory: Sparq
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

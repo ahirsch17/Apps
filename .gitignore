@@ -28,9 +28,6 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# Local photo scratch
-trip-assets/
-
 # Parla on-device voice engine (scripts/fetch-voice-engine.sh)
 Parla/Vendor/
 
@@ -40,10 +37,6 @@ xcuserdata/
 # Local backups
 *-backup-*.tar.gz
 
-# Stoke: local captures, and the Unity prototype (not part of the app)
+# Stoke: local captures
 Stoke/docs/screenshots/
 Stoke/docs/wireframes/
-Stoke/StokeCamp/
-Stoke/StokeUnity.xcworkspace/
-Stoke/UnityStaging/
-Stoke/Archive/Settlement/Assets/

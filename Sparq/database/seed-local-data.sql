@@ -31,7 +31,7 @@ VALUES
 -- ========================================
 INSERT INTO students (id, school_id, name, email, year, major, privacy_share_schedule, privacy_share_class_details)
 VALUES
-('stu-alex', 'vt', 'Alex Hirsch', 'alex.demo@vt.edu', 'Senior', 'CS', 'full', 1),
+('stu-alex', 'vt', 'Alex Demo', 'alex.demo@vt.edu', 'Senior', 'CS', 'full', 1),
 ('stu-john', 'vt', 'John Martinez', 'john.martinez@vt.edu', 'Senior', 'CS', 'full', 1),
 ('stu-rachel', 'vt', 'Rachel Chen', 'rachel.chen@vt.edu', 'Junior', 'CS', 'full', 1),
 ('stu-sarah', 'vt', 'Sarah Kim', 'sarah.kim@vt.edu', 'Sophomore', 'BIT', 'full', 1);

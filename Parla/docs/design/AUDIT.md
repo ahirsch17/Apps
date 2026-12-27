@@ -2,7 +2,7 @@
 
 **Product:** Parla (renamed from SpeakFlow)  
 **Date:** 2026-11-25  
-**Code:** `/Users/alexhirsch/Projects/Apps/Parla`
+**Code:** `Parla/`
 
 ---
 

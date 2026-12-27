@@ -1,14 +1,11 @@
-# Parla design: open locally first
+# Parla design links
 
-## In this folder (what you asked for)
+## In this folder
 
 1. Open **[`index.html`](index.html)** in a browser  
 2. Or open any file under `storyboards/` / `wireframes/`
 
-Mirrored in the Xcode project at:  
-`/Users/alexhirsch/Projects/Apps/Parla/Parla/Design/`
-
-## Online (same content, editable)
+## Figma
 
 | Artifact | URL |
 |----------|-----|

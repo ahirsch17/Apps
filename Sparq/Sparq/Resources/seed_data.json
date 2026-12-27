@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-02T12:36:40.057326+00:00",
+  "generatedAt": "2026-10-02T12:36:40+00:00",
   "universities": [
     {
       "id": "vt",
@@ -240,7 +240,7 @@
   "students": [
     {
       "id": "stu-alex",
-      "name": "Alex Hirsch",
+      "name": "Alex Demo",
       "email": "alex.demo@vt.edu",
       "schoolId": "vt",
       "year": "Senior",
@@ -704,21 +704,21 @@
       "fromStudentId": "stu-sug-00",
       "toStudentId": "stu-alex",
       "status": "pending",
-      "createdAt": "2026-10-02T07:36:40.057853+00:00"
+      "createdAt": "2026-10-02T07:36:40+00:00"
     },
     {
       "id": "req-0002",
       "fromStudentId": "stu-sug-01",
       "toStudentId": "stu-alex",
       "status": "pending",
-      "createdAt": "2026-10-01T12:36:40.057853+00:00"
+      "createdAt": "2026-10-01T12:36:40+00:00"
     },
     {
       "id": "req-0003",
       "fromStudentId": "stu-sug-02",
       "toStudentId": "stu-alex",
       "status": "pending",
-      "createdAt": "2026-09-30T12:36:40.057853+00:00"
+      "createdAt": "2026-09-30T12:36:40+00:00"
     }
   ],
   "presence": [
@@ -727,140 +727,140 @@
       "status": "busy",
       "activity": "In class",
       "location": "McBryde Hall",
-      "lastUpdated": "2026-10-02T12:36:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:36:40+00:00"
     },
     {
       "studentId": "stu-john",
       "status": "freeNow",
       "activity": "Free",
       "location": "Turner Place",
-      "lastUpdated": "2026-10-02T12:33:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:33:40+00:00"
     },
     {
       "studentId": "stu-rachel",
       "status": "freeNow",
       "activity": "Coffee",
       "location": "Newman Library",
-      "lastUpdated": "2026-10-02T12:30:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:30:40+00:00"
     },
     {
       "studentId": "stu-sarah",
       "status": "studying",
       "activity": "Library",
       "location": "Newman Library",
-      "lastUpdated": "2026-10-02T12:27:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:27:40+00:00"
     },
     {
       "studentId": "stu-mia",
       "status": "onTheWay",
       "activity": "Headed to McBryde",
       "location": "Drillfield",
-      "lastUpdated": "2026-10-02T12:24:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:24:40+00:00"
     },
     {
       "studentId": "stu-chris",
       "status": "freeNow",
       "activity": "Free",
       "location": "Squires",
-      "lastUpdated": "2026-10-02T12:21:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:21:40+00:00"
     },
     {
       "studentId": "stu-taylor",
       "status": "busy",
       "activity": "In class",
       "location": "Pamplin Hall",
-      "lastUpdated": "2026-10-02T12:18:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:18:40+00:00"
     },
     {
       "studentId": "stu-jordan",
       "status": "busy",
       "activity": "In class",
       "location": "Turner Place",
-      "lastUpdated": "2026-10-02T12:15:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:15:40+00:00"
     },
     {
       "studentId": "stu-casey",
       "status": "busy",
       "activity": "In class",
       "location": "McBryde Hall",
-      "lastUpdated": "2026-10-02T12:12:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:12:40+00:00"
     },
     {
       "studentId": "stu-avery",
       "status": "busy",
       "activity": "In class",
       "location": "Newman Library",
-      "lastUpdated": "2026-10-02T12:34:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:34:40+00:00"
     },
     {
       "studentId": "stu-riley",
       "status": "busy",
       "activity": "In class",
       "location": "Torgersen Hall",
-      "lastUpdated": "2026-10-02T12:31:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:31:40+00:00"
     },
     {
       "studentId": "stu-quinn",
       "status": "busy",
       "activity": "In class",
       "location": "Goodwin Hall",
-      "lastUpdated": "2026-10-02T12:28:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:28:40+00:00"
     },
     {
       "studentId": "stu-sug-00",
       "status": "busy",
       "activity": "In class",
       "location": "Burruss Hall",
-      "lastUpdated": "2026-10-02T12:25:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:25:40+00:00"
     },
     {
       "studentId": "stu-sug-01",
       "status": "busy",
       "activity": "In class",
       "location": "Derring Hall",
-      "lastUpdated": "2026-10-02T12:22:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:22:40+00:00"
     },
     {
       "studentId": "stu-sug-02",
       "status": "busy",
       "activity": "In class",
       "location": "Pamplin Hall",
-      "lastUpdated": "2026-10-02T12:19:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:19:40+00:00"
     },
     {
       "studentId": "stu-sug-03",
       "status": "busy",
       "activity": "In class",
       "location": "Turner Place",
-      "lastUpdated": "2026-10-02T12:16:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:16:40+00:00"
     },
     {
       "studentId": "stu-sug-04",
       "status": "busy",
       "activity": "In class",
       "location": "McBryde Hall",
-      "lastUpdated": "2026-10-02T12:13:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:13:40+00:00"
     },
     {
       "studentId": "stu-sug-05",
       "status": "busy",
       "activity": "In class",
       "location": "Newman Library",
-      "lastUpdated": "2026-10-02T12:35:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:35:40+00:00"
     },
     {
       "studentId": "stu-sug-06",
       "status": "busy",
       "activity": "In class",
       "location": "Torgersen Hall",
-      "lastUpdated": "2026-10-02T12:32:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:32:40+00:00"
     },
     {
       "studentId": "stu-sug-07",
       "status": "busy",
       "activity": "In class",
       "location": "Goodwin Hall",
-      "lastUpdated": "2026-10-02T12:29:40.057862+00:00"
+      "lastUpdated": "2026-10-02T12:29:40+00:00"
     }
   ],
   "plans": [
@@ -870,7 +870,7 @@
       "type": "food",
       "title": "Lunch at Turner",
       "location": "Turner Place",
-      "startTime": "2026-10-02T14:06:40.057890+00:00",
+      "startTime": "2026-10-02T14:06:40+00:00",
       "visibility": "friends"
     }
   ],

@@ -39,7 +39,6 @@ Weekly heart-rate goal for building a cardio base. Stoke reads heart rate from A
 - Founder (fisher, builder or ranger) changes what gets built and how raids behave. It never changes how fast effort lays planks.
 - Rules: `Harbor.swift`, `HarborShipwreck.swift` (first week), `HarborCollection.swift` (chests, founders), `HarborActivity.swift` (side quests). The 3D island is drawn in code under `Views/Harbor/Island`.
 - `HarborLand.swift` is the shape of the land: the ragged first island and the districts that join it. Buildings, walkers and the terrain all read ground height from it, so nothing floats. `HarborLayout` decides what stands where, including the ruins (`IslandRuins.swift`).
-- The older wood-and-stone camp is in `Archive/Settlement` and isn't built.
 
 ## Watch app
 
