@@ -16,8 +16,8 @@ struct PracticeHomeView: View {
     @State private var sessionRun = 0
     /// A decision for a passed chapter that was never answered, for example when the app closed during the review.
     @State private var missedDecision: StoryDecision?
-    /// Called once a shift's review is done, so the pay goes home.
-    var onShiftDone: (() -> Void)?
+    /// Called once a conversation's review is done.
+    var onTalkDone: (() -> Void)?
 
     private var topic: PathTopic? {
         if let heldTopicID, let pinned = SpeakPath.topic(heldTopicID, language: settings.language) { return pinned }
@@ -41,7 +41,7 @@ struct PracticeHomeView: View {
                         onFinishedReview: {
                             heldTopicID = nil
                             sessionRun += 1
-                            onShiftDone?()
+                            onTalkDone?()
                         }
                     )
                     .id("\(topic.id)-\(settings.language.rawValue)-\(sessionRun)")
@@ -187,7 +187,7 @@ private struct PracticeSessionView: View {
     /// The scene's own lines, then a couple of lines from earlier chapters so older material keeps coming back.
     @State private var sceneBeats: [PathBeat] = []
     @State private var recallSources: [String: PathTopic] = [:]
-    /// A chapter already passed: a review shift, paid at a lower rate.
+    /// A chapter already passed: a repeat, which earns less.
     @State private var isReplay = false
     /// False when too few lines landed. The scene isn't passed or paid, and can be run again.
     @State private var scenePassed = true
@@ -1054,11 +1054,11 @@ private struct PracticeSessionView: View {
     private var reviewPanel: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(!scenePassed ? "Not yet." : isDinner ? "They loved you." : reward != nil ? "Shift done." : "Scene done.")
+                Text(!scenePassed ? "Not yet." : isDinner ? "They loved you." : reward != nil ? "You had a conversation." : "Nice work.")
                     .font(Parla.display(28))
                     .foregroundStyle(.white)
                 if !scenePassed {
-                    Text("\(turns.filter(\.ok).count) of \(turns.count) landed. Half gets you paid.")
+                    Text("\(turns.filter(\.ok).count) of \(turns.count) landed. Get half to move on.")
                         .font(Parla.ui(15))
                         .foregroundStyle(.white.opacity(0.9))
                         .fixedSize(horizontal: false, vertical: true)
@@ -1070,7 +1070,7 @@ private struct PracticeSessionView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                // Your place, so the money has somewhere to go.
+                // Your room, so what you earned has somewhere to go.
                 RoomScene(life: settings.life, look: settings.playerLook)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .overlay(alignment: .topLeading) {
@@ -1089,7 +1089,7 @@ private struct PracticeSessionView: View {
                     RewardSummary(reward: reward)
                     HomeGoalNudge()
                 } else if scenePassed {
-                    Text("Already cleared. Replays don't pay, but they keep your words sharp.")
+                    Text("You've had this one before. Repeating it keeps your words sharp.")
                         .font(Parla.ui(14))
                         .foregroundStyle(.white.opacity(0.88))
                 }
@@ -1111,7 +1111,7 @@ private struct PracticeSessionView: View {
                         .buttonStyle(PrimaryButton())
                 }
 
-                Button("Head home") {
+                Button("Done") {
                     if scenePassed, let decision = LifeCatalog.decision(after: chapter), settings.life.decisions[decision.id] == nil {
                         withAnimation(.easeInOut(duration: 0.3)) { pendingDecision = decision }
                     } else {
@@ -1185,7 +1185,7 @@ private struct PracticeSessionView: View {
                 Text(reward.map { "+\(Money.label($0.total))" } ?? "Done")
                     .font(Parla.display(40))
                     .foregroundStyle(.white)
-                Text(isDinner ? "You held your own at dinner." : reward != nil ? "\(settings.character.name) paid you for the shift." : "Nice work.")
+                Text(isDinner ? "You held your own at dinner." : reward != nil ? "Something for your room." : "Nice work.")
                     .font(Parla.ui(15))
                     .foregroundStyle(.white.opacity(0.85))
             }

@@ -39,27 +39,24 @@ struct PlayerDetailsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Button {
                         focus = nil
-                        settings.hasSeenBackstory = false
+                        settings.hasSeenWelcome = false
                     } label: {
                         Label("Back", systemImage: "chevron.left")
                             .font(Parla.uiBold(15))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Parla.ink)
                     }
                     .buttonStyle(QuietButton(alignment: .leading))
-                    Text("Before the lessons")
-                        .font(Parla.caption(13))
-                        .foregroundStyle(.white.opacity(0.75))
-                    Text("Tell us about you")
+                    Text("\(settings.character.name) wants to know you")
                         .font(Parla.display(30))
-                        .foregroundStyle(.white)
-                    Text("Your first lines are about you.")
+                        .foregroundStyle(Parla.ink)
+                    Text("Your first conversation is about you, so your lines use this.")
                         .font(Parla.ui(15))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(Parla.muted)
                         .lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("Stays on this iPhone. Age only checks you're \(LegalInfo.minimumAge)+.")
                         .font(Parla.ui(13))
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(Parla.muted)
                         .fixedSize(horizontal: false, vertical: true)
 
                     field("Your first name", text: $name, focus: .name, capitalize: true)
@@ -68,24 +65,24 @@ struct PlayerDetailsView: View {
                     if tooYoung {
                         Text("Parla is for ages \(LegalInfo.minimumAge) and up, so we can't go further. Nothing you've entered has been saved.")
                             .font(Parla.uiBold(14))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Parla.ink)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    field("Where you're from, e.g. Chicago", text: $hometown, focus: .town, capitalize: true)
+                    field("Where you're from", text: $hometown, focus: .town, capitalize: true)
 
                     Text(preview)
                         .font(Parla.ui(14))
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(Parla.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 4)
 
                     Button("Continue", action: save)
-                        .buttonStyle(PrimaryButton(filled: canContinue))
+                        .buttonStyle(PrimaryButton())
                         .disabled(!canContinue)
                         .padding(.top, 6)
                 }
                 .padding(24)
-                .photoCard(cornerRadius: 14)
+                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .padding(.horizontal, 20)
                 .padding(.vertical, 40)
             }
@@ -116,9 +113,9 @@ struct PlayerDetailsView: View {
     }
 
     private func field(_ title: String, text: Binding<String>, focus field: Field, keyboard: UIKeyboardType = .default, capitalize: Bool = false) -> some View {
-        TextField("", text: text, prompt: Text(title).foregroundStyle(.white.opacity(0.5)))
+        TextField("", text: text, prompt: Text(title).foregroundStyle(Parla.faint))
             .font(Parla.uiBold(20))
-            .foregroundStyle(.white)
+            .foregroundStyle(Parla.ink)
             .keyboardType(keyboard)
             .textInputAutocapitalization(capitalize ? .words : .never)
             .autocorrectionDisabled()
@@ -126,8 +123,8 @@ struct PlayerDetailsView: View {
             .focused($focus, equals: field)
             .onSubmit { advance(from: field) }
             .padding(14)
-            .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.3), lineWidth: 1))
+            .background(Parla.canvas, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Parla.line, lineWidth: 1))
     }
 
     private func advance(from field: Field) {

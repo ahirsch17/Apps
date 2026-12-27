@@ -53,7 +53,6 @@ final class SettingsStore: ObservableObject {
     @Published var model: String { didSet { save() } }
     @Published var autoSpeak: Bool { didSet { save() } }
     @Published var hasSeenWelcome: Bool { didSet { save() } }
-    @Published var hasSeenBackstory: Bool { didSet { save() } }
     /// The learner's first name. The lessons say it out loud ("Me llamo Alex").
     @Published var playerName: String {
         didSet {
@@ -144,7 +143,6 @@ final class SettingsStore: ObservableObject {
         model = d.string(forKey: "model") ?? "gpt-4o-mini"
         autoSpeak = d.object(forKey: "autoSpeak") as? Bool ?? true
         hasSeenWelcome = d.bool(forKey: "welcome")
-        hasSeenBackstory = d.bool(forKey: "backstory.v1")
         let storedName = d.string(forKey: "player.name") ?? ""
         playerName = storedName
         SpeakPath.playerName = storedName
@@ -214,25 +212,12 @@ final class SettingsStore: ObservableObject {
     private func switchLanguage(from old: Language) {
         previousLanguage = old
         applyingBook = true
-        // Rent pauses while you're in another town.
-        life.awaySince = todayKey
         books[old.rawValue] = capture(into: books[old.rawValue])
         let next = books[language.rawValue] ?? LanguageProgress()
         SpeechGrade.activeLanguage = language
         Locations.activeLanguage = language
-        // Every language is its own town: its own money, home and rent. A new one starts from nothing.
-        // A new town asks how this story starts (TownArrivalView), rather than copying the last one's.
-        var nextLife = next.life ?? LifeState()
-        if let left = Self.dayFormatter.date(from: nextLife.awaySince),
-           let due = Self.dayFormatter.date(from: nextLife.rentDue) {
-            let cal = Calendar.current
-            let away = cal.dateComponents([.day], from: cal.startOfDay(for: left), to: cal.startOfDay(for: Date())).day ?? 0
-            if away > 0, let moved = cal.date(byAdding: .day, value: away, to: due) {
-                nextLife.rentDue = Self.dayFormatter.string(from: moved)
-            }
-        }
-        nextLife.awaySince = ""
-        life = nextLife
+        // Every language is its own town: its own money, home and people.
+        life = next.life ?? LifeState()
         phraseReps = next.phraseReps
         passedScenes = Set(next.passedScenes)
         xp = next.xp
@@ -324,7 +309,7 @@ final class SettingsStore: ObservableObject {
         currentChapter ?? StoryPath.chapters(for: language).last
     }
 
-    /// Once every chapter is done, work is a review shift. Each one goes back to the next chapter in order, then starts over.
+    /// Once every chapter is done, you repeat old conversations. Each one goes back to the next chapter in order, then starts over.
     var reviewTopic: PathTopic? {
         let passed = SpeakPath.topics(for: language).filter { passedScenes.contains($0.id) }
         guard !passed.isEmpty else { return nil }
@@ -635,7 +620,6 @@ final class SettingsStore: ObservableObject {
         d.set(model, forKey: "model")
         d.set(autoSpeak, forKey: "autoSpeak")
         d.set(hasSeenWelcome, forKey: "welcome")
-        d.set(hasSeenBackstory, forKey: "backstory.v1")
         d.set(playerName, forKey: "player.name")
         d.set(playerAge, forKey: "player.age")
         d.set(playerHometown, forKey: "player.from")

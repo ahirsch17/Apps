@@ -140,9 +140,7 @@ private struct RoomPainter {
 
     private func ceilingLight(_ ctx: inout GraphicsContext, _ tier: HomeTier) {
         box(&ctx, 339, 0, 1.5, 16, Color.black.opacity(0.4))
-        if !life.behindOnRent {
-            oval(&ctx, 318, 6, 44, 44, Color(red: 1.0, green: 0.92, blue: 0.62).opacity(0.18))
-        }
+        oval(&ctx, 318, 6, 44, 44, Color(red: 1.0, green: 0.92, blue: 0.62).opacity(0.18))
         if tier == .rentedRoom && !life.owns("bulb") {
             oval(&ctx, 333, 14, 13, 13, Color(red: 1.0, green: 0.95, blue: 0.7))
         } else {
@@ -343,6 +341,18 @@ struct RoomScene: View {
                     .scaledToFill()
                     .frame(width: geo.size.width, height: geo.size.height)
                     .clipped()
+                    // The first room's painting is grey. Morning light makes it a start, not a punishment.
+                    .saturation(life.homeTier == .rentedRoom ? 1.35 : 1)
+                    .brightness(life.homeTier == .rentedRoom ? 0.12 : 0)
+                    .overlay {
+                        if life.homeTier == .rentedRoom {
+                            LinearGradient(
+                                colors: [Color(red: 1, green: 0.80, blue: 0.48).opacity(0.42), Color(red: 1, green: 0.66, blue: 0.42).opacity(0.14)],
+                                startPoint: .topTrailing,
+                                endPoint: .bottomLeading
+                            )
+                        }
+                    }
                     .id(life.homeTier)
                     .transition(.asymmetric(
                         insertion: .opacity.combined(with: .scale(scale: 1.04)),
@@ -359,7 +369,7 @@ struct RoomScene: View {
 
                 // Floor fade so the character reads against any photo
                 LinearGradient(
-                    colors: [.clear, .black.opacity(0.15), .black.opacity(0.55)],
+                    colors: [.clear, .clear, .black.opacity(0.28)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
@@ -403,7 +413,7 @@ struct RoomScene: View {
                     CharacterView(
                         spec: look,
                         pose: .stand,
-                        expression: life.behindOnRent ? .sad : .happy,
+                        expression: .happy,
                         flipped: facingLeft,
                         alive: !walking
                     )
@@ -413,25 +423,6 @@ struct RoomScene: View {
                 .shadow(color: .black.opacity(0.35), radius: 8 * k, y: 4 * k)
                 .padding(.bottom, 6 * k)
                 .offset(x: spot * geo.size.width * 0.28)
-
-                if life.behindOnRent {
-                    Color(red: 0.05, green: 0.06, blue: 0.12).opacity(0.45)
-                        .allowsHitTesting(false)
-                    VStack(spacing: 2 * k) {
-                        Text("RENT")
-                            .font(.system(size: 13 * k, weight: .heavy, design: .rounded))
-                        Text("overdue")
-                            .font(.system(size: 9 * k, weight: .semibold, design: .rounded))
-                    }
-                    .foregroundStyle(Color(red: 0.75, green: 0.2, blue: 0.18))
-                    .frame(width: 58 * k, height: 44 * k)
-                    .background(Color(red: 1.0, green: 0.97, blue: 0.86), in: RoundedRectangle(cornerRadius: 2 * k))
-                    .rotationEffect(.degrees(-6))
-                    .shadow(color: .black.opacity(0.3), radius: 2 * k, y: 1 * k)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .padding(.leading, 14 * k)
-                    .padding(.top, 44 * k)
-                }
             }
         }
         .aspectRatio(420.0 / 262.0, contentMode: .fit)
@@ -725,7 +716,7 @@ struct HomeView: View {
             say("\(item.title) is in. \(Money.fill(item.benefit))")
         case .tooPoor:
             UINotificationFeedbackGenerator().notificationOccurred(.warning)
-            say(life.behindOnRent ? "Pay the rent first. Go to work to catch up." : "Not enough yet. Go to work to earn more.")
+            say("Not enough yet. Your next conversation earns more.")
         case .locked, .alreadyOwned:
             break
         }
@@ -931,7 +922,7 @@ struct MenuChip: View {
                 }
             }
             Text(settings.moneyLabel)
-                .foregroundStyle(settings.life.behindOnRent ? Parla.danger : Parla.ink)
+                .foregroundStyle(Parla.ink)
             Image(systemName: "line.3.horizontal")
                 .font(.system(size: 18, weight: .semibold))
         }

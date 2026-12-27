@@ -60,7 +60,7 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            // Order: language and story, the opening story, your details, the look builder, your level, then learning.
+            // Order: say hello, your details, your look, your level, then the first conversation.
             if settings.erased {
                 EraseDoneView()
             } else if debugScreen == "stage" {
@@ -71,22 +71,19 @@ struct RootView: View {
                 NavigationStack { PathOverviewView(compact: true) }
             } else if debugScreen == "shopview" {
                 NavigationStack { HomeView() }
+            } else if debugScreen == "roomview" {
+                NavigationStack { RoomView() }
             } else if debugScreen == "languages" {
                 LanguageSwitcher()
             } else if debugScreen == "placement" {
                 PlacementView()
             } else if !settings.hasSeenWelcome {
                 WelcomeView()
-            } else if !settings.hasSeenBackstory {
-                BackstoryView()
             } else if settings.needsPlayerDetails {
                 // Lessons say your name, age and hometown out loud, so they're asked before the look and the lessons.
                 PlayerDetailsView()
             } else if !settings.hasBuiltLook {
                 LookPickerView(onboarding: true)
-            } else if settings.life.backstory == nil {
-                // A language picked later from the switcher is a new town with its own opening.
-                TownArrivalView()
             } else if settings.needsPlacement {
                 // Once per language, including a language picked later from the switcher.
                 PlacementView()
@@ -114,7 +111,7 @@ struct RootView: View {
     }
 }
 
-/// Your place is the main screen. Work (the lesson) opens over it, and the pay comes back to it.
+/// The next conversation is the main screen. It opens full screen, and what it earned comes back for your room.
 struct ImmersiveRootView: View {
     @EnvironmentObject private var phrasebook: PhrasebookStore
     @EnvironmentObject private var settings: SettingsStore
@@ -122,13 +119,13 @@ struct ImmersiveRootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var showMenu = false
     @State private var menuStart: [MenuDestination] = []
-    @State private var working = false
+    @State private var talking = false
     @State private var moneyBefore = 0
     @State private var homecoming: Int?
 
     var body: some View {
         NavigationStack {
-            PlaceView(homecoming: $homecoming, onWork: goToWork, onMenu: { showMenu = true })
+            PlaceView(homecoming: $homecoming, onTalk: startTalk, onMenu: { showMenu = true })
         }
         .onAppear {
             #if DEBUG
@@ -140,19 +137,14 @@ struct ImmersiveRootView: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             settings.refreshStreakIfBroken()
-            // Mid-shift, rent waits for the trip home, so the pay shown on arrival is the pay earned.
-            if !working { settings.settleRent() }
-        }
-        .onChange(of: settings.language) { _, _ in
-            settings.settleRent()
         }
         .sheet(isPresented: $showMenu, onDismiss: { menuStart = [] }) {
             MenuSheet(start: menuStart) { showMenu = false }
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
-        .fullScreenCover(isPresented: $working, onDismiss: cameHome) {
-            WorkView { working = false }
+        .fullScreenCover(isPresented: $talking, onDismiss: cameHome) {
+            TalkView { talking = false }
                 .environmentObject(settings)
                 .environmentObject(phrasebook)
                 .environmentObject(conversation)
@@ -162,7 +154,7 @@ struct ImmersiveRootView: View {
     #if DEBUG
     private func debugOpen(_ open: String) {
         let pages: [String: MenuDestination] = ["talk": .talk, "me": .me, "settings": .settings, "journey": .journey, "shop": .place]
-        if open == "work" { goToWork(); return }
+        if open == "work" { startTalk(); return }
         if open == "review" {
             phrasebook.catchUp(topics: Array(SpeakPath.topics(for: settings.language).prefix(2)), language: settings.language)
             return
@@ -174,10 +166,9 @@ struct ImmersiveRootView: View {
     }
     #endif
 
-    private func goToWork() {
-        settings.settleRent()
+    private func startTalk() {
         moneyBefore = settings.life.money
-        working = true
+        talking = true
     }
 
     private func cameHome() {
@@ -185,28 +176,21 @@ struct ImmersiveRootView: View {
     }
 }
 
-/// A shift: the lesson, full screen, with one way back home.
-struct WorkView: View {
-    @EnvironmentObject private var settings: SettingsStore
+/// A lesson, full screen, with one way back home.
+struct TalkView: View {
     var onHome: () -> Void
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            PracticeHomeView(onShiftDone: onHome)
+            PracticeHomeView(onTalkDone: onHome)
                 .environment(\.tabIndex, 0)
                 .ignoresSafeArea()
 
             Button(action: onHome) {
-                HStack(spacing: 6) {
-                    Text(settings.moneyLabel)
-                    Image(systemName: "house.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .accessibilityHidden(true)
-                }
-                .font(Parla.uiBold(15))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 44)
+                Image(systemName: "house.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
                 .background {
                     ZStack {
                         Capsule().fill(.ultraThinMaterial)
@@ -215,7 +199,7 @@ struct WorkView: View {
                 }
                 .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
             }
-            .accessibilityLabel("Back home, \(settings.moneyLabel)")
+            .accessibilityLabel("Back home")
             .buttonStyle(.plain)
             .padding(.top, 12)
             .padding(.trailing, 16)

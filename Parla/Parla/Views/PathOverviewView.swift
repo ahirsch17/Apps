@@ -161,7 +161,7 @@ struct PathOverviewView: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens after the places before it")
+        .accessibilityHint("Opens after the conversations before it")
     }
 
     private func currentHero(_ chapter: StoryChapter) -> some View {
@@ -179,7 +179,7 @@ struct PathOverviewView: View {
                         stage: chapter.characterStage
                     )
                     Spacer()
-                    Text("Pays \(Money.label(pay(for: chapter)))+")
+                    Text("Earns \(Money.label(pay(for: chapter)))+")
                         .font(Parla.caption(13))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 10)

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Everything besides your place and work lives behind one menu.
+/// Everything besides the next conversation and your room lives behind one menu.
 enum MenuDestination: String, Hashable {
     case place, journey, talk, me, settings
 }
@@ -122,7 +122,7 @@ private struct MenuHome: View {
     private var talkLine: String {
         if settings.freeTalkUnlocked { return "Chat, Talk and Deep talk" }
         let left = max(SpeakPath.scenesBeforeFreeTalk - settings.passedScenes.count, 0)
-        return "Opens after \(left) more place\(left == 1 ? "" : "s")"
+        return "Opens after \(left) more conversation\(left == 1 ? "" : "s")"
     }
 
     private var meLine: String {
@@ -155,7 +155,7 @@ struct TalkMenuView: View {
     private var freeAccess: Access {
         if !settings.freeTalkUnlocked {
             let left = max(SpeakPath.scenesBeforeFreeTalk - settings.passedScenes.count, 0)
-            return .locked("Opens after \(left) more place\(left == 1 ? "" : "s")")
+            return .locked("Opens after \(left) more conversation\(left == 1 ? "" : "s")")
         }
         return keyAccess
     }

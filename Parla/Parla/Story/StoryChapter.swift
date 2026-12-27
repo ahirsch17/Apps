@@ -350,7 +350,7 @@ enum SpanishStory {
         StoryChapter(
             id: "es-ch-10",
             title: "School Days",
-            storyBeat: "Night classes, a job that pays the rent, and a teacher who says your accent is getting better.",
+            storyBeat: "Night classes, a desk by the window, and a teacher who says your accent is getting better.",
             personalStake: "You’re not only surviving here. You’re studying, working, growing.",
             worldUnlockTitle: "Night class",
             characterStage: .ally,

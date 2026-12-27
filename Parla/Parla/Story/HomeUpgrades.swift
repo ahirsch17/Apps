@@ -190,9 +190,6 @@ extension LifeState {
     /// Everything on this home's list is done, so you can move up.
     var fixedUp: Bool { fixedCount == fixItems.count }
 
-    /// Behind on rent: the lights are off and nothing can be bought until it's paid.
-    var behindOnRent: Bool { money < 0 }
-
     /// The next thing to do for this home: the cheapest unfinished fix, then the cheapest extra.
     func nextGoal() -> HomeUpgrade? {
         if let fix = fixItems.filter({ !owns($0.id) }).min(by: { $0.cost < $1.cost }) { return fix }
@@ -226,47 +223,7 @@ extension SettingsStore {
 
     var moneyLabel: String { Self.euros(life.money) }
 
-    static func euros(_ amount: Int) -> String { amount < 0 ? "−\(Money.label(-amount))" : "\(Money.label(amount))" }
-
-    /// Days until the landlord comes for rent. Nil in a home with no rent.
-    var daysUntilRent: Int? {
-        guard life.homeTier.rent > 0, let due = Self.dayFormatter.date(from: life.rentDue) else { return nil }
-        let cal = Calendar.current
-        return max(0, cal.dateComponents([.day], from: cal.startOfDay(for: Date()), to: due).day ?? 0)
-    }
-
-    /// Takes any rent that is due. The first week is free. At most two weeks are charged at once, so a long break doesn't bury you.
-    func settleRent() {
-        let rent = life.homeTier.rent
-        // Once every paid shift is done there's no way to earn, so the landlord stops knocking.
-        guard rent > 0, currentTopic != nil else { return }
-        let cal = Calendar.current
-        let today = cal.startOfDay(for: Date())
-        var next = life
-        guard let due = Self.dayFormatter.date(from: next.rentDue) else {
-            next.rentDue = Self.dayFormatter.string(from: cal.date(byAdding: .day, value: 7, to: today) ?? today)
-            life = next
-            return
-        }
-        var cursor = due
-        var weeks = 0
-        while cursor <= today {
-            if weeks < 2 {
-                next.money -= rent
-                next.rentNotice += rent
-            }
-            weeks += 1
-            cursor = cal.date(byAdding: .day, value: 7, to: cursor) ?? today.addingTimeInterval(7 * 86_400)
-        }
-        guard weeks > 0 else { return }
-        next.rentDue = Self.dayFormatter.string(from: cursor)
-        life = next
-    }
-
-    func clearRentNotice() {
-        guard life.rentNotice != 0 else { return }
-        life.rentNotice = 0
-    }
+    static func euros(_ amount: Int) -> String { Money.label(amount) }
 
     @discardableResult
     func choosePaint(_ paint: HomePaint) -> PurchaseResult {

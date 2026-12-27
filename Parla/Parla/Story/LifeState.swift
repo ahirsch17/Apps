@@ -10,7 +10,7 @@ enum HomeTier: Int, Codable, CaseIterable {
     /// The dream home is different in every town, so a list of towns names each one its own way.
     func title(in language: Language) -> String {
         switch self {
-        case .rentedRoom: return "A rented room"
+        case .rentedRoom: return "Your first room"
         case .studio: return "A small studio"
         case .flat: return "A sunny flat"
         case .seasideHouse: return TownStory.of(language).dreamHome.title
@@ -19,7 +19,7 @@ enum HomeTier: Int, Codable, CaseIterable {
 
     var blurb: String {
         switch self {
-        case .rentedRoom: return "Four walls above the \(TownStory.current.shop), rented by the week."
+        case .rentedRoom: return "A small room above the \(TownStory.current.shop). Make it yours."
         case .studio: return "Small, warm, and the key is yours."
         case .flat: return "A balcony, a sofa, people over for dinner."
         case .seasideHouse: return TownStory.current.dreamHome.blurb
@@ -47,17 +47,7 @@ enum HomeTier: Int, Codable, CaseIterable {
 
     var next: HomeTier? { HomeTier(rawValue: rawValue + 1) }
 
-    /// Rent every seven days. The house by the sea is yours, so it has none.
-    var rent: Int {
-        switch self {
-        case .rentedRoom: return 30
-        case .studio: return 60
-        case .flat: return 100
-        case .seasideHouse: return 0
-        }
-    }
-
-    /// What has to be done here before the landlord writes you a reference for the next place.
+    /// What has to be done here before you can move up to the next home.
     var fixList: [String] {
         switch self {
         case .rentedRoom: return ["unpack", "plant", "bulb", "walls", "bed"]
@@ -70,191 +60,18 @@ enum HomeTier: Int, Codable, CaseIterable {
 
 // MARK: - Why you came
 
-enum Backstory: String, Codable, CaseIterable, Identifiable {
-    /// The starting points offered in onboarding, from no exposure to the most. The other cases stay so saved progress still decodes.
-    static let onboardingChoices: [Backstory] = [.freshStart, .someContext, .family]
-
+/// How much of the language you came with. Set from the level question. The other cases stay so saved progress still decodes.
+enum Backstory: String, Codable {
     case freshStart, followedSomeone, family, jobFellThrough, someContext
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .freshStart: return "I’m starting from zero"
-        case .someContext: return "I picked some up"
-        case .followedSomeone: return "I came for someone"
-        case .family: return "I grew up hearing it"
-        case .jobFellThrough: return "The job fell through"
-        }
-    }
-
-    var teaser: String {
-        switch self {
-        case .freshStart: return "I never practiced. I needed a fresh start."
-        case .someContext: return "I studied a little and never really spoke it."
-        case .followedSomeone: return "The plan changed when I landed."
-        case .family: return "My family is from here. I never learned to speak it."
-        case .jobFellThrough: return "An offer brought me. Then it vanished."
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .freshStart: return "sunrise.fill"
-        case .someContext: return "books.vertical.fill"
-        case .followedSomeone: return "heart.slash.fill"
-        case .family: return "house.fill"
-        case .jobFellThrough: return "briefcase.fill"
-        }
-    }
-
-    /// What the info toggle says about this start, in the place the language is spoken.
-    func summary(for language: Language) -> String {
-        switch self {
-        case .freshStart:
-            switch language {
-            case .spanish: return "You never practiced Spanish, so you left your old life behind and moved to a small town on the Andalusian coast, where Spanish is all anyone speaks."
-            case .german: return "You never practiced German, so you left your old life behind and moved to a small town in southern Germany, where every shop sign is a new word."
-            case .italian: return "You never practiced Italian, so you left your old life behind and moved to a hill town in Tuscany, where the market is loud and nobody slows down for you."
-            case .portuguese: return "You never practiced Portuguese, so you left your old life behind and moved to a small town on the coast of Bahia, where the beach bars hum with fast, sing-song Portuguese."
-            case .tagalog: return "You never practiced Tagalog, so you left your old life behind and moved to a seaside town in Batangas, where people switch between Tagalog and English and you can follow neither."
-            case .korean: return "You never practiced Korean, so you left your old life behind and moved to a quiet neighborhood in Busan, where every sign and café order moves fast."
-            case .hindi: return "You never practiced Hindi, so you left your old life behind and moved to an old quarter in Jaipur, where the market hums in fast Hindi."
-            case .mandarin: return "You never practiced Mandarin, so you left your old life behind and moved to a canal town near Hangzhou, where every greeting carries tones you’re just learning to hear."
-            case .russian: return "You never practiced Russian, so you left your old life behind and moved to a river town outside Kazan, where snow crunches underfoot and nobody speaks English."
-            }
-        case .family:
-            switch language {
-            case .spanish: return "Your parents are from a village in Andalusia. You grew up with Spanish at the dinner table and never answered back. Now you’re going there to meet the family and find out their story, and yours."
-            case .german: return "Your family is from a village in the Black Forest. German was the language at the dinner table, and you never answered back. Now you’re going there to meet the family and find out their story, and yours."
-            case .italian: return "Your family is from a village in Calabria. Italian was the language at Sunday lunch, and you never answered back. Now you’re going there to meet the family and find out their story, and yours."
-            case .portuguese: return "Your family is from a town in the hills of Minas Gerais. Portuguese was the language at Sunday lunch, and you never answered back. Now you’re going there to meet the family and find out their story, and yours."
-            case .tagalog: return "Your family is from a coastal town in Batangas. Tagalog was the language at dinner, and you understood more than you said. Now you’re going there to meet the family and find out their story, and yours."
-            case .korean: return "Your family is from a coastal town near Busan. Korean filled the kitchen on holidays, and you nodded instead of answering back. Now you’re going there to hear their story, and tell yours."
-            case .hindi: return "Your family is from a town outside Jaipur. Hindi was always around the courtyard table, and you understood far more than you spoke. Now you’re going back to answer in your own voice."
-            case .mandarin: return "Your family is from a river town near Hangzhou. Mandarin was spoken at every reunion dinner, and you stayed quiet. Now you’re going there to speak for yourself."
-            case .russian: return "Your family grew up in a quiet town along the Volga. Russian filled your grandparents' kitchen, and you never learned to reply. Now you’re visiting to find your voice."
-            }
-        case .someContext:
-            switch language {
-            case .spanish: return "You studied Spanish in school and on a couple of trips, so you can follow slow talk and order a meal. Now you live in a small town on the Andalusian coast, where everyone talks fast and you freeze when someone asks you something."
-            case .german: return "You studied German in a course and spent a few summers in Berlin, so you can follow slow talk. Now you live in a small town in southern Germany, where people talk fast and you freeze when someone asks you something."
-            case .italian: return "You studied Italian in a course and on a few trips, so you can order dinner and follow slow talk. Now you live in a hill town in Tuscany, where the market talks fast and you freeze when someone asks you something."
-            case .portuguese: return "You studied Portuguese in a course and on a trip or two, so you can order lunch and follow slow talk. Now you live in a small town on the coast of Bahia, where everyone talks fast and you freeze when someone asks you something."
-            case .tagalog: return "You picked up Tagalog from a few lessons and family dinners, so you follow more than you say. Now you live in a seaside town in Batangas, where people switch languages mid-sentence and you answer in English."
-            case .korean: return "You picked up some Korean from classes and dramas, so you catch familiar phrases. Now you live in a neighborhood where everyone speaks quickly, and your words lock up when it’s your turn."
-            case .hindi: return "You know a few phrases of Hindi from travel and family, enough to order tea. Now you’re living in a busy bazaar quarter where conversations race ahead of you."
-            case .mandarin: return "You took Mandarin in school and remember basic tones on paper. Now you live in a riverside district where spoken conversation moves fast and you want it to feel natural."
-            case .russian: return "You studied Russian grammar once and can still sound out street signs. Now you’re staying in a town where people speak quickly at the bakery and wait for a real reply."
-            }
-        case .followedSomeone, .jobFellThrough:
-            return teaser
-        }
-    }
-
-    /// Opening narration, second person. Three beats: a concrete problem, the place, and a stake that won't let go.
-    func narration(for language: Language) -> [String] {
-        let shop = TownStory.of(language).shop
-        let shared = "One bag. Almost no money. A room rented by the week above the \(shop). Nobody here knows your name."
-        let lang = language.displayName
-        // Every starting point ends at the same shop job, so the first scene always has a reason to exist.
-        switch self {
-        case .freshStart:
-            let arrival: String
-            switch language {
-            case .spanish: arrival = "The bus pulled into a small town on the Andalusian coast. White walls, a plaza, and a language that moves too fast."
-            case .german: arrival = "The train pulled into a small town in southern Germany. Church bells, a market square, and words you can’t pull apart yet."
-            case .italian: arrival = "The bus wound up into a hill town in Tuscany. Stone streets, a loud market, and a language that moves too fast."
-            case .portuguese: arrival = "The bus rolled into a small town on the coast of Bahia. Pastel houses, a salty breeze, and a language that melts its words together."
-            case .tagalog: arrival = "The bus from Manila dropped you at a seaside town in Batangas. Jeepneys, a sari-sari store, and a language everyone switches into except you."
-            case .korean: arrival = "The express bus stopped in a seaside district near Busan. Neon signs, warm steam from corner stalls, and Hangul everywhere."
-            case .hindi: arrival = "The overnight train rolled into Jaipur at dawn. Marigolds, hot chai, and lively Hindi echoing across the platform."
-            case .mandarin: arrival = "The fast train pulled into a canal town south of Shanghai. Lantern alleys, bicycles, and tones rising and falling all around you."
-            case .russian: arrival = "The sleeper train arrived beside a quiet snowy river. Brick stations, warm bakeries, and fast Russian waiting at the counter."
-            }
-            return [
-                "Your last paycheck paid for a one-way ticket and a week in a rented room. After that, rent is on you.",
-                arrival,
-                "A help-wanted sign hangs at the \(Locations.workplace(for: language)). You can’t even order lunch in \(lang), and you need the job anyway."
-            ]
-        case .family:
-            let home: String
-            switch language {
-            case .spanish: home = "Your parents left this village in Andalusia before you were born. They never taught you Spanish."
-            case .german: home = "Your parents left this village in the Black Forest before you were born. They never taught you German."
-            case .italian: home = "Your parents left this village in Calabria before you were born. They never taught you Italian."
-            case .portuguese: home = "Your parents left this town in Minas Gerais before you were born. They never taught you Portuguese."
-            case .tagalog: home = "Your parents left this town in Batangas before you were born. They never taught you Tagalog."
-            case .korean: home = "Your family left this seaside district before you were born. You grew up hearing Korean, never speaking it."
-            case .hindi: home = "Your family left this town before you were born. You knew the smells of the kitchen, not the words."
-            case .mandarin: home = "Your family moved away from this canal town decades ago. You understood family meals, never answered back."
-            case .russian: home = "Your family left this river town before you were born. Russian lived in old songs, not your own voice."
-            }
-            return [
-                home,
-                "Your cousin knows \(TownStory.of(language).owner.name), who runs the \(Locations.workplace(for: language)). He will give you the counter if you can talk to customers.",
-                "The interview is in \(lang), and it starts at nine. The whole family will be watching."
-            ]
-        case .someContext:
-            let course: String
-            let town: String
-            switch language {
-            case .spanish:
-                course = "Two years of Spanish class taught you to read a menu, not to talk."
-                town = "a small town on the Andalusian coast"
-            case .german:
-                course = "A German course taught you to read a menu, not to talk."
-                town = "a small town in southern Germany"
-            case .italian:
-                course = "An Italian course taught you to read a menu, not to talk."
-                town = "a hill town in Tuscany"
-            case .portuguese:
-                course = "A Portuguese course taught you to read a menu, not to talk."
-                town = "a small town on the coast of Bahia"
-            case .tagalog:
-                course = "A few Tagalog lessons taught you to read a menu, not to talk."
-                town = "a seaside town in Batangas"
-            case .korean:
-                course = "A semester of Korean taught you to read signs and menus, not to talk."
-                town = "a seaside district near Busan"
-            case .hindi:
-                course = "A few months of Hindi taught you greetings and tea orders, not a conversation."
-                town = "an old quarter in Jaipur"
-            case .mandarin:
-                course = "A Mandarin class taught you tones and basic phrases on paper, not out loud."
-                town = "a canal town near Hangzhou"
-            case .russian:
-                course = "An introductory Russian class taught you the alphabet and a few lines, not a conversation."
-                town = "a river town outside Kazan"
-            }
-            return [
-                course,
-                "Now you live in \(town). The \(Locations.workplace(for: language)) is hiring, and the job is yours if you can talk to the manager.",
-                "The manager wants to interview you in \(lang), and it starts at nine. Your flashcards are still in a drawer."
-            ]
-        case .followedSomeone:
-            return [
-                "You came here for someone. The plan changed before the bus even stopped.",
-                "Now it’s just you, a suitcase, and a town you chose for the wrong reason.",
-                shared
-            ]
-        case .jobFellThrough:
-            return [
-                "The offer was real the day you accepted it. The week you landed, it wasn’t.",
-                "You could go home. You decided you won’t.",
-                shared
-            ]
-        }
-    }
 
     /// One line fed to the AI partner so replies feel like they know you.
     var aiLine: String {
         switch self {
-        case .freshStart: return "Backstory: moved abroad for a fresh start after leaving an old life behind. Broke, hopeful, alone."
-        case .followedSomeone: return "Backstory: moved for someone, the plan fell apart, stayed anyway. Broke and on their own."
-        case .family: return "Backstory: family roots here, never spoke the language, now learning to speak for themselves. Broke and new."
-        case .someContext: return "Backstory: studied the language for years and picked up bits from trips and family. Understands more than they can say, freezes when they try to answer. Broke and trying."
-        case .jobFellThrough: return "Backstory: moved for a job that disappeared, chose to stay. Broke and determined."
+        case .freshStart: return "Backstory: new in town and new to the language. Hopeful and curious."
+        case .followedSomeone: return "Backstory: moved for someone, the plan fell apart, stayed anyway."
+        case .family: return "Backstory: family roots here, never spoke the language, now learning to speak for themselves."
+        case .someContext: return "Backstory: new in town, and already knows some of the language. Understands more than they can say."
+        case .jobFellThrough: return "Backstory: moved for a job that disappeared, chose to stay. Determined."
         }
     }
 }
@@ -310,24 +127,19 @@ struct LifeState: Codable, Equatable {
     var paint: String = ""
     /// Day the library's daily reading was last claimed.
     var lastReadDay: String = ""
-    /// Day key the next rent is taken. Empty until the first visit home.
-    var rentDue: String = ""
-    /// Rent the landlord took since you last looked, shown once on the home screen.
-    var rentNotice: Int = 0
-    /// Day you left this town for another language. Rent doesn't run while you're away.
-    var awaySince: String = ""
-    /// Review shifts worked once the course is done. Each one moves on to the next chapter.
+    /// Repeat conversations finished once the course is done. Each one moves on to the next chapter.
     var reviewsDone: Int = 0
 
     init() {}
 
     enum CodingKeys: String, CodingKey {
-        case money, homeTier, contactIDs, decisions, job, jobPay, district, backstory, rewardedChapters, upgrades, paint, lastReadDay, rentDue, rentNotice, awaySince, reviewsDone
+        case money, homeTier, contactIDs, decisions, job, jobPay, district, backstory, rewardedChapters, upgrades, paint, lastReadDay, reviewsDone
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        money = try c.decodeIfPresent(Int.self, forKey: .money) ?? 20
+        // Homes used to charge rent, which could leave a save below zero. Nobody owes anything now.
+        money = max(0, try c.decodeIfPresent(Int.self, forKey: .money) ?? 20)
         homeTier = try c.decodeIfPresent(HomeTier.self, forKey: .homeTier) ?? .rentedRoom
         contactIDs = try c.decodeIfPresent([String].self, forKey: .contactIDs) ?? []
         decisions = try c.decodeIfPresent([String: String].self, forKey: .decisions) ?? [:]
@@ -339,9 +151,6 @@ struct LifeState: Codable, Equatable {
         upgrades = try c.decodeIfPresent([String].self, forKey: .upgrades) ?? []
         paint = try c.decodeIfPresent(String.self, forKey: .paint) ?? ""
         lastReadDay = try c.decodeIfPresent(String.self, forKey: .lastReadDay) ?? ""
-        rentDue = try c.decodeIfPresent(String.self, forKey: .rentDue) ?? ""
-        rentNotice = try c.decodeIfPresent(Int.self, forKey: .rentNotice) ?? 0
-        awaySince = try c.decodeIfPresent(String.self, forKey: .awaySince) ?? ""
         reviewsDone = try c.decodeIfPresent(Int.self, forKey: .reviewsDone) ?? 0
     }
 
@@ -362,11 +171,11 @@ struct LifePhase {
                 number: 1,
                 title: "Fresh off the bus",
                 summary: people == 0
-                    ? "Broke, no connections, and a room that doesn’t feel like yours."
-                    : "Still broke, but someone here knows your name now."
+                    ? "A new town, and everyone still to meet."
+                    : "Someone here knows your name now."
             )
         case 2..<4:
-            return LifePhase(number: 2, title: "Getting by", summary: "A few faces know you. The rent is almost a worry, not a panic.")
+            return LifePhase(number: 2, title: "Getting by", summary: "A few faces know you, and you can answer them.")
         case 4..<7:
             return LifePhase(number: 3, title: "Putting down roots", summary: "People count on you. You have a routine and a reason to stay.")
         default:
@@ -411,7 +220,7 @@ enum LifeCatalog {
             StoryDecision(
                 id: "cafe-help",
                 afterKind: "feel",
-                title: "A shift at the \(t.shop)",
+                title: "A hand at the \(t.shop)",
                 setup: "\(t.owner.name) saw you with \(guide). He needs help tonight.",
                 options: [
                     DecisionOption(
@@ -439,13 +248,13 @@ enum LifeCatalog {
             StoryDecision(
                 id: "room-share",
                 afterKind: "way",
-                title: "A room, or a savings jar",
-                setup: "\(t.flatmate.name) heard you ask for directions three times and laughed with you, not at you. She has a spare room and a cheap deposit.",
+                title: "A new room, or your own",
+                setup: "\(t.flatmate.name) heard you ask for directions three times and laughed with you, not at you. She has a spare room.",
                 options: [
                     DecisionOption(
                         id: "share",
                         title: "Move in with \(t.flatmate.name)",
-                        detail: "Costs \(money.label(50)) now, and rent there is \(money.label(HomeTier.studio.rent)) a week. A real place and a new friend.",
+                        detail: "Costs \(money.label(50)) to move. A bigger place and a new friend.",
                         outcome: "Her flat has a window that opens. You have a key, and a flatmate who corrects your grammar kindly.",
                         money: -50,
                         grants: ["lucia"],
@@ -453,9 +262,9 @@ enum LifeCatalog {
                     ),
                     DecisionOption(
                         id: "save",
-                        title: "Keep your room and take a weekend shift",
-                        detail: "Rent stays \(money.label(HomeTier.rentedRoom.rent)) a week. \(t.flatmate.name) knows someone who needs a hand: +\(money.label(30)).",
-                        outcome: "The room is still bare, but the jar on the shelf is heavier. You thank \(t.flatmate.name) and mean it.",
+                        title: "Keep your room and help out this weekend",
+                        detail: "\(t.flatmate.name) knows someone who needs a hand: +\(money.label(30)).",
+                        outcome: "The jar on the shelf is heavier. You thank \(t.flatmate.name) and mean it.",
                         money: 30
                     )
                 ],
@@ -530,7 +339,7 @@ struct SceneReward: Equatable {
     var lines: [Line] = []
     var total: Int { lines.reduce(0) { $0 + $1.amount } }
     var newContact: Contact?
-    /// A free piece for the room from a friend, so the first shift shows up in your place right away.
+    /// A free piece for the room from a friend, so the first conversation shows up in your place right away.
     var gift: HomeUpgrade?
 
     static func == (a: SceneReward, b: SceneReward) -> Bool {
@@ -570,7 +379,7 @@ enum RewardCalculator {
         life: LifeState
     ) -> SceneReward {
         var reward = SceneReward()
-        reward.lines.append(.init(label: "Shift pay", amount: basePay(chapterIndex: chapterIndex)))
+        reward.lines.append(.init(label: "Conversation", amount: basePay(chapterIndex: chapterIndex)))
 
         let polite = SpeakPath.rules(for: language).polite
         let spoken = turns.filter(\.ok)
@@ -588,7 +397,7 @@ enum RewardCalculator {
             reward.lines.append(.init(label: "Tip for the goodbye", amount: 8))
         }
         if firstTry {
-            reward.lines.append(.init(label: "Bonus for a smooth shift", amount: 15))
+            reward.lines.append(.init(label: "First try", amount: 15))
         }
         let recall = turns.filter { recallBeatIDs.contains($0.beatID) }
         if !recall.isEmpty, recall.allSatisfy(\.ok) {
@@ -677,7 +486,6 @@ extension SettingsStore {
         LifePhase.current(scenesPassed: passedScenes.count, life: life)
     }
 
-    /// Saves the starting point. The opening story marks itself seen when the learner clicks through it.
     func chooseBackstory(_ story: Backstory) {
         life.backstory = story
     }
@@ -685,9 +493,9 @@ extension SettingsStore {
     /// Pay out the first clear of a chapter. Returns nil on a replay.
     func collectReward(chapter: StoryChapter, chapterIndex: Int, turns: [SpokenTurn], firstTry: Bool, recallBeatIDs: Set<String>) -> SceneReward? {
         if life.rewardedChapters.contains(chapter.id) {
-            // A review shift pays half, so going back over old lines is worth it without beating new chapters.
+            // A repeat conversation earns half, so going back over old lines is worth it without beating new chapters.
             var extra = SceneReward()
-            extra.lines.append(.init(label: "Review shift", amount: max(10, RewardCalculator.basePay(chapterIndex: chapterIndex) / 2)))
+            extra.lines.append(.init(label: "Practiced again", amount: max(10, RewardCalculator.basePay(chapterIndex: chapterIndex) / 2)))
             var next = life
             next.money += extra.total
             next.reviewsDone += 1
@@ -706,7 +514,7 @@ extension SettingsStore {
         var next = life
         next.rewardedChapters.append(chapter.id)
         next.money += reward.total
-        // Your first shift: Sofía gives you something for the room. You start with nothing, and a friend helps.
+        // After your first conversation the guide gives you something for the room.
         if chapterIndex == 0, let gift = HomeCatalog.upgrade("plant"), !next.owns(gift.id) {
             next.upgrades.append(gift.id)
             reward.gift = gift
@@ -735,7 +543,7 @@ extension SettingsStore {
         guard life.decisions[decision.id] == nil, life.canAfford(option) else { return false }
         var next = life
         next.decisions[decision.id] = option.id
-        // A move you've already outgrown costs nothing. Money isn't floored at zero, so a choice can't erase rent you owe.
+        // A move you've already outgrown costs nothing.
         if !next.outgrows(option) { next.money += option.money }
         for id in option.grants where !next.contactIDs.contains(id) { next.contactIDs.append(id) }
         if let job = option.job { next.job = job; next.jobPay = option.jobPay }

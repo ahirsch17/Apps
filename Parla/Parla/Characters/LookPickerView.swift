@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Pick one of the illustrated looks. Shown once after Welcome and again from Me.
+/// Pick who you are and one of the illustrated looks. Shown once during setup and again from Me.
 struct LookPickerView: View {
     @EnvironmentObject private var settings: SettingsStore
     @Environment(\.dismiss) private var dismiss
@@ -18,43 +18,51 @@ struct LookPickerView: View {
 
     var body: some View {
         ZStack {
-            SceneBackdrop(sceneKey: "scene_plaza")
-                .ignoresSafeArea()
-            LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .center)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-
+            GeometryReader { geo in
+                Image(Locations.resolve("scene_plaza"))
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .clipped()
+            }
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
             VStack(spacing: 0) {
-                header
                 preview
                 picker
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if onboarding {
+                Button { settings.editingDetails = true } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(Parla.ink)
+                        .frame(width: 44, height: 44)
+                        .background(Parla.surface, in: Circle())
+                        .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Back")
+                .padding(.leading, 16)
+                .padding(.top, 8)
             }
         }
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if onboarding {
-                Button {
-                    settings.editingDetails = true
-                } label: {
-                    Label("Back", systemImage: "chevron.left")
-                        .font(Parla.uiBold(15))
-                        .foregroundStyle(.white)
-                }
-                .buttonStyle(QuietButton(alignment: .leading))
-            }
+        VStack(alignment: .leading, spacing: 4) {
             Text(onboarding ? "Pick your look" : "Your look")
                 .font(Parla.display(28))
-                .foregroundStyle(.white)
+                .foregroundStyle(Parla.ink)
             Text("This is you in every scene. Tap to see them react.")
-                .font(Parla.ui(13))
-                .foregroundStyle(.white.opacity(0.75))
+                .font(Parla.ui(15))
+                .foregroundStyle(Parla.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 20)
-        .padding(.top, 58)
-        .padding(.bottom, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
     private var preview: some View {
@@ -65,7 +73,7 @@ struct LookPickerView: View {
             expression: current.1,
             alive: true
         )
-        .padding(.top, 12)
+        .padding(.top, 56)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .onTapGesture { showcaseIndex += 1 }
@@ -78,6 +86,8 @@ struct LookPickerView: View {
 
     private var picker: some View {
         VStack(spacing: 16) {
+            header
+            if onboarding { genderToggle }
             HStack(spacing: 12) {
                 ForEach(Array(looks.enumerated()), id: \.element) { number, look in
                     let on = look == selected
@@ -116,6 +126,34 @@ struct LookPickerView: View {
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous))
                 .ignoresSafeArea(edges: .bottom)
         )
+    }
+
+    /// Many languages change words with the speaker, so this also sets how your own lines are written.
+    private var genderToggle: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                ForEach(PlayerGender.allCases) { option in
+                    let on = settings.playerAvatar.gender == option
+                    Button {
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            settings.setGender(option)
+                            showcaseIndex = 0
+                        }
+                    } label: {
+                        Text(option.label)
+                            .font(Parla.uiBold(15))
+                            .foregroundStyle(on ? .white : Parla.ink)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(on ? Parla.accent : Parla.surface, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            Text("Your lines match who you pick.")
+                .font(Parla.ui(13))
+                .foregroundStyle(Parla.muted)
+        }
     }
 
     private func lookSpec(_ look: ArtLook) -> CharacterSpec {

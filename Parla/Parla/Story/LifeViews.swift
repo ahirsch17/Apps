@@ -1,127 +1,9 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Opening story
-
-/// The opening after Welcome: the story you chose, clicked through before you build your look.
-struct BackstoryView: View {
-    @EnvironmentObject private var settings: SettingsStore
-
-    var body: some View {
-        let story = settings.life.backstory ?? .freshStart
-        StoryFramePlayer(
-            frames: FrameScripts.backstory(story, language: settings.language, player: settings.playerLook),
-            onBack: { settings.hasSeenWelcome = false },
-            onFinish: { settings.hasSeenBackstory = true }
-        )
-    }
-}
-
-/// A language you haven't started is a new town. Before placement it asks how this story starts, then plays that opening.
-struct TownArrivalView: View {
-    @EnvironmentObject private var settings: SettingsStore
-    @State private var story: Backstory = .freshStart
-    @State private var playing = false
-
-    private var lang: Language { settings.language }
-
-    var body: some View {
-        if playing {
-            StoryFramePlayer(
-                frames: FrameScripts.backstory(story, language: lang, player: settings.playerLook),
-                onBack: { playing = false },
-                onFinish: { settings.chooseBackstory(story) }
-            )
-        } else {
-            picker
-        }
-    }
-
-    private var picker: some View {
-        ZStack {
-            SceneBackdrop(sceneKey: "scene_plaza")
-                .ignoresSafeArea()
-            LinearGradient(colors: [.black.opacity(0.65), .black.opacity(0.35), .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("A new town")
-                        .font(Parla.caption(13))
-                        .foregroundStyle(.white.opacity(0.75))
-                    Text("\(lang.displayName) starts somewhere new")
-                        .font(Parla.display(28))
-                        .foregroundStyle(.white)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("New people, a new place, and your own reason for being there. How does this one start?")
-                        .font(Parla.ui(15))
-                        .foregroundStyle(.white.opacity(0.85))
-                        .fixedSize(horizontal: false, vertical: true)
-                    ForEach(Backstory.onboardingChoices) { option in card(option) }
-                    Button("Begin") { withAnimation { playing = true } }
-                        .buttonStyle(PrimaryButton(tint: Parla.accent))
-                        .padding(.top, 4)
-                    if let back = settings.returnLanguage {
-                        Button("Back to \(back.displayName)") { settings.language = back }
-                            .font(Parla.uiBold(15))
-                            .foregroundStyle(.white.opacity(0.85))
-                            .buttonStyle(QuietButton())
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-                .padding(.horizontal, 22)
-                .padding(.vertical, 30)
-            }
-        }
-    }
-
-    private func card(_ option: Backstory) -> some View {
-        let on = option == story
-        return Button {
-            withAnimation(.easeOut(duration: 0.15)) { story = option }
-        } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 12) {
-                    Image(systemName: option.symbol)
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 38, height: 38)
-                        .background(Parla.accent.opacity(0.85), in: Circle())
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(option.title)
-                            .font(Parla.uiBold(16))
-                            .foregroundStyle(.white)
-                        Text(option.teaser)
-                            .font(Parla.ui(13))
-                            .foregroundStyle(.white.opacity(0.75))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                }
-                if on {
-                    Text(option.summary(for: lang))
-                        .font(Parla.ui(14))
-                        .foregroundStyle(.white.opacity(0.9))
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .multilineTextAlignment(.leading)
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .photoCard(cornerRadius: 14)
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(on ? Color.white : Color.white.opacity(0.2), lineWidth: on ? 2 : 1)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-}
-
 // MARK: - Reward and decisions
 
-/// The pay slip: what you said turned into money, in a few short lines.
+/// What you said, turned into something for your room, in a few short lines.
 struct RewardSummary: View {
     let reward: SceneReward
 
@@ -269,7 +151,7 @@ struct DecisionOverlay: View {
                 ForEach(option.grants, id: \.self) { id in
                     if let contact = Contact.all[id] { effect("New connection: \(contact.name), \(contact.role.lowercased())") }
                 }
-                if let tier = option.homeTier, charged { effect("Home: \(tier.title), rent \(Money.label(tier.rent)) a week") }
+                if let tier = option.homeTier, charged { effect("Home: \(tier.title)") }
                 if let district = option.district { effect("Neighborhood: \(district)") }
             }
 

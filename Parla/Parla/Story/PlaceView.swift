@@ -1,13 +1,13 @@
 import SwiftUI
 import UIKit
 
-/// The main screen: your place. You go to work from here, and the pay comes back here.
+/// The main screen: who you talk to next. Your room sits below it, as what the talking earns.
 struct PlaceView: View {
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var phrasebook: PhrasebookStore
-    /// What the last shift paid, shown once when you get home.
+    /// What the last conversation earned, shown once when you get back.
     @Binding var homecoming: Int?
-    var onWork: () -> Void
+    var onTalk: () -> Void
     var onMenu: () -> Void
 
     @State private var showLanguages = false
@@ -24,59 +24,20 @@ struct PlaceView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     topBar
-                    header
-                    room
+                    talkCard
                     reviewCard
-                    rentCard
-                    if life.homeTier.next != nil { fixCard }
-                    ladderCard
-                    NavigationLink {
-                        HomeView()
-                    } label: {
-                        HStack {
-                            Text("All furniture and paint")
-                                .font(Parla.uiBold(16))
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 13, weight: .semibold))
-                        }
-                        .foregroundStyle(Parla.accent)
-                        .frame(minHeight: 48)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                    journeyRow
+                    roomCard
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
         }
-        .safeAreaInset(edge: .bottom) {
-            workButton
-                .padding(.top, 10)
-                .background(Parla.surface.ignoresSafeArea())
-                .overlay(alignment: .top) { Divider() }
-        }
-        .overlay(alignment: .top) {
-            if let toast {
-                Text(toast)
-                    .font(Parla.uiBold(14))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(Parla.success, in: Capsule())
-                    .padding(.top, 8)
-                    .padding(.horizontal, 20)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
+        .overlay(alignment: .top) { HomeToast(text: toast) }
         .toolbar(.hidden, for: .navigationBar)
-        .onAppear {
-            settings.settleRent()
-            welcomeHome()
-        }
-        .onChange(of: homecoming) { _, _ in welcomeHome() }
+        .onAppear(perform: welcomeBack)
+        .onChange(of: homecoming) { _, _ in welcomeBack() }
         .fullScreenCover(isPresented: $reviewing) {
             ReviewView(onDone: { earned in
                 reviewing = false
@@ -95,48 +56,42 @@ struct PlaceView: View {
     // MARK: Top
 
     private var topBar: some View {
-        HStack {
-            Button { showLanguages = true } label: {
-                HStack(spacing: 6) {
-                    Text(settings.language.flag)
-                    Text(settings.language.displayName)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 11, weight: .bold))
-                }
-                .font(Parla.uiBold(16))
-                .foregroundStyle(Parla.ink)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+        HStack(spacing: 12) {
+            Image("Wordmark")
+                .resizable()
+                .scaledToFit()
+                .frame(height: 30)
+                .accessibilityLabel("Parla")
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            // The flag alone when the name and the money don't both fit.
+            ViewThatFits(in: .horizontal) {
+                languageButton(named: true)
+                languageButton(named: false)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Switch language")
-            Spacer()
             Button(action: onMenu) { MenuChip() }
                 .buttonStyle(.plain)
+                .fixedSize()
                 .accessibilityLabel("Menu: journey, talk, you and settings")
         }
         .padding(.top, 8)
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(life.homeTier.title)
-                .font(Parla.display(32))
-                .foregroundStyle(Parla.ink)
-            Text(life.district.isEmpty ? life.homeTier.blurb : "\(life.district). \(life.homeTier.blurb)")
-                .font(Parla.ui(16))
-                .foregroundStyle(Parla.muted)
-                .fixedSize(horizontal: false, vertical: true)
+    private func languageButton(named: Bool) -> some View {
+        Button { showLanguages = true } label: {
+            HStack(spacing: 6) {
+                Text(settings.language.flag)
+                if named { Text(settings.language.displayName).lineLimit(1) }
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 11, weight: .bold))
+            }
+            .font(Parla.uiBold(16))
+            .foregroundStyle(Parla.ink)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
-        .padding(.top, 4)
-    }
-
-    private var room: some View {
-        RoomScene(life: life, look: settings.playerLook, showsTitle: false)
-            .id(life.homeTier)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .scaleEffect(pop ? 1.035 : 1)
-            .animation(.spring(response: 0.45, dampingFraction: 0.72), value: life.homeTier)
+        .buttonStyle(.plain)
+        .accessibilityLabel("Learning \(settings.language.displayName). Switch language")
     }
 
     // MARK: Review
@@ -174,77 +129,271 @@ struct PlaceView: View {
         }
     }
 
-    // MARK: Rent
+    // MARK: The next conversation
+
+    private var talkCard: some View {
+        // Once the course is done, old conversations come round again.
+        let topic = settings.currentTopic ?? settings.reviewTopic
+        let chapter = topic.flatMap { StoryPath.chapter(containing: $0, language: settings.language) }
+        let beat = topic?.beats.first
+        let speaker = beat.map(\.askSpeaker).flatMap { $0.isEmpty ? nil : $0 } ?? settings.character.name
+        let spec = beat.map(\.askCast).flatMap { $0.isEmpty ? nil : Cast.person($0) }
+            ?? Cast.guide(for: settings.language, stage: chapter?.characterStage ?? .stranger)
+        return VStack(alignment: .leading, spacing: 14) {
+            Button(action: onTalk) {
+                TalkScene(scene: chapter?.sceneAsset ?? "scene_cafe", spec: spec, speaker: speaker, beat: beat, language: settings.language)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(settings.currentTopic == nil ? "Talk again" : settings.passedScenes.isEmpty ? "Your first conversation" : "Your next conversation")
+                    .font(Parla.uiBold(14))
+                    .foregroundStyle(Parla.accent)
+                Text(topic?.title ?? "Say hello")
+                    .font(Parla.display(26))
+                    .foregroundStyle(Parla.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 16)
+
+            Button(action: onTalk) {
+                Label("Talk to \(speaker)", systemImage: "bubble.left.and.bubble.right.fill")
+            }
+            .buttonStyle(PrimaryButton())
+            .padding(.horizontal, 16)
+            .padding(.bottom, 16)
+        }
+        .background(Parla.canvas)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    // MARK: What comes after
 
     @ViewBuilder
-    private var rentCard: some View {
-        let rent = life.homeTier.rent
-        VStack(alignment: .leading, spacing: 10) {
-            if life.rentNotice > 0 {
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "envelope.open.fill")
-                        .foregroundStyle(Parla.turn)
-                    Text("Rent day. The landlord took \(Money.label(life.rentNotice)).")
-                        .font(Parla.uiBold(14))
+    private var journeyRow: some View {
+        NavigationLink {
+            PathOverviewView(compact: true)
+                .toolbar(.visible, for: .navigationBar)
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "map.fill")
+                    .font(.system(size: 20))
+                    .foregroundStyle(Parla.accent)
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Your journey")
+                        .font(Parla.uiBold(17))
                         .foregroundStyle(Parla.ink)
-                    Spacer()
-                    Button("OK") { withAnimation { settings.clearRentNotice() } }
-                        .font(Parla.uiBold(15))
-                        .foregroundStyle(Parla.accent)
-                        .buttonStyle(QuietButton())
-                }
-                Divider().overlay(Parla.line)
-            }
-            if rent == 0 {
-                Label("No rent. This place is yours.", systemImage: "key.fill")
-                    .font(Parla.uiBold(15))
-                    .foregroundStyle(Parla.ink)
-            } else if settings.currentTopic == nil && !life.behindOnRent {
-                Label("Rent is paused. Every chapter is done, so review shifts go straight to savings.", systemImage: "pause.circle.fill")
-                    .font(Parla.uiBold(15))
-                    .foregroundStyle(Parla.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if life.behindOnRent {
-                HStack(spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(Parla.danger)
-                    Text("You’re \(SettingsStore.euros(-life.money)) behind on rent")
-                        .font(Parla.uiBold(16))
-                        .foregroundStyle(Parla.ink)
-                }
-                Text("The lights are off until it’s paid. Your next pay goes to the landlord first.")
-                    .font(Parla.ui(13))
-                    .foregroundStyle(Parla.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                let covered = life.money >= rent
-                HStack {
-                    Label("Rent \(Money.label(rent))", systemImage: "house.fill")
-                        .font(Parla.uiBold(16))
-                        .foregroundStyle(Parla.ink)
-                    Spacer()
-                    Text(covered ? "Covered" : dueLabel)
-                        .font(Parla.uiBold(15))
-                        .foregroundStyle(covered ? Parla.success : Parla.turn)
-                }
-                ProgressView(value: Double(min(max(life.money, 0), rent)), total: Double(rent))
-                    .tint(covered ? Parla.success : Parla.turn)
-                if !covered {
-                    Text("\(Money.label(rent - max(life.money, 0))) to go")
+                    Text(afterLine)
                         .font(Parla.ui(15))
                         .foregroundStyle(Parla.muted)
+                        .multilineTextAlignment(.leading)
                 }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Parla.faint)
+            }
+            .padding(14)
+            .background(Parla.canvas, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var afterLine: String {
+        let topics = SpeakPath.topics(for: settings.language).filter { !settings.passedScenes.contains($0.id) }
+        guard topics.count > 1 else { return topics.isEmpty ? "Every conversation is done" : "This is the last one" }
+        return "After this: \(topics[1].title)"
+    }
+
+    // MARK: Your room
+
+    private var roomCard: some View {
+        NavigationLink {
+            RoomView()
+        } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Your room")
+                            .font(Parla.display(22))
+                            .foregroundStyle(Parla.ink)
+                        Text("Every conversation earns something for it.")
+                            .font(Parla.ui(15))
+                            .foregroundStyle(Parla.muted)
+                            .multilineTextAlignment(.leading)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Parla.faint)
+                }
+                RoomScene(life: life, look: settings.playerLook, showsTitle: false)
+                    .id(life.homeTier)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .scaleEffect(pop ? 1.035 : 1)
+                if let goal = life.nextGoal(), goal.cost > 0 {
+                    GoalBar(goal: goal, money: life.money)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func welcomeBack() {
+        guard let earned = homecoming else { return }
+        homecoming = nil
+        guard earned > 0 else { return }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) { pop = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { pop = false }
+        }
+        say("+\(Money.label(earned)) for your room")
+    }
+
+    private func say(_ text: String) {
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { toast = text }
+        Task {
+            try? await Task.sleep(nanoseconds: 2_600_000_000)
+            await MainActor.run { withAnimation { if toast == text { toast = nil } } }
+        }
+    }
+}
+
+/// The person you talk to next, in their place, already saying the first line.
+private struct TalkScene: View {
+    let scene: String
+    let spec: CharacterSpec
+    let speaker: String
+    let beat: PathBeat?
+    let language: Language
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            // Taller than the card, so it crops to a half-body shot and the face reads first.
+            let figure = h * 1.25
+            ZStack(alignment: .top) {
+                Image(Locations.resolve(scene))
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: w, height: h)
+                    .clipped()
+                CharacterView(spec: spec, pose: .talk, expression: .happy, alive: true)
+                    .frame(width: figure * 200 / 440, height: figure)
+                    .position(x: w * 0.27, y: h * 0.14 + figure / 2)
+                if let beat {
+                    SpeechBubble(speaker: speaker, text: beat.ask, translation: beat.askEnglish, language: language)
+                        .frame(maxWidth: w * 0.52, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.trailing, 14)
+                        .padding(.top, 18)
+                }
+            }
+            .frame(width: w, height: h)
+            .clipped()
+        }
+        .frame(height: 290)
+        .contentShape(Rectangle())
+    }
+}
+
+/// A short message that drops in at the top and leaves on its own.
+private struct HomeToast: View {
+    let text: String?
+
+    var body: some View {
+        if let text {
+            Text(text)
+                .font(Parla.uiBold(14))
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(Parla.success, in: Capsule())
+                .padding(.top, 8)
+                .padding(.horizontal, 20)
+                .transition(.move(edge: .top).combined(with: .opacity))
+        }
+    }
+}
+
+/// Your room and the homes after it. Everything here is a reward: nothing is owed and nothing is taken away.
+struct RoomView: View {
+    @EnvironmentObject private var settings: SettingsStore
+    @State private var toast: String?
+    @State private var pop = false
+
+    private var life: LifeState { settings.life }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                room
+                header
+                if life.homeTier.next != nil { fixCard }
+                ladderCard
+                NavigationLink {
+                    HomeView()
+                } label: {
+                    HStack {
+                        Text("All furniture and paint")
+                            .font(Parla.uiBold(16))
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                    .foregroundStyle(Parla.accent)
+                    .frame(minHeight: 48)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+        }
+        .scrollIndicators(.hidden)
+        .background(Parla.surface.ignoresSafeArea())
+        .overlay(alignment: .top) { HomeToast(text: toast) }
+        .navigationTitle("Your room")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Text(settings.moneyLabel)
+                    .font(Parla.uiBold(16))
+                    .foregroundStyle(Parla.ink)
+                    .accessibilityLabel("You have \(settings.moneyLabel)")
             }
         }
     }
 
-    private var dueLabel: String {
-        guard let days = settings.daysUntilRent else { return "" }
-        switch days {
-        case 0: return "Due today"
-        case 1: return "Due tomorrow"
-        default: return "Due in \(days) days"
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(life.homeTier.title)
+                .font(Parla.display(32))
+                .foregroundStyle(Parla.ink)
+            Text(life.district.isEmpty ? life.homeTier.blurb : "\(life.district). \(life.homeTier.blurb)")
+                .font(Parla.ui(16))
+                .foregroundStyle(Parla.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.top, 4)
+    }
+
+    private var room: some View {
+        RoomScene(life: life, look: settings.playerLook, showsTitle: false)
+            .id(life.homeTier)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .scaleEffect(pop ? 1.035 : 1)
+            .animation(.spring(response: 0.45, dampingFraction: 0.72), value: life.homeTier)
     }
 
     // MARK: Fix up
@@ -253,7 +402,7 @@ struct PlaceView: View {
         let items = life.fixItems
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Fix up this place")
+                Text("Make it yours")
                     .font(Parla.display(20))
                     .foregroundStyle(Parla.ink)
                 Spacer()
@@ -271,7 +420,7 @@ struct PlaceView: View {
 
     private func fixTile(_ item: HomeUpgrade) -> some View {
         let owned = life.owns(item.id)
-        let affordable = !life.behindOnRent && life.money >= item.cost
+        let affordable = life.money >= item.cost
         return Button {
             buy(item)
         } label: {
@@ -301,11 +450,6 @@ struct PlaceView: View {
 
     private func buy(_ item: HomeUpgrade) {
         guard !life.owns(item.id) else { return }
-        if life.behindOnRent {
-            UINotificationFeedbackGenerator().notificationOccurred(.warning)
-            say("Pay the rent first. Go to work to catch up.")
-            return
-        }
         switch settings.buyUpgrade(item) {
         case .bought:
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -316,7 +460,7 @@ struct PlaceView: View {
             say(item.id == "unpack" ? "Unpacked. Your things are out of the box." : "\(item.title): done.")
         case .tooPoor:
             UINotificationFeedbackGenerator().notificationOccurred(.warning)
-            say("You need \(Money.label(item.cost - life.money)) more. Go to work to earn it.")
+            say("You need \(Money.label(item.cost - life.money)) more. Your next conversation earns it.")
         case .locked, .alreadyOwned:
             break
         }
@@ -368,17 +512,8 @@ struct PlaceView: View {
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
-                requirement(done: life.fixedUp, text: "Fix up this place (\(life.fixedCount) of \(life.fixItems.count))")
-                requirement(done: life.money >= next.cost, text: "Save the \(Money.label(next.cost)) deposit")
-                if next.rent > 0 {
-                    Text("Rent there is \(Money.label(next.rent)) a week.")
-                        .font(Parla.ui(13))
-                        .foregroundStyle(Parla.muted)
-                } else {
-                    Text("No more rent, ever. This is the goal.")
-                        .font(Parla.ui(13))
-                        .foregroundStyle(Parla.muted)
-                }
+                requirement(done: life.fixedUp, text: "Make it yours (\(life.fixedCount) of \(life.fixItems.count))")
+                requirement(done: life.money >= next.cost, text: "Save \(Money.label(next.cost))")
                 if life.fixedUp && life.money >= next.cost {
                     Button("Move in for \(Money.label(next.cost))") {
                         if settings.upgradeHome() {
@@ -408,58 +543,6 @@ struct PlaceView: View {
                 .font(Parla.ui(16))
                 .foregroundStyle(Parla.ink)
         }
-    }
-
-    // MARK: Work
-
-    private var workButton: some View {
-        let chapter = settings.currentChapter
-        let index = settings.currentTopic.flatMap { t in SpeakPath.topics(for: settings.language).firstIndex { $0.id == t.id } }
-        return Button(action: onWork) {
-            HStack(spacing: 14) {
-                Image(systemName: "figure.walk")
-                    .font(.system(size: 22, weight: .semibold))
-                    .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.2), in: Circle())
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Go to work")
-                        .font(Parla.uiBold(19))
-                    if let chapter, let index, settings.currentTopic != nil {
-                        Text("\(chapter.title). Pays \(Money.label(RewardCalculator.basePay(chapterIndex: index))) or more.")
-                            .font(Parla.ui(14))
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-                    } else {
-                        Text("Review shift with \(settings.character.name)")
-                            .font(Parla.ui(13))
-                            .opacity(0.9)
-                    }
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 15, weight: .bold))
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Parla.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 6)
-    }
-
-    private func welcomeHome() {
-        guard let earned = homecoming else { return }
-        homecoming = nil
-        settings.settleRent()
-        guard earned > 0 else { return }
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) { pop = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { pop = false }
-        }
-        say("+\(Money.label(earned)) from your shift")
     }
 
     private func say(_ text: String) {
@@ -512,7 +595,7 @@ struct LanguageSwitcher: View {
                         Text("Coming soon. iPhone can’t hear \(lang.displayName) yet.")
                             .font(Parla.ui(14)).foregroundStyle(Parla.muted)
                     } else if info.started {
-                        Text("\(info.placesDone) \(info.placesDone == 1 ? "place" : "places") done")
+                        Text("\(info.placesDone) \(info.placesDone == 1 ? "conversation" : "conversations") done")
                             .font(Parla.ui(14)).foregroundStyle(Parla.muted)
                     }
                 }

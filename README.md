@@ -5,7 +5,7 @@ Personal iOS and mobile projects. Each folder is its own Xcode project (unless n
 | App | Description |
 |---|---|
 | [Sparq](Sparq/) | Campus events iOS app (SwiftUI) with a pluggable Node backend |
-| [Parla](Parla/) | Story-first spoken practice in nine languages: go to work, say the line, get checked on the phone, furnish your place. Formerly SpeakFlow |
+| [Parla](Parla/) | Learn a language by talking to people: they speak, you answer out loud. Nine languages. Formerly SpeakFlow |
 | [HyroxPace](HyroxPace/) | Plan a Hyrox race on iPhone, follow it on Apple Watch |
 | [SemesterSchedule](SemesterSchedule/) | Paste a course schedule into Calendar |
 | [Encrypted](Encrypted/) | Local pass-and-play word game |

@@ -93,7 +93,7 @@ extension SettingsStore {
     }
 
     /// Counts every topic before `index` as known: lines learned, scenes passed, openings seen.
-    /// Skipped shifts don't pay, and their story choices take the usual path, so nothing pops up afterward.
+    /// Skipped conversations don't earn anything, and their story choices take the usual path, so nothing pops up afterward.
     func place(startingAt index: Int, level: ConversationLevel?) {
         let topics = SpeakPath.topics(for: language)
         let known = topics.prefix(max(0, min(index, topics.count)))
@@ -133,7 +133,7 @@ extension SettingsStore {
 
 // MARK: - The screen
 
-/// Shown once per language before the first shift. Ask, optionally check out loud, then start in the right place.
+/// Shown once per language before the first conversation. Ask, optionally check out loud, then start in the right place.
 struct PlacementView: View {
     @EnvironmentObject private var settings: SettingsStore
     /// Set when testing out of the current stage from the journey. Nil means first-time placement.
@@ -144,7 +144,7 @@ struct PlacementView: View {
 
     @StateObject private var speech = SpeechRecognitionService()
     @State private var step: Step = .ask
-    @State private var selfLevel: SelfLevel = .words
+    @State private var selfLevel: SelfLevel = .new
     @State private var items: [PlacementItem] = []
     @State private var itemIndex = 0
     @State private var tries = 0
@@ -173,10 +173,7 @@ struct PlacementView: View {
 
     var body: some View {
         ZStack {
-            SceneBackdrop(sceneKey: "scene_cafe")
-                .ignoresSafeArea()
-            LinearGradient(colors: [.black.opacity(0.6), .black.opacity(0.35), .black.opacity(0.65)], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
+            Parla.canvas.ignoresSafeArea()
 
             VStack(alignment: .leading, spacing: 16) {
                 switch step {
@@ -192,7 +189,6 @@ struct PlacementView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .onAppear {
-            if settings.life.backstory == .freshStart { selfLevel = .new }
             if testOutFrom != nil { beginCheck() }
             #if DEBUG
             switch ProcessInfo.processInfo.environment["PARLA_STEP"] {
@@ -224,13 +220,17 @@ struct PlacementView: View {
 
     private var askPanel: some View {
         VStack(alignment: .leading, spacing: 14) {
+            CharacterBust(spec: Cast.guide(for: lang, stage: .stranger), expression: .happy)
+                .frame(width: 84, height: 84)
+                .background(Parla.accentSoft)
+                .clipShape(Circle())
             Text("How much \(lang.displayName) do you know?")
                 .font(Parla.display(28))
-                .foregroundStyle(.white)
+                .foregroundStyle(Parla.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("So your first shift isn’t too easy or too hard.")
+            Text("\(settings.character.name) will start where you are.")
                 .font(Parla.ui(15))
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(Parla.muted)
                 .fixedSize(horizontal: false, vertical: true)
             ScrollView {
                 VStack(spacing: 14) {
@@ -242,24 +242,24 @@ struct PlacementView: View {
                         HStack(spacing: 12) {
                             Image(systemName: option.symbol)
                                 .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(on ? Parla.accent : .white)
+                                .foregroundStyle(Parla.accent)
                                 .frame(width: 38, height: 38)
-                                .background(on ? Parla.accentSoft : Color.white.opacity(0.15), in: Circle())
+                                .background(Parla.accentSoft, in: Circle())
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(option.title(lang))
                                     .font(Parla.uiBold(16))
-                                    .foregroundStyle(on ? Parla.ink : .white)
+                                    .foregroundStyle(Parla.ink)
                                 Text(option.detail)
                                     .font(Parla.ui(13))
-                                    .foregroundStyle(on ? Parla.muted : .white.opacity(0.7))
+                                    .foregroundStyle(Parla.muted)
                             }
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 0)
                         }
                         .padding(12)
-                        .background(on ? Color.white : Color.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(on ? 1 : 0.2), lineWidth: 1))
+                        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(on ? Parla.accent : Parla.line, lineWidth: on ? 2 : 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -271,7 +271,7 @@ struct PlacementView: View {
             if testOutFrom == nil, let back = settings.returnLanguage {
                 Button("Back to \(back.displayName)") { settings.language = back }
                     .font(Parla.uiBold(15))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Parla.muted)
                     .buttonStyle(QuietButton())
                     .frame(maxWidth: .infinity)
             }
@@ -292,14 +292,14 @@ struct PlacementView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Find your level")
                 .font(Parla.display(28))
-                .foregroundStyle(.white)
+                .foregroundStyle(Parla.ink)
             Text("Say a few lines out loud, from easy to hard. It stops at the first one you don’t know, and you start right there. Usually about two minutes.")
                 .font(Parla.ui(15))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(Parla.muted)
                 .fixedSize(horizontal: false, vertical: true)
-            Label("Shifts you skip don’t pay, but you don’t have to sit through what you already know.", systemImage: "info.circle")
+            Label("You won’t have to sit through what you already know.", systemImage: "info.circle")
                 .font(Parla.ui(13))
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(Parla.muted)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button("Start the check") { beginCheck() }
@@ -307,13 +307,13 @@ struct PlacementView: View {
             if selfStart > 0 {
                 Button("Skip the check, start at \(topics[selfStart].stage.title)") { finish(at: selfStart) }
                     .font(Parla.uiBold(15))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Parla.ink)
                     .buttonStyle(QuietButton())
                     .frame(maxWidth: .infinity)
             }
             Button("Start from the beginning") { finish(at: 0) }
                 .font(Parla.uiBold(15))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(Parla.muted)
                 .buttonStyle(QuietButton())
                 .frame(maxWidth: .infinity)
         }
@@ -327,10 +327,10 @@ struct PlacementView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text("The mic is off")
                     .font(Parla.display(26))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Parla.ink)
                 Text("The check needs to hear you. Turn on the microphone and speech recognition for Parla in iOS Settings, or start from the beginning.")
                     .font(Parla.ui(15))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Parla.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if testOutFrom == nil, selfStart > 0 {
@@ -346,50 +346,50 @@ struct PlacementView: View {
                 HStack {
                     Text(testOutFrom == nil ? "Level check" : "Test out")
                         .font(Parla.caption(13))
-                        .foregroundStyle(.white.opacity(0.75))
+                        .foregroundStyle(Parla.muted)
                     Spacer()
                     Text("\(itemIndex + 1) of up to \(items.count)")
                         .font(Parla.caption(13))
-                        .foregroundStyle(.white.opacity(0.75))
+                        .foregroundStyle(Parla.muted)
                 }
                 ProgressView(value: Double(itemIndex), total: Double(max(items.count, 1)))
-                    .tint(Parla.turnOnDark)
+                    .tint(Parla.turn)
 
                 VStack(alignment: .leading, spacing: 10) {
                     if !item.phrase.cue.isEmpty {
                         Text("\(settings.character.name): “\(item.phrase.cue)”")
                             .font(Parla.uiBold(16))
-                            .foregroundStyle(.white.opacity(0.9))
+                            .foregroundStyle(Parla.muted)
                         if !item.phrase.cueEnglish.isEmpty {
                             Text(item.phrase.cueEnglish)
                                 .font(Parla.ui(13))
-                                .foregroundStyle(.white.opacity(0.65))
+                                .foregroundStyle(Parla.muted)
                         }
                     }
                     Text("Say it in \(lang.displayName)")
                         .font(Parla.caption(13))
-                        .foregroundStyle(.white.opacity(0.75))
+                        .foregroundStyle(Parla.muted)
                     Text(item.phrase.english)
                         .font(Parla.display(26))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Parla.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .photoCard(cornerRadius: 14)
+                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                 HStack(spacing: 8) {
                     Image(systemName: listening ? "waveform" : "mic.slash")
-                        .foregroundStyle(listening ? Parla.turnOnDark : .white.opacity(0.6))
+                        .foregroundStyle(listening ? Parla.turn : Parla.faint)
                     Text(speech.transcript.isEmpty ? (listening ? "Listening…" : "Getting the mic ready…") : speech.transcript)
                         .font(Parla.ui(15))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Parla.ink)
                         .lineLimit(3)
                 }
                 if let feedback {
                     Text(feedback)
                         .font(Parla.uiBold(14))
-                        .foregroundStyle(Parla.turnOnDark)
+                        .foregroundStyle(Parla.turn)
                 }
                 Spacer(minLength: 0)
                 Button("I’m done, check it") { speech.commitUtterance() }
@@ -397,12 +397,12 @@ struct PlacementView: View {
                     .disabled(!listening)
                 Button("I don’t know this one") { stopHere() }
                     .font(Parla.uiBold(15))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Parla.muted)
                     .buttonStyle(QuietButton())
                     .frame(maxWidth: .infinity)
             }
         } else {
-            ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
+            ProgressView().tint(Parla.accent).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -415,34 +415,34 @@ struct PlacementView: View {
         return VStack(alignment: .leading, spacing: 14) {
             Text(skipped > 0 ? "Nice. You skip ahead." : (testOutFrom == nil ? "Start at the beginning" : "Not yet"))
                 .font(Parla.display(28))
-                .foregroundStyle(.white)
+                .foregroundStyle(Parla.ink)
             Group {
                 if skipped > 0, let chapter {
-                    Text("You start at “\(chapter.title)”. \(skipped) \(skipped == 1 ? "place" : "places") you already know are done.")
+                    Text("You start at “\(chapter.title)”. \(skipped) \(skipped == 1 ? "conversation you already know is" : "conversations you already know are") done.")
                 } else if testOutFrom != nil {
-                    Text("Keep going with this place. You can test out again any time.")
+                    Text("Keep going with this one. You can test out again any time.")
                 } else {
-                    Text("The first places come quickly if some of it is familiar.")
+                    Text("The first conversations go quickly if some of it is familiar.")
                 }
             }
             .font(Parla.ui(16))
-            .foregroundStyle(.white.opacity(0.9))
+            .foregroundStyle(Parla.muted)
             .fixedSize(horizontal: false, vertical: true)
             if testOutFrom == nil {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("How it works")
                         .font(Parla.uiBold(15))
-                        .foregroundStyle(.white)
-                    Text("Go to work from your place. Each shift: study a few lines, practice them, then talk with \(settings.character.name). Shifts pay. Pay keeps the rent covered and fixes up your home.")
+                        .foregroundStyle(Parla.ink)
+                    Text("Learn a few lines, practice them out loud, then talk with \(settings.character.name). Each conversation earns a little something for your room.")
                         .font(Parla.ui(14))
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(Parla.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(14)
-                .photoCard(cornerRadius: 16)
+                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             Spacer(minLength: 0)
-            Button(testOutFrom == nil ? "Go to my place" : "Back to the journey") { apply() }
+            Button(testOutFrom == nil ? "Continue" : "Back to the journey") { apply() }
                 .buttonStyle(PrimaryButton(tint: Parla.accent))
         }
     }
@@ -587,6 +587,9 @@ struct PlacementView: View {
             case .community: level = .intermediate
             case .culture, .debate: level = .advanced
             }
+        }
+        if testOutFrom == nil, settings.life.backstory == nil {
+            settings.chooseBackstory(selfLevel == .new ? .freshStart : .someContext)
         }
         settings.place(startingAt: startIndex, level: level)
         onDone?()

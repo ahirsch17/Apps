@@ -27,7 +27,7 @@ enum Locations {
         StoryLocation(id: "loc_church", name: "Church plaza"),
         StoryLocation(id: "loc_overlook", name: "Night overlook"),
         StoryLocation(id: "loc_harbor", name: "Harbor dinner"),
-        StoryLocation(id: "home_room", name: "Rented room"),
+        StoryLocation(id: "home_room", name: "First room"),
         StoryLocation(id: "home_studio", name: "Studio"),
         StoryLocation(id: "home_flat", name: "Sunny flat"),
         StoryLocation(id: "home_house", name: "House by the sea")
@@ -402,11 +402,9 @@ enum FrameScripts {
                 .korean: "안녕하세요!", .hindi: "नमस्ते!", .mandarin: "你好！", .russian: "Привет!"
             ]
             return [
-                narrate(loc, "You have almost no money and a bare room. \(guideName) works the counter at the \(Locations.workplace(for: language)), and the owner, \(TownStory.of(language).owner.name), needs another pair of hands. If you can talk with people, there is work for you.",
-                        cast: [me(player, .shy, .nervous, x: 0.5)], shot: .wide),
                 line(loc, guideName, greetings[language] ?? "Hello!", "Hello!",
                      cast: [me(player, .shy, .nervous, x: 0.3), guide(sofia, .wave, .happy, x: 0.7, flipped: true)]),
-                narrate(loc, "How it works: study a few lines, practice them, then do your shift. Do well and you get paid. The pay fixes up your room.",
+                narrate(loc, "\(guideName) works at the \(Locations.workplace(for: language)) and wants to get to know you. Learn a few lines, practice them out loud, then talk together.",
                         cast: [me(player, .think, .thinking, x: 0.3), guide(sofia, .talk, .happy, x: 0.7, flipped: true)])
             ]
         case "es-ch-2":
@@ -467,7 +465,7 @@ enum FrameScripts {
             ]
         case "es-ch-10":
             return [
-                narrate(loc, "Night class. A job that pays the rent. A teacher who says your accent is getting better.",
+                narrate(loc, "Night class. A desk by the window. A teacher who says your accent is getting better.",
                         cast: [me(player, .think, .thinking, x: 0.3), guide(sofia, .talk, .happy, x: 0.7, flipped: true)]),
                 line(loc, guideName, "¿Qué estudias?", "What do you study?",
                      cast: [me(player, .think, .thinking, x: 0.3), guide(sofia, .talk, .happy, x: 0.7, flipped: true)])
@@ -524,35 +522,6 @@ enum FrameScripts {
                 narrate(loc, chapter.personalStake,
                         cast: [me(player, .think, .thinking, x: 0.3), guide(sofia, .stand, .happy, x: 0.7, flipped: true)])
             ]
-        }
-    }
-
-    /// The opening after you pick why you came. Three beats, ending in a bare room.
-    static func backstory(_ story: Backstory, language: Language, player: CharacterSpec) -> [StoryFrame] {
-        let lines = story.narration(for: language)
-        let moods: [Expression]
-        switch story {
-        case .freshStart: moods = [.neutral, .thinking, .sad]
-        case .followedSomeone: moods = [.sad, .thinking, .sad]
-        case .family: moods = [.thinking, .nervous, .nervous]
-        case .someContext: moods = [.thinking, .nervous, .thinking]
-        case .jobFellThrough: moods = [.surprised, .sad, .thinking]
-        }
-        let spots: [(String, Pose, Prop)] = [
-            ("loc_busstop", .carry, .suitcase),
-            ("scene_road", .walk, .suitcase),
-            ("home_room", .shy, .none)
-        ]
-        return lines.indices.map { i in
-            let spot = spots[min(i, spots.count - 1)]
-            return StoryFrame(
-                location: spot.0,
-                cast: [CastMember(id: "me", spec: player, x: 0.5, pose: spot.1, expression: moods[min(i, moods.count - 1)], prop: spot.2)],
-                speaker: nil,
-                text: lines[i],
-                translation: nil,
-                shot: .medium
-            )
         }
     }
 }
