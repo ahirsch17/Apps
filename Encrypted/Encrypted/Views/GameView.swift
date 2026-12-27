@@ -17,7 +17,9 @@ struct GameView: View {
                 } else if store.flash == nil, game.phase == .over {
                     ResultView(game: game).transition(.opacity)
                 } else {
-                    table(game)
+                    GeometryReader { space in
+                        table(game, shape: cardShape(in: space.size)).frame(maxWidth: .infinity)
+                    }
                 }
             }
         }
@@ -30,14 +32,21 @@ struct GameView: View {
         }
     }
 
-    private func table(_ game: GameState) -> some View {
+    /// Cards get shorter on small phones, so the buttons under the board stay on screen.
+    private func cardShape(in space: CGSize) -> CGFloat {
+        let width = (min(space.width, 620) - 28) / 5
+        let height = max(1, (space.height - 310) / 5)
+        return min(1.7, max(0.82, width / height))
+    }
+
+    private func table(_ game: GameState, shape: CGFloat) -> some View {
         let isEncoder = game.phase == .clue
         return VStack(spacing: 14) {
             HStack(spacing: 10) {
                 RoundIcon(symbol: "xmark", label: "Leave game") { confirmLeave = true }
-                Spacer()
+                Spacer(minLength: 0)
                 if let deadline = game.deadline { TimerPill(deadline: deadline) }
-                Spacer()
+                Spacer(minLength: 0)
                 score(.red, game)
                 score(.blue, game)
             }
@@ -59,7 +68,7 @@ struct GameView: View {
                 .accessibilityElement(children: .combine)
             }
 
-            BoardView(cards: game.cards, secret: isEncoder, pick: pick, flat: typing) { id in
+            BoardView(cards: game.cards, secret: isEncoder, pick: pick, flat: typing, shape: shape) { id in
                 guard !isEncoder, store.flash == nil else { return }
                 pick = pick == id ? nil : id
             }
@@ -156,6 +165,8 @@ struct TimerPill: View {
             let left = max(0, Int(deadline.timeIntervalSince(context.date).rounded(.up)))
             Text(String(format: "%d:%02d", left / 60, left % 60))
                 .font(Theme.type(24).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .foregroundStyle(left <= 10 ? Theme.lamp : Theme.paper)
                 .accessibilityLabel("\(left) seconds left")
         }
@@ -169,18 +180,22 @@ struct BoardView: View {
     var pick: Int?
     /// Shorter cards, so the whole board stays in view above the keyboard.
     var flat = false
+    /// Width over height of a card.
+    var shape: CGFloat = 0.82
     var onTap: (Int) -> Void = { _ in }
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 5), spacing: 6) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 5), spacing: 5) {
             ForEach(cards) { card in
-                Button { onTap(card.id) } label: { WordCard(card: card, secret: secret, picked: pick == card.id, flat: flat) }
+                Button { onTap(card.id) } label: { WordCard(card: card, secret: secret, picked: pick == card.id, flat: flat, shape: shape) }
                     .buttonStyle(.plain)
                     .disabled(card.revealed)
                     .accessibilityLabel(label(card))
                     .accessibilityAddTraits(pick == card.id ? .isSelected : [])
             }
         }
+        // Wider than the rest of the screen, so the longest words stay readable.
+        .padding(.horizontal, -10)
     }
 
     private func label(_ card: GameCard) -> String {
@@ -195,6 +210,8 @@ struct WordCard: View {
     let secret: Bool
     let picked: Bool
     var flat = false
+    /// Width over height of a card.
+    var shape: CGFloat = 0.82
 
     var body: some View {
         let colored = secret || card.revealed
@@ -202,14 +219,14 @@ struct WordCard: View {
         RoundedRectangle(cornerRadius: 5)
             .fill(colored ? card.type.color : (picked ? Theme.lamp : Theme.paper))
             .shadow(color: .black.opacity(picked ? 0.6 : 0.3), radius: picked ? 6 : 1, y: picked ? 6 : 2)
-            .aspectRatio(flat ? 1.7 : 0.82, contentMode: .fit)
+            .aspectRatio(flat ? 1.7 : shape, contentMode: .fit)
             .overlay {
                 Text(card.word.uppercased())
-                    .font(Theme.card(16))
+                    .font(Theme.card(17))
                     .lineLimit(1)
                     .minimumScaleFactor(0.45)
                     .foregroundStyle(colored && light ? .white : Theme.ink)
-                    .padding(.horizontal, 5)
+                    .padding(.horizontal, 2)
             }
             .overlay(alignment: .top) {
                 if colored, !flat, let symbol = card.type.symbol {

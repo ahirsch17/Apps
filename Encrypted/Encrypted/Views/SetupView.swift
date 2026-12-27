@@ -58,7 +58,7 @@ struct SetupView: View {
                             Text(title)
                                 .font(Theme.type(15))
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.7)
+                                .minimumScaleFactor(0.5)
                                 .foregroundStyle(on ? Theme.ink : Theme.paper)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .background(RoundedRectangle(cornerRadius: 6).fill(on ? Theme.paper : Theme.desk))

@@ -112,10 +112,11 @@ struct RoundView: View {
             Button { pick = name } label: {
               VStack(spacing: 6) {
                 Image(systemName: place.symbol).font(.system(size: 24, weight: .bold)).frame(height: 30)
+                // One line per word at most, so a long word shrinks instead of breaking in two.
                 Text(name)
                   .font(Map.label(13))
-                  .lineLimit(2)
-                  .minimumScaleFactor(0.8)
+                  .lineLimit(name.contains(" ") ? 2 : 1)
+                  .minimumScaleFactor(0.6)
                   .multilineTextAlignment(.center)
               }
               .foregroundStyle(on ? .white : Map.ink)
