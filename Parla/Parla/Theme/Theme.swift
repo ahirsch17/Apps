@@ -106,6 +106,18 @@ private struct PrimaryButtonBody: View {
     }
 }
 
+/// Text or an icon on its own. The space around it takes taps too, so nobody has to aim.
+struct QuietButton: ButtonStyle {
+    var alignment: Alignment = .center
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(minWidth: 44, minHeight: 44, alignment: alignment)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
 typealias StampButton = PrimaryButton
 
 // MARK: - Shared pieces

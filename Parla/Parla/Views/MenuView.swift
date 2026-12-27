@@ -89,6 +89,7 @@ private struct MenuHome: View {
         NavigationLink(value: destination) {
             HStack(spacing: 14) {
                 Image(systemName: icon)
+                .accessibilityHidden(true)
                     .font(.system(size: 20))
                     .foregroundStyle(Parla.accent)
                     .frame(width: 28)
@@ -226,6 +227,7 @@ struct TalkMenuView: View {
     private func rowBody(icon: String, title: String, subtitle: String, trailing: String, dim: Bool) -> some View {
         HStack(spacing: 14) {
             Image(systemName: icon)
+                .accessibilityHidden(true)
                 .font(.system(size: 20))
                 .foregroundStyle(Parla.accent)
                 .frame(width: 28)

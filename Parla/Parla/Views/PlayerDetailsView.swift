@@ -45,6 +45,7 @@ struct PlayerDetailsView: View {
                             .font(Parla.uiBold(15))
                             .foregroundStyle(.white)
                     }
+                    .buttonStyle(QuietButton(alignment: .leading))
                     Text("Before the lessons")
                         .font(Parla.caption(13))
                         .foregroundStyle(.white.opacity(0.75))

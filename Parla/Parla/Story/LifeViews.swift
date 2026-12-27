@@ -64,8 +64,8 @@ struct TownArrivalView: View {
                         Button("Back to \(back.displayName)") { settings.language = back }
                             .font(Parla.uiBold(15))
                             .foregroundStyle(.white.opacity(0.85))
+                            .buttonStyle(QuietButton())
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
                     }
                 }
                 .padding(.horizontal, 22)

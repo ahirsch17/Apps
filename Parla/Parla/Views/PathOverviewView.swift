@@ -39,6 +39,8 @@ struct PathOverviewView: View {
                     Text(showFarRoad ? "Hide the whole story" : "See the whole story")
                         .font(Parla.uiBold(14))
                         .foregroundStyle(Parla.muted)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
                 .tint(Parla.muted)
             }

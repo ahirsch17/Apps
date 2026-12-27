@@ -296,7 +296,7 @@ struct StoryFramePlayer: View {
                     .font(Parla.uiBold(14))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
+                    .frame(minHeight: 44)
                     .background {
                         ZStack {
                             Capsule().fill(.ultraThinMaterial)
@@ -310,7 +310,7 @@ struct StoryFramePlayer: View {
                         .font(Parla.uiBold(14))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
+                        .frame(minHeight: 44)
                         .background {
                             ZStack {
                                 Capsule().fill(.ultraThinMaterial)

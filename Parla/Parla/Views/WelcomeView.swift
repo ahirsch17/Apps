@@ -147,8 +147,9 @@ struct WelcomeView: View {
 
                 Button("Back") { retreat() }
                     .font(Parla.ui(16))
-                    .foregroundStyle(.white.opacity(0.75))
-                    .padding(.vertical, 12)
+                    .foregroundStyle(.white.opacity(0.9))
+                    .buttonStyle(QuietButton())
+                    .padding(.vertical, 2)
             }
         }
         .onAppear {
@@ -289,6 +290,7 @@ struct WelcomeView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
+            .frame(minHeight: 44)
             .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.24), lineWidth: 1))
         }
@@ -378,7 +380,7 @@ struct WelcomeView: View {
                     Image(systemName: "info.circle")
                         .font(.system(size: 22, weight: .regular))
                         .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -443,13 +445,13 @@ struct WelcomeView: View {
                         Text(option.label)
                             .font(Parla.uiBold(14))
                             .foregroundStyle(on ? Parla.ink : .white.opacity(0.85))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                             .background(
                                 Capsule().fill(on ? Color.white : Color.white.opacity(0.16))
                             )
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
 

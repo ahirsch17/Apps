@@ -231,41 +231,49 @@ struct PlacementView: View {
             Text("So your first shift isn’t too easy or too hard.")
                 .font(Parla.ui(15))
                 .foregroundStyle(.white.opacity(0.8))
-            ForEach(SelfLevel.allCases) { option in
-                let on = option == selfLevel
-                Button {
-                    withAnimation(.easeOut(duration: 0.15)) { selfLevel = option }
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: option.symbol)
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(on ? Parla.accent : .white)
-                            .frame(width: 38, height: 38)
-                            .background(on ? Parla.accentSoft : Color.white.opacity(0.15), in: Circle())
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(option.title(lang))
-                                .font(Parla.uiBold(16))
-                                .foregroundStyle(on ? Parla.ink : .white)
-                            Text(option.detail)
-                                .font(Parla.ui(13))
-                                .foregroundStyle(on ? Parla.muted : .white.opacity(0.7))
+                .fixedSize(horizontal: false, vertical: true)
+            ScrollView {
+                VStack(spacing: 14) {
+                ForEach(SelfLevel.allCases) { option in
+                    let on = option == selfLevel
+                    Button {
+                        withAnimation(.easeOut(duration: 0.15)) { selfLevel = option }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: option.symbol)
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(on ? Parla.accent : .white)
+                                .frame(width: 38, height: 38)
+                                .background(on ? Parla.accentSoft : Color.white.opacity(0.15), in: Circle())
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(option.title(lang))
+                                    .font(Parla.uiBold(16))
+                                    .foregroundStyle(on ? Parla.ink : .white)
+                                Text(option.detail)
+                                    .font(Parla.ui(13))
+                                    .foregroundStyle(on ? Parla.muted : .white.opacity(0.7))
+                            }
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
                         }
-                        .multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
+                        .padding(12)
+                        .background(on ? Color.white : Color.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(on ? 1 : 0.2), lineWidth: 1))
                     }
-                    .padding(12)
-                    .background(on ? Color.white : Color.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(on ? 1 : 0.2), lineWidth: 1))
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
+                }
             }
-            Spacer(minLength: 0)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
             if testOutFrom == nil, let back = settings.returnLanguage {
                 Button("Back to \(back.displayName)") { settings.language = back }
                     .font(Parla.uiBold(15))
                     .foregroundStyle(.white.opacity(0.85))
+                    .buttonStyle(QuietButton())
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
             }
             Button("Next") {
                 if selfLevel == .new {
@@ -300,14 +308,14 @@ struct PlacementView: View {
                 Button("Skip the check, start at \(topics[selfStart].stage.title)") { finish(at: selfStart) }
                     .font(Parla.uiBold(15))
                     .foregroundStyle(.white)
+                    .buttonStyle(QuietButton())
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
             }
             Button("Start from the beginning") { finish(at: 0) }
                 .font(Parla.uiBold(15))
                 .foregroundStyle(.white.opacity(0.85))
+                .buttonStyle(QuietButton())
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
         }
     }
 
@@ -390,8 +398,8 @@ struct PlacementView: View {
                 Button("I don’t know this one") { stopHere() }
                     .font(Parla.uiBold(15))
                     .foregroundStyle(.white.opacity(0.85))
+                    .buttonStyle(QuietButton())
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
             }
         } else {
             ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)

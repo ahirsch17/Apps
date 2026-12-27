@@ -42,7 +42,7 @@ struct LookPickerView: View {
                         .font(Parla.uiBold(15))
                         .foregroundStyle(.white)
                 }
-                .padding(.bottom, 6)
+                .buttonStyle(QuietButton(alignment: .leading))
             }
             Text(onboarding ? "Pick your look" : "Your look")
                 .font(Parla.display(28))

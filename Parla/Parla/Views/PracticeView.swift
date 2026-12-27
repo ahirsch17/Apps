@@ -1101,6 +1101,8 @@ private struct PracticeSessionView: View {
                     Text("What you said")
                         .font(Parla.uiBold(15))
                         .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
                 .tint(.white.opacity(0.8))
 

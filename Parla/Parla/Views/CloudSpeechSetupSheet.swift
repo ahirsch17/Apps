@@ -89,6 +89,7 @@ struct CloudSpeechSetupSheet: View {
                 Button("Not now", action: onCancel)
                     .font(Parla.ui(15))
                     .foregroundStyle(Parla.muted)
+                    .buttonStyle(QuietButton())
                     .frame(maxWidth: .infinity)
             }
             .padding(24)

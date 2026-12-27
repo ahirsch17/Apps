@@ -189,8 +189,9 @@ struct PlaceView: View {
                         .foregroundStyle(Parla.ink)
                     Spacer()
                     Button("OK") { withAnimation { settings.clearRentNotice() } }
-                        .font(Parla.uiBold(13))
-                        .foregroundStyle(Parla.ink)
+                        .font(Parla.uiBold(15))
+                        .foregroundStyle(Parla.accent)
+                        .buttonStyle(QuietButton())
                 }
                 Divider().overlay(Parla.line)
             }

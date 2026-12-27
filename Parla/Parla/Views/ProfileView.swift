@@ -66,7 +66,7 @@ struct ProfileView: View {
                 Button("Edit look") { editingLook = true }
                     .font(Parla.uiBold(14))
                     .foregroundStyle(Parla.accent)
-                    .padding(.top, 2)
+                    .buttonStyle(QuietButton(alignment: .leading))
             }
             Spacer()
         }
@@ -109,7 +109,7 @@ struct ProfileView: View {
     }
 
     private var preferencesCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 4) {
             labeledPicker("Language") {
                 Picker("Language", selection: $settings.language) {
                     ForEach(Language.allCases.filter { ($0.canListen && $0 != settings.nativeLanguage.learnable) || $0 == settings.language }) { Text("\($0.flag) \($0.displayName)").tag($0) }
@@ -208,6 +208,7 @@ struct ProfileView: View {
                     Image(systemName: showKey ? "eye.slash" : "eye")
                         .foregroundStyle(Parla.muted)
                 }
+                .buttonStyle(QuietButton())
                 .accessibilityLabel(showKey ? "Hide key" : "Show key")
             }
             .padding(12)
@@ -229,6 +230,8 @@ struct ProfileView: View {
                         saved = false
                     }
                     .font(Parla.ui(15))
+                    .foregroundStyle(Parla.danger)
+                    .buttonStyle(QuietButton())
                 }
             }
 
@@ -282,7 +285,8 @@ struct ProfileView: View {
                         .foregroundStyle(Parla.faint)
                         .accessibilityHidden(true)
                 }
-                .padding(.vertical, 8)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             Text("Everything stays on this iPhone unless you turn on sending to OpenAI.")
@@ -307,6 +311,7 @@ struct ProfileView: View {
             }
             .font(Parla.uiBold(15))
             .foregroundStyle(Parla.danger)
+            .buttonStyle(QuietButton(alignment: .leading))
             .confirmationDialog("Erase everything in Parla?", isPresented: $confirmErase, titleVisibility: .visible) {
                 Button("Erase all my data", role: .destructive) { settings.eraseEverything() }
                 Button("Cancel", role: .cancel) {}
@@ -320,10 +325,19 @@ struct ProfileView: View {
     }
 
     private func labeledPicker<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        HStack {
-            Text(title).font(Parla.ui(17)).foregroundStyle(Parla.ink)
-            Spacer()
-            content()
+        // Side by side when both fit on one line, stacked when they don't.
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                Text(title).font(Parla.ui(17)).foregroundStyle(Parla.ink).lineLimit(1)
+                Spacer()
+                content().fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).font(Parla.ui(17)).foregroundStyle(Parla.ink)
+                content().fixedSize()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(minHeight: 44)
     }
 }
