@@ -15,7 +15,7 @@ struct MainMenuView: View {
       ScrollView {
         VStack(spacing: 0) {
           Color.clear
-            .frame(height: max(260, geo.size.height * 0.5) + geo.safeAreaInsets.top)
+            .frame(height: (focus == nil ? max(260, geo.size.height * 0.5) : 90) + geo.safeAreaInsets.top)
             .overlay(alignment: .top) {
               Image("MenuScreen").resizable().scaledToFill()
             }
@@ -37,12 +37,14 @@ struct MainMenuView: View {
               .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white))
               .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Map.ink.opacity(0.18), lineWidth: 2))
 
+            // Never a dead button: without a name it takes you to the name box.
             Button("New game") {
+              guard hasName else { return ask(for: .name, "Type your name first.") }
               focus = nil
               store.create(name: name)
             }
             .buttonStyle(KeyStyle())
-            .disabled(!hasName || store.isEntering)
+            .disabled(store.isEntering)
 
             HStack(spacing: 10) {
               TextField("Code", text: $code, prompt: Text("Code").foregroundStyle(Map.faded))
@@ -64,7 +66,7 @@ struct MainMenuView: View {
                 .padding(.bottom, 5)
               Button("Join", action: join)
                 .buttonStyle(KeyStyle.paper)
-                .disabled(!hasName || code.count < 6 || store.isEntering)
+                .disabled(store.isEntering)
                 .frame(width: 120)
             }
 
@@ -91,6 +93,7 @@ struct MainMenuView: View {
         }
         .frame(maxWidth: .infinity)
       }
+      .animation(.snappy, value: focus)
       .scrollDismissesKeyboard(.interactively)
       .scrollBounceBehavior(.basedOnSize)
       .ignoresSafeArea(edges: .top)
@@ -113,8 +116,15 @@ struct MainMenuView: View {
     .padding(.horizontal, 20)
   }
 
+  private func ask(for field: Field, _ message: String) {
+    store.message = message
+    focus = field
+  }
+
   private func join() {
-    guard hasName, code.count == 6, !store.isEntering else { return }
+    guard !store.isEntering else { return }
+    guard hasName else { return ask(for: .name, "Type your name first.") }
+    guard code.count == 6 else { return ask(for: .code, "Type the six characters of your friend's code.") }
     focus = nil
     store.join(code: code, name: name)
   }

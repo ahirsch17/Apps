@@ -145,4 +145,10 @@ CRN: 44444
         XCTAssertEqual(events[0].endMinute, 50)
         XCTAssertTrue(events[0].title.lowercased().contains("algebra") || events[0].title.contains("2114"))
     }
+
+    func testLoneDayLetterStaysOutOfTheTitle() {
+        let events = ScheduleTextParser.parse("CHEM 1035 Lab R 2:00pm-4:50pm Hahn 200", defaultSemesterEnd: nil)
+        XCTAssertEqual(events.first?.title, "CHEM 1035 Lab")
+        XCTAssertEqual(events.first?.weekdays, [5])
+    }
 }

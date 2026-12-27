@@ -44,7 +44,11 @@ enum LooseScheduleParser {
             if days.isEmpty { days = extractDays(prev) }
             if days.isEmpty { days = extractDays(next) }
 
-            var title = stripScheduleNoise(before)
+            // In "Lab R 2:00pm" the lone R was the day, not part of the name.
+            let named = days.count == 1
+                ? before.replacingOccurrences(of: #"\s+[MTWRF]$"#, with: "", options: .regularExpression)
+                : before
+            var title = stripScheduleNoise(named)
             if title.count < 3 { title = stripScheduleNoise(prev) }
             if looksLikeDaysOnly(title) || looksLikeTimeOnly(title) { title = "" }
             if title.count < 3 { title = stripScheduleNoise(next) }

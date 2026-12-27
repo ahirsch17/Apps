@@ -19,8 +19,13 @@ enum Map {
   static let pinDark = Color(hex: 0x96221A)
   static let sun = Color(hex: 0xFFC629)
 
-  static func title(_ size: CGFloat) -> Font { .system(size: size, weight: .black, design: .rounded) }
-  static func label(_ size: CGFloat) -> Font { .system(size: size, weight: .bold, design: .rounded) }
+  static func title(_ size: CGFloat) -> Font { .system(size: grown(size, most: 1.25), weight: .black, design: .rounded) }
+  static func label(_ size: CGFloat) -> Font { .system(size: grown(size, most: 1.6), weight: .bold, design: .rounded) }
+
+  /// Follows the reader's text size, up to what still fits on one game screen.
+  private static func grown(_ size: CGFloat, most: CGFloat) -> CGFloat {
+    min(UIFontMetrics(forTextStyle: .body).scaledValue(for: size), size * most)
+  }
 
   /// Marker colors handed to players in the order they joined.
   static let markers: [Color] = [0xD93A2B, 0x1F7A8C, 0xE08E1B, 0x4B7F3A, 0x7A4B2E, 0x27517A, 0xB8558A, 0x39434D].map(Color.init(hex:))

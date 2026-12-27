@@ -67,14 +67,14 @@ struct ContentView: View {
 
                         if let inputNote {
                             Text(inputNote)
-                                .font(.system(size: 13, weight: .medium, design: .rounded))
-                                .foregroundStyle(ScheduleTheme.amber)
+                                .font(ScheduleTheme.font(14, .medium))
+                                .foregroundStyle(ScheduleTheme.amberText)
                                 .transition(.opacity)
                         }
 
                         if let importNote {
                             Text(importNote)
-                                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                .font(ScheduleTheme.font(14, .semibold))
                                 .foregroundStyle(ScheduleTheme.teal)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(14)
@@ -166,17 +166,11 @@ struct ContentView: View {
                 .font(ScheduleTheme.brandFont)
                 .foregroundStyle(ScheduleTheme.ink)
                 .tracking(-0.8)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .layoutPriority(1)
 
             Spacer()
-
-            if inputSource != .none {
-                Text(inputSource.label)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(ScheduleTheme.teal)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Capsule(style: .continuous).fill(ScheduleTheme.teal.opacity(0.12)))
-            }
         }
         .padding(.top, 12)
     }
@@ -189,18 +183,25 @@ struct ContentView: View {
                     .padding(.vertical, 8)
             }
 
-            Button(action: pasteAndScan) {
-                Label(events.isEmpty ? "Paste my schedule" : "Paste again", systemImage: "doc.on.clipboard.fill")
-                    .font(.system(size: 19, weight: .bold, design: .rounded))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 18)
+            if events.isEmpty {
+                Button(action: pasteAndScan) {
+                    Label("Paste my schedule", systemImage: "doc.on.clipboard.fill")
+                        .font(ScheduleTheme.font(19, .bold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 18)
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(isReadingInput)
+            } else {
+                // Adding to the calendar is the main thing now, so this steps back.
+                Button(action: pasteAndScan) { otherWay("Paste again", "doc.on.clipboard.fill") }
+                    .buttonStyle(SoftButtonStyle())
+                    .disabled(isReadingInput)
             }
-            .buttonStyle(PrimaryButtonStyle())
-            .disabled(isReadingInput)
 
             if events.isEmpty {
                 Text("Copy it from your school's site first.")
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .font(ScheduleTheme.font(14, .medium))
                     .foregroundStyle(ScheduleTheme.inkMuted)
                     .frame(maxWidth: .infinity)
 
@@ -251,7 +252,7 @@ struct ContentView: View {
                                     inputSource = .none
                                 }
                             }
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .font(ScheduleTheme.font(14, .semibold))
                             .foregroundStyle(ScheduleTheme.inkMuted)
                         }
 
@@ -259,7 +260,7 @@ struct ContentView: View {
 
                         Button(action: parse) {
                             Text(events.isEmpty ? "Find classes" : "Find again")
-                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                .font(ScheduleTheme.font(15, .semibold))
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 12)
                         }
@@ -270,8 +271,10 @@ struct ContentView: View {
                 .padding(.top, 8)
             } label: {
                 Text(showTextEditor ? "Hide text" : (hasText ? "Edit the text" : "Type or paste text"))
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(ScheduleTheme.font(14, .semibold))
                     .foregroundStyle(ScheduleTheme.inkMuted)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
             }
             .tint(ScheduleTheme.teal)
         }
@@ -279,7 +282,7 @@ struct ContentView: View {
 
     private func otherWay(_ title: String, _ symbol: String) -> some View {
         Label(title, systemImage: symbol)
-            .font(.system(size: 15, weight: .semibold, design: .rounded))
+            .font(ScheduleTheme.font(15, .semibold))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
     }
@@ -293,7 +296,7 @@ struct ContentView: View {
                     .controlSize(.large)
                     .tint(ScheduleTheme.teal)
                 Text(inputSource == .file ? "Reading file…" : "Working…")
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(ScheduleTheme.font(15, .semibold))
                     .foregroundStyle(ScheduleTheme.ink)
             }
             .padding(28)
@@ -319,7 +322,7 @@ struct ContentView: View {
                 )
                 Button(action: addBlankClass) {
                     Label("Add a class by hand", systemImage: "plus")
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(ScheduleTheme.font(15, .semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                 }
@@ -328,16 +331,16 @@ struct ContentView: View {
         case let .found(meetings, courses, needs, tba):
             VStack(alignment: .leading, spacing: 6) {
                 Text(parseSummaryLine(meetings: meetings, courses: courses))
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(ScheduleTheme.font(15, .semibold))
                     .foregroundStyle(ScheduleTheme.ink)
                 if needs > 0 {
                     Text("\(needs) still need days")
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
-                        .foregroundStyle(ScheduleTheme.amber)
+                        .font(ScheduleTheme.font(14, .medium))
+                        .foregroundStyle(ScheduleTheme.amberText)
                 }
                 if tba > 0 {
                     Text("\(tba) with no set time, left out")
-                        .font(.system(size: 13, weight: .regular, design: .rounded))
+                        .font(ScheduleTheme.font(14, .regular))
                         .foregroundStyle(ScheduleTheme.inkMuted)
                 }
             }
@@ -358,7 +361,7 @@ struct ContentView: View {
         HStack(spacing: 12) {
             Toggle(isOn: $useCustomSemesterEnd) {
                 Text("Last day of term")
-                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .font(ScheduleTheme.font(15, .medium))
                     .foregroundStyle(ScheduleTheme.ink)
             }
             .tint(ScheduleTheme.teal)
@@ -370,7 +373,7 @@ struct ContentView: View {
             }
 
             if useCustomSemesterEnd {
-                DatePicker("", selection: $semesterEnd, displayedComponents: .date)
+                DatePicker("Last day of term", selection: $semesterEnd, displayedComponents: .date)
                     .labelsHidden()
                     .colorMultiply(ScheduleTheme.teal)
             }
@@ -380,31 +383,29 @@ struct ContentView: View {
 
     private var actionsRow: some View {
         HStack(spacing: 10) {
-            Text("CLASSES")
-                .font(ScheduleTheme.sectionFont)
-                .foregroundStyle(ScheduleTheme.inkMuted)
-                .tracking(1.2)
+            Text("Classes")
+                .font(ScheduleTheme.font(20, .bold))
+                .foregroundStyle(ScheduleTheme.ink)
+                .accessibilityAddTraits(.isHeader)
 
             Spacer()
 
-            Button("Add") {
-                addBlankClass()
-            }
-            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            Button { addBlankClass() } label: { Text("Add").tapArea() }
+            .font(ScheduleTheme.font(14, .semibold))
             .foregroundStyle(ScheduleTheme.teal)
 
-            Button("All") {
+            Button {
                 for i in events.indices where events[i].isTBA == false {
                     events[i].isSelected = true
                 }
-            }
-            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            } label: { Text("All").tapArea() }
+            .font(ScheduleTheme.font(14, .semibold))
             .foregroundStyle(ScheduleTheme.teal)
 
-            Button("None") {
+            Button {
                 for i in events.indices { events[i].isSelected = false }
-            }
-            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            } label: { Text("None").tapArea() }
+            .font(ScheduleTheme.font(14, .semibold))
             .foregroundStyle(ScheduleTheme.inkMuted)
         }
     }
@@ -437,16 +438,18 @@ struct ContentView: View {
                         }
                     } label: {
                         Text(dest.title)
-                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                            .font(ScheduleTheme.font(14, .semibold))
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 9)
+                            .frame(minHeight: 44)
                             .foregroundStyle(on ? Color.white : ScheduleTheme.ink)
                             .background(
                                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                                     .fill(on ? ScheduleTheme.teal : Color.clear)
                             )
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
             .padding(3)
@@ -477,7 +480,7 @@ struct ContentView: View {
                             .tint(.white)
                     } else {
                         Text(importTitle)
-                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                            .font(ScheduleTheme.font(17, .bold))
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -511,8 +514,8 @@ struct ContentView: View {
 
     private func statusChip(text: String, tone: StatusTone) -> some View {
         Text(text)
-            .font(.system(size: 14, weight: .semibold, design: .rounded))
-            .foregroundStyle(tone == .warn ? ScheduleTheme.amber : ScheduleTheme.teal)
+            .font(ScheduleTheme.font(14, .semibold))
+            .foregroundStyle(tone == .warn ? ScheduleTheme.amberText : ScheduleTheme.teal)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
             .background(
@@ -762,7 +765,7 @@ private struct FillingWeek: View {
             HStack(spacing: 0) {
                 ForEach(Array("MTWTF".enumerated()), id: \.offset) { _, day in
                     Text(String(day))
-                        .font(.system(size: 14, weight: .heavy, design: .rounded))
+                        .font(ScheduleTheme.font(14, .heavy))
                         .foregroundStyle(ScheduleTheme.cream.opacity(0.85))
                         .frame(maxWidth: .infinity)
                 }
@@ -911,12 +914,12 @@ private struct EventEditorRow: View {
             Toggle(isOn: $event.isSelected) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(event.title)
-                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .font(ScheduleTheme.font(16, .semibold))
                         .multilineTextAlignment(.leading)
                         .foregroundStyle(ScheduleTheme.ink)
                     if let crnLabel {
                         Text(crnLabel)
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                            .font(ScheduleTheme.font(12, .medium))
                             .foregroundStyle(ScheduleTheme.inkMuted)
                     }
                 }
@@ -928,8 +931,9 @@ private struct EventEditorRow: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(ScheduleTheme.inkMuted)
-                    .padding(8)
+                    .frame(width: 30, height: 30)
                     .background(Circle().fill(ScheduleTheme.mistDeep.opacity(0.55)))
+                    .tapArea()
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Remove class")
@@ -937,45 +941,44 @@ private struct EventEditorRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(event.displayTimeRange())
-                    .font(.system(size: 14, weight: .medium, design: .rounded).monospacedDigit())
+                    .font(ScheduleTheme.font(14, .medium).monospacedDigit())
                     .foregroundStyle(ScheduleTheme.ink)
                 Text(event.displaySemesterRange())
-                    .font(.system(size: 12, weight: .regular, design: .rounded))
+                    .font(ScheduleTheme.font(13, .regular))
                     .foregroundStyle(ScheduleTheme.inkMuted)
                 if event.location.isEmpty == false {
                     Text(event.location)
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .font(ScheduleTheme.font(13, .medium))
                         .foregroundStyle(ScheduleTheme.teal)
                 }
                 ForEach(instructorLines, id: \.self) { line in
                     Text(line)
-                        .font(.system(size: 12, weight: .regular, design: .rounded))
+                        .font(ScheduleTheme.font(13, .regular))
                         .foregroundStyle(ScheduleTheme.inkMuted)
                 }
             }
 
             if let kind = event.sessionKind {
-                Text(kind.uppercased())
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .tracking(0.8)
+                Text(kind)
+                    .font(ScheduleTheme.font(12, .bold))
                     .foregroundStyle(ScheduleTheme.inkMuted)
             }
 
             if let parseHint {
                 Text(parseHint.replacingOccurrences(of: "Graph: ", with: ""))
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(ScheduleTheme.amber)
+                    .font(ScheduleTheme.font(13, .medium))
+                    .foregroundStyle(ScheduleTheme.amberText)
             }
 
             if event.isTBA {
                 Text("No set time, so it stays off your calendar.")
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(ScheduleTheme.amber)
+                    .font(ScheduleTheme.font(13, .medium))
+                    .foregroundStyle(ScheduleTheme.amberText)
             } else {
                 if needsDays {
                     Text("Tap the days this class meets")
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .foregroundStyle(ScheduleTheme.amber)
+                        .font(ScheduleTheme.font(13, .semibold))
+                        .foregroundStyle(ScheduleTheme.amberText)
                 }
 
                 HStack(spacing: 6) {
@@ -988,8 +991,8 @@ private struct EventEditorRow: View {
                             }
                         } label: {
                             Text(shortSymbol(for: wd))
-                                .font(.system(size: 12, weight: .bold, design: .rounded))
-                                .frame(width: 36, height: 36)
+                                .font(ScheduleTheme.font(13, .bold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
                                 .foregroundStyle(on ? Color.white : ScheduleTheme.ink)
                                 .background(
                                     RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -1004,8 +1007,11 @@ private struct EventEditorRow: View {
                                 )
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(Calendar.current.weekdaySymbols[wd - 1])
+                        .accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
 
             DisclosureGroup(isExpanded: $showDetailFields) {
@@ -1017,27 +1023,29 @@ private struct EventEditorRow: View {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Starts")
-                                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                    .font(ScheduleTheme.font(12, .semibold))
                                     .foregroundStyle(ScheduleTheme.inkMuted)
-                                DatePicker("", selection: startTimeBinding, displayedComponents: .hourAndMinute)
+                                DatePicker("Starts", selection: startTimeBinding, displayedComponents: .hourAndMinute)
                                     .labelsHidden()
                             }
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Ends")
-                                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                    .font(ScheduleTheme.font(12, .semibold))
                                     .foregroundStyle(ScheduleTheme.inkMuted)
-                                DatePicker("", selection: endTimeBinding, displayedComponents: .hourAndMinute)
+                                DatePicker("Ends", selection: endTimeBinding, displayedComponents: .hourAndMinute)
                                     .labelsHidden()
                             }
                         }
                     }
                 }
-                .font(.system(size: 15, weight: .regular, design: .rounded))
+                .font(ScheduleTheme.font(15, .regular))
                 .padding(.top, 6)
             } label: {
                 Text("Edit title, time, location")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(ScheduleTheme.font(14, .semibold))
                     .foregroundStyle(ScheduleTheme.inkMuted)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
             }
             .tint(ScheduleTheme.teal)
             }
@@ -1068,6 +1076,11 @@ private struct EventEditorRow: View {
         guard weekday >= 1, weekday <= weekdaySymbols.count else { return "?" }
         return String(weekdaySymbols[weekday - 1].prefix(1))
     }
+}
+
+private extension View {
+    /// Text alone is a small target, so the space around it counts too.
+    func tapArea() -> some View { frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
 }
 
 private struct ActivityView: UIViewControllerRepresentable {

@@ -24,8 +24,8 @@ struct WeekScheduleView: View {
         VStack(alignment: .leading, spacing: 10) {
             if timed.isEmpty {
                 Text("Pick days on a class below to see it here.")
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .foregroundStyle(ScheduleTheme.amber)
+                    .font(ScheduleTheme.font(14, .medium))
+                    .foregroundStyle(ScheduleTheme.amberText)
                     .padding(.vertical, 12)
             } else {
                 grid
@@ -43,66 +43,66 @@ struct WeekScheduleView: View {
                 Color.clear.frame(width: gutter)
                 ForEach(visibleDays, id: \.self) { day in
                     Text(dayLetter(day))
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundStyle(ScheduleTheme.inkMuted)
                         .frame(maxWidth: .infinity)
                 }
             }
             .padding(.bottom, 6)
 
-            ScrollView(.vertical, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 0) {
-                    VStack(spacing: 0) {
-                        ForEach(hours, id: \.self) { hour in
-                            Text(hourLabel(hour))
-                                .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
-                                .foregroundStyle(ScheduleTheme.inkMuted)
-                                .frame(width: gutter, height: hourHeight, alignment: .topTrailing)
-                                .padding(.trailing, 4)
-                        }
+            HStack(alignment: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    ForEach(hours, id: \.self) { hour in
+                        Text(hourLabel(hour))
+                            .font(.system(size: 11, weight: .medium, design: .rounded).monospacedDigit())
+                            .foregroundStyle(ScheduleTheme.inkMuted)
+                            .frame(width: gutter, height: hourHeight, alignment: .topTrailing)
+                            .padding(.trailing, 4)
                     }
+                }
 
-                    ForEach(visibleDays, id: \.self) { day in
-                        Color.clear
-                            .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
-                            .overlay(alignment: .topLeading) {
-                                GeometryReader { geo in
-                                    let width = geo.size.width
-                                    ZStack(alignment: .topLeading) {
-                                        VStack(spacing: 0) {
-                                            ForEach(hours, id: \.self) { _ in
-                                                Rectangle()
-                                                    .fill(ScheduleTheme.hairline)
-                                                    .frame(height: 1)
-                                                    .frame(maxWidth: .infinity, maxHeight: hourHeight, alignment: .top)
-                                            }
+                ForEach(visibleDays, id: \.self) { day in
+                    Color.clear
+                        .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
+                        .overlay(alignment: .topLeading) {
+                            GeometryReader { geo in
+                                let width = geo.size.width
+                                ZStack(alignment: .topLeading) {
+                                    VStack(spacing: 0) {
+                                        ForEach(hours, id: \.self) { _ in
+                                            Rectangle()
+                                                .fill(ScheduleTheme.hairline)
+                                                .frame(height: 1)
+                                                .frame(maxWidth: .infinity, maxHeight: hourHeight, alignment: .top)
                                         }
+                                    }
 
-                                        ForEach(placedBlocks(on: day), id: \.id) { block in
-                                            let y = CGFloat(block.startMinutes - startMin) / 60 * hourHeight
-                                            let h = max(22, CGFloat(block.endMinutes - block.startMinutes) / 60 * hourHeight - 3)
-                                            let colW = width / CGFloat(max(1, block.columnCount))
-                                            if let event = events.first(where: { $0.id == block.eventID }) {
-                                                Button {
-                                                    onToggle(event.id)
-                                                } label: {
-                                                    blockChip(event, hourSpan: block.endMinutes - block.startMinutes)
-                                                }
-                                                .buttonStyle(.plain)
-                                                .frame(width: max(16, colW - 3), height: h, alignment: .top)
-                                                .offset(x: colW * CGFloat(block.column) + 1, y: y)
-                                                .opacity(event.isSelected ? 1 : 0.38)
+                                    ForEach(placedBlocks(on: day), id: \.id) { block in
+                                        let y = CGFloat(block.startMinutes - startMin) / 60 * hourHeight
+                                        let h = max(22, CGFloat(block.endMinutes - block.startMinutes) / 60 * hourHeight - 3)
+                                        let colW = width / CGFloat(max(1, block.columnCount))
+                                        if let event = events.first(where: { $0.id == block.eventID }) {
+                                            Button {
+                                                onToggle(event.id)
+                                            } label: {
+                                                blockChip(event, hourSpan: block.endMinutes - block.startMinutes)
                                             }
+                                            .buttonStyle(.plain)
+                                            .accessibilityLabel("\(event.title), \(event.displayTimeRange())")
+                                            .accessibilityAddTraits(event.isSelected ? .isSelected : [])
+                                            .frame(width: max(16, colW - 3), height: h, alignment: .top)
+                                            .offset(x: colW * CGFloat(block.column) + 1, y: y)
+                                            .opacity(event.isSelected ? 1 : 0.38)
                                         }
                                     }
                                 }
                             }
-                    }
+                        }
                 }
-                .frame(height: height)
             }
-            .frame(height: min(360, height + 8))
+            .frame(height: height)
         }
+        // Drawn to scale, so its labels keep their size. The class cards below grow.
         .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -118,15 +118,16 @@ struct WeekScheduleView: View {
         let accent = ScheduleTheme.accent(for: event.title)
         return VStack(alignment: .leading, spacing: 1) {
             Text(shortTitle(event.title))
-                .font(.system(size: hourSpan >= 60 ? 11 : 10, weight: .bold, design: .rounded))
+                .font(.system(size: 12, weight: .bold, design: .rounded))
                 .lineLimit(hourSpan >= 90 ? 3 : 2)
+                .minimumScaleFactor(0.8)
             if hourSpan >= 50, let kind = event.sessionKind, kind.isEmpty == false {
                 Text(kind)
-                    .font(.system(size: 9, weight: .medium, design: .rounded))
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
                     .opacity(0.9)
             }
         }
-        .foregroundStyle(Color.white)
+        .foregroundStyle(ScheduleTheme.onAccent(accent))
         .padding(.horizontal, 5)
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

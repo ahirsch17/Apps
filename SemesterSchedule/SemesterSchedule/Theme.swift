@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Forest teal + cream paper + one warm amber block — like a marked-up week.
 enum ScheduleTheme {
@@ -9,26 +10,38 @@ enum ScheduleTheme {
     static let teal = Color(red: 0.09, green: 0.38, blue: 0.39)
     static let tealBright = Color(red: 0.14, green: 0.50, blue: 0.51)
     static let amber = Color(red: 0.83, green: 0.54, blue: 0.23)
+    /// Amber dark enough to read as text.
+    static let amberText = Color(red: 0.56, green: 0.33, blue: 0.08)
     static let cream = Color(red: 0.96, green: 0.94, blue: 0.89)
     static let surface = Color.white.opacity(0.72)
     static let surfaceSolid = Color(red: 0.99, green: 0.98, blue: 0.96)
     static let hairline = Color(red: 0.12, green: 0.16, blue: 0.16).opacity(0.10)
 
+    /// The app's rounded type. It grows with the reader's text size.
+    static func font(_ size: CGFloat, _ weight: UIFont.Weight, monospaced: Bool = false) -> Font {
+        let base = UIFont.systemFont(ofSize: size, weight: weight)
+        let descriptor = base.fontDescriptor.withDesign(monospaced ? .monospaced : .rounded) ?? base.fontDescriptor
+        return Font(UIFontMetrics(forTextStyle: .body).scaledFont(for: UIFont(descriptor: descriptor, size: size)))
+    }
+
     static var brandFont: Font {
-        .system(size: 36, weight: .heavy, design: .rounded)
+        ScheduleTheme.font(36, .heavy)
     }
 
     static var sectionFont: Font {
-        .system(size: 13, weight: .semibold, design: .rounded)
+        ScheduleTheme.font(14, .semibold)
     }
 
     static var bodyFont: Font {
-        .system(size: 16, weight: .regular, design: .rounded)
+        ScheduleTheme.font(16, .regular)
     }
 
     static var monoFont: Font {
-        .system(size: 14, weight: .regular, design: .monospaced)
+        font(14, .regular, monospaced: true)
     }
+
+    /// White doesn't read on amber.
+    static func onAccent(_ accent: Color) -> Color { accent == amber ? ink : .white }
 
     static func accent(for title: String) -> Color {
         let palette = [teal, amber, tealBright]
