@@ -159,20 +159,14 @@ struct ContentView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 14) {
-            WeekStripMark()
-
-            Text("Schedule")
-                .font(ScheduleTheme.brandFont)
-                .foregroundStyle(ScheduleTheme.ink)
-                .tracking(-0.8)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .layoutPriority(1)
-
-            Spacer()
-        }
-        .padding(.top, 12)
+        Image("Wordmark")
+            .resizable()
+            .scaledToFit()
+            .frame(height: 42)
+            .accessibilityLabel("Schedule")
+            .accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 14)
     }
 
     private var inputBlock: some View {

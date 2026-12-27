@@ -9,11 +9,6 @@ targets:
     platform: iOS
     sources:
       - path: SemesterSchedule
-        excludes:
-          - Assets.xcassets
-    resources:
-      - SemesterSchedule/Assets.xcassets
-      - SemesterSchedule/PrivacyInfo.xcprivacy
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.alexhirsch.semesterschedule

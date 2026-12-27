@@ -24,10 +24,6 @@ enum ScheduleTheme {
         return Font(UIFontMetrics(forTextStyle: .body).scaledFont(for: UIFont(descriptor: descriptor, size: size)))
     }
 
-    static var brandFont: Font {
-        ScheduleTheme.font(36, .heavy)
-    }
-
     static var sectionFont: Font {
         ScheduleTheme.font(14, .semibold)
     }
@@ -50,31 +46,5 @@ enum ScheduleTheme {
             hash = hash &* 31 &+ Int(scalar.value)
         }
         return palette[abs(hash) % palette.count]
-    }
-}
-
-/// Tiny Mon–Fri block strip used in the header — same idea as the app icon.
-struct WeekStripMark: View {
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 3) {
-            block(height: 10, color: ScheduleTheme.cream)
-            block(height: 18, color: ScheduleTheme.amber)
-            block(height: 14, color: ScheduleTheme.cream)
-            block(height: 8, color: ScheduleTheme.tealBright)
-            block(height: 12, color: ScheduleTheme.cream)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 7)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(ScheduleTheme.teal)
-        )
-        .accessibilityHidden(true)
-    }
-
-    private func block(height: CGFloat, color: Color) -> some View {
-        RoundedRectangle(cornerRadius: 2, style: .continuous)
-            .fill(color)
-            .frame(width: 5, height: height)
     }
 }
