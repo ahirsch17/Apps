@@ -84,10 +84,13 @@ struct OpeningView<Pick: View>: View {
                 .animation(.easeInOut(duration: 0.3), value: index)
             VStack(spacing: 6) {
                 pick()
-                Button("Try it on this one", action: onTrySample)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                Button(action: onTrySample) {
+                    Text("Try it on this one")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
             }
         }
     }

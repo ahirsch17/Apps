@@ -21,7 +21,9 @@ struct EditorView: View {
 
             VStack(spacing: 0) {
                 panel
-                    .frame(height: 236)
+                    .frame(height: 244)
+                    // The panel shares the screen with the photo, so its text stops growing here.
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 Picker("Tool", selection: $session.tab) {
                     ForEach(EditSession.Tab.allCases) { Text($0.rawValue).tag($0) }
                 }
@@ -157,7 +159,7 @@ struct EditorView: View {
                 Label("Reset all edits", systemImage: "arrow.counterclockwise")
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: "ellipsis.circle").accessibilityLabel("More")
         }
     }
 }
@@ -185,6 +187,7 @@ struct PreviewArea: View {
                 Image(uiImage: session.displayImage)
                     .resizable()
                     .interpolation(.high)
+                    .accessibilityLabel(session.showOriginal ? "Original photo" : "Your photo")
                 if session.mode == .drawMask {
                     MaskOverlay(session: session, view: view, size: fitted)
                 }
@@ -370,7 +373,10 @@ struct PreviewArea: View {
             .onLongPressGesture(minimumDuration: 0, perform: {}, onPressingChanged: { pressing in
                 session.showOriginal = pressing
             })
-            .accessibilityLabel("Hold to compare with original")
+            .accessibilityLabel(session.showOriginal ? "Showing the original" : "Compare with the original")
+            .accessibilityAddTraits(.isButton)
+            // VoiceOver can't hold, so it toggles.
+            .accessibilityAction { session.showOriginal.toggle() }
     }
 }
 

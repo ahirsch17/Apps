@@ -8,11 +8,12 @@ struct LibraryView: View {
     @State private var toast: String?
     @State private var saving = false
     @State private var confirmingRemoveAll = false
+    @State private var path: [MediaItem.ID] = []
 
     private let columns = [GridItem(.adaptive(minimum: 108), spacing: 4)]
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if store.items.isEmpty && store.importing == 0 {
                     emptyState
@@ -72,7 +73,7 @@ struct LibraryView: View {
     }
 
     private var emptyState: some View {
-        OpeningView(library: library, onTrySample: { Task { await store.addSample() } }) {
+        OpeningView(library: library, onTrySample: { Task { if let item = await store.addSample() { path = [item.id] } } }) {
             picker {
                 Text("Choose photos")
                     .font(.headline)
@@ -92,6 +93,8 @@ struct LibraryView: View {
                         Thumbnail(item: item)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(item.kind == .video ? "Video" : "Photo")
+                    .accessibilityValue(item.edit.isEdited ? "Edited" : "Not edited")
                     .contextMenu {
                         Button("Copy edit", systemImage: "doc.on.doc") {
                             store.copyEdit(from: item)

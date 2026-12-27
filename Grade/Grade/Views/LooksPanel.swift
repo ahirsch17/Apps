@@ -195,14 +195,15 @@ struct TunePanel: View {
                     .font(.subheadline)
                     .tint(.gray)
 
-                Button("Reset") {
+                Button {
                     var next = session.edit
                     next.tune = .neutral
                     next.effects = .none
                     session.edit = next
+                } label: {
+                    Text("Reset").tapArea()
                 }
                 .font(.subheadline)
-                .frame(minHeight: 44)
                 .disabled(session.edit.tune == .neutral && session.edit.effects == .none)
                 .padding(.top, 4)
             }
@@ -246,6 +247,7 @@ struct CropPanel: View {
                             .foregroundStyle(session.edit.crop.aspect == aspect ? Theme.accent : .primary)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(session.edit.crop.aspect == aspect ? .isSelected : [])
                     }
                 }
                 .padding(.horizontal)
@@ -262,9 +264,8 @@ struct CropPanel: View {
                     neutral: 1,
                     format: { String(format: "%.1f×", $0) }
                 )
-                Button("Reset") { session.edit.crop = Crop() }
+                Button { session.edit.crop = Crop() } label: { Text("Reset").tapArea() }
                     .font(.subheadline)
-                    .frame(minHeight: 44)
                     .disabled(session.edit.crop.isIdentity)
             }
             .padding(.horizontal)
@@ -338,6 +339,7 @@ struct MatchPanel: View {
                                         .frame(width: 56, height: 56)
                                         .clipShape(RoundedRectangle(cornerRadius: 10))
                                 }
+                                .accessibilityLabel("Match this photo")
                             }
                         }
                     }
@@ -352,12 +354,14 @@ struct MatchPanel: View {
                         format: { "\(Int(($0 * 100).rounded()))%" }
                     )
                     HStack {
-                        Button("Save as look") {
+                        Button {
                             name = ""
                             naming = true
+                        } label: {
+                            Text("Save as look").tapArea()
                         }
                         Spacer()
-                        Button("Remove", role: .destructive) { session.choose(.original) }
+                        Button(role: .destructive) { session.choose(.original) } label: { Text("Remove").tapArea() }
                     }
                     .font(.subheadline)
                 }

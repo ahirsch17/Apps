@@ -140,14 +140,16 @@ final class MediaStore {
     }
 
     /// The photo from the opening screen, so the app can be tried without picking one.
-    func addSample() async {
-        guard let data = UIImage(named: "sample")?.jpegData(compressionQuality: 0.95) else { return }
+    @discardableResult
+    func addSample() async -> MediaItem? {
+        guard let data = UIImage(named: "sample")?.jpegData(compressionQuality: 0.95) else { return nil }
         let url = MediaImporter.newFileURL(extension: "jpg")
-        guard (try? data.write(to: url)) != nil else { return }
-        if let item = await Task.detached(priority: .userInitiated, operation: { MediaImporter.makePhoto(url: url) }).value {
-            items.append(item)
-            save()
-        }
+        guard (try? data.write(to: url)) != nil,
+              let item = await Task.detached(priority: .userInitiated, operation: { MediaImporter.makePhoto(url: url) }).value
+        else { return nil }
+        items.append(item)
+        save()
+        return item
     }
 
     func remove(_ item: MediaItem) {

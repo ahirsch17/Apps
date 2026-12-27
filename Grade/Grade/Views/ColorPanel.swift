@@ -56,19 +56,21 @@ struct ColorPanel: View {
                     } label: {
                         HStack(spacing: 4) {
                             Swatch(color: shift.target, size: 20)
-                            Image(systemName: "arrow.right").font(.system(size: 9, weight: .bold))
+                            Image(systemName: "arrow.right").font(.caption2.weight(.bold)).accessibilityHidden(true)
                             Swatch(color: shift.params.result, size: 20)
                             if !shift.strokes.isEmpty {
                                 Image(systemName: "scribble").font(.caption2)
                             }
                         }
                         .padding(.horizontal, 12)
-                        .frame(minHeight: 40)
+                        .frame(minHeight: 44)
                         .background(
                             Capsule().fill(shift.id == session.activeShiftID ? Theme.accent.opacity(0.25) : Theme.card)
                         )
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Color change")
+                    .accessibilityAddTraits(shift.id == session.activeShiftID ? .isSelected : [])
                 }
                 Button {
                     session.startPicking()
@@ -219,7 +221,7 @@ private struct MaskTools: View {
             if session.maskTool == .brush || session.maskTool == .erase {
                 HStack {
                     Image(systemName: "circle.fill").font(.system(size: 6))
-                    Slider(value: $session.brushSize, in: 8...120)
+                    Slider(value: $session.brushSize, in: 8...120) { Text("Brush size") }
                     Image(systemName: "circle.fill").font(.system(size: 16))
                 }
                 .foregroundStyle(.secondary)
@@ -234,10 +236,10 @@ private struct MaskTools: View {
             )
 
             HStack {
-                Button { session.undoStroke() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+                Button { session.undoStroke() } label: { Label("Undo", systemImage: "arrow.uturn.backward").tapArea() }
                     .disabled(session.activeShift?.strokes.isEmpty ?? true)
                 Spacer()
-                Button("Clear", role: .destructive) { session.clearMask() }
+                Button(role: .destructive) { session.clearMask() } label: { Text("Clear").tapArea() }
                     .disabled(session.activeShift?.strokes.isEmpty ?? true)
                 Spacer()
                 Button("Done") { session.mode = .view }

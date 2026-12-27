@@ -40,7 +40,9 @@ struct LabeledSlider: View {
             .font(.subheadline)
             .contentShape(Rectangle())
             .onTapGesture(count: 2) { value = neutral }
-            Slider(value: $value, in: range)
+            Slider(value: $value, in: range) { Text(title) }
+                .accessibilityValue(format(value))
+                .accessibilityAction(named: "Reset") { value = neutral }
         }
     }
 }
@@ -59,7 +61,7 @@ struct HueSlider: View {
                     .frame(width: 16, height: 16)
             }
             .font(.subheadline)
-            Slider(value: $hue, in: 0...360)
+            Slider(value: $hue, in: 0...360) { Text(title) }
                 .background(
                     LinearGradient(
                         colors: stride(from: 0.0, through: 1.0, by: 1.0 / 6).map { Color(hue: $0, saturation: 0.7, brightness: 0.9) },
@@ -100,6 +102,8 @@ struct LookTile: View {
                 .lineLimit(1)
                 .frame(width: 80)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -189,7 +193,7 @@ struct PillLabel: ViewModifier {
         content
             .font(.subheadline.weight(selected ? .semibold : .regular))
             .padding(.horizontal, 14)
-            .frame(minHeight: 40)
+            .frame(minHeight: 44)
             .background(selected ? Theme.accent : Theme.card, in: Capsule())
             .foregroundStyle(selected ? Color.black : Color.primary)
             .contentShape(Capsule())
@@ -197,7 +201,12 @@ struct PillLabel: ViewModifier {
 }
 
 extension View {
-    func pill(selected: Bool = false) -> some View { modifier(PillLabel(selected: selected)) }
+    func pill(selected: Bool = false) -> some View {
+        modifier(PillLabel(selected: selected)).accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// Text alone is a small target, so the space around it counts too.
+    func tapArea() -> some View { frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
 }
 
 /// "+12", "-5", and a plain "0".
