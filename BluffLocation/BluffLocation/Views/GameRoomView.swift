@@ -178,7 +178,7 @@ struct SecretCard: View {
   @ViewBuilder private var front: some View {
     if room.isSpy {
       Color.clear
-        .overlay(alignment: .top) { Image("MenuScreen").resizable().scaledToFill() }
+        .overlay { DisguiseScene() }
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         .overlay(alignment: .bottomLeading) { caption("You're the spy", Map.pin) }
     } else {

@@ -15,6 +15,7 @@
 		600581922E1E3177A1BDB324 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 446318BD710377FF241CCA2C /* Assets.xcassets */; };
 		6FF3F55283CEC346ABC0B032 /* BluffLocationSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A4135428AE7A33A36CCA7FE /* BluffLocationSocket.swift */; };
 		93E634532EC1BE56506B9D5A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B022E0057C9FA2916BF98684 /* PrivacyInfo.xcprivacy */; };
+		991749C5E7EE587EFA5B4A37 /* PlayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54E2E6C414F26E2CCBE17A50 /* PlayTests.swift */; };
 		9ADA43B2D13BC50E0753E362 /* BluffLocationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE57224DBAD9066AC669B7BF /* BluffLocationStore.swift */; };
 		B1DEFED442DFE28E0D469C35 /* PrimaryButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1057A88EAAD30282D11BC22A /* PrimaryButton.swift */; };
 		BAC907E4158DB743782A98A8 /* BluffModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2725A10B9AADCDF48DFB27EF /* BluffModels.swift */; };
@@ -41,6 +42,7 @@
 		343EB4B1F3E38C875E697EBB /* BluffLocation.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BluffLocation.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		446318BD710377FF241CCA2C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4E620D9B1DBCA34C8E61CFF0 /* RulesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulesView.swift; sourceTree = "<group>"; };
+		54E2E6C414F26E2CCBE17A50 /* PlayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayTests.swift; sourceTree = "<group>"; };
 		7F0AC290868F5C1E5D3DA4E1 /* RoomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomTests.swift; sourceTree = "<group>"; };
 		8A4135428AE7A33A36CCA7FE /* BluffLocationSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluffLocationSocket.swift; sourceTree = "<group>"; };
 		B022E0057C9FA2916BF98684 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -97,6 +99,7 @@
 		39BEA3B78B294562DCC12C08 /* BluffLocationTests */ = {
 			isa = PBXGroup;
 			children = (
+				54E2E6C414F26E2CCBE17A50 /* PlayTests.swift */,
 				7F0AC290868F5C1E5D3DA4E1 /* RoomTests.swift */,
 			);
 			path = BluffLocationTests;
@@ -260,6 +263,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				991749C5E7EE587EFA5B4A37 /* PlayTests.swift in Sources */,
 				C423B8121F7CFD6E501114F6 /* RoomTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

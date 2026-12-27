@@ -86,6 +86,7 @@ struct ResultView: View {
     case .spyMissed(let place): return "\(spy) guessed \(place)."
     case .timeUp: return "Time ran out. The spy got away."
     case .spyLeft: return "The spy left the game."
+    case .missed: return "It ended while you were offline."
     case .stopped, .none: return "The round was stopped."
     }
   }

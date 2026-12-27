@@ -16,6 +16,7 @@ struct BluffLocationApp: App {
 
 struct RootView: View {
   @EnvironmentObject private var store: BluffLocationStore
+  @Environment(\.scenePhase) private var phase
 
   var body: some View {
     ZStack {
@@ -45,6 +46,7 @@ struct RootView: View {
     .animation(.spring(duration: 0.4), value: store.room?.stage)
     .animation(.spring(duration: 0.4), value: store.room?.code)
     .onAppear { store.connect() }
+    .onChange(of: phase) { _, now in store.scene(now) }
     // The phone sits on the table between questions; if it slept, the player would drop out.
     .onChange(of: store.room != nil) { _, inRoom in UIApplication.shared.isIdleTimerDisabled = inRoom }
   }

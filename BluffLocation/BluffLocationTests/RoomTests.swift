@@ -20,7 +20,7 @@ final class RoomTests: XCTestCase {
     XCTAssertEqual(room.players, ["Ana", "Ben"])
     XCTAssertFalse(room.isHost)
     XCTAssertFalse(room.canStart)
-    room.apply("player_left", ["room": "db9b41", "players": ["Ben"]])
+    room.apply("player_left", ["room": "db9b41", "user": "Ana", "players": ["Ben"]])
     XCTAssertTrue(room.isHost)
   }
 
@@ -77,9 +77,41 @@ final class RoomTests: XCTestCase {
 
   func testSpyLeavingEndsTheRoundWithNoWinner() {
     var room = started(me: "Ana")
-    room.apply("player_left", ["room": "db9b41", "players": ["Ana", "Ben"]])
+    // The live server still lists the person who tapped Leave.
+    room.apply("player_left", ["room": "db9b41", "user": "Cy", "players": ["Ana", "Ben", "Cy"], "in_game": true])
     XCTAssertEqual(room.outcome, .spyLeft)
     XCTAssertNil(room.outcome?.spyWins)
+  }
+
+  func testALostConnectionIsNotLeaving() {
+    var room = started(me: "Ana")
+    room.apply("player_left", ["room": "db9b41", "user": "Cy"])
+    XCTAssertEqual(room.stage, .playing, "the spy's phone locked; the round goes on")
+    XCTAssertEqual(room.suspects, ["Ben", "Cy"])
+    room.apply("player_left", ["room": "db9b41", "user": "Ben"])
+    XCTAssertEqual(room.votesNeeded, 1)
+    room.apply("player_joined", ["room": "db9b41", "user": "Ben", "players": ["Ana", "Ben", "Late"]])
+    XCTAssertEqual(room.away, ["Cy"])
+    XCTAssertEqual(room.players, ["Ana", "Ben", "Cy"], "nobody new sits down during a round")
+  }
+
+  func testAHostWhoVanishesFromTheLobbyHandsOver() {
+    var room = Room(code: "db9b41", me: "Ben")
+    room.apply("player_joined", ["room": "db9b41", "players": ["Ana", "Ben", "Cy", "Di"]])
+    room.apply("player_left", ["room": "db9b41", "user": "Ana"])
+    XCTAssertTrue(room.isHost)
+    XCTAssertTrue(room.canStart)
+  }
+
+  func testARoundThatEndedWhileOffline() {
+    let base: [String: Any] = ["room": "db9b41", "status": "ended", "players": ["Ana", "Ben", "Cy"], "location": "Beach"]
+    var voted = started(me: "Cy")
+    voted.apply("state_sync", base.merging(["votes": ["Ana": "Cy", "Ben": "Cy"]]) { $1 }, now: now)
+    XCTAssertEqual(voted.outcome, .spyCaught)
+    XCTAssertEqual(voted.location, "Beach")
+    var unknown = started(me: "Ana")
+    unknown.apply("state_sync", base.merging(["votes": [String: String]()]) { $1 }, now: now)
+    XCTAssertEqual(unknown.outcome, .missed)
   }
 
   func testNextRoundStartsClean() {

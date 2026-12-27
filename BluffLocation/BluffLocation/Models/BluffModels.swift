@@ -10,13 +10,15 @@ enum Outcome: Equatable {
   case timeUp
   case spyLeft
   case stopped
+  /// It finished while this phone was offline, and how isn't known.
+  case missed
 
   /// nil when nobody won, such as a round the host stopped.
   var spyWins: Bool? {
     switch self {
     case .spyCaught, .spyMissed: return false
     case .wrongPerson, .tie, .spyGuessed, .timeUp: return true
-    case .spyLeft, .stopped: return nil
+    case .spyLeft, .stopped, .missed: return nil
     }
   }
 }
@@ -28,6 +30,8 @@ struct Room: Equatable {
   var code: String
   var me: String
   var players: [String] = []
+  /// Offline in the middle of a round. They keep their seat and their role until it ends.
+  var away: Set<String> = []
   var minutes = 8
   var stage: Stage = .lobby
 
@@ -44,7 +48,7 @@ struct Room: Equatable {
   var outcome: Outcome?
 
   /// The server lists players in the order they joined, so the first one runs the room.
-  var host: String? { players.first }
+  var host: String? { players.first { !away.contains($0) } }
   var isHost: Bool { host == me }
   static let minimumPlayers = 3
 
@@ -55,20 +59,39 @@ struct Room: Equatable {
 
   var canStart: Bool { players.count >= Self.minimumPlayers }
   var suspects: [String] { players.filter { $0 != me } }
-  var votesNeeded: Int { max(1, players.count - 1) }
+  var votesNeeded: Int { max(1, players.filter { $0 != spy && !away.contains($0) }.count) }
+  /// Everyone still here has voted, and this phone is the one that reminds the server.
+  var shouldRepeatVote: Bool {
+    let here = voters.subtracting(away).intersection(players)
+    return stage == .playing && myVote != nil && here.count >= votesNeeded && here.min() == me
+  }
 
   mutating func apply(_ event: String, _ data: [String: Any], now: Date = Date()) {
     if let room = data["room"] as? String, room != code { return }
     if let minutes = (data["time_limit_minutes"] ?? data["minutes"]) as? Int { self.minutes = minutes }
 
     switch event {
-    case "player_joined", "player_left":
-      if let list = data["players"] as? [String] { players = list }
-      if stage == .playing, let spy, !players.contains(spy) { finish(.spyLeft) }
+    case "player_joined":
+      if let list = data["players"] as? [String] { seat(list) }
+
+    case "player_left":
+      guard let user = data["user"] as? String else { return }
+      if stage != .playing {
+        players.removeAll { $0 == user }
+      } else if data["in_game"] as? Bool == true {
+        // They tapped Leave. The list the server sends along still has them in it.
+        players.removeAll { $0 == user }
+        away.remove(user)
+        if user == spy { finish(.spyLeft) }
+      } else if players.contains(user) {
+        // A locked phone or a lost signal. They can come back to this round.
+        away.insert(user)
+      }
 
     case "game_started":
       let state = data["room_state"] as? [String: Any]
       if let list = state?["players"] as? [String] { players = list }
+      away = []
       if let list = data["locations"] as? [String], !list.isEmpty { locations = list }
       stage = .playing
       spy = data["spy"] as? String
@@ -87,9 +110,17 @@ struct Room: Equatable {
       location = isSpy ? nil : secret
 
     case "state_sync":
-      if let list = data["players"] as? [String] { players = list }
-      if let left = (data["time_remaining_seconds"] as? NSNumber)?.doubleValue, stage == .playing {
+      let list = data["players"] as? [String] ?? players
+      seat(list)
+      guard stage == .playing else { return }
+      if let left = (data["time_remaining_seconds"] as? NSNumber)?.doubleValue {
         endsAt = now.addingTimeInterval(left)
+      }
+      let votes = (data["votes"] as? [String: String] ?? [:]).filter { $0.key != spy }
+      voters = Set(votes.keys)
+      if data["status"] as? String == "ended" {
+        if let place = data["location"] as? String { secret = place }
+        finish(Self.result(of: votes, spy: spy, voters: list.filter { $0 != spy }.count))
       }
 
     case "vote_recorded":
@@ -123,6 +154,28 @@ struct Room: Equatable {
     }
   }
 
+  /// True when the server is in a round this phone never saw begin.
+  func missedStart(_ data: [String: Any], now: Date = Date()) -> Bool {
+    guard data["status"] as? String == "started" else { return false }
+    guard stage == .playing, let endsAt else { return true }
+    guard let left = (data["time_remaining_seconds"] as? NSNumber)?.doubleValue else { return false }
+    return abs(endsAt.timeIntervalSince(now) - left) > 10
+  }
+
+  /// During a round nobody new sits down, and anyone missing is only away.
+  private mutating func seat(_ list: [String]) {
+    if stage == .playing { away = Set(players).subtracting(list) } else { players = list }
+  }
+
+  /// Works out a vote that finished while this phone was offline.
+  private static func result(of votes: [String: String], spy: String?, voters: Int) -> Outcome {
+    guard !votes.isEmpty, votes.count >= voters else { return .missed }
+    let tally = Dictionary(grouping: votes.values, by: { $0 }).mapValues(\.count)
+    let top = tally.filter { $0.value == tally.values.max() }
+    guard top.count == 1, let accused = top.first?.key else { return .tie }
+    return accused == spy ? .spyCaught : .wrongPerson(accused)
+  }
+
   /// The server never announces that time is up, so each phone calls it.
   mutating func tick(now: Date = Date()) {
     guard stage == .playing, let endsAt, now >= endsAt else { return }
@@ -133,6 +186,8 @@ struct Room: Equatable {
     self.outcome = outcome
     location = secret
     stage = .over
+    players.removeAll { away.contains($0) }
+    away = []
   }
 }
 

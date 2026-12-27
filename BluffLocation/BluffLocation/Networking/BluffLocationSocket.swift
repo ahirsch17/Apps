@@ -1,8 +1,23 @@
 import Foundation
 import SocketIO
 
+/// What the game needs from a connection. Tests swap in a pretend server.
+@MainActor
+protocol GameLink: AnyObject {
+  var onConnected: (() -> Void)? { get set }
+  var onDisconnected: (() -> Void)? { get set }
+  var onFailed: (() -> Void)? { get set }
+  var onEvent: ((String, [String: Any]) -> Void)? { get set }
+  var isConnected: Bool { get }
+  func connect()
+  func disconnect()
+  func reconnect()
+  func send(_ event: String, _ payload: [String: Any])
+}
+
 /// Thin Socket.IO client: named events in, named events out.
-final class BluffLocationSocket {
+@MainActor
+final class BluffLocationSocket: GameLink {
   var onConnected: (() -> Void)?
   var onDisconnected: (() -> Void)?
   var onFailed: (() -> Void)?
@@ -46,6 +61,11 @@ final class BluffLocationSocket {
     guard socket.status != .connected, socket.status != .connecting else { return }
     socket.connect()
   }
+
+  func disconnect() { socket.disconnect() }
+
+  /// Drops a connection that may be dead without knowing it, and opens a new one.
+  func reconnect() { manager.reconnect() }
 
   func send(_ event: String, _ payload: [String: Any]) {
     socket.emit(event, payload)
