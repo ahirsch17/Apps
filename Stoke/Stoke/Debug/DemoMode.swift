@@ -14,6 +14,8 @@ import SwiftData
 ///     -demoHealthProblem            Watch heart rate looks paused (steps fresh, heart rate 40 h old)
 ///     -demoOnboarding               start at onboarding instead of an onboarded profile
 ///     -demoScreen harbor            harbor | chest | reveal | collection | healthHelp
+///     -demoSeason spring            spring | summer | autumn | winter (default: today's)
+///     -demoGallery animals          just the models: animals | features | features2 | wonders | wonders2
 ///     -demoShipwreck mid            a fresh start's first week: day1 | fire | mid | reveal | repair | week3 (founder defaults to fisher)
 ///
 /// `-demoLive` also works without `-stokeDemo`, on top of real data.
@@ -51,12 +53,15 @@ enum DemoMode {
         return arguments[index + 1]
     }
 
+    static var gallery: String? { value(after: "-demoGallery") }
+
     static let defaultsSuite = "stoke.demo"
 
     /// Fresh settings every launch, with an onboarded profile whose history starts `weeks` weeks ago.
     @MainActor
     static func makeStore() -> (ProgramStore, ModelContainer) {
         UserDefaults().removePersistentDomain(forName: defaultsSuite)
+        UserDefaults.standard.set(value(after: "-demoSeason"), forKey: "demoSeason")
         LiveHeartRateHub.shared.removeAll()
         let defaults = UserDefaults(suiteName: defaultsSuite)!
         let calendar = Calendar.current
@@ -79,6 +84,10 @@ enum DemoMode {
             defaults.set(90, forKey: "weeklyTarget")
             defaults.set("Alex", forKey: "displayName")
             defaults.set("demo-player", forKey: "family.myId")
+            // Four active days in each week of history.
+            defaults.set((shipwreck == nil ? 0..<max(weeks, 0) * 7 : 0..<0).filter { [1, 2, 4, 6].contains($0 % 7) }.compactMap {
+                calendar.date(byAdding: .day, value: $0, to: start).map { HarborWeek.key(for: $0) }
+            }, forKey: "harbor.animalDays")
             if let founder { defaults.set(founder.rawValue, forKey: "harbor.founder") }
             // Earlier landmarks were already seen, so only this week's (if any) is revealed.
             let revealPending = screen == nil || screen == "reveal"

@@ -42,6 +42,7 @@ final class ProgramStore {
         static let openDoorsThrough = "harbor.openDoorsThrough"
         static let activityLedger = "harbor.activityLedger"
         static let chestsOpened = "harbor.chestsOpened"
+        static let animalDays = "harbor.animalDays"
     }
 
     /// The harbor's inputs as of the last refresh, so it's drawn right away at launch. A copy of the week log,
@@ -83,6 +84,32 @@ final class ProgramStore {
                                       target: waiting.isEmpty ? periodTarget(for: WeekPeriod.current(onboardingDate: onboardingDate, now: cache.periodEnd), week: weekNumber) : 0))
         }
         unclosedWeeks = waiting
+    }
+
+    // MARK: Animals
+
+    /// Every day that earned ten points or a lift, each of which moved an animal in. Days are only ever added:
+    /// an animal that lives here never leaves, whatever Health says later.
+    private var animalDays: Set<Int> = []
+
+    private func welcomeAnimal(day: Date, points: Double) {
+        let key = HarborWeek.key(for: day)
+        guard !animalDays.contains(key), points >= HarborAnimal.pointsToStay || activityLedger[ledgerKey(day)]?.strengthSessions ?? 0 > 0 else { return }
+        animalDays.insert(key)
+        defaults.set(animalDays.sorted(), forKey: Keys.animalDays)
+    }
+
+    /// Players from before the animals came get one for every active day they've already had.
+    private func welcomeEarlierAnimals(modelContext: ModelContext) {
+        guard defaults.object(forKey: Keys.animalDays) == nil,
+              let days = try? modelContext.fetch(FetchDescriptor<DayPointsRecord>()) else { return }
+        for day in days {
+            if day.points >= HarborAnimal.pointsToStay { animalDays.insert(HarborWeek.key(for: day.dayStart)) }
+        }
+        for (key, activity) in activityLedger where activity.strengthSessions > 0 {
+            if let day = Int(key) { animalDays.insert(day) }
+        }
+        defaults.set(animalDays.sorted(), forKey: Keys.animalDays)
     }
 
     // MARK: Founder, activity, chests
@@ -277,6 +304,8 @@ final class ProgramStore {
         var shipwreck: Bool
         var target: Double
         var openDoorsThrough: Int
+        var animals: Int
+        var visitorStays: Bool
     }
 
     /// The last harbor and what it came from. Home asks for the harbor many times per redraw.
@@ -310,7 +339,9 @@ final class ProgramStore {
             playerID: playerID,
             shipwreck: shipwreckStart,
             target: Double(periodTarget),
-            openDoorsThrough: openDoorsThrough
+            openDoorsThrough: openDoorsThrough,
+            animals: animalDays.count,
+            visitorStays: animalDays.contains(HarborWeek.key(for: clock()))
         )
         if let harborMemo, harborMemo.inputs == inputs { return harborMemo.state }
         let state = Self.island(from: inputs)
@@ -355,7 +386,7 @@ final class ProgramStore {
     var nextMark: Int? { GoalMarks.next(points: goalMetThisWeek ? max(weekPoints, Double(periodTarget)) : min(weekPoints, Double(periodTarget) - 0.01), target: periodTarget) }
 
     private static func island(from inputs: HarborInputs) -> HarborState {
-        HarborState.compute(
+        var state = HarborState.compute(
             closedWeeks: inputs.closedWeeks,
             unclosedWeeks: inputs.waiting,
             currentWeekPoints: inputs.points,
@@ -368,6 +399,9 @@ final class ProgramStore {
             currentWeekTarget: inputs.target,
             openDoorsThrough: inputs.openDoorsThrough
         )
+        state.animals = (0..<inputs.animals).map { HarborAnimal.arrival($0, playerID: inputs.playerID) }
+        state.visitor = inputs.visitorStays ? nil : HarborAnimal.arrival(inputs.animals, playerID: inputs.playerID)
+        return state
     }
 
     /// The newest landmark the player hasn't watched go up yet.
@@ -476,6 +510,7 @@ final class ProgramStore {
             activityLedger = ledger
         }
         chestsOpened = Set(defaults.stringArray(forKey: Keys.chestsOpened) ?? [])
+        animalDays = Set(defaults.array(forKey: Keys.animalDays) as? [Int] ?? [])
         loadHarborCache()
         if defaults.object(forKey: Keys.restingHeartRateBpm) != nil {
             let cached = defaults.double(forKey: Keys.restingHeartRateBpm)
@@ -580,6 +615,7 @@ final class ProgramStore {
         ledgerNeedsSaving = false
         todayInputs = nil
         chestsOpened = []
+        animalDays = []
         family.resetAll()
 
         onboardingComplete = false
@@ -787,6 +823,7 @@ final class ProgramStore {
         cachedWeekPoints = nil
         if todayZoneMinutes != score.zoneMinutes { todayZoneMinutes = score.zoneMinutes }
         recordActivity(score.activity, day: todayStart)
+        welcomeAnimal(day: todayStart, points: points)
         if now.timeIntervalSince(lastLiveSave) >= Self.liveSaveInterval { saveLiveProgress(modelContext: modelContext) }
     }
 
@@ -1045,6 +1082,8 @@ final class ProgramStore {
         todayPoints = byDay[calendar.startOfDay(for: clock())] ?? 0
         todayZoneMinutes = zoneMinutesToday ?? [:]
         rescoreToday(modelContext: modelContext)
+        welcomeEarlierAnimals(modelContext: modelContext)
+        for (day, points) in dayPointsInPeriod { welcomeAnimal(day: day, points: points) }
         saveHarborCache()
         saveActivityLedgerIfNeeded()
 

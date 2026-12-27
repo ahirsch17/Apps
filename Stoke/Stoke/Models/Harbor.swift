@@ -43,6 +43,8 @@ struct HarborProject: Equatable, Identifiable {
         case pier, netRack, hut, rowboat, dryingRack, fishingBoat, market, boardwalk, sailboat, quarry, lumberCamp
         /// Another storey or wing for a home that already stands.
         case homeUpgrade
+        /// A building that belongs to one place; `feature` says which.
+        case feature
     }
 
     let index: Int
@@ -52,6 +54,7 @@ struct HarborProject: Equatable, Identifiable {
     /// For a home upgrade: the build it improves, and the level it reaches.
     var upgrades: Int? = nil
     var level = 1
+    var feature: HarborFeature? = nil
 
     var id: Int { index }
     /// The first builds each mend something the last islanders left behind.
@@ -63,7 +66,9 @@ struct HarborProject: Equatable, Identifiable {
 /// The big build revealed for each week the goal is met.
 struct HarborLandmark: Equatable, Identifiable {
     enum Kind: String, CaseIterable {
-        case lighthouse, watchtower, boatyard, marketHall, smokehouse, harborWall, windmill, bellTower, townSquare, bridge, statue
+        case lighthouse, watchtower, boatyard, marketHall, smokehouse, harborWall, windmill, bellTower, townSquare, bridge
+        /// One part of something huge; `wonder` says which.
+        case wonder
         /// A shipwreck start's first landmark: the raft built from the wreck.
         case raft
     }
@@ -72,6 +77,9 @@ struct HarborLandmark: Equatable, Identifiable {
     let kind: Kind
     let name: String
     let line: String
+    var wonder: HarborWonder? = nil
+    /// Which of the wonder's four parts this is, from 1.
+    var part = 0
 
     var id: Int { index }
 }
@@ -121,6 +129,10 @@ struct HarborState: Equatable {
     /// The shipwreck camp, for players who started from a wreck. Nil for everyone else.
     var camp: ShipwreckCamp? = nil
     var defenses = HarborDefenses(points: 0)
+    /// Animals that have moved in, one for each day with ten points or more.
+    var animals: [HarborAnimal] = []
+    /// Today's visitor, still at the shore. Nil once it has moved in.
+    var visitor: HarborAnimal? = nil
     /// Who works, what they caught, and what the trader made of it.
     var economy = HarborEconomy()
 
@@ -150,7 +162,7 @@ struct HarborState: Equatable {
         guard raftFirst else { return landmark(at: listIndex, founder: founder) }
         if listIndex == 0 { return ShipwreckCamp.raftLandmark(founder: founder) }
         let base = landmark(at: listIndex - 1, founder: founder)
-        return HarborLandmark(index: listIndex, kind: base.kind, name: base.name, line: base.line)
+        return HarborLandmark(index: listIndex, kind: base.kind, name: base.name, line: base.line, wonder: base.wonder, part: base.part)
     }
 
     var duplicatePlanks: Int { collection.duplicatePlanks }
@@ -417,29 +429,31 @@ struct HarborState: Equatable {
     }
 
     static func projectsCompleted(planks: Int) -> Int {
-        var remaining = planks
-        var index = 0
-        while index < planCosts.count {
-            guard remaining >= planCosts[index] else { return index }
-            remaining -= planCosts[index]
-            index += 1
+        guard planks < buildTotals[buildTotals.count - 1] else {
+            return buildTotals.count - 1 + (planks - buildTotals[buildTotals.count - 1]) / topCost
         }
-        return index + max(remaining, 0) / overflowCost
+        // The last total the planks cover.
+        var low = 0, high = buildTotals.count - 1
+        while low < high {
+            let middle = (low + high + 1) / 2
+            if buildTotals[middle] <= planks { low = middle } else { high = middle - 1 }
+        }
+        return low
     }
 
     /// Planks it takes to finish the first `count` builds.
     static func planksNeeded(forBuilds count: Int) -> Int {
-        planCosts.prefix(count).reduce(0, +) + max(count - planCosts.count, 0) * overflowCost
+        count < buildTotals.count ? buildTotals[count] : buildTotals[buildTotals.count - 1] + (count - buildTotals.count + 1) * topCost
     }
 
     static func plankCost(at index: Int) -> Int {
-        index < planCosts.count ? planCosts[index] : overflowCost
+        guard index >= planCosts.count else { return planCosts[index] }
+        return min(firstPlaceCost + (index - planCosts.count) / HarborChapter.buildsEach * placeCostStep, topCost)
     }
 
     /// Boats and homes among the first `count` builds, counted forward as the harbor grows.
     struct BuildTally {
         let kinds: [HarborProject.Kind]
-        let cycle: [HarborProject.Kind]
         private(set) var count = 0
         private(set) var boats = 0
         private(set) var homes = 0
@@ -447,13 +461,12 @@ struct HarborState: Equatable {
 
         init(founder: HarborFounder?) {
             kinds = HarborState.plan(for: founder).map(\.0)
-            cycle = HarborState.overflowCycle(for: founder).map(\.0)
         }
 
         mutating func advance(to target: Int) {
             if target < count { count = 0; boats = 0; homes = 0; racks = 0 }
             while count < target {
-                let kind = count < kinds.count ? kinds[count] : cycle[(count - kinds.count) % cycle.count]
+                let kind = count < kinds.count ? kinds[count] : HarborState.kind(of: HarborChapter.order[(count - kinds.count) % HarborChapter.buildsEach])
                 if kind == .rowboat || kind == .fishingBoat || kind == .sailboat { boats += 1 }
                 if kind == .hut { homes += 1 }
                 if kind == .dryingRack { racks += 1 }
@@ -464,7 +477,12 @@ struct HarborState: Equatable {
 
     /// Plank cost by position. Shared by every founder so the same effort finishes the same number of builds.
     private static let planCosts = [12, 16, 20, 24, 28, 32, 40, 44, 48, 52, 60]
-    private static let overflowCost = 64
+    /// Each new place asks a little more than the last.
+    private static let firstPlaceCost = 64
+    private static let placeCostStep = 6
+    private static let topCost = 130
+    /// Planks needed for the first `n` builds, far enough ahead that every cost has reached the top.
+    private static let buildTotals: [Int] = (0..<400).reduce(into: [0]) { $0.append($0[$0.count - 1] + plankCost(at: $1)) }
 
     /// How many of the first builds are repairs to the abandoned village.
     static let repairCount = 11
@@ -494,32 +512,49 @@ struct HarborState: Equatable {
         }
     }
 
-    private static func overflowCycle(for founder: HarborFounder?) -> [(HarborProject.Kind, String)] {
-        switch founder {
-        case nil, .fisher: [(.hut, "Cottage"), (.fishingBoat, "Trawler"), (.homeUpgrade, "")]
-        case .builder: [(.hut, "Stone house"), (.homeUpgrade, ""), (.fishingBoat, "Trawler")]
-        case .ranger: [(.hut, "Cabin"), (.fishingBoat, "Trawler"), (.homeUpgrade, "")]
+    fileprivate static func kind(of slot: HarborChapter.Slot) -> HarborProject.Kind {
+        switch slot {
+        case .feature: .feature
+        case .home: .hut
+        case .boat: .fishingBoat
+        case .upgrade: .homeUpgrade
         }
     }
 
-    /// After the plan runs out the harbor keeps growing: a new home, a boat, and a better version of an old home, forever.
+    /// After the repairs the island grows one place at a time (see `HarborChapter`), forever.
     static func project(at index: Int, founder: HarborFounder? = nil) -> HarborProject {
         let entries = plan(for: founder)
         if index < entries.count {
             return HarborProject(index: index, kind: entries[index].0, name: entries[index].1, planks: planCosts[index])
         }
-        let extra = index - entries.count
-        let cycle = overflowCycle(for: founder)
-        let pick = cycle[extra % cycle.count]
-        let number = extra / cycle.count + 1
-        if pick.0 == .homeUpgrade {
-            let (home, level) = upgradeTarget(number - 1)
+        let n = index - entries.count
+        let (chapter, round, step) = HarborChapter.locate(n)
+        let slot = HarborChapter.order[step]
+        /// How many of this kind this place has had, this one included.
+        let nth = HarborChapter.order.prefix(step + 1).filter { $0 == slot }.count
+        let place = n / HarborChapter.buildsEach
+        let cost = plankCost(at: index)
+        switch slot {
+        case .feature(let k):
+            let feature = chapter.features[k]
+            return HarborProject(index: index, kind: .feature, name: HarborChapter.ordinal(feature.name, round: round), planks: cost, feature: feature)
+        case .home:
+            return HarborProject(index: index, kind: .hut, name: "\(chapter.home) \(round * homesPerPlace + nth)", planks: cost)
+        case .boat:
+            let k = place * boatsPerPlace + nth - 1
+            let names = HarborChapter.boatNames
+            return HarborProject(index: index, kind: .fishingBoat, name: "The \(names[k % names.count])" + (k < names.count ? "" : " \(k / names.count + 1)"), planks: cost)
+        case .upgrade:
+            let (home, level) = upgradeTarget(place * upgradesPerPlace + nth - 1)
             let target = homeIndex(home, founder: founder)
             return HarborProject(index: index, kind: .homeUpgrade, name: "\(project(at: target, founder: founder).name), level \(level)",
-                                 planks: overflowCost, upgrades: target, level: level)
+                                 planks: cost, upgrades: target, level: level)
         }
-        return HarborProject(index: index, kind: pick.0, name: "\(pick.1) \(number)", planks: overflowCost)
     }
+
+    private static let homesPerPlace = HarborChapter.order.filter { $0 == .home }.count
+    private static let boatsPerPlace = HarborChapter.order.filter { $0 == .boat }.count
+    private static let upgradesPerPlace = HarborChapter.order.filter { $0 == .upgrade }.count
 
     /// Which home the `k`th upgrade improves. The first three homes reach the top level first, then each newer home in turn.
     private static func upgradeTarget(_ k: Int) -> (home: Int, level: Int) {
@@ -527,11 +562,14 @@ struct HarborState: Equatable {
         return (3 + (k - 6) / 2, 2 + (k - 6) % 2)
     }
 
-    /// Build index of the `n`th home. Every plan repairs three, then each cycle opens with a new one.
+    /// Build index of the `n`th home. Every plan repairs three, then each place adds its own.
     private static func homeIndex(_ n: Int, founder: HarborFounder?) -> Int {
         let entries = plan(for: founder)
         let planned = entries.indices.filter { entries[$0].0 == .hut }
-        return n < planned.count ? planned[n] : entries.count + (n - planned.count) * overflowCycle(for: founder).count
+        guard n >= planned.count else { return planned[n] }
+        let later = n - planned.count
+        let steps = HarborChapter.order.indices.filter { HarborChapter.order[$0] == .home }
+        return entries.count + later / homesPerPlace * HarborChapter.buildsEach + steps[later % homesPerPlace]
     }
 
     // MARK: - What just changed
@@ -548,7 +586,13 @@ struct HarborState: Equatable {
         } else {
             line = "\(done.name) \(done.isRepair ? "repaired" : "built")."
         }
-        if done.index == Self.repairCount - 1 { line += " The whole village is mended." }
+        if done.index == Self.repairCount - 1 { line += " The whole village is mended. Next: \(HarborChapter.all[0].inline)." }
+        if done.index >= Self.repairCount {
+            let here = HarborChapter.locate(done.index - Self.repairCount)
+            if here.step == HarborChapter.buildsEach - 1 {
+                line += " \(here.chapter.name) is finished. Next: \(HarborChapter.locate(done.index - Self.repairCount + 1).chapter.inline)."
+            }
+        }
         let before = HarborLayout.landStage(completed: Array(completedProjects.dropLast()), current: done, landmarks: landmarks)
         let now = HarborLayout.landStage(of: self)
         if now > before, now <= HarborLand.districts.count {
@@ -579,23 +623,17 @@ struct HarborState: Equatable {
         }
     }
 
-    /// "Statue", "Second statue", "Third statue": it has to read right after "The".
-    private static func statueName(_ number: Int) -> String {
-        guard number > 1 else { return "Statue" }
-        let words = ["Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"]
-        if number - 2 < words.count { return "\(words[number - 2]) statue" }
-        let ordinal = NumberFormatter()
-        ordinal.locale = Locale(identifier: "en_US")
-        ordinal.numberStyle = .ordinal
-        return "\(ordinal.string(from: number as NSNumber) ?? "\(number)") statue"
-    }
-
     static func landmark(at index: Int, founder: HarborFounder? = nil) -> HarborLandmark {
         let order = landmarkOrder(for: founder)
         if index < order.count, let info = landmarkInfo[order[index]] {
             return HarborLandmark(index: index, kind: order[index], name: info.0, line: info.1)
         }
-        let number = index - order.count + 1
-        return HarborLandmark(index: index, kind: .statue, name: statueName(number), line: "Another week to remember.")
+        let (wonder, round, part) = HarborWonder.locate(index - order.count)
+        let left = HarborWonder.parts - part
+        return HarborLandmark(
+            index: index, kind: .wonder, name: HarborChapter.ordinal(wonder.partNames[part - 1], round: round),
+            line: left == 0 ? "Four weekly goals, and it's finished." : left == 1 ? "One more weekly goal finishes it." : "\(left) more weekly goals finish it.",
+            wonder: wonder, part: part
+        )
     }
 }

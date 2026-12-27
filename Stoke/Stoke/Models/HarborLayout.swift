@@ -15,8 +15,13 @@ struct HarborLayout: Equatable {
             case branch(HarborBranch, tier: Int)
             /// The little island a side-quest branch is built on.
             case islet(HarborBranch)
-            /// A home that's been upgraded.
-            case home(level: Int)
+            /// A home that's been upgraded, or one in the colors of its place.
+            case home(level: Int, roof: HarborChapter.Roof?)
+            case feature(HarborFeature)
+            /// Something huge, with this many of its four parts up.
+            case wonder(HarborWonder, part: Int)
+            /// Moved in, or still waiting at the shore.
+            case animal(HarborAnimal)
             /// What the last islanders left where a build will be repaired.
             case ruin(HarborProject.Kind)
             case ruinedLandmark(HarborLandmark.Kind)
@@ -134,6 +139,15 @@ struct HarborLayout: Equatable {
         }
     }
 
+    /// The place a landmark stands. A wonder's four parts share one.
+    static func plot(slot: Int) -> Int {
+        slot < landmarkSlots.count ? slot : landmarkSlots.count + (slot - landmarkSlots.count) / HarborWonder.parts
+    }
+
+    static func placementID(for landmark: HarborLandmark) -> String {
+        landmark.wonder == nil ? "landmark-\(landmark.index)" : "wonder-\(landmark.index - landmark.part + 1)"
+    }
+
     static func landStage(of state: HarborState) -> Int {
         landStage(completed: state.completedProjects, current: state.currentProject, landmarks: state.landmarks)
     }
@@ -144,7 +158,7 @@ struct HarborLayout: Equatable {
         let builds = completed.reduce(needsLand(current.kind) ? 1 : 0) { $0 + (needsLand($1.kind) ? 1 : 0) }
         if builds > landSlots.count, let last = newLand(build: builds - landSlots.count - 1) { stage = max(stage, last.district + 1) }
         let raised = landmarks.count - (landmarks.first?.kind == .raft ? 1 : 0)
-        if raised > landmarkSlots.count, let last = newLand(landmark: raised - landmarkSlots.count - 1) { stage = max(stage, last.district + 1) }
+        if raised > landmarkSlots.count, let last = newLand(landmark: plot(slot: raised - 1) - landmarkSlots.count) { stage = max(stage, last.district + 1) }
         return stage
     }
 
@@ -167,6 +181,29 @@ struct HarborLayout: Equatable {
     static let pierRoot: SIMD3<Float> = [0.6, 0.12, 2.35]
     static let pierLength: Float = 1.5
     static let craftsSpot: SIMD2<Float> = [0.15, 1.45]
+
+    /// Where the day's visitor sits until it moves in: on the sand beside the pier.
+    static let visitorSpot: SIMD2<Float> = [0.12, 2.2]
+
+    /// Room for the newest animals along the beach, clear of everything that gets built.
+    static let animalSpots: [SIMD2<Float>] = {
+        let taken: [SIMD2<Float>] = landmarkSlots + landSlots + HarborKeepsakes.mainSpots + campWalkSpots
+            + [craftsSpot, visitorSpot, hullSpot, wreckageSpot, campfireSpot, leanToSpot, fishingSpot, raftSpot, lookoutSpot, signalTowerSpot, [pierRoot.x, pierRoot.z]]
+        var spots: [SIMD2<Float>] = []
+        // From the front of the island round to the back, where they're seen first.
+        for k in 0..<72 {
+            let turn = Float((k + 1) / 2) * (k % 2 == 0 ? 1 : -1) * 5 * .pi / 180
+            let angle = .pi / 2 + turn
+            for reach: Float in [0.93, 0.86, 0.78] {
+                let p = SIMD2(cos(angle), sin(angle)) * HarborLand.main.sand.shore(angle) * reach
+                guard groundHeight(x: p.x, z: p.y) > 0.03, !taken.contains(where: { simd_distance($0, p) < 0.3 }),
+                      !spots.contains(where: { simd_distance($0, p) < 0.3 }) else { continue }
+                spots.append(p)
+                break
+            }
+        }
+        return Array(spots.prefix(14))
+    }()
 
     /// Where moored boat `i` waits beside the pier.
     static func mooring(_ index: Int) -> SIMD3<Float> {
@@ -254,9 +291,10 @@ struct HarborLayout: Equatable {
                 if project.isRepair { mended.append(spot) }
                 if project.isHome { homeSpots[project.index] = spot }
                 let level = levels[project.index] ?? 1
+                let roof = project.isHome && !project.isRepair ? HarborChapter.locate(project.index - HarborState.repairCount).chapter.roof : nil
                 placements.append(Placement(
                     id: "project-\(project.index)",
-                    item: level > 1 ? .home(level: level) : .project(project.kind),
+                    item: project.feature.map { .feature($0) } ?? (level > 1 || roof != nil ? .home(level: level, roof: roof) : .project(project.kind)),
                     position: ground(spot.x, spot.y),
                     yaw: yaw(for: spot)
                 ))
@@ -312,16 +350,18 @@ struct HarborLayout: Equatable {
         }
 
         let raftFirst = state.landmarks.first?.kind == .raft
-        for landmark in state.landmarks {
+        for (place, landmark) in state.landmarks.enumerated() {
+            // Only the newest part of a wonder is drawn: it stands on all the ones before it.
+            if landmark.wonder != nil, landmark.part < HarborWonder.parts, place + 1 < state.landmarks.count { continue }
             // A raft rests on the beach where it was built; the landmarks after it keep the usual slots.
             let slot = raftFirst ? landmark.index - 1 : landmark.index
             guard let spot = landmark.kind == .raft ? raftSpot
                 : slot < landmarkSlots.count ? landmarkSlots[slot]
-                : newLand(landmark: slot - landmarkSlots.count)?.spot else { continue }
+                : newLand(landmark: plot(slot: slot) - landmarkSlots.count)?.spot else { continue }
             if landmark.kind != .raft, slot < landmarkSlots.count { mended.append(spot) }
             placements.append(Placement(
-                id: "landmark-\(landmark.index)",
-                item: .landmark(landmark.kind),
+                id: placementID(for: landmark),
+                item: landmark.wonder.map { .wonder($0, part: landmark.part) } ?? .landmark(landmark.kind),
                 position: ground(spot.x, spot.y),
                 yaw: landmark.kind == .raft ? 0.25 : yaw(for: spot)
             ))
@@ -356,6 +396,14 @@ struct HarborLayout: Equatable {
                     yaw: yaw(for: spot)
                 ))
             }
+        }
+
+        for (n, animal) in state.animals.enumerated().suffix(animalSpots.count) {
+            let spot = animalSpots[n % animalSpots.count]
+            placements.append(Placement(id: "animal-\(n)", item: .animal(animal), position: ground(spot.x, spot.y), yaw: yaw(for: spot)))
+        }
+        if let visitor = state.visitor {
+            placements.append(Placement(id: "animal-\(state.animals.count)", item: .animal(visitor), position: ground(visitorSpot.x, visitorSpot.y), yaw: 0.3))
         }
 
         var walk = landSlots.prefix(max(min(landIndex, landSlots.count), 4)).map { ground($0.x + 0.3, $0.y + 0.3) }

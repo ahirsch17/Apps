@@ -225,15 +225,15 @@ enum HarborModels {
 
     // MARK: Projects
 
-    static func project(_ kind: HarborProject.Kind, founder: HarborFounder? = nil, site: Site) -> Entity {
+    static func project(_ kind: HarborProject.Kind, founder: HarborFounder? = nil, site: Site, roof: IslandSwatch? = nil) -> Entity {
         switch kind {
         case .pier: return pier(planks: 12, of: 12, seed: site.seed)
         case .netRack: return netRack(site, founder: founder)
         case .hut:
             switch founder {
-            case .builder: return stoneHouse(site)
-            case .ranger: return treehouse(site)
-            default: return cottage(site)
+            case .builder: return stoneHouse(site, roof: roof)
+            case .ranger: return treehouse(site, roof: roof)
+            default: return cottage(site, roof: roof)
             }
         case .rowboat, .fishingBoat, .sailboat: return boat(kind, seed: site.seed)
         case .dryingRack: return dryingRack(site, founder: founder)
@@ -247,11 +247,13 @@ enum HarborModels {
         case .quarry: return quarry(site)
         case .lumberCamp: return lumberCamp(site)
         case .homeUpgrade: return home(level: 2, founder: founder, site: site)
+        // Drawn by name, see `feature(_:site:)`.
+        case .feature: return Entity()
         }
     }
 
     /// Fisher's cottage: painted planks, a fat thatch roof, a smoking chimney.
-    static func cottage(_ site: Site) -> Entity {
+    static func cottage(_ site: Site, roof color: IslandSwatch? = nil) -> Entity {
         var rng = IslandRandom(site.seed)
         var m = IslandMesh()
         var markers: [Entity] = []
@@ -271,7 +273,7 @@ enum HarborModels {
         for x: Float in [-1, 1] { for z: Float in [-1, 1] {
             m.box([0.028, h + 0.01, 0.028], at: xf(x * w / 2, y0 + h / 2, z * d / 2), radius: 0.006)
         } }
-        roof(&m, &rng, w: w, d: d, baseY: y0 + h - 0.01, rise: 0.19, swatch: .thatch, rows: 3, overhang: 0.06, thick: 0.05, round: 0.022, ridge: .thatchDark)
+        roof(&m, &rng, w: w, d: d, baseY: y0 + h - 0.01, rise: 0.19, swatch: color ?? .thatch, rows: 3, overhang: 0.06, thick: 0.05, round: 0.022, ridge: color ?? .thatchDark)
         door(&m, at: xf(-0.06, y0, d / 2 + 0.006))
         window(&m, &rng, at: xf(0.09, y0 + 0.12, d / 2 + 0.005), shutters: rng.chance(0.5) ? .red : nil, flowers: rng.chance(0.6))
         window(&m, &rng, at: xf(w / 2 + 0.005, y0 + 0.12, 0, yaw: .pi / 2))
@@ -295,7 +297,7 @@ enum HarborModels {
     }
 
     /// Builder's stone house: dressed stone with quoins, slate (sometimes clay) roof, flower boxes.
-    static func stoneHouse(_ site: Site) -> Entity {
+    static func stoneHouse(_ site: Site, roof color: IslandSwatch? = nil) -> Entity {
         var rng = IslandRandom(site.seed)
         var m = IslandMesh()
         var markers: [Entity] = []
@@ -313,7 +315,7 @@ enum HarborModels {
             }
         } }
         let clay = rng.chance(0.3)
-        roof(&m, &rng, w: w, d: d, baseY: y0 + h - 0.01, rise: 0.2, swatch: clay ? .terracotta : .slate, rows: 5, overhang: 0.04, thick: 0.018, round: 0.005, ridge: clay ? .terracotta : .slateDark)
+        roof(&m, &rng, w: w, d: d, baseY: y0 + h - 0.01, rise: 0.2, swatch: color ?? (clay ? .terracotta : .slate), rows: 5, overhang: 0.04, thick: 0.018, round: 0.005, ridge: color ?? (clay ? .terracotta : .slateDark))
         let shutters = rng.pick([IslandSwatch.seaBlue, .seafoam, .ink, .red])
         door(&m, at: xf(0, y0, d / 2 + 0.006), w: 0.09, h: 0.15, swatch: rng.pick([IslandSwatch.seaBlue, .woodDark, .red]))
         m.paint(.stone, 2)
@@ -331,7 +333,7 @@ enum HarborModels {
     }
 
     /// Ranger's treehouse: a log cabin on a platform round an old tree, with a ladder and a lantern.
-    static func treehouse(_ site: Site) -> Entity {
+    static func treehouse(_ site: Site, roof color: IslandSwatch? = nil) -> Entity {
         var rng = IslandRandom(site.seed)
         var m = IslandMesh()
         var markers: [Entity] = []
@@ -365,7 +367,7 @@ enum HarborModels {
         m.paint(.woodLight, 2)
         m.box([cw - 0.01, ch, cd - 0.01], at: xf(0, cy + ch / 2, 0))
         house(&m, w: cw, d: cd, h: 0, y0: cy + ch, rise: 0.11, wall: .wood, shade: 2)
-        roof(&m, &rng, w: cw, d: cd, baseY: cy + ch - 0.005, rise: 0.12, swatch: .woodDark, rows: 4, overhang: 0.05, thick: 0.02, round: 0.006, ridge: .wood)
+        roof(&m, &rng, w: cw, d: cd, baseY: cy + ch - 0.005, rise: 0.12, swatch: color ?? .woodDark, rows: 4, overhang: 0.05, thick: 0.02, round: 0.006, ridge: color ?? .wood)
         door(&m, at: xf(-0.05, cy, cd / 2 + 0.022), w: 0.07, h: 0.12, step: .wood)
         window(&m, &rng, at: xf(0.07, cy + 0.09, cd / 2 + 0.022), w: 0.055, h: 0.055, trim: .woodLight, shutters: .seafoam)
         window(&m, &rng, at: xf(cw / 2 + 0.022, cy + 0.09, 0, yaw: .pi / 2), w: 0.05, h: 0.05, trim: .woodLight)
@@ -956,8 +958,7 @@ enum HarborModels {
         case .bellTower: bellTower(&m, &rng)
         case .townSquare: townSquare(&m, &rng)
         case .bridge: bridge(&m, &rng)
-        case .statue: statue(&m, &rng)
-        case .raft: break
+        case .raft, .wonder: break
         }
         let root = finish(m, markers, name: "landmark")
         if kind == .lighthouse {
@@ -1273,33 +1274,6 @@ enum HarborModels {
         for x: Float in [-0.42, 0.42] { m.box([0.1, 0.16, 0.28], at: xf(x, 0.06, 0), radius: 0.02) }
         m.lantern([-0.44, 0.14, 0.14], height: 0.2)
         m.lantern([0.44, 0.14, -0.14], height: 0.2)
-    }
-
-    static func statue(_ m: inout IslandMesh, _ rng: inout IslandRandom) {
-        m.paint(.stone, 2)
-        m.box([0.3, 0.05, 0.3], at: xf(0, 0.025, 0), radius: 0.01)
-        m.paint(.stoneWarm, 3)
-        m.box([0.2, 0.16, 0.2], at: xf(0, 0.13, 0), radius: 0.012)
-        m.paint(.paper)
-        m.box([0.1, 0.04, 0.004], at: xf(0, 0.13, 0.102))
-        // A patinated fisher holding up a lantern.
-        let s = IslandSwatch.seafoam
-        m.paint(s, 2)
-        for x: Float in [-0.025, 0.025] { m.cylinder(0.018, 0.016, height: 0.1, at: xf(x, 0.21, 0), segments: 6) }
-        m.lathe([[0, 0.3], [0.06, 0.3], [0.055, 0.38], [0.04, 0.42], [0, 0.43]], segments: 9)
-        m.sphere(0.035, at: xf(0, 0.46, 0), segments: 8, rings: 5)
-        m.paint(s, 1)
-        m.cylinder(0.05, height: 0.008, at: xf(0, 0.48, 0), segments: 10)
-        m.dome(0.028, at: xf(0, 0.485, 0), segments: 8, rings: 2)
-        m.paint(s, 2)
-        m.rod(from: [0.045, 0.4, 0], to: [0.09, 0.52, 0.02], radius: 0.013, segments: 5)
-        m.rod(from: [-0.045, 0.4, 0], to: [-0.06, 0.32, 0.02], radius: 0.013, segments: 5)
-        m.glow()
-        m.box([0.03, 0.04, 0.03], at: xf(0.095, 0.55, 0.02), radius: 0.005)
-        for k in 0..<8 {
-            let a = Float(k) / 8 * 2 * .pi
-            m.flowers([cos(a) * 0.22, 0.0, sin(a) * 0.22], rng: &rng)
-        }
     }
 
     // MARK: Life

@@ -112,6 +112,7 @@ struct SideQuestsCard: View {
 /// Every collectible set, with missing pieces greyed out.
 struct CollectionView: View {
     let collection: HarborCollection
+    var animals: [HarborAnimal] = []
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -128,11 +129,12 @@ struct CollectionView: View {
                                 .font(Logbook.display(26, relativeTo: .title2))
                                 .foregroundStyle(Logbook.inkSoft)
                         }
-                        Text("Found in chests you earn by working out.")
+                        Text("Everything here came from working out.")
                             .font(Logbook.note(16))
                             .foregroundStyle(Logbook.inkSoft)
                     }
                     .padding(.top, 44)
+                    animalSection
                     ForEach(CollectibleSet.allCases) { set in
                         let items = CollectibleCatalog.items(in: set)
                         LedgerSection(set.name) {
@@ -157,6 +159,37 @@ struct CollectionView: View {
                 .padding(.trailing, 20)
         }
         .preferredColorScheme(.light)
+    }
+
+    /// Everyone who lives here, newest first, then how many are still out there.
+    private var animalSection: some View {
+        var seen = Set<String>()
+        let known = animals.reversed().filter { seen.insert($0.name).inserted }
+        return LedgerSection("Animals") {
+            Text("\(known.count) of \(HarborAnimal.total)")
+                .font(Logbook.figures(13, .medium))
+                .foregroundStyle(Logbook.inkSoft)
+        } content: {
+            if known.isEmpty {
+                Text("One moves in each day you get ten points or lift.")
+                    .font(Logbook.note(16))
+                    .foregroundStyle(Logbook.inkSoft)
+                    .padding(.vertical, 12)
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 98), spacing: 0)], spacing: 12) {
+                ForEach(known, id: \.name) { animal in
+                    VStack(spacing: 2) {
+                        AnimalPicture(animal: animal, size: 82)
+                        Text(animal.name)
+                            .font(Logbook.text(14, .medium))
+                            .foregroundStyle(Logbook.ink)
+                            .multilineTextAlignment(.center)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .padding(.top, 8)
+        }
     }
 
     private func tile(_ item: Collectible) -> some View {

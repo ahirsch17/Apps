@@ -153,6 +153,7 @@ extension HarborModels {
         switch kind {
         case .hut, .homeUpgrade: return shell(founder: founder, raised: 0, derelict: true, site: site)
         case .pier: return brokenPier(site, from: 0)
+        case .feature: break
         case .rowboat, .fishingBoat, .sailboat:
             // Gone down at its mooring, one side still showing.
             let big: Float = kind == .rowboat ? 0.5 : 0.62
@@ -261,7 +262,7 @@ extension HarborModels {
             m.rod(from: [-0.26, 0.02, 0.2], to: [0.12, 0.26, -0.18], radius: 0.015, segments: 5)
             m.rod(from: [0.26, 0.02, 0.16], to: [0.0, 0.2, -0.19], radius: 0.014, segments: 5)
             m.rubble(radius: 0.36, count: 12, swatch: swatch, rng: &rng, ground: ground)
-        case .harborWall, .bridge, .townSquare, .statue, .raft:
+        case .harborWall, .bridge, .townSquare, .raft, .wonder:
             m.raggedWall(from: [-0.34, 0], to: [0.34, 0], heights: (0..<9).map { _ in rng.chance(0.3) ? 0 : rng.range(0.05, 0.17) }, thick: 0.12, swatch: .stoneDark, shade: 2, rng: &rng)
             m.rubble(radius: 0.38, count: 14, swatch: .stoneDark, rng: &rng, ground: ground)
         }
@@ -299,10 +300,10 @@ extension HarborModels {
     }
 
     /// Level 2 adds a wing and a garden. Level 3 adds a tower room, a flag and lamps at the gate.
-    static func home(level: Int, founder: HarborFounder?, site: Site) -> Entity {
+    static func home(level: Int, founder: HarborFounder?, site: Site, roof: HarborChapter.Roof? = nil) -> Entity {
         let root = Entity()
         root.name = "home"
-        let house = project(.hut, founder: founder, site: site)
+        let house = project(.hut, founder: founder, site: site, roof: roof?.swatch)
         if level > 2 { house.scale = [1.1, 1.14, 1.1] }
         root.addChild(house)
         guard level > 1 else { return root }
@@ -311,10 +312,10 @@ extension HarborModels {
         var markers: [Entity] = []
         let stone = founder == .builder
         let wall: IslandSwatch = stone ? .plaster : founder == .ranger ? .woodLight : .paper
-        let top: IslandSwatch = stone ? .slate : founder == .ranger ? .woodDark : .terracotta
+        let top: IslandSwatch = roof?.swatch ?? (stone ? .slate : founder == .ranger ? .woodDark : .terracotta)
         m.with(xf(-0.27, 0, 0.02)) { m in
             self.house(&m, w: 0.2, d: 0.22, h: 0.15, y0: 0.015, rise: 0.09, wall: wall, shade: 3)
-            roof(&m, &rng, w: 0.2, d: 0.22, baseY: 0.16, rise: 0.1, swatch: top, rows: 3, overhang: 0.03, thick: 0.016, round: 0.004)
+            self.roof(&m, &rng, w: 0.2, d: 0.22, baseY: 0.16, rise: 0.1, swatch: top, rows: 3, overhang: 0.03, thick: 0.016, round: 0.004)
             window(&m, &rng, at: xf(0, 0.09, 0.115), w: 0.06, h: 0.06, trim: .paper, flowers: true)
         }
         for k in 0..<3 {
@@ -341,5 +342,24 @@ extension HarborModels {
         }
         root.addChild(finish(m, markers, name: "home-upgrade"))
         return root
+    }
+}
+
+extension HarborChapter.Roof {
+    var swatch: IslandSwatch {
+        switch self {
+        case .red: .red
+        case .gold: .yellow
+        case .blue: .seaBlue
+        case .green: .shirt4
+        case .pink: .pink
+        case .slate: .slate
+        case .orange: .orange
+        case .night: .slateDark
+        case .sea: .seafoam
+        case .rose: .terracotta
+        case .brown: .wood
+        case .lavender: .shirt5
+        }
     }
 }

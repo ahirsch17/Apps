@@ -246,6 +246,15 @@ Effort → crewed boats → fish → food first, spare traded for planks → hom
 - A goal reveal during a workout goes away by itself. Nobody has a hand free.
 - Changing the goal after meeting it starts next week, so nothing is taken back.
 
+### Something new for months (`HarborChapters.swift`)
+- **Every day:** a new animal waits at the shore. Ten points or a lift that day and it moves in for good. A rest day costs nothing; it waits. 24 kinds, three coats, then six things to wear: 216 before one repeats.
+- **Every few weeks:** after the 11 repairs, a new place with four buildings of its own and its own roofs. 12 places. At the usual goal that's about a year; at 300 points a week, about nine months.
+- **Every four weekly goals:** one part at a time, a wonder goes up. 12 of them, after the ordinary landmarks.
+- **Every season:** snow, blossom, high summer, turning leaves, by the date and the hemisphere.
+- After the last place the island starts over with second ones of each. Build names never repeat.
+- Only `harbor.animalDays` is saved, and days are only ever added. The rest is worked out from week history.
+- The animals' pictures are drawn from the models by `Scripts/animal_pictures.py`. Run it after changing one.
+
 ### Art bar (non-negotiable for “not slop”)
 - Pier = packed planks under buildings that belong on it.  
 - No free-floating pads for dock buildings.  

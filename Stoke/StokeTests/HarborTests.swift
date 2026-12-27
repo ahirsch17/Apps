@@ -245,7 +245,7 @@ final class HarborTests: XCTestCase {
         XCTAssertEqual(harbor([], current: 12).finishedLine, "Fishing pier repaired.")
         XCTAssertEqual(harbor([], current: 48).finishedLine, "First hut repaired. 2 people moved in.")
         XCTAssertEqual(harbor([], current: 132).finishedLine, "Second hut repaired. 2 people moved in. New land: north field.")
-        XCTAssertEqual(harbor([], current: 376).finishedLine, "Sailboat repaired. The whole village is mended. New land: east meadow.")
+        XCTAssertEqual(harbor([], current: 376).finishedLine, "Sailboat repaired. The whole village is mended. Next: the orchard. New land: east meadow.")
     }
 
     func testNewLandTouchesTheIslandAndLeavesTheBoatsRoom() {

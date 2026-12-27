@@ -7,6 +7,7 @@ extension HarborModels {
         var rng = IslandRandom(site.seed + "-keepsake")
         var m = IslandMesh()
         m.recolor = recolor(kind, look: look)
+        m.detail = 0.65
         /// A point on the ground beside the middle of the piece.
         func at(_ x: Float, _ z: Float) -> SIMD3<Float> { SIMD3(x, site.groundY([x, z]) ?? 0, z) }
 

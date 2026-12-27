@@ -20,8 +20,34 @@ enum IslandSwatch: Int, CaseIterable {
     case brass, iron
     case gull, gullTip, shark
     case water, shallows
+    /// A green that no season changes, for frogs and turtles.
+    case lime
 
+    /// Set once at launch from the date.
+    static let season = IslandSeason.now
+
+    /// Snow, blossom and turning leaves are only these few colors, so the whole island changes at once.
     var color: SIMD3<Float> {
+        switch (Self.season, self) {
+        case (.winter, .grass): return [0.88, 0.92, 0.95]
+        case (.winter, .meadow): return [0.90, 0.93, 0.95]
+        case (.winter, .forest): return [0.85, 0.90, 0.93]
+        case (.winter, .grassDark): return [0.62, 0.72, 0.68]
+        case (.winter, .leaf): return [0.70, 0.80, 0.80]
+        case (.winter, .leafLight): return [0.86, 0.91, 0.94]
+        case (.winter, .pine): return [0.24, 0.45, 0.38]
+        case (.spring, .leafLight): return [0.96, 0.74, 0.79]
+        case (.spring, .grass): return [0.58, 0.74, 0.40]
+        case (.autumn, .leaf): return [0.80, 0.42, 0.22]
+        case (.autumn, .leafLight): return [0.93, 0.68, 0.28]
+        case (.autumn, .grass): return [0.66, 0.68, 0.38]
+        case (.autumn, .meadow): return [0.72, 0.69, 0.42]
+        case (.autumn, .forest): return [0.55, 0.59, 0.33]
+        default: return usual
+        }
+    }
+
+    private var usual: SIMD3<Float> {
         switch self {
         case .sand: [0.95, 0.86, 0.68]
         case .sandWet: [0.84, 0.75, 0.58]
@@ -77,6 +103,7 @@ enum IslandSwatch: Int, CaseIterable {
         case .shark: [0.38, 0.45, 0.52]
         case .water: [0.30, 0.62, 0.66]
         case .shallows: [0.56, 0.82, 0.78]
+        case .lime: [0.52, 0.71, 0.38]
         }
     }
 

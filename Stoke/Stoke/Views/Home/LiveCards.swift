@@ -390,6 +390,7 @@ struct BuildingNowRow: View {
     private var label: String {
         let project = harbor.currentProject
         if project.isRepair { return "Repair \(project.index + 1) of \(HarborState.repairCount)" }
+        if let here = harbor.chapter { return "\(here.chapter.name) · \(here.step + 1) of \(HarborChapter.buildsEach)" }
         return project.kind == .homeUpgrade ? "Upgrading now" : "Building now"
     }
 
@@ -446,8 +447,59 @@ struct BuildingNowRow: View {
             let project = harbor.currentProject
             if project.isHome { return "\(toGo) planks to go. 2 people are waiting to move in." }
             if project.isRepair { return "\(toGo) planks to go. Every point mends a bit more." }
+            if harbor.chapter != nil {
+                let next = HarborChapter.locate(project.index - HarborState.repairCount + HarborChapter.buildsEach).chapter
+                return "\(toGo) planks to go. After this place: \(next.inline)."
+            }
             return "\(toGo) planks to go. The crew's waiting."
         }
+    }
+}
+
+/// Who turned up at the shore today, and what makes them stay.
+struct VisitorRow: View {
+    var harbor: HarborState
+    var todayPoints: Double
+
+    var body: some View {
+        if let animal = harbor.visitor ?? harbor.animals.last {
+            let waiting = harbor.visitor != nil
+            HStack(spacing: 14) {
+                AnimalPicture(animal: animal, size: 84)
+                VStack(alignment: .leading, spacing: 4) {
+                    LogLabel(waiting ? "New at the shore" : "Moved in today")
+                    Text(animal.name)
+                        .font(Logbook.heading(20))
+                        .foregroundStyle(Logbook.ink)
+                    if waiting {
+                        InkGauge(fraction: min(todayPoints / HarborAnimal.pointsToStay, 1), tint: Logbook.seafoam, height: 12)
+                        Text("\(max(Int((HarborAnimal.pointsToStay - todayPoints).rounded(.up)), 1)) points today, or a lift, and it stays.")
+                            .font(Logbook.note(15))
+                            .foregroundStyle(Logbook.inkSoft)
+                    } else {
+                        Text("Someone new comes tomorrow.")
+                            .font(Logbook.note(15))
+                            .foregroundStyle(Logbook.inkSoft)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+        }
+    }
+}
+
+struct AnimalPicture: View {
+    let animal: HarborAnimal
+    let size: CGFloat
+
+    var body: some View {
+        Image(animal.picture)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }
 

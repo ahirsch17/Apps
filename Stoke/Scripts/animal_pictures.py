@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Cuts the animals' pictures out of the model gallery. Build the app for the simulator first.
+
+    python3 scripts/animal_pictures.py <simulator id> <path to Stoke.app>
+
+Each round of looks (three plain coats, six dressed) is photographed on black and on white, which gives exact transparency.
+"""
+import json, pathlib, subprocess, sys, time
+import numpy as np
+from PIL import Image
+
+OUTFITS = "strawHat flowerCrown woolHat sailorCap goldCrown bow".split()
+SPECIES = "rabbit fox sheep cat deer duckling hedgehog dog pig heron squirrel turtle cow flamingo otter owl donkey frog penguin badger swan bear peacock seal".split()
+sim, app = sys.argv[1:3]
+bundle = "com.hirschengineering.stoke"
+out = pathlib.Path(__file__).parent.parent / "Stoke/Assets.xcassets/Animals"
+out.mkdir(exist_ok=True)
+(out / "Contents.json").write_text(json.dumps({"info": {"author": "xcode", "version": 1}}))
+run = lambda *a: subprocess.run(["xcrun", "simctl", *a], check=False, capture_output=True)
+run("install", sim, app)
+
+def shot(coat, *extra):
+    run("terminate", sim, bundle)
+    run("launch", sim, bundle, "-stokeDemo", "-demoGallery", f"coat{coat}", "-demoSeason", "summer", *extra)
+    time.sleep(6)
+    run("io", sim, "screenshot", "/tmp/coat.png")
+    return np.asarray(Image.open("/tmp/coat.png").convert("RGB")).astype(float) / 255
+
+for coat in range(9):
+    dark, light = shot(coat), shot(coat, "-demoWhite")
+    alpha = np.clip(1 - (light - dark).mean(axis=2), 0, 1)
+    alpha[alpha < 0.03] = 0
+    color = np.where(alpha[..., None] > 0, dark / np.maximum(alpha[..., None], 0.03), 0)
+    picture = Image.fromarray((np.clip(np.dstack([color, alpha]), 0, 1) * 255).astype("uint8"))
+    w, h = picture.size
+    cell = w / 4
+    for k, name in enumerate(SPECIES):
+        x, y = k % 4 * cell, h / 2 + (k // 4 - 3) * cell
+        tile = picture.crop((round(x), round(y), round(x + cell), round(y + cell)))
+        tile = tile.crop(tile.getbbox())
+        side = int(max(tile.size) * 1.04)
+        square = Image.new("RGBA", (side, side))
+        square.paste(tile, ((side - tile.width) // 2, side - tile.height))
+        look = f"{coat % 3}" + (f"-{OUTFITS[(k + coat) % 6]}" if coat > 2 else "")
+        folder = out / f"animal-{name}-{look}.imageset"
+        folder.mkdir(exist_ok=True)
+        square.resize((252, 252), Image.LANCZOS).quantize(192, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(folder / "picture.png", optimize=True)
+        (folder / "Contents.json").write_text(json.dumps({"images": [{"filename": "picture.png", "idiom": "universal"}], "info": {"author": "xcode", "version": 1}}))

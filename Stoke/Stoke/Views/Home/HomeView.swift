@@ -125,6 +125,12 @@ struct HomeView: View {
                             .contentShape(Rectangle())
                             .onTapGesture { revealing = nil; showHarbor = true }
 
+                        VisitorRow(harbor: harbor, todayPoints: programStore.todayPoints)
+                            .contentShape(Rectangle())
+                            .onTapGesture { showCollection = true }
+                            .id("visitor")
+                            .onChange(of: harbor.animals.count) { old, new in animalsArrived(from: old, to: new) }
+
                         if !harbor.isCampStage {
                             IslandLifeRow(harbor: harbor)
                                 .contentShape(Rectangle())
@@ -249,7 +255,7 @@ struct HomeView: View {
             )
         }
         .sheet(isPresented: $showCollection) {
-            CollectionView(collection: programStore.harbor.collection)
+            CollectionView(collection: programStore.harbor.collection, animals: programStore.harbor.animals)
         }
     }
 
@@ -563,6 +569,13 @@ struct HomeView: View {
         }
     }
 
+    /// A first refresh can bring in several days at once; only today's is news.
+    private func animalsArrived(from old: Int, to new: Int) {
+        guard lastPlanks >= 0, new == old + 1, let newest = programStore.harbor.animals.last else { return }
+        show(toast: "\(newest.name) moved in")
+        LogHaptics.success()
+    }
+
     private func show(toast text: String) {
         guard toast == nil else {
             // After a long gap there can be a pile of news. The recap has the full list.
@@ -590,6 +603,7 @@ struct HomeView: View {
         guard DemoMode.isActive, !showFounderPick else { return }
         switch DemoMode.screen {
         case "home": programStore.markLandmarksRevealed()
+        case "homeVisitor": programStore.markLandmarksRevealed(); scrollTarget = "visitor"
         case "homeQuests": programStore.markLandmarksRevealed(); scrollTarget = "quests"
         case "harbor": revealing = nil; programStore.markLandmarksRevealed(); showHarbor = true
         case "reveal": revealing = programStore.harbor.landmarks.last; showHarbor = true

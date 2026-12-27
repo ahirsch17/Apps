@@ -21,6 +21,10 @@ struct IslandMesh {
     var isEmpty: Bool { indices.isEmpty }
     var vertexCount: Int { positions.count }
 
+    /// Below 1, round things get fewer sides and boxes get plain edges. For small pieces the island has a great many of.
+    var detail: Float = 1
+    private func eased(_ count: Int, least: Int) -> Int { detail >= 1 || count <= least ? count : max(least, Int((Float(count) * detail).rounded())) }
+
     /// Colors to use in place of others, so one model can come in several.
     var recolor: [IslandSwatch: IslandSwatch] = [:]
 
@@ -99,6 +103,7 @@ struct IslandMesh {
 
     /// A box, optionally with rounded edges. `bands` is how many steps each rounded edge gets.
     mutating func box(_ size: SIMD3<Float>, at local: float4x4 = matrix_identity_float4x4, radius: Float = 0, bands: Int = 1) {
+        let radius = detail < 1 ? 0 : radius
         with(local) { $0.box(size, radius: radius, bands: bands) }
     }
 
@@ -165,6 +170,7 @@ struct IslandMesh {
         jitter: ((Int, Int) -> Float)? = nil,
         paints: ((Int) -> IslandPaint)? = nil
     ) {
+        let segments = flat ? segments : eased(segments, least: 5)
         with(local) {
             $0.lathe(profile, segments: segments, smoothAngle: smoothAngle, flat: flat, startAngle: startAngle, jitter: jitter, paints: paints)
         }
@@ -235,6 +241,7 @@ struct IslandMesh {
     }
 
     mutating func sphere(_ radius: Float, at local: float4x4 = matrix_identity_float4x4, scale: SIMD3<Float> = .one, segments: Int = 12, rings: Int = 7) {
+        let rings = eased(rings, least: 3)
         var profile: [SIMD2<Float>] = []
         for k in 0...rings {
             let phi = Float(k) / Float(rings) * .pi
@@ -274,6 +281,7 @@ struct IslandMesh {
     }
 
     mutating func torus(_ major: Float, _ minor: Float, at local: float4x4 = matrix_identity_float4x4, segments: Int = 16, sides: Int = 6) {
+        let segments = eased(segments, least: 6), sides = eased(sides, least: 3)
         with(local) { mesh in
             var ids: [[UInt32]] = []
             for i in 0...segments {

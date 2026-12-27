@@ -154,7 +154,7 @@ struct LandmarkRevealView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 8)
-                    Stamp(top: isRaft ? "Launched" : "Landmark", main: isRaft ? "Wk 1" : "No. \(landmark.index + 1)", color: Logbook.sea, size: 78, tilt: 10)
+                    Stamp(top: isRaft ? "Launched" : "Landmark", main: isRaft ? "Wk 1" : landmark.wonder != nil ? "\(landmark.part) of \(HarborWonder.parts)" : "No. \(landmark.index + 1)", color: Logbook.sea, size: 78, tilt: 10)
                         .scaleEffect(appeared ? 1 : 1.6)
                         .opacity(appeared ? 1 : 0)
                 }
@@ -167,7 +167,7 @@ struct LandmarkRevealView: View {
                         rewardLine(.villager, "A second castaway aboard")
                         rewardLine(.anchor, "The village is yours to mend")
                     } else {
-                        rewardLine(.lighthouse, "Landmark \(landmark.index + 1) raised")
+                        rewardLine(.lighthouse, landmark.wonder != nil ? "Part \(landmark.part) of \(HarborWonder.parts) raised" : "Landmark \(landmark.index + 1) raised")
                         rewardLine(.villager, "One more villager")
                         if harbor.sharks == 0 {
                             rewardLine(.shark, "No sharks in the bay")

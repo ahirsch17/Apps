@@ -5,9 +5,17 @@ struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
 
+    #if DEBUG
+    @MainActor private static var gallery: ModelGallery? { DemoMode.gallery.map(ModelGallery.init) }
+    #else
+    private static var gallery: EmptyView? { nil }
+    #endif
+
     var body: some View {
         Group {
-            if programStore.onboardingComplete {
+            if let gallery = Self.gallery {
+                gallery
+            } else if programStore.onboardingComplete {
                 HomeView()
             } else {
                 OnboardingFlowView()

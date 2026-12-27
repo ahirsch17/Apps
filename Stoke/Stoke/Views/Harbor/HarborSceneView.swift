@@ -81,6 +81,8 @@ struct HarborSceneView: UIViewRepresentable {
     private struct Animated {
         var smoke: [(puffs: [ModelEntity], seed: Float)] = []
         var blades: [Entity] = []
+        /// Turns flat, like a carousel.
+        var spinners: [Entity] = []
         var flags: [Entity] = []
         var foam: [Entity] = []
         var fires: [Fire] = []
@@ -255,7 +257,7 @@ struct HarborSceneView: UIViewRepresentable {
                 if isAnimated && isNew && placement.item != .landmark(.raft) {
                     dropIn(entity, landmark: {
                         switch placement.item {
-                        case .landmark, .land: return true
+                        case .landmark, .wonder, .land: return true
                         default: return false
                         }
                     }())
@@ -264,6 +266,8 @@ struct HarborSceneView: UIViewRepresentable {
                     // Every point visibly nudges the thing being built.
                     case .scaffold, .raftFrame: settle(entity, from: 0.92)
                     case .keepsake, .home, .campfire, .wreckage: settle(entity, from: 0.3)
+                    case .wonder: settle(entity, from: 0.6)
+                    case .animal: settle(entity, from: 0.2)
                     default: break
                     }
                 }
@@ -286,7 +290,7 @@ struct HarborSceneView: UIViewRepresentable {
 
             if isAnimated, style == .full, lastLandmarkCount >= 0, state.landmarks.count > lastLandmarkCount, let newest = state.landmarks.last {
                 revealed.insert(newest.index)
-                if let entity = placed["landmark-\(newest.index)"] {
+                if let entity = placed[HarborLayout.placementID(for: newest)] {
                     cameraOverride = (entity.position(relativeTo: world) + [0, 0.3, 0], time + 4.5)
                 }
             }
@@ -310,6 +314,10 @@ struct HarborSceneView: UIViewRepresentable {
                 if kind == .pier { return (0, 1) }
                 return (rng.jitter(0.14), rng.range(0.94, 1.05))
             case .landmark: return (rng.jitter(0.07), rng.range(0.97, 1.03))
+            // Plots are 0.72 apart, so a wonder fills its own without leaning on the houses next door.
+            case .wonder: return (rng.jitter(0.07), 0.86)
+            case .feature: return (rng.jitter(0.14), 1)
+            case .animal: return (rng.jitter(0.6), 1)
             case .branch: return (rng.jitter(0.12), rng.range(0.95, 1.04))
             case .crate: return (rng.jitter(0.35), rng.range(0.9, 1.05))
             // The same turn and size at every level, so an upgrade grows out of the house that was there.
@@ -331,7 +339,10 @@ struct HarborSceneView: UIViewRepresentable {
                 case .crate: return HarborModels.crate(seed: site.seed)
                 case .branch(let branch, let tier): return HarborModels.branchBuild(branch, tier: tier, site: site)
                 case .islet(let branch): return islet(branch)
-                case .home(let level): return HarborModels.home(level: level, founder: founder, site: site)
+                case .home(let level, let roof): return HarborModels.home(level: level, founder: founder, site: site, roof: roof)
+                case .feature(let feature): return HarborModels.feature(feature, site: site)
+                case .wonder(let wonder, let part): return HarborModels.wonder(wonder, part: part, site: site)
+                case .animal(let animal): return HarborModels.animal(animal)
                 case .ruin(let kind): return HarborModels.ruin(kind, founder: founder, site: site)
                 case .ruinedLandmark(let kind): return HarborModels.ruinedLandmark(kind, site: site)
                 case .land(let index): return IslandTerrain.district(index, founder: founder, stage: landStage)
@@ -389,6 +400,7 @@ struct HarborSceneView: UIViewRepresentable {
                     puffs.forEach { child.addChild($0) }
                     result.smoke.append((puffs, seedRng.unit()))
                 case "blades": result.blades.append(child)
+                case "spin": result.spinners.append(child)
                 case "flag":
                     child.addChild(Self.flag())
                     result.flags.append(child)
@@ -431,7 +443,9 @@ struct HarborSceneView: UIViewRepresentable {
         /// How much something new is worth looking at. 0 for the comings and goings nobody needs to be shown.
         private static func weight(_ item: HarborLayout.Placement.Item, isNew: Bool) -> Int {
             switch item {
-            case .project, .home, .branch, .defense: 3
+            case .project, .home, .feature, .branch, .defense: 3
+            // The day's visitor turning up isn't news here. It moving in is.
+            case .animal: isNew ? 0 : 2
             case .campfire(let lit): lit ? 3 : 0
             case .wreckage(let salvaged): salvaged ? 3 : 0
             case .leanTo, .fishingSpot: 3
@@ -574,16 +588,19 @@ struct HarborSceneView: UIViewRepresentable {
         // MARK: Reveal
 
         func reveal(landmark index: Int) {
-            guard !revealed.contains(index), let entity = placed["landmark-\(index)"] else { return }
+            guard !revealed.contains(index), let landmark = lastState?.landmarks.first(where: { $0.index == index }) else { return }
+            let id = HarborLayout.placementID(for: landmark)
+            guard let entity = placed[id] else { return }
             revealed.insert(index)
-            if placedItems["landmark-\(index)"] == .landmark(.raft) {
+            if placedItems[id] == .landmark(.raft) {
                 // No drop-in for the raft: it sails out and comes back with the catch.
                 raftTrip = (entity, time + 0.8)
                 cameraOverride = (entity.position(relativeTo: world) + [0, -0.2, 0.6], .infinity)
                 return
             }
             if entity.transform.scale.x > 0.5 {
-                dropIn(entity, landmark: true)
+                // A wonder's later parts rise out of what's already there.
+                if landmark.part > 1 { settle(entity, from: 0.6) } else { dropIn(entity, landmark: true) }
             }
             // Aim below the landmark so it sits in the top half, clear of the reveal card. Held until dismissed.
             cameraOverride = (entity.position(relativeTo: world) + [0, -0.3, 0], .infinity)
@@ -634,6 +651,7 @@ struct HarborSceneView: UIViewRepresentable {
                 for blades in parts.blades {
                     blades.orientation = simd_quatf(angle: t * 0.6, axis: [0, 0, 1])
                 }
+                for spinner in parts.spinners { spinner.orientation = simd_quatf(angle: t * 0.5, axis: [0, 1, 0]) }
                 for smoke in parts.smoke {
                     IslandEnvironment.animatePuffs(smoke.puffs, time: t, seed: smoke.seed)
                 }
