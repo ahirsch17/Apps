@@ -31,7 +31,7 @@ struct FounderPickView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text(isExistingPlayer
                  ? "Everything you built stays. This decides what goes up next and how it looks."
-                 : "They help you rebuild. All three move at the same pace.")
+                 : "They help you rebuild. All three move at the same pace. You choose once.")
                 .font(Logbook.text(17))
                 .foregroundStyle(Logbook.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
@@ -58,14 +58,10 @@ struct FounderPickView: View {
             .disabled(selected == nil)
             .opacity(selected == nil ? 0.6 : 1)
             .padding(.top, 6)
-
-            Text("You choose once.")
-                .font(Logbook.note(14))
-                .foregroundStyle(Logbook.inkSoft)
-                .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 22)
-        .padding(.vertical, 28)
+        .padding(.top, 24)
+        .padding(.bottom, 16)
     }
 }
 
