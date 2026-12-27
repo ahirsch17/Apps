@@ -82,6 +82,8 @@ enum SparqTheme {
 // MARK: - Typography
 
 enum SparqFont {
+    /// Flyer headline: heavy and narrow, like wood type.
+    static func poster(_ size: CGFloat) -> Font { .system(size: size, weight: .black).width(.condensed) }
     static func screenTitle() -> Font { .title.weight(.bold) }
     static func greeting() -> Font { .title.weight(.bold) }
     static func sectionTitle() -> Font { .headline }

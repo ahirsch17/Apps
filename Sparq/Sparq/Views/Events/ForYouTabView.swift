@@ -15,6 +15,10 @@ struct ForYouTabView: View {
         return matched.isEmpty ? events : matched
     }
 
+    private var nextEvent: CampusEventCard? {
+        forYouEvents.filter { $0.startTime != nil }.min { ($0.startTime!, $0.title) < ($1.startTime!, $1.title) }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -23,7 +27,13 @@ struct ForYouTabView: View {
                         .padding(.top, 80)
                 } else {
                     VStack(alignment: .leading, spacing: 28) {
-                        EventDayList(events: forYouEvents) { selectedEvent = $0 }
+                        if let next = nextEvent {
+                            FeaturedFlyer(event: next) { selectedEvent = next }
+                                .overlay(alignment: .topLeading) {
+                                    SaveButton(event: next, onFlyer: next.flyerColor.ink).padding(8)
+                                }
+                        }
+                        EventDayList(events: forYouEvents.filter { $0.id != nextEvent?.id }) { selectedEvent = $0 }
                         Button("See all campus events", action: onSeeAll)
                             .buttonStyle(SparqSecondaryButtonStyle())
                     }

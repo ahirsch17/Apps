@@ -40,6 +40,7 @@
 		7AE2B8AF2354FE41A30EEB16 /* LocalBackendService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF7A1E57A7CA78C741F8E173 /* LocalBackendService.swift */; };
 		7ED7EE984B70DA682D6D0250 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D622B5D9E1DEB69DF8623127 /* SessionStore.swift */; };
 		84E14A9240F6FCA8352C771B /* CourseLookupSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF199BF02D04BB9B1D941736 /* CourseLookupSheet.swift */; };
+		96873759C3E6D39519B71E7A /* EventFlyer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 514FEE8D420BC6214DD56668 /* EventFlyer.swift */; };
 		980395CF157BD17B361C4B74 /* PostEventSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7877B8C55D76A6EE5E59C61 /* PostEventSheet.swift */; };
 		A02564F9942F35774F431B54 /* IntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E614E4F7B4288433BE2FC686 /* IntegrationTests.swift */; };
 		A06786B31B47EF434F990F18 /* NotificationsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 966B6524E200E36749922252 /* NotificationsSheet.swift */; };
@@ -104,6 +105,7 @@
 		4CFBCCB47A0518DB6D138A57 /* FriendSettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendSettingsSheet.swift; sourceTree = "<group>"; };
 		4FDCD87B13013F6934F5AFC9 /* FriendPreferencesStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendPreferencesStore.swift; sourceTree = "<group>"; };
 		50EE5D38034A94F8D9249398 /* CampusModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampusModels.swift; sourceTree = "<group>"; };
+		514FEE8D420BC6214DD56668 /* EventFlyer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventFlyer.swift; sourceTree = "<group>"; };
 		5382100AA56151E00BD86339 /* MockupHomeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockupHomeViews.swift; sourceTree = "<group>"; };
 		6137B79F5C585A35EF3613F8 /* TestFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestFixtures.swift; sourceTree = "<group>"; };
 		669A2F5F9C7C5C6A2431EB28 /* SparqAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SparqAPIClient.swift; sourceTree = "<group>"; };
@@ -175,6 +177,7 @@
 			children = (
 				4B285C76807D344BDAC36A6C /* ActivityModeBar.swift */,
 				E5399C4D2D0075A4E8AEEA52 /* EventCoverImage.swift */,
+				514FEE8D420BC6214DD56668 /* EventFlyer.swift */,
 				394A1AA7CF241AE13A028C3A /* EventRow.swift */,
 				0991360F1F4CECE99885A71F /* InfoTipButton.swift */,
 				5382100AA56151E00BD86339 /* MockupHomeViews.swift */,
@@ -456,6 +459,7 @@
 				410CDF46B90C3E38BE53D804 /* DiscoverTabView.swift in Sources */,
 				F0AC4612850DF07FE2985C1D /* EventCoverImage.swift in Sources */,
 				C13716E1C7AD6F3DFA2736EE /* EventDetailSheet.swift in Sources */,
+				96873759C3E6D39519B71E7A /* EventFlyer.swift in Sources */,
 				C87708F22A702534881FA6BD /* EventRow.swift in Sources */,
 				3A1FCF5AFBA38B78943D4D20 /* EventsBuilder.swift in Sources */,
 				FADB1753F3D93F3A6D5C53E3 /* EventsSheet.swift in Sources */,

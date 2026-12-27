@@ -10,12 +10,11 @@ struct EventDayList: View {
             ForEach(EventDay.group(events)) { day in
                 VStack(alignment: .leading, spacing: 0) {
                     Text(day.title)
-                        .font(.title3.weight(.bold))
-                        .padding(.bottom, 4)
+                        .font(SparqFont.poster(24))
+                        .padding(.bottom, 6)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(day.events) { event in
                         EventRow(event: event) { onOpen(event) }
-                        if event.id != day.events.last?.id { Divider() }
                     }
                 }
             }
@@ -28,37 +27,32 @@ struct EventRow: View {
     let event: CampusEventCard
     let onOpen: () -> Void
 
-    @ScaledMetric(relativeTo: .body) private var timeWidth: CGFloat = 74
-
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
+        HStack(alignment: .center, spacing: 0) {
             Button(action: onOpen) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(event.startLabel)
-                        .font(.body.monospacedDigit())
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .foregroundStyle(.primary)
-                        .frame(width: timeWidth, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 14) {
+                    EventFlyer(event: event, symbolScale: 0.5)
+                        .frame(width: 62, height: 62)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(event.title)
                             .font(.body.weight(.semibold))
                             .foregroundStyle(.primary)
-                        Text(event.location)
+                            .lineLimit(2)
+                        Text("\(event.startLabel) · \(event.location)")
                             .font(.subheadline)
                             .foregroundStyle(SparqTheme.muted)
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                 }
-                .padding(.vertical, 14)
+                .padding(.vertical, 8)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
 
             SaveButton(event: event)
-                .padding(.top, 5)
         }
     }
 }
@@ -66,6 +60,8 @@ struct EventRow: View {
 struct SaveButton: View {
     @EnvironmentObject private var viewModel: AppViewModel
     let event: CampusEventCard
+    /// On a flyer the bookmark takes the flyer's ink.
+    var onFlyer: Color?
 
     var body: some View {
         Button {
@@ -73,7 +69,7 @@ struct SaveButton: View {
         } label: {
             Image(systemName: event.isInterested ? "bookmark.fill" : "bookmark")
                 .font(.title3)
-                .foregroundStyle(event.isInterested ? SparqTheme.accentSecondary : SparqTheme.accent)
+                .foregroundStyle(onFlyer ?? (event.isInterested ? SparqTheme.accentSecondary : SparqTheme.accent))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }

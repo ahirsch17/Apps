@@ -17,12 +17,17 @@ struct EventDetailSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    if let photo = event.coverImageName {
-                        EventCoverImage(imageName: photo, height: 200)
-                    }
-
                     Text(event.title)
-                        .font(SparqFont.screenTitle())
+                        .font(SparqFont.poster(44))
+                        .lineSpacing(-4)
+                        .foregroundStyle(event.flyerColor.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(20)
+                        .padding(.top, 110)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background { EventFlyer(event: event, symbolScale: 0.52, bleeds: true) }
+                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .accessibilityAddTraits(.isHeader)
 
                     VStack(alignment: .leading, spacing: 12) {
                         fact(icon: "clock", text: when)
