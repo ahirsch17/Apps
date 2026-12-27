@@ -5,46 +5,42 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            background.ignoresSafeArea()
+            (finished ? RaceStyle.alex : background).ignoresSafeArea()
+            fill.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                // Estimate — quiet, one number
                 Text(engine.estimateText)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(estimateColor)
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(finished ? .black : estimateColor)
                     .monospacedDigit()
-                    .frame(maxWidth: .infinity)
 
                 Spacer(minLength: 0)
 
-                // Station + progress — the only thing you really need
-                VStack(spacing: 2) {
-                    Text(engine.stationTitle)
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.55))
+                VStack(spacing: -2) {
+                    Text(whoAndWhat)
+                        .font(.system(size: 22, weight: .heavy).width(.condensed))
+                        .foregroundStyle(titleColor)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.7)
 
                     Text(engine.centerText)
-                        .font(.system(size: centerFontSize, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .font(.system(size: centerFontSize, weight: .black).width(.condensed))
+                        .foregroundStyle(finished ? .black : .white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.4)
                         .monospacedDigit()
                 }
-                .frame(maxWidth: .infinity)
 
                 Spacer(minLength: 0)
 
-                // One line: who's next / how far — no box, no labels
                 Text(handoffLine)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.75))
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 18)
+                    .frame(height: 24)
             }
+            .frame(maxWidth: .infinity)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
         }
@@ -54,6 +50,33 @@ struct ContentView: View {
             LongPressGesture(minimumDuration: 0.55)
                 .onEnded { _ in engine.handleTap() }
         )
+    }
+
+    /// The screen fills from the bottom in the color of whoever is working. In a break it drains.
+    private var fill: some View {
+        GeometryReader { geo in
+            let color = RaceStyle.color(for: engine.athlete)
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                Rectangle().fill(color.opacity(0.34)).frame(height: geo.size.height * engine.fraction)
+            }
+            .opacity(engine.isFlashingRed || engine.phase == .idle || finished ? 0 : 1)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var finished: Bool { engine.phase == .finished }
+
+    private var titleColor: Color {
+        if finished { return .black }
+        guard !engine.isFlashingRed, let athlete = engine.athlete else { return .white }
+        return RaceStyle.color(for: athlete)
+    }
+
+    /// "Alex · Ski", or just the station when both are running.
+    private var whoAndWhat: String {
+        guard let athlete = engine.athlete else { return engine.stationTitle }
+        return "\(athlete) · \(engine.stationTitle)"
     }
 
     /// One glanceable line. During work: next person/station. During buffer: who opens.
@@ -76,7 +99,7 @@ struct ContentView: View {
             return formatSlot(active)
         }
         if let upcoming = engine.upcomingSlot {
-            return formatSlot(upcoming)
+            return "Next " + formatSlot(upcoming)
         }
         if let active = engine.activeSlot {
             return formatSlot(active)
@@ -98,17 +121,17 @@ struct ContentView: View {
         switch engine.estimateStatus {
         case .ahead: return Color(red: 0.45, green: 0.92, blue: 0.55)
         case .behind: return Color(red: 1.0, green: 0.5, blue: 0.45)
-        case .onPace: return .white.opacity(0.55)
+        case .onPace: return .white.opacity(0.8)
         }
     }
 
     private var centerFontSize: CGFloat {
-        if case .buffering = engine.phase { return 38 }
-        if engine.phase == .idle || engine.phase == .finished { return 32 }
+        if case .buffering = engine.phase { return 72 }
+        if engine.phase == .idle || engine.phase == .finished { return 54 }
         let n = engine.centerText.count
-        if n >= 9 { return 30 }
-        if n >= 6 { return 36 }
-        return 44
+        if n >= 9 { return 48 }
+        if n >= 6 { return 58 }
+        return 72
     }
 }
 

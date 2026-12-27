@@ -31,6 +31,10 @@ final class RaceEngine: ObservableObject {
     @Published private(set) var activeSlot: HandoffSlot?
     @Published private(set) var upcomingSlot: HandoffSlot?
     @Published private(set) var isFlashingRed = false
+    /// 0...1 through the current station, or through the break before it.
+    @Published private(set) var fraction: Double = 0
+    /// Who's working right now. Nil on runs, when it's both.
+    @Published private(set) var athlete: String?
 
     private let stations = RacePlan.stations
     private let keepAlive = WorkoutKeepAlive()
@@ -47,7 +51,23 @@ final class RaceEngine: ObservableObject {
         activeSlot = nil
         upcomingSlot = nil
         startTicker()
+        #if DEBUG
+        jumpForScreenshots()
+        #endif
     }
+
+    #if DEBUG
+    /// HYROX_STATION=1 HYROX_AT=0.4 opens partway through a station; HYROX_AT=break opens in the break before it.
+    private func jumpForScreenshots() {
+        let env = ProcessInfo.processInfo.environment
+        guard let index = env["HYROX_STATION"].flatMap(Int.init) else { return }
+        guard index < stations.count else { return finishRace() }
+        if env["HYROX_AT"] == "break" { return beginBuffer(for: index, duration: 60) }
+        beginPacing(stationIndex: index)
+        let at = env["HYROX_AT"].flatMap(Double.init) ?? 0
+        phaseStartDate = Date().addingTimeInterval(-at * stations[index].targetDurationSeconds)
+    }
+    #endif
 
     func handleTap() {
         guard Date() >= inputLockedUntil else { return }
@@ -125,6 +145,7 @@ final class RaceEngine: ObservableObject {
         isFlashingRed = false
         phaseStartDate = Date()
         phase = .pacing(stationIndex: stationIndex)
+        fraction = 0
         let station = stations[stationIndex]
         stationTitle = station.shortName
         centerText = ProgressFormatting.format(0, unit: station.unit)
@@ -144,6 +165,8 @@ final class RaceEngine: ObservableObject {
         phase = .finished
         isFlashingRed = false
         stationTitle = "Finish"
+        fraction = 1
+        athlete = nil
         centerText = "Done"
         activeSlot = nil
         upcomingSlot = nil
@@ -175,6 +198,7 @@ final class RaceEngine: ObservableObject {
                 let secs = max(1, Int(ceil(remaining)))
                 phase = .buffering(stationIndex: stationIndex, secondsRemaining: secs)
                 centerText = "\(secs)s"
+                fraction = max(0, remaining / bufferDuration)
                 refreshAssignment(stationIndex: stationIndex, progress: 0)
             }
 
@@ -189,6 +213,7 @@ final class RaceEngine: ObservableObject {
             let rate = station.targetTotalWork / station.targetDurationSeconds
             let progress = min(station.targetTotalWork, elapsed * rate)
             centerText = ProgressFormatting.format(progress, unit: station.unit)
+            fraction = elapsed / station.targetDurationSeconds
             refreshAssignment(stationIndex: stationIndex, progress: progress)
 
         case .redAlert:
@@ -206,6 +231,7 @@ final class RaceEngine: ObservableObject {
         let slots = handoffSlots(stationIndex: stationIndex, progress: progress)
         activeSlot = slots.active
         upcomingSlot = slots.upcoming
+        athlete = slots.active?.title
     }
 
     private func handoffSlots(stationIndex: Int, progress: Double) -> (active: HandoffSlot?, upcoming: HandoffSlot?) {
