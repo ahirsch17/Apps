@@ -65,6 +65,7 @@ struct PlanView: View {
 
     private func header(_ plan: RacePlan) -> some View {
         VStack(alignment: .leading, spacing: 14) {
+            Wordmark(height: 24)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) { pills(plan) }
                 VStack(alignment: .leading, spacing: 0) { pills(plan) }

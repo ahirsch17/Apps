@@ -22,6 +22,11 @@ struct StokeIntroView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
+                Image("Wordmark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 42)
+                    .accessibilityLabel("Stoke")
                 Spacer()
                 if beat < Self.beatCount - 1 {
                     Button(action: onFinish) {

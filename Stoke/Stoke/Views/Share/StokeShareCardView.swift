@@ -54,10 +54,12 @@ struct StokeShareCardView: View {
                 days
                     .padding(.top, 20)
 
-                Text("Stoke")
-                    .font(Logbook.text(15, .bold))
-                    .foregroundStyle(StokeTheme.sageDeep)
-                    .padding(.top, 20)
+                Image("Wordmark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 34)
+                    .accessibilityLabel("Stoke")
+                    .padding(.top, 18)
             }
             .padding(24)
         }

@@ -31,8 +31,11 @@ struct LiveSessionView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } else {
-                    Text("Stoke")
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                    Image("Wordmark")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 38)
+                        .accessibilityLabel("Stoke")
                 }
                 if let week = manager.weekPoints, let target = manager.profile?.weekTarget {
                     weekLine(week, of: target)

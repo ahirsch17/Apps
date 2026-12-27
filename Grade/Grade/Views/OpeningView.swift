@@ -44,6 +44,17 @@ struct OpeningView<Pick: View>: View {
                     }
                     .onEnded { _ in dragging = false }
             )
+            .overlay(alignment: .topLeading) {
+                Wordmark(height: 50)
+                    .padding(.horizontal, 24)
+                    .padding(.top, geo.safeAreaInsets.top + 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(alignment: .top) {
+                        LinearGradient(colors: [.black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 220)
+                    }
+                    .allowsHitTesting(false)
+            }
             .ignoresSafeArea()
         }
         .background(.black)
@@ -77,7 +88,7 @@ struct OpeningView<Pick: View>: View {
 
     private var controls: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(graded.indices.contains(index) ? graded[index].name : "Grade")
+            Text(graded.indices.contains(index) ? graded[index].name : " ")
                 .font(.system(size: 44, weight: .bold, design: .serif))
                 .foregroundStyle(.white)
                 .contentTransition(.opacity)

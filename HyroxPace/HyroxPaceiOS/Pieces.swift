@@ -47,6 +47,19 @@ extension StationKind {
     }
 }
 
+/// The name, with the pace dial from the app icon as its O.
+struct Wordmark: View {
+    let height: CGFloat
+
+    var body: some View {
+        Image("Wordmark")
+            .resizable()
+            .scaledToFit()
+            .frame(height: height)
+            .accessibilityLabel("HyroxPace")
+    }
+}
+
 struct BigButton: View {
     let title: String
     var symbol: String?

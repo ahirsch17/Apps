@@ -22,6 +22,7 @@ struct LibraryView: View {
                 }
             }
             .navigationTitle("Grade")
+            .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: MediaItem.ID.self) { id in
                 if let item = store.items.first(where: { $0.id == id }) {
                     EditorView(item: item, library: library)
@@ -29,6 +30,7 @@ struct LibraryView: View {
             }
             .toolbar {
                 if !store.items.isEmpty {
+                    ToolbarItem(placement: .principal) { Wordmark(height: 26) }
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Save all") { saveAll() }
                             .disabled(!store.items.contains(where: { $0.edit.isEdited }) || saving)
@@ -145,6 +147,20 @@ struct LibraryView: View {
                 toast = "Saved \(result.saved) to Photos"
             }
         }
+    }
+}
+
+/// The name in overlapping colored light, like the app icon.
+struct Wordmark: View {
+    let height: CGFloat
+
+    var body: some View {
+        Image("Wordmark")
+            .resizable()
+            .scaledToFit()
+            .frame(height: height)
+            .accessibilityLabel("Grade")
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

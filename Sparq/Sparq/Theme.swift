@@ -94,97 +94,20 @@ enum SparqFont {
     static func secondary() -> Font { .subheadline }
     static func caption() -> Font { .footnote }
     static func captionMedium() -> Font { .footnote.weight(.medium) }
-    static func wordmark(_ size: SparqWordmark.Size) -> Font {
-        switch size {
-        case .large: return .system(size: 40, weight: .heavy, design: .default)
-        case .compact: return .system(size: 19, weight: .heavy, design: .default)
-        }
-    }
 }
 
-// MARK: - Wordmark & mark
+// MARK: - Wordmark
 
-/// A flyer with tear-off tabs, one already taken. Matches the app icon.
-struct SparqMark: View {
-    enum Size { case hero, compact, toolbar }
-    var size: Size = .hero
-
-    private var extent: CGFloat {
-        switch size {
-        case .hero: return 84
-        case .compact: return 34
-        case .toolbar: return 22
-        }
-    }
-
-    var body: some View {
-        FlyerShape()
-            .fill(SparqTheme.fill)
-            .overlay(alignment: .top) {
-                Text("S")
-                    .font(.system(size: extent * 0.56, weight: .black))
-                    .foregroundStyle(SparqTheme.ink)
-                    .padding(.top, extent * 0.04)
-            }
-            .frame(width: extent * 0.82, height: extent)
-            .rotationEffect(.degrees(-5))
-            .accessibilityHidden(true)
-    }
-}
-
-private struct FlyerShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let sheet = rect.height * 0.72
-        path.addRoundedRect(in: CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: sheet),
-                            cornerSize: CGSize(width: 3, height: 3))
-        let gap = rect.width * 0.035
-        let tab = (rect.width - gap * 4) / 5
-        for i in 0..<5 where i != 3 {
-            path.addRect(CGRect(x: rect.minX + CGFloat(i) * (tab + gap), y: rect.minY + sheet - 1,
-                                width: tab, height: rect.height - sheet + 1))
-        }
-        return path
-    }
-}
-
+/// The name, with the S on a tear-off flyer like the app icon. Has its own dark mode version.
 struct SparqWordmark: View {
-    enum Size { case large, compact }
-    var size: Size = .large
+    var height: CGFloat = 72
 
     var body: some View {
-        Text("Sparq")
-            .font(SparqFont.wordmark(size))
-            .foregroundStyle(SparqTheme.accent)
+        Image("Wordmark")
+            .resizable()
+            .scaledToFit()
+            .frame(height: height)
             .accessibilityLabel("Sparq")
-    }
-}
-
-/// Compact header lockup: mark + wordmark on one line.
-struct SparqHeaderLockup: View {
-    var body: some View {
-        HStack(spacing: 8) {
-            SparqMark(size: .toolbar)
-            SparqWordmark(size: .compact)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Sparq")
-    }
-}
-
-struct SparqBrandLockup: View {
-    enum Style { case welcome, toolbar }
-    var style: Style = .welcome
-
-    var body: some View {
-        VStack(spacing: style == .welcome ? 10 : 6) {
-            SparqMark(size: style == .welcome ? .hero : .compact)
-            if style == .welcome {
-                SparqWordmark(size: .large)
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Sparq")
     }
 }
 

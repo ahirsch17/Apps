@@ -21,10 +21,15 @@ struct AuthFlowView: View {
 
     private var welcomeScreen: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Spacer()
+            FlyerRow()
+                .frame(minHeight: 120, maxHeight: 280)
+                .padding(.horizontal, -24)
+                .padding(.top, 12)
 
-            SparqMark(size: .hero)
-                .padding(.bottom, 24)
+            Spacer(minLength: 20)
+
+            SparqWordmark()
+                .padding(.bottom, 20)
             Text("What's on at Virginia Tech")
                 .font(.largeTitle.weight(.heavy))
                 .fixedSize(horizontal: false, vertical: true)
@@ -33,8 +38,7 @@ struct AuthFlowView: View {
                 .foregroundStyle(SparqTheme.muted)
                 .padding(.top, 8)
 
-            Spacer()
-            Spacer()
+            Spacer(minLength: 20)
 
             VStack(spacing: 12) {
                 Button("Sign in with your VT email") { go(.sso) }
@@ -181,5 +185,44 @@ private struct SparqField: ViewModifier {
             .frame(minHeight: 52)
             .background(SparqTheme.surfaceMuted(colorScheme))
             .clipShape(RoundedRectangle(cornerRadius: SparqTheme.buttonRadius, style: .continuous))
+    }
+}
+
+/// Three flyers overlapping like they do on a campus board, running off both sides of the screen.
+private struct FlyerRow: View {
+    var body: some View {
+        GeometryReader { geo in
+            let h = min(geo.size.height * 0.86, geo.size.width * 0.62)
+            let w = h * 0.76
+            ZStack {
+                flyer("Pickup soccer", "soccerball", .green, w, h).rotationEffect(.degrees(-8)).position(x: geo.size.width * 0.14, y: geo.size.height * 0.53)
+                flyer("Yoga on the lawn", "figure.yoga", .orange, w, h).rotationEffect(.degrees(7)).position(x: geo.size.width * 0.87, y: geo.size.height * 0.55)
+                flyer("Board game night", "dice.fill", .sky, w, h).rotationEffect(.degrees(-2)).position(x: geo.size.width * 0.5, y: geo.size.height * 0.47)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func flyer(_ title: String, _ symbol: String, _ paper: FlyerColor, _ w: CGFloat, _ h: CGFloat) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            paper.fill
+            Circle().fill(paper.shape)
+                .frame(width: w * 1.05, height: w * 1.05)
+                .position(x: w * 0.66, y: h * 0.30)
+            Image(systemName: symbol)
+                .resizable()
+                .scaledToFit()
+                .frame(width: w * 0.46, height: w * 0.46)
+                .foregroundStyle(paper.ink)
+                .position(x: w * 0.60, y: h * 0.32)
+            Text(title)
+                .font(.system(size: h * 0.125, weight: .black).width(.condensed))
+                .lineSpacing(-2)
+                .foregroundStyle(paper.ink)
+                .padding(w * 0.09)
+        }
+        .frame(width: w, height: h)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
     }
 }

@@ -76,6 +76,7 @@ struct SetupView: View {
 
     private var race: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if steps.count > 1 { Wordmark(height: 34).padding(.bottom, 14) }
             title("Which race?").padding(.bottom, 6)
             Choice(options: [(false, "Solo", RaceStyle.first), (true, "Doubles", RaceStyle.first)],
                    selection: Binding(get: { division.isPair }, set: { change(pair: $0) }))
