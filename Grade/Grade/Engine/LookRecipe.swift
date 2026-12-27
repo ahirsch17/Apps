@@ -17,6 +17,7 @@ struct LookRecipe: Codable, Hashable {
     var brightness: Float = 0        // -1 ... 1
     var contrast: Float = 0          // -1 ... 1
     var fade: Float = 0              // 0 ... 1, lifts blacks
+    var blacks: Float = 0            // -1 open the toe ... 1 crush it
     var highlightRolloff: Float = 0  // 0 ... 1, softens whites
     var saturation: Float = 1        // 0 ... 2
     var vibrance: Float = 0          // -1 ... 1, boosts muted colors more than vivid ones
@@ -46,6 +47,16 @@ struct LookRecipe: Codable, Hashable {
 
         if contrast != 0 {
             c = RGB(curve(c.x), curve(c.y), curve(c.z))
+        }
+
+        if blacks != 0 {
+            let toe = 1 - ColorMath.smoothstep(0.02, 0.42, ColorMath.luma(c))
+            if blacks > 0 {
+                c *= 1 - blacks * 0.45 * toe
+            } else {
+                c += RGB(repeating: -blacks * 0.16 * toe)
+            }
+            c = ColorMath.clamp01(c)
         }
 
         if !bands.isEmpty {
@@ -104,6 +115,29 @@ struct LookRecipe: Codable, Hashable {
         }
         let v = min(max(hsv.v * (1 + lightShift), 0), 1)
         return ColorMath.hsvToRGB(h: hsv.h + hueShift, s: min(hsv.s * satScale, 1), v: v)
+    }
+}
+
+extension LookRecipe {
+    /// Sliders get added over time. An edit saved before one existed must still open, with that slider at rest.
+    init(from decoder: Decoder) throws {
+        self.init()
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        warmth = try box.decodeIfPresent(Float.self, forKey: .warmth) ?? warmth
+        tint = try box.decodeIfPresent(Float.self, forKey: .tint) ?? tint
+        brightness = try box.decodeIfPresent(Float.self, forKey: .brightness) ?? brightness
+        contrast = try box.decodeIfPresent(Float.self, forKey: .contrast) ?? contrast
+        fade = try box.decodeIfPresent(Float.self, forKey: .fade) ?? fade
+        blacks = try box.decodeIfPresent(Float.self, forKey: .blacks) ?? blacks
+        highlightRolloff = try box.decodeIfPresent(Float.self, forKey: .highlightRolloff) ?? highlightRolloff
+        saturation = try box.decodeIfPresent(Float.self, forKey: .saturation) ?? saturation
+        vibrance = try box.decodeIfPresent(Float.self, forKey: .vibrance) ?? vibrance
+        shadowHue = try box.decodeIfPresent(Float.self, forKey: .shadowHue) ?? shadowHue
+        shadowAmount = try box.decodeIfPresent(Float.self, forKey: .shadowAmount) ?? shadowAmount
+        highlightHue = try box.decodeIfPresent(Float.self, forKey: .highlightHue) ?? highlightHue
+        highlightAmount = try box.decodeIfPresent(Float.self, forKey: .highlightAmount) ?? highlightAmount
+        monochrome = try box.decodeIfPresent(Bool.self, forKey: .monochrome) ?? monochrome
+        bands = try box.decodeIfPresent([HueBand].self, forKey: .bands) ?? bands
     }
 }
 

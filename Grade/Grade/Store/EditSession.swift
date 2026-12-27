@@ -79,7 +79,7 @@ final class EditSession {
     @ObservationIgnored private var renderTask: Task<Void, Never>?
     @ObservationIgnored private var started = false
     private let masks = MaskCache()
-    @ObservationIgnored private var autoSuggestion: (recipe: LookRecipe, effects: Effects)?
+    @ObservationIgnored private var autoSuggestion: (full: (LookRecipe, Effects), light: (LookRecipe, Effects))?
 
     private var undoStack: [EditState] = []
     private var redoStack: [EditState] = []
@@ -339,33 +339,35 @@ final class EditSession {
 
     // MARK: Auto
 
-    private var suggestion: (recipe: LookRecipe, effects: Effects) {
+    private var suggestions: (full: (LookRecipe, Effects), light: (LookRecipe, Effects)) {
         if let autoSuggestion { return autoSuggestion }
-        let made = AutoTune.suggest(for: item.proxy)
-        autoSuggestion = (made.0, made.1)
-        return (made.0, made.1)
+        let full = AutoTune.suggest(for: item.proxy)
+        let light = AutoTune.suggest(for: item.proxy, onTopOfLook: true)
+        autoSuggestion = (full, light)
+        return (full, light)
+    }
+
+    private func matchesAuto(_ pair: (LookRecipe, Effects)) -> Bool {
+        edit.tune == pair.0 && edit.effects == pair.1
     }
 
     var isAutoApplied: Bool {
-        let s = suggestion
-        let t = edit.tune
-        return t.brightness == s.recipe.brightness && t.contrast == s.recipe.contrast && t.warmth == s.recipe.warmth
-            && t.tint == s.recipe.tint && t.vibrance == s.recipe.vibrance
-            && edit.effects.highlights == s.effects.highlights && edit.effects.shadows == s.effects.shadows
+        let s = suggestions
+        return matchesAuto(s.full) || matchesAuto(s.light)
     }
 
-    /// Fixes exposure and white balance. Tapping again puts those sliders back.
+    /// Grades the photo. On top of a look it only sets the light, so the LUT stays the color.
+    /// Tapping again clears that grade.
     func toggleAuto() {
-        let s = suggestion
-        let on = !isAutoApplied
         var next = edit
-        next.tune.brightness = on ? s.recipe.brightness : 0
-        next.tune.contrast = on ? s.recipe.contrast : 0
-        next.tune.warmth = on ? s.recipe.warmth : 0
-        next.tune.tint = on ? s.recipe.tint : 0
-        next.tune.vibrance = on ? s.recipe.vibrance : 0
-        next.effects.highlights = on ? s.effects.highlights : 0
-        next.effects.shadows = on ? s.effects.shadows : 0
+        if isAutoApplied {
+            next.tune = .neutral
+            next.effects = .none
+        } else {
+            let pair = edit.base == .original ? suggestions.full : suggestions.light
+            next.tune = pair.0
+            next.effects = pair.1
+        }
         edit = next
     }
 

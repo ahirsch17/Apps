@@ -6,13 +6,14 @@ struct Effects: Codable, Hashable {
     var highlights: Float = 0   // 0...1, recovers bright skies and windows
     var shadows: Float = 0      // 0...1, lifts dark faces and backlit subjects
     var glow: Float = 0         // 0...1, soft bloom on highlights
+    var clarity: Float = 0      // -1 soften ... 1 local contrast
     var vignette: Float = 0     // 0...1
     var grain: Float = 0        // 0...1
 
     static let none = Effects()
 
     var hasTone: Bool { highlights > 0 || shadows > 0 }
-    var hasFinish: Bool { glow > 0 || vignette > 0 || grain > 0 }
+    var hasFinish: Bool { glow > 0 || clarity != 0 || vignette > 0 || grain > 0 }
 
     /// Runs before the look, like exposure fixes in a raw editor.
     func tone(_ image: CIImage) -> CIImage {
@@ -32,6 +33,26 @@ struct Effects: Codable, Hashable {
         let extent = image.extent
         let longest = max(extent.width, extent.height)
         var out = image
+
+        if clarity != 0 {
+            let radius = Float(longest * 0.014)
+            if clarity > 0 {
+                let sharp = CIFilter.unsharpMask()
+                sharp.inputImage = out
+                sharp.radius = radius
+                sharp.intensity = clarity * 0.85
+                out = sharp.outputImage?.cropped(to: extent) ?? out
+            } else {
+                let blurred = out.clampedToExtent()
+                    .applyingGaussianBlur(sigma: Double(longest) * 0.006 * Double(-clarity))
+                    .cropped(to: extent)
+                let mix = CIFilter.dissolveTransition()
+                mix.inputImage = out
+                mix.targetImage = blurred
+                mix.time = -clarity * 0.55
+                out = mix.outputImage?.cropped(to: extent) ?? out
+            }
+        }
 
         if glow > 0 {
             let bloom = CIFilter.bloom()
@@ -151,5 +172,19 @@ struct Crop: Codable, Hashable {
         guard !isIdentity else { return image }
         let rect = pixelRect(in: image.extent)
         return image.cropped(to: rect).transformed(by: CGAffineTransform(translationX: -rect.minX, y: -rect.minY))
+    }
+}
+
+extension Effects {
+    /// Sliders get added over time. An edit saved before one existed must still open, with that slider at rest.
+    init(from decoder: Decoder) throws {
+        self.init()
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        highlights = try box.decodeIfPresent(Float.self, forKey: .highlights) ?? highlights
+        shadows = try box.decodeIfPresent(Float.self, forKey: .shadows) ?? shadows
+        glow = try box.decodeIfPresent(Float.self, forKey: .glow) ?? glow
+        clarity = try box.decodeIfPresent(Float.self, forKey: .clarity) ?? clarity
+        vignette = try box.decodeIfPresent(Float.self, forKey: .vignette) ?? vignette
+        grain = try box.decodeIfPresent(Float.self, forKey: .grain) ?? grain
     }
 }

@@ -72,23 +72,16 @@ struct LibraryView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 20) {
-            Spacer()
-            Text("Color grade a photo in one tap, then fix any single color.")
-                .font(.title2.weight(.semibold))
-                .multilineTextAlignment(.center)
+        OpeningView(library: library, onTrySample: { Task { await store.addSample() } }) {
             picker {
-                Text("Choose photos or videos")
+                Text("Choose photos")
                     .font(.headline)
-                    .padding(.horizontal, 24)
-                    .frame(minHeight: 52)
+                    .frame(maxWidth: .infinity, minHeight: 56)
                     .background(Theme.accent, in: Capsule())
                     .foregroundStyle(.black)
             }
-            Spacer()
-            Spacer()
         }
-        .padding(32)
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     private var grid: some View {

@@ -29,7 +29,7 @@ struct ShiftLayer {
 
 /// A fully resolved edit for one image size. Preview and export run the same steps in the same order:
 /// highlights/shadows, base look (mixed by strength), Tune, color shifts inside their masks,
-/// glow/vignette/grain, then crop.
+/// clarity, glow, vignette, grain, then crop.
 struct RenderJob {
     var base: LUT?
     var strength: Float = 1

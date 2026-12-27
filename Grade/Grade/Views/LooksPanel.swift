@@ -24,7 +24,7 @@ struct LooksPanel: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     Button { session.toggleAuto() } label: {
-                        Text("Auto").pill(selected: session.isAutoApplied)
+                        Text("Cinematic").pill(selected: session.isAutoApplied)
                     }
                     Divider().frame(height: 18)
                     chip("All", selected: category == nil) { category = nil }
@@ -150,7 +150,7 @@ struct TunePanel: View {
         ScrollView {
             VStack(spacing: 12) {
                 Button { session.toggleAuto() } label: {
-                    Text(session.isAutoApplied ? "Auto is on" : "Auto fix light and color")
+                    Text(session.isAutoApplied ? "Cinematic grade on" : "Cinematic grade")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(Capsule().fill(session.isAutoApplied ? Theme.accent : Theme.card))
@@ -161,6 +161,7 @@ struct TunePanel: View {
                 section("Light")
                 LabeledSlider(title: "Brightness", value: $session.edit.tune.brightness)
                 LabeledSlider(title: "Contrast", value: $session.edit.tune.contrast)
+                LabeledSlider(title: "Blacks", value: $session.edit.tune.blacks)
                 LabeledSlider(title: "Recover highlights", value: $session.edit.effects.highlights, range: 0...1, format: percent)
                 LabeledSlider(title: "Lift shadows", value: $session.edit.effects.shadows, range: 0...1, format: percent)
 
@@ -177,6 +178,7 @@ struct TunePanel: View {
                 LabeledSlider(title: "Vibrance", value: $session.edit.tune.vibrance)
 
                 section("Finish")
+                LabeledSlider(title: "Clarity", value: $session.edit.effects.clarity)
                 LabeledSlider(title: "Fade", value: $session.edit.tune.fade, range: 0...1, format: percent)
                 LabeledSlider(title: "Soften highlights", value: $session.edit.tune.highlightRolloff, range: 0...1, format: percent)
                 LabeledSlider(title: "Glow", value: $session.edit.effects.glow, range: 0...1, format: percent)
