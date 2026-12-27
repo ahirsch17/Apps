@@ -73,11 +73,13 @@ extension CampusEventCard {
 struct FeaturedFlyer: View {
     let event: CampusEventCard
     let onOpen: () -> Void
+    /// Keeps bigger text below the symbol.
+    @ScaledMetric private var symbolRoom = 96
 
     var body: some View {
         Button(action: onOpen) {
             VStack(alignment: .leading, spacing: 6) {
-                Spacer(minLength: 96)
+                Spacer(minLength: symbolRoom)
                 Text([event.dayLabel, event.startLabel].compactMap { $0 }.joined(separator: " · "))
                     .font(.headline)
                 Text(event.title)

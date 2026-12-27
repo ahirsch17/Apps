@@ -23,6 +23,11 @@ enum WeekHistoryFormatting {
             return "\(month) \(dayStart)-\(dayEnd)\(yearSuffix)"
         }
 
+        // A week that crosses New Year reads fine without years while it's recent.
+        if startYear != endYear, abs(endDay.timeIntervalSinceNow) < 60 * 86_400 {
+            let short = Date.FormatStyle.dateTime.month(.abbreviated).day()
+            return "\(startDay.formatted(short)) - \(endDay.formatted(short))"
+        }
         return "\(compactDate(startDay, calendar: calendar)) - \(compactDate(endDay, calendar: calendar))"
     }
 

@@ -53,6 +53,11 @@ struct SetupCheckView: View {
             .foregroundStyle(StokeTheme.inkMuted)
     }
 
+    /// Text alone is a small target.
+    private func tapText(_ text: String) -> some View {
+        Text(text).frame(minHeight: 44).contentShape(Rectangle())
+    }
+
     private func verdictCard(_ report: SetupCheckReport) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon(report.verdict)).font(.title2).foregroundStyle(color(report.verdict))
@@ -85,9 +90,9 @@ struct SetupCheckView: View {
                 }
                 .padding(.top, 2)
                 if item.id == "health" || item.id == "workouts" {
-                    Button("Open Health") {
+                    Button {
                         if let url = URL(string: "x-apple-health://") { openURL(url) }
-                    }
+                    } label: { tapText("Open Health") }
                     .font(.footnote.weight(.bold)).foregroundStyle(StokeTheme.terracottaDeep)
                 }
             }
@@ -106,14 +111,14 @@ struct SetupCheckView: View {
             case .idle:
                 Text("Put your Watch on, open the **Heart Rate** app on it, and tap Start. Stoke will watch for the reading to arrive.")
                     .font(.footnote).foregroundStyle(StokeTheme.ink)
-                Button("Start live test") { startLive() }
+                Button { startLive() } label: { tapText("Start live test") }
                     .font(.subheadline.weight(.bold)).foregroundStyle(StokeTheme.terracottaDeep)
             case .waiting(let left):
                 HStack(spacing: 10) {
                     ProgressView()
                     Text("Waiting for a reading from your Watch… \(left)s").font(.footnote).foregroundStyle(StokeTheme.ink)
                 }
-                Button("Cancel") { liveTask?.cancel(); model.cancelLiveTest() }
+                Button { liveTask?.cancel(); model.cancelLiveTest() } label: { tapText("Cancel") }
                     .font(.footnote).foregroundStyle(StokeTheme.inkMuted)
             case .success(let bpm, let age):
                 Label("Got it: \(bpm) bpm, \(age). Your Watch is recording and Stoke can see it.", systemImage: "checkmark.circle.fill")

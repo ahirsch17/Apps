@@ -7,14 +7,24 @@ import Combine
 final class FriendPreferencesStore: ObservableObject {
     @Published private(set) var starredFriendIds: Set<String> = []
     @Published private(set) var shareFreeTimeWith: Set<String> = []
+    /// People whose requests were ignored. They aren't told.
+    @Published private(set) var ignoredIds: Set<String> = []
 
     private var userId: String?
     private var starredKey: String { "sparq.starred.\(userId ?? "guest")" }
     private var shareKey: String { "sparq.shareFree.\(userId ?? "guest")" }
 
+    private var ignoredKey: String { "sparq.ignored.\(userId ?? "guest")" }
+
+    func ignore(_ id: String) {
+        ignoredIds.insert(id)
+        save(ignoredIds, key: ignoredKey)
+    }
+
     func bind(userId: String, friendIds: [String]) {
         self.userId = userId
         starredFriendIds = Set(loadIds(key: starredKey))
+        ignoredIds = Set(loadIds(key: ignoredKey))
         let savedShare = Set(loadIds(key: shareKey))
         shareFreeTimeWith = savedShare.isEmpty ? Set(friendIds) : savedShare
     }
@@ -57,23 +67,6 @@ final class FriendPreferencesStore: ObservableObject {
     }
 
     var onSharePreferenceChanged: ((String, Bool) -> Void)?
-
-    func suggestStars(from overlaps: [FriendOverlap], limit: Int = 8) {
-        guard starredFriendIds.isEmpty else { return }
-        let top = overlaps
-            .sorted { $0.totalMinutes > $1.totalMinutes }
-            .prefix(limit)
-            .map(\.friendId)
-        starredFriendIds = Set(top)
-        save(starredFriendIds, key: starredKey)
-    }
-
-    /// First launch: star friends with the most overlap today (IDs from dashboard, not fixed names).
-    func applyInitialStarSuggestions(friendIds: [String], overlapFriendIds: Set<String>) {
-        let prioritized = overlapFriendIds.isEmpty ? Set(friendIds.prefix(2)) : Set(Array(overlapFriendIds).prefix(3))
-        starredFriendIds = prioritized
-        save(starredFriendIds, key: starredKey)
-    }
 
     private func loadIds(key: String) -> [String] {
         UserDefaults.standard.stringArray(forKey: key) ?? []

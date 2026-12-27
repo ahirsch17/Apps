@@ -133,11 +133,11 @@ struct HeartRateZones: Equatable {
         switch model {
         case .heartRateReserve:
             if let rhr = restingHeartRate {
-                return "Zones use heart-rate reserve (Karvonen): resting HR from Apple Health (~\(Int(rhr)) bpm) and an age-based max HR estimate (not a lab test)."
+                return "Based on your resting heart rate, \(Int(rhr)), and your age."
             }
             return ""
         case .maxHeartRatePercentEstimate:
-            return "No reliable resting HR yet. Zones use percent of max HR until Health has enough resting heart rate data."
+            return "Based on your age for now. They get closer once Apple Health has your resting heart rate."
         }
     }
 
@@ -150,17 +150,18 @@ struct HeartRateZones: Equatable {
         let highHi = Int(highEffortUpperBpm.rounded(.down))
         let veryHardRange: String
         if highHi > highLo {
-            veryHardRange = "\(highLo)-\(highHi) bpm"
+            veryHardRange = "\(highLo)-\(highHi)"
         } else {
-            veryHardRange = "\(highLo)+ bpm"
+            veryHardRange = "\(highLo)+"
         }
 
         return [
-            ("Warm-up", warmRange, "~0.2 pt/min"),
-            ("Easy aerobic", "\(Int(zone2.lowerBound))-\(Int(zone2.upperBound))", "~1 pt/min plateau"),
-            ("Base building (tempo)", "\(Int(zone3.lowerBound))-\(Int(zone3.upperBound))", "~2 pt/min plateau"),
-            ("Brisk", "\(Int(zone4.lowerBound))-\(Int(zone4.upperBound))", "~3 pt/min plateau"),
-            ("Very hard", veryHardRange, "~3 pt/min, fades out at ceiling"),
+            // Same names as the live screen.
+            ("Warm", warmRange, "1 every 5 min"),
+            ("Easy", "\(Int(zone2.lowerBound))-\(Int(zone2.upperBound))", "1 a minute"),
+            ("Tempo", "\(Int(zone3.lowerBound))-\(Int(zone3.upperBound))", "2 a minute"),
+            ("Brisk", "\(Int(zone4.lowerBound))-\(Int(zone4.upperBound))", "3 a minute"),
+            ("Max", veryHardRange, "3 a minute"),
         ]
     }
 

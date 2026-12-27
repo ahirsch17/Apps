@@ -273,6 +273,24 @@ extension View {
 
 // MARK: - Buttons
 
+/// The arrow on anything that opens something.
+struct Chevron: View {
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.footnote.weight(.bold))
+            .foregroundStyle(Logbook.inkSoft)
+            .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// A whole row that opens something.
+    func opens(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) { contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+    }
+}
+
 struct LogbookButtonStyle: ButtonStyle {
     enum Kind {
         /// Starts something or moves on: green.
@@ -291,6 +309,8 @@ struct LogbookButtonStyle: ButtonStyle {
             .font(Logbook.text(17, .semibold))
             .foregroundStyle(foreground)
             .padding(.horizontal, kind == .text ? 0 : 16)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
             .background(background(pressed: configuration.isPressed))
             .overlay {
                 if kind == .outline {

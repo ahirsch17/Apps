@@ -5,7 +5,7 @@ struct PostEventSheet: View {
     @EnvironmentObject private var viewModel: AppViewModel
     @Environment(\.dismiss) private var dismiss
 
-    @State private var draft = EventDraft(startTime: PostEventSheet.nextHour())
+    @State private var draft = EventDraft(startTime: PostEventSheet.nextEvening())
     @State private var problem: String?
     @State private var isPosting = false
 
@@ -63,7 +63,8 @@ struct PostEventSheet: View {
         }
     }
 
-    private static func nextHour() -> Date {
-        Calendar.current.nextDate(after: Date(), matching: DateComponents(minute: 0), matchingPolicy: .nextTime) ?? Date()
+    /// Most things people post happen after class.
+    private static func nextEvening() -> Date {
+        Calendar.current.nextDate(after: Date(), matching: DateComponents(hour: 18, minute: 0), matchingPolicy: .nextTime) ?? Date()
     }
 }

@@ -122,25 +122,21 @@ struct HomeView: View {
                         }
 
                         BuildingNowRow(harbor: harbor, weekPoints: Int(programStore.weekPoints.rounded(.down)), weekGoal: programStore.periodTarget)
-                            .contentShape(Rectangle())
-                            .onTapGesture { revealing = nil; showHarbor = true }
+                            .opens { revealing = nil; showHarbor = true }
 
                         VisitorRow(harbor: harbor, todayPoints: programStore.todayPoints)
-                            .contentShape(Rectangle())
-                            .onTapGesture { showCollection = true }
+                            .opens { showCollection = true }
                             .id("visitor")
                             .onChange(of: harbor.animals.count) { old, new in animalsArrived(from: old, to: new) }
 
                         if !harbor.isCampStage {
                             IslandLifeRow(harbor: harbor)
-                                .contentShape(Rectangle())
-                                .onTapGesture { revealing = nil; showHarbor = true }
+                                .opens { revealing = nil; showHarbor = true }
                         }
 
                         if !harbor.isCampStage, harbor.camp != nil || harbor.sharks > 0 || harbor.defenses.tier > 0 {
                             DefensesRow(defenses: harbor.defenses, sharks: harbor.sharks, founder: harbor.founder)
-                                .contentShape(Rectangle())
-                                .onTapGesture { revealing = nil; showHarbor = true }
+                                .opens { revealing = nil; showHarbor = true }
                         }
 
                         let pendingChests = programStore.pendingChests
@@ -321,6 +317,8 @@ struct HomeView: View {
                 Text("Week \(programStore.weekNumber)")
                     .font(Logbook.display(34))
                     .foregroundStyle(Logbook.ink)
+                    .lineLimit(1)
+                    .fixedSize()
                     .accessibilityAddTraits(.isHeader)
                 if !isLive {
                     LogLabel(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
@@ -466,7 +464,12 @@ struct HomeView: View {
         if harbor.camp?.isActive == true {
             return "No rush this week. \(remaining) to the \(next)."
         }
-        return "A little behind. One good session closes the gap: \(remaining) to the \(next)."
+        // Nobody is behind on the first day of a week.
+        if Calendar.current.isDateInToday(programStore.currentPeriod.start) {
+            return "New week. \(remaining) to the \(next)."
+        }
+        let gap = Int((expected - programStore.weekPoints).rounded(.up))
+        return "\(gap) \(gap == 1 ? "point" : "points") to catch up. \(remaining) to the \(next)."
     }
 
     private func liveCard(_ harbor: HarborState) -> some View {

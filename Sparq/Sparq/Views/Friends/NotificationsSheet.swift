@@ -12,7 +12,7 @@ struct NotificationsSheet: View {
                         ContentUnavailableView(
                             "All caught up",
                             systemImage: "bell.slash",
-                            description: Text("No pending friend requests")
+                            description: Text("No friend requests")
                         )
                     } else {
                         ForEach(viewModel.pendingIncoming) { request in
@@ -23,19 +23,29 @@ struct NotificationsSheet: View {
                                         .font(SparqFont.secondary().weight(.medium))
                                 }
                                 Spacer()
-                                Button("Accept") {
-                                    Task { await viewModel.acceptRequest(request) }
+                                Button { withAnimation { viewModel.preferences.ignore(request.from.id) } } label: {
+                                    Text("Ignore")
+                                        .foregroundStyle(SparqTheme.muted)
+                                        .frame(minWidth: 60, minHeight: 44)
+                                        .contentShape(Rectangle())
                                 }
-                                .font(SparqFont.captionMedium())
-                                .buttonStyle(.borderedProminent)
-                                .tint(SparqTheme.fill)
-                                .foregroundStyle(SparqTheme.ink)
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("Ignore \(request.from.name)")
+                                Button {
+                                    Task { await viewModel.acceptRequest(request) }
+                                } label: {
+                                    Text("Accept")
+                                        .fontWeight(.semibold)
+                                        .foregroundStyle(SparqTheme.ink)
+                                        .frame(minWidth: 80, minHeight: 44)
+                                        .background(SparqTheme.fill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Accept \(request.from.name)")
                             }
                             .padding(.vertical, 4)
                         }
                     }
-                } header: {
-                    Text("Friend requests")
                 }
 
                 if !viewModel.pendingOutgoing.isEmpty {
@@ -55,8 +65,8 @@ struct NotificationsSheet: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .navigationTitle("Notifications")
-            .navigationBarTitleDisplayMode(.large)
+            .navigationTitle("Friend requests")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

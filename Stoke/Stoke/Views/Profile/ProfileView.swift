@@ -12,6 +12,9 @@ struct ProfileView: View {
     @Query(sort: \WeekRecapRecord.endDate, order: .reverse) private var recaps: [WeekRecapRecord]
 
     @State private var showSettings = false
+    /// Months of weeks would bury everything under them.
+    @State private var showAllWeeks = false
+    private let recentWeeks = 4
     @State private var selectedWeekDetail: WeekHistoryDetailItem?
     @State private var shareName = ""
 
@@ -68,12 +71,6 @@ struct ProfileView: View {
                 achievementsSection
 
                 Section {
-                    Button("Zones & settings") {
-                        showSettings = true
-                    }
-                }
-
-                Section {
                     Text(MedicalDisclaimer.text)
                         .font(.footnote)
                         .foregroundStyle(StokeTheme.inkMuted)
@@ -85,6 +82,9 @@ struct ProfileView: View {
             .navigationTitle("Profile")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Settings") { showSettings = true }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
                 }
@@ -122,7 +122,7 @@ struct ProfileView: View {
 
         if !history.isEmpty {
             Section {
-                ForEach(history) { record in
+                ForEach(showAllWeeks ? history : Array(history.prefix(recentWeeks))) { record in
                     Button {
                         let endDay = Calendar.current.startOfDay(for: record.endDate)
                         let attempt = attemptNumbers[endDay] ?? 1
@@ -139,6 +139,9 @@ struct ProfileView: View {
                         archivedWeekHistoryRow(record: record)
                     }
                     .buttonStyle(.plain)
+                }
+                if !showAllWeeks, history.count > recentWeeks {
+                    Button("Show all \(history.count) weeks") { withAnimation { showAllWeeks = true } }
                 }
             } header: {
                 Text("Past weeks")
@@ -164,10 +167,6 @@ struct ProfileView: View {
             MilestoneBadgesRow(milestones: milestones)
         } header: {
             Text("Achievements")
-        } footer: {
-            Text("Tiles unlock when you hit a weekly goal.")
-                .font(.footnote)
-                .foregroundStyle(StokeTheme.inkMuted)
         }
     }
 
@@ -221,6 +220,7 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.modelContext) private var modelContext
     @State private var confirmDelete = false
+    @State private var deleted = false
     @State private var healthReport: String?
     @State private var showSetupCheck = false
 
@@ -233,7 +233,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Display name (for sharing)", text: $name)
+                    TextField("Your name", text: $name)
                         .textContentType(.name)
                     Picker("Age", selection: $age) {
                         ForEach(18...99, id: \.self) { Text("\($0)").tag($0) }
@@ -264,7 +264,7 @@ struct SettingsView: View {
                 Section("Reminders") {
                     switch reminderStatus {
                     case .authorized, .provisional, .ephemeral:
-                        Label("Pace reminders on", systemImage: "bell.fill")
+                        Label("Reminders on", systemImage: "bell.fill")
                             .foregroundStyle(StokeTheme.sageDeep)
                     case .denied:
                         Button("Turn on in iPhone Settings") {
@@ -273,7 +273,7 @@ struct SettingsView: View {
                             }
                         }
                     default:
-                        Button("Allow gentle pace reminders") {
+                        Button("Turn on reminders") {
                             Task {
                                 await PaceNudgeService.shared.requestAuthorizationIfNeeded()
                                 reminderStatus = await PaceNudgeService.shared.authorizationStatus()
@@ -282,43 +282,40 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("Intensity & zones") {
-                    Text(programStore.zones.intensityModelExplanation)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    if let rhr = programStore.restingHeartRateBpm {
-                        LabeledContent("Resting HR (Health)", value: "\(Int(rhr.rounded())) bpm")
-                    }
+                Section {
                     ForEach(programStore.zones.zoneDescriptions, id: \.name) { zone in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(zone.name)
-                                .font(.subheadline.weight(.medium))
-                            Text("\(zone.range) bpm · \(zone.points)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(zone.name).font(.body.weight(.medium))
+                                Text("\(zone.range) bpm").font(.subheadline).foregroundStyle(StokeTheme.inkMuted)
+                            }
+                            Spacer()
+                            Text(zone.points).font(.subheadline).foregroundStyle(StokeTheme.inkMuted)
                         }
+                        .accessibilityElement(children: .combine)
                     }
-                    Text("Max HR estimate (for reserve math): \(Int(programStore.zones.maxHR)) bpm")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                } header: {
+                    Text("Points by heart rate")
+                } footer: {
+                    Text(programStore.zones.intensityModelExplanation)
                 }
 
-                Section("Health sync (this week)") {
-                    LabeledContent("Week points (raw)", value: String(format: "%.1f", programStore.weekPoints))
-                    LabeledContent("Expected so far", value: String(format: "%.1f", programStore.expectedPointsSoFar()))
-                    LabeledContent("HR samples (last refresh)", value: "\(programStore.lastRefreshHeartRateSampleCount)")
-                    if let refreshed = programStore.lastRefreshed {
-                        LabeledContent("Last refresh", value: refreshed.formatted(date: .omitted, time: .shortened))
-                    }
+                Section {
                     Button("Check my setup") { showSetupCheck = true }
-                    Button("Check Apple Health") {
+                    if let refreshed = programStore.lastRefreshed {
+                        LabeledContent("Last read", value: refreshed.formatted(date: .omitted, time: .shortened))
+                    }
+                    #if DEBUG
+                    LabeledContent("Heart rate readings", value: "\(programStore.lastRefreshHeartRateSampleCount)")
+                    Button("Apple Health report") {
                         Task { healthReport = await HealthKitService.shared.diagnose() }
                     }
                     if let healthReport {
-                        Text(healthReport)
-                            .font(.caption)
-                            .textSelection(.enabled)
+                        Text(healthReport).font(.caption).textSelection(.enabled)
                     }
+                    #endif
+                } header: {
+                    Text("Apple Health")
                 }
 
                 Section {
@@ -343,6 +340,7 @@ struct SettingsView: View {
                 titleVisibility: .visible
             ) {
                 Button("Delete everything", role: .destructive) {
+                    deleted = true
                     programStore.deleteAllLocalData(modelContext: modelContext)
                     dismiss()
                 }
@@ -352,20 +350,20 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
+                // Everything here saves as it changes.
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        programStore.updateProfile(age: age, gender: gender, displayName: name)
-                        dismiss()
-                    }
+                    Button("Done") { dismiss() }
                 }
             }
+            .tint(Logbook.sea)
             .onAppear {
                 age = programStore.age
                 gender = programStore.gender
                 name = programStore.displayName
+            }
+            .onDisappear {
+                guard !deleted else { return }
+                programStore.updateProfile(age: age, gender: gender, displayName: name)
             }
             .task {
                 reminderStatus = await PaceNudgeService.shared.authorizationStatus()

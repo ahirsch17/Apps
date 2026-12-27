@@ -5,14 +5,18 @@ import SwiftUI
 struct StokeIntroView: View {
     let onFinish: () -> Void
 
-    @State private var beat: Int
+    @Binding var beat: Int
 
     static let beatCount = 3
 
-    /// `startBeat` is only for previews and snapshots; the app always starts at beat 0.
-    init(startBeat: Int = 0, onFinish: @escaping () -> Void) {
+    init(beat: Binding<Int>, onFinish: @escaping () -> Void) {
         self.onFinish = onFinish
-        _beat = State(initialValue: startBeat)
+        _beat = beat
+    }
+
+    /// For previews and snapshots.
+    init(startBeat: Int, onFinish: @escaping () -> Void) {
+        self.init(beat: .constant(startBeat), onFinish: onFinish)
     }
 
     var body: some View {
@@ -32,7 +36,7 @@ struct StokeIntroView: View {
             Spacer(minLength: 8)
 
             visual
-                .frame(height: 250)
+                .frame(minHeight: 250)
                 .id(beat)
                 .transition(.opacity.combined(with: .scale(scale: 0.97)))
 
@@ -137,6 +141,7 @@ struct StokeIntroView: View {
                 .multilineTextAlignment(.center)
                 .font(Logbook.figures(14, .medium))
                 .foregroundStyle(Logbook.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)

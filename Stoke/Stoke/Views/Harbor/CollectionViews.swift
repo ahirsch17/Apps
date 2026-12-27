@@ -21,7 +21,7 @@ struct ChestsCard: View {
 
     var body: some View {
         LedgerSection("The hold") {
-            Text("\(collection.uniqueCount) of \(CollectibleCatalog.all.count) logged")
+            Text("\(collection.uniqueCount) of \(CollectibleCatalog.all.count) found")
                 .font(Logbook.figures(13, .medium))
                 .foregroundStyle(Logbook.inkSoft)
         } content: {
@@ -125,9 +125,6 @@ struct CollectionView: View {
                                 .font(Logbook.display(36))
                                 .foregroundStyle(Logbook.ink)
                             Spacer()
-                            Text("\(collection.uniqueCount)/\(CollectibleCatalog.all.count)")
-                                .font(Logbook.display(26, relativeTo: .title2))
-                                .foregroundStyle(Logbook.inkSoft)
                         }
                         Text("Everything here came from working out.")
                             .font(Logbook.note(16))
@@ -152,9 +149,9 @@ struct CollectionView: View {
             }
             .background(PaperBackground())
 
-            Button { dismiss() } label: { Text("Done").frame(minHeight: 36) }
+            Button { dismiss() } label: { Text("Done") }
                 .buttonStyle(LogbookButtonStyle(kind: .outline))
-                .background(Logbook.paper, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .background(Logbook.paper, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .padding(.top, 14)
                 .padding(.trailing, 20)
         }

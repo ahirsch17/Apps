@@ -42,6 +42,8 @@ struct MainTabView: View {
         .padding(.horizontal, 8)
         .padding(.top, 6)
         .padding(.bottom, 2)
+        // Like the system tab bar: labels stay put, and holding one shows it large.
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .background(SparqTheme.surface(colorScheme).ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { Divider() }
     }
@@ -73,6 +75,7 @@ struct MainTabView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(tab == value ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer { Label(label, systemImage: icon) }
         .accessibilityValue(badge > 0 ? "\(badge) new" : "")
     }
 

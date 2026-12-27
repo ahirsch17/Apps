@@ -67,7 +67,9 @@ final class AppViewModel: ObservableObject {
             : hashBasedClassConnections
     }
     var mySections: [CourseSection] { dashboard?.mySections ?? [] }
-    var pendingIncoming: [IncomingFriendRequest] { dashboard?.pendingIncoming ?? [] }
+    var pendingIncoming: [IncomingFriendRequest] {
+        (dashboard?.pendingIncoming ?? []).filter { !preferences.ignoredIds.contains($0.from.id) }
+    }
     var pendingOutgoing: [Student] { dashboard?.pendingOutgoing ?? [] }
     var suggested: [Student] { dashboard?.suggestedStudents ?? [] }
     var todayPlan: [TodayPlanItem] { dashboard?.todayPlan ?? [] }
@@ -385,7 +387,6 @@ final class AppViewModel: ObservableObject {
         applyDashboard(data)
         preferences.bind(userId: data.me.id, friendIds: data.nearbyFriends.map(\.id))
         preferences.applyServerSharePrefs(data.shareFreeTimeWith)
-        autoSuggestStars(from: data)
         await syncCourseHashes()
         listenForPresence()
         await loadEvents()
@@ -393,15 +394,6 @@ final class AppViewModel: ObservableObject {
         needsConsent = !UserDefaults.standard.bool(forKey: consentKey)
         authStep = .welcome
         SessionStore.save(auth)
-    }
-
-    private func autoSuggestStars(from data: DashboardData) {
-        let overlapIds = Set(data.todayPlan.flatMap(\.friendOverlaps).map(\.friendId))
-        guard preferences.starredFriendIds.isEmpty else { return }
-        preferences.applyInitialStarSuggestions(
-            friendIds: data.nearbyFriends.map(\.id),
-            overlapFriendIds: overlapIds
-        )
     }
 
     private func applyDashboard(_ data: DashboardData) {

@@ -26,6 +26,7 @@ struct EventRow: View {
     @EnvironmentObject private var viewModel: AppViewModel
     let event: CampusEventCard
     let onOpen: () -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
@@ -38,7 +39,7 @@ struct EventRow: View {
                         Text(event.title)
                             .font(.body.weight(.semibold))
                             .foregroundStyle(.primary)
-                            .lineLimit(2)
+                            .lineLimit(textSize.isAccessibilitySize ? nil : 2)
                         Text("\(event.startLabel) · \(event.location)")
                             .font(.subheadline)
                             .foregroundStyle(SparqTheme.muted)

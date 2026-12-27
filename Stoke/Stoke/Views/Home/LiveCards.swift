@@ -28,7 +28,7 @@ struct GoLiveCard: View {
                 HStack(spacing: 8) {
                     InkIconView(.band, size: 20, color: Logbook.sea, weight: 1.8)
                     Text(bandName.map { "Or use \($0)" } ?? "Use a chest strap or band")
-                        .lineLimit(1)
+                        .lineLimit(2)
                     }
                 .font(Logbook.text(16, .medium))
                 .foregroundStyle(Logbook.sea)
@@ -196,7 +196,7 @@ struct LiveSessionCard: View {
                     Text(band.title)
                         .font(Logbook.text(14, active ? .bold : .regular))
                         .foregroundStyle(active ? Logbook.seafoam : Logbook.inkSoft)
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity)
                 }
@@ -414,7 +414,7 @@ struct BuildingNowRow: View {
                     Text(name)
                         .font(Logbook.heading(20))
                         .foregroundStyle(Logbook.ink)
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .minimumScaleFactor(0.8)
                 }
                 Spacer()
@@ -427,6 +427,7 @@ struct BuildingNowRow: View {
                         .font(Logbook.figures(14, .medium))
                         .foregroundStyle(Logbook.inkSoft)
                 }
+                Chevron()
             }
             InkGauge(fraction: fraction, tint: Logbook.rope, height: 12)
             Text(caption)
@@ -483,9 +484,9 @@ struct VisitorRow: View {
                     }
                 }
                 Spacer(minLength: 0)
+                Chevron()
             }
             .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
         }
     }
 }
@@ -517,6 +518,7 @@ struct IslandLifeRow: View {
                 Text(harbor.foodLine)
                     .font(Logbook.note(15))
                     .foregroundStyle(Logbook.inkSoft)
+                Chevron()
             }
             HStack(alignment: .top, spacing: 0) {
                 fact(.fish, Int(harbor.economy.caught), "caught this week")
@@ -547,8 +549,9 @@ struct IslandLifeRow: View {
             Text(label)
                 .font(Logbook.text(13))
                 .foregroundStyle(Logbook.inkSoft)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.trailing, 6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

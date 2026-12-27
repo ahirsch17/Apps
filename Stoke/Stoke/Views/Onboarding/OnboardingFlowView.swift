@@ -8,8 +8,9 @@ struct OnboardingFlowView: View {
     @Environment(\.openURL) private var openURL
 
     @State private var step = 0
+    @State private var introBeat = 0
     @State private var firstName = ""
-    @State private var age = 60
+    @State private var age = 35
     @State private var gender: UserGender = .woman
     @State private var pickedGender = false
     @State private var activity: ActivityLevel = .sedentary
@@ -30,19 +31,22 @@ struct OnboardingFlowView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                progressDots
-                    .padding(.top, 16)
+                progressBar
 
-                TabView(selection: $step) {
-                    welcomeStep.tag(0)
-                    ageStep.tag(1)
-                    genderStep.tag(2)
-                    activityStep.tag(3)
-                    healthStep.tag(4)
-                    readyStep.tag(5)
+                // Not a swipeable pager: swiping could skip a question that has to be answered.
+                Group {
+                    switch step {
+                    case 0: welcomeStep
+                    case 1: ageStep
+                    case 2: genderStep
+                    case 3: activityStep
+                    case 4: healthStep
+                    default: readyStep
+                    }
                 }
-                .tabViewStyle(.page(indexDisplayMode: .never))
-                .animation(.easeInOut, value: step)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.25), value: step)
             }
             .background(PaperBackground())
             .preferredColorScheme(.light)
@@ -51,19 +55,46 @@ struct OnboardingFlowView: View {
         }
     }
 
-    private var progressDots: some View {
-        HStack(spacing: 4) {
-            ForEach(0..<6, id: \.self) { index in
-                Capsule()
-                    .fill(index <= step ? Logbook.seafoam : Logbook.inkFaint)
-                    .frame(width: 28, height: 6)
+    /// The three opening pages count too, so the bar moves on every tap.
+    private var page: Int { step == 0 ? introBeat : step + StokeIntroView.beatCount - 1 }
+    private var pageCount: Int { StokeIntroView.beatCount + 5 }
+
+    private var progressBar: some View {
+        HStack(spacing: 12) {
+            Button { goBack() } label: {
+                Image(systemName: "chevron.left")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Logbook.ink)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
+            .accessibilityLabel("Back")
+            .opacity(page == 0 ? 0 : 1)
+            .disabled(page == 0 || isCalibrating || isFinishingOnboarding)
+
+            HStack(spacing: 4) {
+                ForEach(0..<pageCount, id: \.self) { index in
+                    Capsule()
+                        .fill(index <= page ? Logbook.seafoam : Logbook.inkFaint)
+                        .frame(height: 6)
+                }
+            }
+            .accessibilityElement()
+            .accessibilityLabel("Page \(page + 1) of \(pageCount)")
+
+            Color.clear.frame(width: 44, height: 44)
         }
-        .accessibilityLabel("Step \(step + 1) of 6")
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+        .animation(.easeInOut, value: page)
+    }
+
+    private func goBack() {
+        if step == 0 { introBeat -= 1 } else { step -= 1 }
     }
 
     private var welcomeStep: some View {
-        StokeIntroView { step = 1 }
+        StokeIntroView(beat: $introBeat) { step = 1 }
     }
 
     private var ageStep: some View {

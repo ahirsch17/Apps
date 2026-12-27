@@ -1,17 +1,20 @@
 import SwiftUI
 
-/// Messages tab - friends, requests, and people you may know.
+/// Friends tab: friends, requests, and people you may know.
 struct MessagesTabView: View {
     @EnvironmentObject private var viewModel: AppViewModel
     @Environment(\.colorScheme) private var colorScheme
 
     @State private var searchText = ""
-    @State private var settingsFriend: FriendCard?
+    @State private var signingOut = false
     @State private var showNotifications = false
 
     private var filteredFriends: [FriendCard] {
-        guard !searchText.isEmpty else { return viewModel.nearbyFriends }
-        return viewModel.nearbyFriends.filter {
+        let friends = viewModel.nearbyFriends.sorted {
+            (viewModel.preferences.isStarred($0.id) ? 0 : 1, $0.name) < (viewModel.preferences.isStarred($1.id) ? 0 : 1, $1.name)
+        }
+        guard !searchText.isEmpty else { return friends }
+        return friends.filter {
             $0.name.localizedCaseInsensitiveContains(searchText)
         }
     }
@@ -27,6 +30,16 @@ struct MessagesTabView: View {
                     if !viewModel.suggested.isEmpty, searchText.isEmpty {
                         suggestionsSection
                     }
+                    if searchText.isEmpty {
+                        VStack(spacing: 4) {
+                            Button("Sign out") { signingOut = true }
+                                .font(.body.weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                            if let me = viewModel.me {
+                                Text(me.email).font(.footnote).foregroundStyle(SparqTheme.muted)
+                            }
+                        }
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
@@ -35,17 +48,9 @@ struct MessagesTabView: View {
             .navigationTitle("Friends")
             .navigationBarTitleDisplayMode(.large)
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search friends")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showNotifications = true } label: {
-                        Image(systemName: "bell")
-                    }
-                    .accessibilityLabel("Friend requests")
-                }
-            }
         }
-        .sheet(item: $settingsFriend) { friend in
-            FriendSettingsSheet(friend: friend, preferences: viewModel.preferences)
+        .confirmationDialog("Sign out of Sparq?", isPresented: $signingOut, titleVisibility: .visible) {
+            Button("Sign out", role: .destructive) { viewModel.signOut() }
         }
         .sheet(isPresented: $showNotifications) {
             NotificationsSheet()
@@ -78,7 +83,7 @@ struct MessagesTabView: View {
     private var friendsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             if filteredFriends.isEmpty {
-                Text("No friends match your search.")
+                Text(searchText.isEmpty ? "No friends yet." : "No friends match your search.")
                     .font(.subheadline)
                     .foregroundStyle(SparqTheme.muted)
             } else {
@@ -94,35 +99,27 @@ struct MessagesTabView: View {
         }
     }
 
+    /// Close friends are starred and come first. Nothing here says where anyone is or what they're doing.
     private func friendRow(_ friend: FriendCard) -> some View {
-        Button { settingsFriend = friend } label: {
-            HStack(spacing: 12) {
-                FriendAvatarView(
-                    name: friend.name,
-                    friendId: friend.id,
-                    size: 44,
-                    showsFreeRing: friend.status == .freeNow
-                )
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(friend.name)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(friend.activity.isEmpty ? friend.status.studentFacingDetail : friend.activity)
-                        .font(.subheadline)
-                        .foregroundStyle(SparqTheme.muted)
-                        .lineLimit(1)
-                }
-                Spacer()
-                if viewModel.preferences.isStarred(friend.id) {
-                    Image(systemName: "star.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(SparqTheme.accentSecondary)
-                }
+        let close = viewModel.preferences.isStarred(friend.id)
+        return HStack(spacing: 12) {
+            FriendAvatarView(name: friend.name, friendId: friend.id, size: 44)
+            Text(friend.name)
+                .font(.body.weight(.semibold))
+            Spacer()
+            Button { withAnimation { viewModel.preferences.toggleStar(friend.id) } } label: {
+                Image(systemName: close ? "star.fill" : "star")
+                    .font(.title3)
+                    .foregroundStyle(close ? SparqTheme.accentSecondary : SparqTheme.muted)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .sensoryFeedback(.selection, trigger: close)
+            .accessibilityLabel("Close friend, \(friend.name)")
+            .accessibilityAddTraits(close ? .isSelected : [])
         }
-        .buttonStyle(.plain)
+        .padding(.vertical, 12)
     }
 
     private var suggestionsSection: some View {

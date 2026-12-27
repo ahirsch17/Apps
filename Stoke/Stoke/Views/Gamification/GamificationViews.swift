@@ -10,10 +10,10 @@ struct BadgeCabinetView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Badge \(currentBadgeIndex)")
-                        .font(.headline)
                     Text(BadgeCycle.badgeTitle(earnedCount: badgesEarned))
-                        .font(.caption)
+                        .font(.headline)
+                    Text("Hit \(tilesRequired) weekly goals")
+                        .font(.footnote)
                         .foregroundStyle(StokeTheme.inkMuted)
                 }
                 Spacer()
@@ -55,7 +55,7 @@ struct BadgeCabinetView: View {
                         .foregroundStyle(.white)
                 } else {
                     Text("\(index + 1)")
-                        .font(.caption2.weight(.medium))
+                        .font(.footnote.weight(.medium))
                         .foregroundStyle(StokeTheme.inkMuted)
                 }
             }
@@ -75,14 +75,16 @@ struct MilestoneBadgesRow: View {
                                 .fill(badge.earned ? StokeTheme.sage.opacity(0.25) : StokeTheme.paceTrack.opacity(0.6))
                                 .frame(width: 44, height: 44)
                             Image(systemName: badge.systemImage)
+                                .accessibilityHidden(true)
                                 .font(.body)
-                                .foregroundStyle(badge.earned ? StokeTheme.sage : StokeTheme.inkMuted.opacity(0.45))
+                                .foregroundStyle(badge.earned ? StokeTheme.sage : StokeTheme.inkMuted.opacity(0.7))
                         }
                         Text(badge.title)
-                            .font(.caption2.weight(.medium))
+                            .font(.footnote.weight(.medium))
                             .foregroundStyle(badge.earned ? StokeTheme.ink : StokeTheme.inkMuted)
                             .multilineTextAlignment(.center)
-                            .frame(width: 72)
+                            .frame(width: 84)
+                            .accessibilityValue(badge.earned ? "earned" : "not yet")
                     }
                 }
             }
@@ -136,6 +138,7 @@ struct StreakSummaryView: View {
         VStack(spacing: 4) {
             HStack(spacing: 4) {
                 Image(systemName: icon)
+                    .accessibilityHidden(true)
                     .font(.caption2)
                     .foregroundStyle(StokeTheme.terracottaDeep)
                 Text(value)
@@ -143,7 +146,7 @@ struct StreakSummaryView: View {
                     .monospacedDigit()
             }
             Text(label)
-                .font(.caption2)
+                .font(.footnote)
                 .foregroundStyle(StokeTheme.inkMuted)
         }
         .frame(maxWidth: .infinity)

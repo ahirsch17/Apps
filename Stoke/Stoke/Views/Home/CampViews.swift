@@ -106,6 +106,8 @@ struct DefensesRow: View {
     var sharks: Int
     var founder: HarborFounder? = nil
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     /// Percent of the catch sharks take with no defenses.
     private var baseTake: Double { founder == .ranger ? 25 : 50 }
 
@@ -119,6 +121,7 @@ struct DefensesRow: View {
                 Text(defenses.tier == 0 ? "none yet" : "\(defenses.tier) of 3 standing")
                     .font(Logbook.note(15))
                     .foregroundStyle(Logbook.inkSoft)
+                Chevron()
             }
             HStack(spacing: 0) {
                 ForEach(HarborDefenses.Kind.allCases, id: \.rawValue) { kind in
@@ -129,7 +132,8 @@ struct DefensesRow: View {
                         Text(kind.name)
                             .font(Logbook.text(14, built ? .semibold : .regular))
                             .foregroundStyle(built ? Logbook.ink : Logbook.inkSoft)
-                            .lineLimit(1)
+                            .lineLimit(2, reservesSpace: textSize.isAccessibilitySize)
+                            .multilineTextAlignment(.center)
                             .minimumScaleFactor(0.8)
                         HarborProgressBar(fraction: built ? 1 : next ? defenses.fractionToNext : 0, tint: built ? Logbook.sea : Logbook.rope, height: 6)
                             .padding(.horizontal, 10)
