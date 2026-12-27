@@ -1,10 +1,26 @@
 # HyroxPace
 
-Apple Watch app that paces two athletes through a Hyrox race. One screen, one tap.
+Plan a Hyrox race on your iPhone, then follow it on your Apple Watch.
+
+## iPhone
+
+1. **Which race.** Singles or doubles, women, men or mixed, open or pro. Shows the weights for each.
+2. **Who's racing.** Names, and how good each person is at running and each station.
+3. **Goal time.** Down to the fastest finish recorded in that division.
+
+The app builds a full plan that adds up to the goal exactly. Then change anything:
+
+- **Stations:** the time, how much each partner does, how many times you switch, who starts, and the size of every turn. Solo, the same bar breaks the work into sets.
+- **Runs:** all eight together, or one at a time.
+- **Getting in and out:** the time between runs and stations.
+
+If your changes miss the goal, "Adjust the rest" moves everything you haven't set by hand.
 
 ## Watch
 
-The screen fills with color as the station goes by: yellow when Alex is working, blue when Ty is, grey when both run. In a break it drains. It flashes red when you're over time.
+The plan arrives from the phone on its own, and the watch keeps a copy, so the phone can stay in your bag. A plan sent mid-race waits for the next one.
+
+The screen fills with color as the station goes by: yellow for the first athlete, blue for the second, grey when both run. In a break it drains. It flashes red when you're over time.
 
 | Position | Content |
 |----------|---------|
@@ -13,33 +29,23 @@ The screen fills with color as the station goes by: yellow when Alex is working,
 | Center | Progress, or the break countdown |
 | Bottom | Who's next |
 
-- Double-tap or hold to start, then again at the end of each station.
-- No menus or other screens.
+Double-tap or hold to start, then again at the end of each station. After the finish, the same thing resets it.
 
-## iPhone
+The watch paces by time against the plan. It does not measure distance.
 
-The whole race on one page: finish time, all 16 stations, and a bar for who does which part. The button for installing the watch app goes away once it's installed.
+## How a plan is suggested
 
-## Buffers
+- **Times** start from the average splits of people who finished near your goal in the 2025/26 season ([singles](https://userivo.app/guides/hyrox-splits), [doubles](https://userivo.app/guides/hyrox-doubles)). A strong station gets a bit less time and a weak one a bit more.
+- **Pro doubles splits aren't published.** Those are an estimate: open doubles, shifted by how pro singles differ from open singles.
+- **Splits** are my own rule of thumb: even if you're equal, 60/40 if one of you is a level stronger, about 70/30 for two levels. In mixed, he starts as the stronger one on sleds, farmers and lunges. Change it if that's wrong.
+- **Runs** are level, with a slower last one. In doubles you have to run together, so the slower runner sets the pace.
+- **Lower limits** are the [fastest recorded splits](https://hybridracedata.com/hyrox-world-records) for each division.
+- **Weights and rules** are from the [2026/27 rulebook](https://maintain.hyrox.com/rulebooks/HYROX_RulebookDoubles_EN.pdf).
 
-- 20s after runs
-- 15s after stations
-- No buffer before the opening run
+## Code
 
-## Behavior
-
-- Pacing: `progress = elapsed * (target_work / target_duration)`
-- An early double-tap stops pacing and starts the next buffer immediately
-- If pacing finishes before you tap, the screen flashes red until the next double-tap
-- Finish estimate updates after each station: `estimate += actual - planned`
-
-## Default pace plan
-
-- Runs: 8:30/mi (5:17 per 1K)
-- Row: 4:30
-- Wall balls: 4:00 (100 reps)
-- Sled push: 2:50 / pull: 4:00
-- Plan target: about 1:19:31 including buffers
+- `Shared/` is used by both apps: `Division` (weights and limits), `RacePlan` (the plan), `PlanBuilder` (suggestions).
+- `HyroxPaceiOS/` is the phone app, `HyroxPace/` is the watch app, `HyroxPaceTests/` checks that every division adds up at every goal.
 
 ## Install
 
@@ -47,8 +53,6 @@ The whole race on one page: finish time, all 16 stations, and a bar for who does
 cd HyroxPace && xcodegen generate
 ```
 
-Open `HyroxPace.xcodeproj`, pick the `HyroxPace` scheme and your iPhone, run. The watch app is embedded in the iPhone app; install it from the iPhone Watch app under Available Apps. The `HyroxPaceWatch` scheme runs directly on a watch or watch simulator.
+Open `HyroxPace.xcodeproj`, pick the `HyroxPace` scheme and your iPhone, run. Then install the watch app from the iPhone's Watch app, under Available Apps. Requires iOS 17 and watchOS 9.
 
-Requires iOS 17+ / watchOS 10+. The watch app runs independently once installed.
-
-Debug builds can open at any point in the race: `HYROX_STATION=1 HYROX_AT=0.4`, or `HYROX_AT=break`.
+Debug builds can open anywhere. Watch: `HYROX_STATION=1 HYROX_AT=0.4`, or `HYROX_AT=break`. Phone: `HYROX_NEW=1 HYROX_STEP=2`, or `HYROX_OPEN=row`. `HYROX_EXAMPLE=1` loads Alex and Ty's plan on either.

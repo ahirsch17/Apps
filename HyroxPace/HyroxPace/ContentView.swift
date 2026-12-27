@@ -4,8 +4,24 @@ struct ContentView: View {
     @StateObject private var engine = RaceEngine()
 
     var body: some View {
+        if engine.plan == nil { noPlan } else { race }
+    }
+
+    private var noPlan: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "iphone")
+                .font(.system(size: 40, weight: .semibold))
+                .foregroundStyle(RaceStyle.first)
+            Text("Make your plan on your iPhone")
+                .font(.system(size: 22, weight: .heavy).width(.condensed))
+                .multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, 12)
+    }
+
+    private var race: some View {
         ZStack {
-            (finished ? RaceStyle.alex : background).ignoresSafeArea()
+            (finished ? RaceStyle.first : background).ignoresSafeArea()
             fill.ignoresSafeArea()
 
             VStack(spacing: 0) {
@@ -35,7 +51,7 @@ struct ContentView: View {
 
                 Text(handoffLine)
                     .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(finished ? .black : .white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
                     .frame(height: 24)
@@ -73,10 +89,10 @@ struct ContentView: View {
         return RaceStyle.color(for: athlete)
     }
 
-    /// "Alex · Ski", or just the station when both are running.
+    /// "Alex · Ski", or just the station on runs and when racing solo.
     private var whoAndWhat: String {
-        guard let athlete = engine.athlete else { return engine.stationTitle }
-        return "\(athlete) · \(engine.stationTitle)"
+        guard let name = engine.athleteName else { return engine.stationTitle }
+        return "\(name) · \(engine.stationTitle)"
     }
 
     /// One glanceable line. During work: next person/station. During buffer: who opens.
@@ -84,6 +100,7 @@ struct ContentView: View {
         if engine.phase == .idle {
             return "Hold or double-tap"
         }
+        if finished { return "Hold to reset" }
         if case .redAlert = engine.phase {
             return "Hold or double-tap"
         }
@@ -108,8 +125,7 @@ struct ContentView: View {
     }
 
     private func formatSlot(_ slot: HandoffSlot) -> String {
-        if slot.subtitle.isEmpty { return slot.title }
-        return "\(slot.title)  \(slot.subtitle)"
+        [slot.title, slot.subtitle].filter { !$0.isEmpty }.joined(separator: "  ")
     }
 
     private var background: Color {

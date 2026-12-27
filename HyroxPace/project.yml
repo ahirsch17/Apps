@@ -22,8 +22,7 @@ targets:
       - path: HyroxPaceiOS
         excludes:
           - Info.plist
-      - path: HyroxPace/RacePlan.swift
-      - path: HyroxPace/RaceStyle.swift
+      - path: Shared
     dependencies:
       - target: HyroxPaceWatch
     info:
@@ -56,6 +55,7 @@ targets:
         excludes:
           - "**/*.md"
           - Info.plist
+      - path: Shared
     info:
       path: HyroxPace/Info.plist
       properties:
@@ -81,6 +81,17 @@ targets:
         SKIP_INSTALL: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         WATCHOS_DEPLOYMENT_TARGET: "9.0"
+  HyroxPaceTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: HyroxPaceTests
+    dependencies:
+      - target: HyroxPace
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hirschengineering.hyroxpace.tests
+        GENERATE_INFOPLIST_FILE: true
 schemes:
   HyroxPace:
     build:
@@ -89,6 +100,9 @@ schemes:
         HyroxPaceWatch: all
     run:
       config: Debug
+    test:
+      targets:
+        - HyroxPaceTests
     archive:
       config: Release
   HyroxPaceWatch:

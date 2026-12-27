@@ -34,38 +34,71 @@ final class RaceEngine: ObservableObject {
     /// 0...1 through the current station, or through the break before it.
     @Published private(set) var fraction: Double = 0
     /// Who's working right now. Nil on runs, when it's both.
-    @Published private(set) var athlete: String?
+    @Published private(set) var athlete: Int?
+    /// The plan being raced. Nil until the iPhone sends one.
+    @Published private(set) var plan: RacePlan?
 
-    private let stations = RacePlan.stations
+    private var legs: [Leg] = []
+    private let link = PhoneLink()
     private let keepAlive = WorkoutKeepAlive()
-    private var estimatedFinishSeconds: TimeInterval = RacePlan.targetFinishSeconds
+    private var estimatedFinishSeconds: TimeInterval = 0
     private var phaseStartDate: Date?
     private var bufferDuration: TimeInterval = 0
     private var timer: AnyCancellable?
     private var inputLockedUntil: Date = .distantPast
 
     init() {
-        estimateText = Self.formatEstimate(estimatedFinishSeconds)
-        estimateStatus = .onPace
-        stationTitle = stations[0].shortName
-        activeSlot = nil
-        upcomingSlot = nil
+        getReady(with: RacePlan.saved())
+        link.onPlan = { [weak self] in self?.receive($0) }
+        link.start()
         startTicker()
         #if DEBUG
         jumpForScreenshots()
         #endif
     }
 
+    /// Their name, when there's someone to tell apart.
+    var athleteName: String? {
+        guard let plan, plan.division.isPair, let athlete else { return nil }
+        return plan.athletes[athlete].name
+    }
+
+    /// A plan that arrives mid-race is kept for the next one.
+    private func receive(_ new: RacePlan) {
+        new.save()
+        if phase == .idle { getReady(with: new) }
+    }
+
+    private func getReady(with new: RacePlan?) {
+        plan = new
+        legs = new?.legs ?? []
+        phase = .idle
+        isFlashingRed = false
+        fraction = 0
+        athlete = nil
+        activeSlot = nil
+        upcomingSlot = nil
+        phaseStartDate = nil
+        centerText = "Ready"
+        stationTitle = legs.first?.shortName ?? ""
+        estimatedFinishSeconds = Double(new?.finish ?? 0)
+        estimateText = Self.formatEstimate(estimatedFinishSeconds)
+        estimateStatus = .onPace
+    }
+
     #if DEBUG
     /// HYROX_STATION=1 HYROX_AT=0.4 opens partway through a station; HYROX_AT=break opens in the break before it.
+    /// HYROX_EXAMPLE=1 uses Alex and Ty's plan instead of one from the phone.
     private func jumpForScreenshots() {
         let env = ProcessInfo.processInfo.environment
+        if env["HYROX_EXAMPLE"] != nil { getReady(with: .example) }
+        guard plan != nil else { return }
         guard let index = env["HYROX_STATION"].flatMap(Int.init) else { return }
-        guard index < stations.count else { return finishRace() }
+        guard index < legs.count else { return finishRace() }
         if env["HYROX_AT"] == "break" { return beginBuffer(for: index, duration: 60) }
         beginPacing(stationIndex: index)
         let at = env["HYROX_AT"].flatMap(Double.init) ?? 0
-        phaseStartDate = Date().addingTimeInterval(-at * stations[index].targetDurationSeconds)
+        phaseStartDate = Date().addingTimeInterval(-at * Double(legs[index].seconds))
     }
     #endif
 
@@ -74,6 +107,7 @@ final class RaceEngine: ObservableObject {
 
         switch phase {
         case .idle:
+            guard plan != nil else { return }
             keepAlive.start()
             beginPacing(stationIndex: 0)
             lockInput(for: 1.0)
@@ -86,7 +120,8 @@ final class RaceEngine: ObservableObject {
             lockInput(for: 1.2)
 
         case .finished:
-            break
+            getReady(with: RacePlan.saved() ?? plan)
+            lockInput(for: 1.0)
         }
     }
 
@@ -100,26 +135,25 @@ final class RaceEngine: ObservableObject {
         applyPaceDelta(for: index)
 
         let nextIndex = index + 1
-        guard nextIndex < stations.count else {
+        guard nextIndex < legs.count else {
             finishRace()
             return
         }
-        let finished = stations[index]
-        let duration = finished.isRun ? RacePlan.bufferAfterRun : RacePlan.bufferAfterStation
-        beginBuffer(for: nextIndex, duration: duration)
+        guard let plan else { return }
+        beginBuffer(for: nextIndex, duration: legs[index].isRun ? plan.afterRun : plan.afterStation)
     }
 
     private func applyPaceDelta(for index: Int) {
         guard let start = phaseStartDate else { return }
         let actual = Date().timeIntervalSince(start)
-        let planned = stations[index].targetDurationSeconds
+        let planned = Double(legs[index].seconds)
         estimatedFinishSeconds += actual - planned
         estimateText = Self.formatEstimate(estimatedFinishSeconds)
         refreshEstimateStatus()
     }
 
     private func refreshEstimateStatus() {
-        let delta = estimatedFinishSeconds - RacePlan.targetFinishSeconds
+        let delta = estimatedFinishSeconds - Double(plan?.finish ?? 0)
         if delta < -2 {
             estimateStatus = .ahead
         } else if delta > 2 {
@@ -135,7 +169,7 @@ final class RaceEngine: ObservableObject {
         phaseStartDate = Date()
         let secs = max(1, Int(ceil(duration)))
         phase = .buffering(stationIndex: stationIndex, secondsRemaining: secs)
-        let station = stations[stationIndex]
+        let station = legs[stationIndex]
         stationTitle = station.shortName
         centerText = "\(secs)s"
         refreshAssignment(stationIndex: stationIndex, progress: 0)
@@ -146,7 +180,7 @@ final class RaceEngine: ObservableObject {
         phaseStartDate = Date()
         phase = .pacing(stationIndex: stationIndex)
         fraction = 0
-        let station = stations[stationIndex]
+        let station = legs[stationIndex]
         stationTitle = station.shortName
         centerText = ProgressFormatting.format(0, unit: station.unit)
         refreshAssignment(stationIndex: stationIndex, progress: 0)
@@ -155,10 +189,10 @@ final class RaceEngine: ObservableObject {
     private func enterRedAlert(stationIndex: Int) {
         phase = .redAlert(stationIndex: stationIndex)
         isFlashingRed = true
-        let station = stations[stationIndex]
+        let station = legs[stationIndex]
         stationTitle = station.shortName
-        centerText = ProgressFormatting.format(station.targetTotalWork, unit: station.unit)
-        refreshAssignment(stationIndex: stationIndex, progress: station.targetTotalWork)
+        centerText = ProgressFormatting.format(station.total, unit: station.unit)
+        refreshAssignment(stationIndex: stationIndex, progress: station.total)
     }
 
     private func finishRace() {
@@ -204,16 +238,16 @@ final class RaceEngine: ObservableObject {
 
         case .pacing(let stationIndex):
             guard let start = phaseStartDate else { return }
-            let station = stations[stationIndex]
+            let station = legs[stationIndex]
             let elapsed = now.timeIntervalSince(start)
-            if elapsed >= station.targetDurationSeconds {
+            if elapsed >= Double(station.seconds) {
                 enterRedAlert(stationIndex: stationIndex)
                 return
             }
-            let rate = station.targetTotalWork / station.targetDurationSeconds
-            let progress = min(station.targetTotalWork, elapsed * rate)
+            let rate = station.total / Double(station.seconds)
+            let progress = min(station.total, elapsed * rate)
             centerText = ProgressFormatting.format(progress, unit: station.unit)
-            fraction = elapsed / station.targetDurationSeconds
+            fraction = elapsed / Double(station.seconds)
             refreshAssignment(stationIndex: stationIndex, progress: progress)
 
         case .redAlert:
@@ -222,7 +256,7 @@ final class RaceEngine: ObservableObject {
     }
 
     private static func formatEstimate(_ seconds: TimeInterval) -> String {
-        ProgressFormatting.formatClock(max(0, seconds))
+        ProgressFormatting.clock(Int(seconds.rounded()))
     }
 
     // MARK: - Handoff
@@ -231,51 +265,23 @@ final class RaceEngine: ObservableObject {
         let slots = handoffSlots(stationIndex: stationIndex, progress: progress)
         activeSlot = slots.active
         upcomingSlot = slots.upcoming
-        athlete = slots.active?.title
+        athlete = slots.who
     }
 
-    private func handoffSlots(stationIndex: Int, progress: Double) -> (active: HandoffSlot?, upcoming: HandoffSlot?) {
-        guard stationIndex < stations.count else { return (nil, nil) }
-        let station = stations[stationIndex]
+    private func handoffSlots(stationIndex: Int, progress: Double) -> (who: Int?, active: HandoffSlot?, upcoming: HandoffSlot?) {
+        let leg = legs[stationIndex]
+        let nextStation = legs.indices.contains(stationIndex + 1)
+            ? HandoffSlot(title: legs[stationIndex + 1].shortName, subtitle: "") : nil
+        guard !leg.turns.isEmpty else { return (nil, nil, nextStation) }
 
-        // Runs: single NEXT chip = station name only (no person mixed in).
-        if station.resolvedSegments.isEmpty {
-            guard stationIndex + 1 < stations.count else { return (nil, nil) }
-            let next = stations[stationIndex + 1]
-            return (nil, HandoffSlot(title: next.shortName, subtitle: ""))
-        }
-
-        // Split station: ON = person+meters, THEN = next person+meters (or next station on last chunk).
-        let activeIndex: Int
-        if case .buffering = phase {
-            activeIndex = 0
-        } else {
-            activeIndex = activeSegmentIndex(station: station, progress: progress)
-        }
-
-        let active = turnSlot(station: station, segmentIndex: activeIndex)
-        let nextIndex = activeIndex + 1
-        if nextIndex < station.resolvedSegments.count {
-            return (active, turnSlot(station: station, segmentIndex: nextIndex))
-        }
-        if stationIndex + 1 < stations.count {
-            return (active, HandoffSlot(title: stations[stationIndex + 1].shortName, subtitle: ""))
-        }
-        return (active, nil)
+        // This turn, then the next one, or the next station on the last turn.
+        let now = leg.turnIndex(at: progress)
+        let next = leg.turns.indices.contains(now + 1) ? slot(leg.turns[now + 1], leg) : nextStation
+        return (leg.turns[now].who, slot(leg.turns[now], leg), next)
     }
 
-    private func activeSegmentIndex(station: Station, progress: Double) -> Int {
-        let thresholds = station.segmentStartThresholds
-        var activeIndex = 0
-        for (i, threshold) in thresholds.enumerated() where progress + 0.0001 >= threshold {
-            activeIndex = i
-        }
-        return min(activeIndex, max(0, station.resolvedSegments.count - 1))
-    }
-
-    private func turnSlot(station: Station, segmentIndex: Int) -> HandoffSlot {
-        let segment = station.resolvedSegments[segmentIndex]
-        let amount = ProgressFormatting.formatSegmentAmount(segment, unit: station.unit)
-        return HandoffSlot(title: segment.athlete, subtitle: amount)
+    private func slot(_ turn: Turn, _ leg: Leg) -> HandoffSlot {
+        let name = plan.flatMap { $0.division.isPair ? $0.athletes[turn.who].name : nil }
+        return HandoffSlot(title: name ?? "", subtitle: ProgressFormatting.amount(turn.amount, unit: leg.unit))
     }
 }
