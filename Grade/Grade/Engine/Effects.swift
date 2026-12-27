@@ -80,6 +80,8 @@ struct Effects: Codable, Hashable {
                 .transformed(by: CGAffineTransform(translationX: offset, y: offset * 0.7))
                 .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
                 .cropped(to: extent)
+                // The noise has random transparency. Left in, near-clear pixels blow out into white dots.
+                .settingAlphaOne(in: extent)
             let amplitude = CGFloat(grain * 0.22)
             let mono = CIFilter.colorMatrix()
             mono.inputImage = grainImage
