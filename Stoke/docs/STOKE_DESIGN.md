@@ -232,10 +232,19 @@ On camp open the player should see within ~2 seconds:
 Effort → crewed boats → fish → food first, spare traded for planks → homes and boats → people → crew.
 - One point always lays at least one plank. Trade is extra, and capped so effort builds most of the island.
 - Every founder lays the same planks for the same effort. Perks only change the larder.
-- No trade while there's less than a week of food, so the first week never trades.
+- No trade while there's less than a week of food, so a new island doesn't trade right away.
 - Planks, people and buildings shown are never taken back, including while a finished week waits to close.
 - Newcomers may wait for food; meeting the weekly goal always lets them in. Nobody leaves or starves.
 - Worked out from week history every time. Only `harbor.openDoorsThrough` is saved, so older islands keep everyone.
+
+### One workout never stops building
+- The first week's camp costs at most 40 points. Every point after it builds the village, the same day.
+- Something small lands every 15 points (`HarborKeepsakes.swift`), between the bigger builds. When every spot is full, they come back in new colors.
+- Past the weekly goal there's a bonus chest every half goal (`GoalMarks`), up to ten.
+- The first week's goal is never less than half a full week, however late in the week someone signs up.
+- The live card and the Watch name the next thing coming and the minutes to go. The camera goes to each thing as it lands.
+- A goal reveal during a workout goes away by itself. Nobody has a hand free.
+- Changing the goal after meeting it starts next week, so nothing is taken back.
 
 ### Art bar (non-negotiable for “not slop”)
 - Pier = packed planks under buildings that belong on it.  

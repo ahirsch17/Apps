@@ -1,8 +1,9 @@
 import Foundation
 
-/// A new player's first week: washed up on a bare beach with a wrecked hull, a few crates and one castaway.
+/// How a new player starts: washed up on a bare beach with a wrecked hull, a few crates and one castaway.
 /// Points light a fire, salvage the wreck, raise a lean-to and set a fishing spot; meeting the week's goal
-/// launches a raft built from the scraps. Worked out from the first week's points alone, like the rest of the harbor.
+/// launches a raft built from the scraps. The moment the camp is finished the village opens, even mid-workout, and
+/// every point after that builds it. Worked out from the first week's points alone, like the rest of the harbor.
 struct ShipwreckCamp: Equatable {
     enum Step: Int, CaseIterable, Comparable {
         case campfire, salvage, leanTo, fishingSpot, raft
@@ -17,17 +18,29 @@ struct ShipwreckCamp: Equatable {
     static let firstCatch = 15.0
 
     let founder: HarborFounder?
-    /// True while the first week is still open: the camp is all there is, and there are no sharks.
+    /// First-week points the camp takes. Everything past it goes to the village.
+    static let fullCost = 40.0
+
+    /// A first goal smaller than the camp finishes it, so there's never a gap where points do nothing.
+    static func cost(target: Double) -> Double { target > 0 ? min(target, fullCost) : fullCost }
+
+    /// True while the first week is still open: there are no sharks.
     let isActive: Bool
     /// Points from the first week.
     let points: Double
+    /// Points this camp takes before the village opens.
+    var cost = ShipwreckCamp.fullCost
     /// The first week's goal was met: the raft sailed and came back.
     let launched: Bool
     /// How far along the raft is, 0...1, for drawing its frame.
     let raftFraction: Double
 
+    /// Nothing left to do but the raft: the village is open.
+    var isFinished: Bool { launched || points + 1e-9 >= cost }
+
     var built: [Step] {
         if launched { return Step.allCases }
+        if isFinished { return Step.allCases.filter { $0 != .raft } }
         return Step.allCases.filter { step in
             guard let need = Self.thresholds[step] else { return false }
             return points + 1e-9 >= need
@@ -132,7 +145,7 @@ struct HarborDefenses: Equatable {
     /// Share of a shark's take that still gets through, by how many defenses stand.
     static let lossFactor: [Double] = [1, 0.7, 0.45, 0.25]
 
-    /// Harbor points that count toward defenses (a shipwreck's first week doesn't).
+    /// Harbor points that count toward defenses (a shipwreck's camp doesn't).
     let points: Double
 
     static func tier(for points: Double) -> Int {

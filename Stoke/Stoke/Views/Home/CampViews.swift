@@ -26,7 +26,7 @@ extension ShipwreckCamp.Step {
 extension ShipwreckCamp {
     /// The harbor master's one line on where the camp stands.
     func caption(weekPoints: Int, weekGoal: Int) -> String {
-        guard let next = nextStep else { return "The raft's back with the catch. Next week you start mending the village." }
+        guard let next = nextStep else { return "The raft's back with the catch. The village is yours to mend." }
         let toGo = pointsToGo(next) ?? max(weekGoal - weekPoints, 0)
         switch next {
         case .campfire:
@@ -34,12 +34,12 @@ extension ShipwreckCamp {
         case .salvage: return "Fire's lit. Next: salvage the wreck. \(toGo) to go."
         case .leanTo: return "Timber's sorted. Next: a roof. \(toGo) to go."
         case .fishingSpot: return "Roof's up. Next: a line off the rocks. \(toGo) to go."
-        case .raft: return "Camp's set. The weekly goal launches the raft: \(toGo) to go."
+        case .raft: return "Camp's done. The weekly goal launches the raft: \(toGo) to go."
         }
     }
 }
 
-/// The first week's checklist as ledger rows: what's done, what's next, and that a miss costs nothing.
+/// The camp's checklist as ledger rows: what's done, what's next, and that a miss costs nothing.
 struct CampLogCard: View {
     var camp: ShipwreckCamp
     var weekPoints: Int
@@ -56,7 +56,7 @@ struct CampLogCard: View {
                     row(step)
                     if step != .raft { InkRule() }
                 }
-                Text("Washed up with \(ShipwreckCamp.startingKit(founder: camp.founder)). Miss the goal this week and nothing's lost; the harbor still opens.")
+                Text("Washed up with \(ShipwreckCamp.startingKit(founder: camp.founder)). Finish the camp and the village opens, even mid-workout.")
                     .font(Logbook.note(15))
                     .foregroundStyle(Logbook.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)

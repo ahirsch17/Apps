@@ -128,13 +128,14 @@ struct HarborSceneView: UIViewRepresentable {
         private var seaFoam: [Entity] = []
         private var founder: HarborFounder?
         private var built = false
-        /// A shipwreck's first week: the camp is the whole story.
+        /// A shipwreck before its camp is finished: the camp is the whole story.
         private var wildIsland = false
 
         private var yaw: Float = -0.25
         private var distance: Float = 8.2
         private var focus: SIMD3<Float> = [0, 0.2, 0.5]
         private var cameraOverride: (target: SIMD3<Float>, until: Double)?
+        private var bursts: [(root: Entity, bits: [(entity: ModelEntity, way: SIMD3<Float>)], start: Double)] = []
 
         /// Most chimneys that get animated smoke; past this the harbor is busy enough.
         private static let maxSmokingChimneys = 28
@@ -226,6 +227,8 @@ struct HarborSceneView: UIViewRepresentable {
             }
 
             var wanted = Set<String>()
+            /// What just went up, so the camera can go and look at it.
+            var fresh: [(item: HarborLayout.Placement.Item, position: SIMD3<Float>)] = []
             for placement in layout.placements {
                 wanted.insert(placement.id)
                 // An unchanged item is left alone, so any drop-in keeps playing. New land can lift the ground under one.
@@ -256,7 +259,15 @@ struct HarborSceneView: UIViewRepresentable {
                         default: return false
                         }
                     }())
+                } else if isAnimated, !restyled {
+                    switch placement.item {
+                    // Every point visibly nudges the thing being built.
+                    case .scaffold, .raftFrame: settle(entity, from: 0.92)
+                    case .keepsake, .home, .campfire, .wreckage: settle(entity, from: 0.3)
+                    default: break
+                    }
                 }
+                if isAnimated, !restyled, Self.weight(placement.item, isNew: isNew) > 0 { fresh.append((placement.item, placement.position)) }
             }
             for (id, entity) in placed where !wanted.contains(id) {
                 entity.removeFromParent()
@@ -266,6 +277,8 @@ struct HarborSceneView: UIViewRepresentable {
                 animated[id] = nil
             }
 
+            if isAnimated, layout.boats.count > boats.count, let boat = layout.boats.last { fresh.append((.project(boat.kind), boat.mooring)) }
+            celebrate(fresh)
             syncBoats(layout.boats, animated: isAnimated)
             syncWalkers(layout.workers)
             syncSharks(count: layout.sharks)
@@ -303,6 +316,7 @@ struct HarborSceneView: UIViewRepresentable {
             case .home: return (rng.jitter(0.14), rng.range(0.94, 1.05))
             case .ruin, .ruinedLandmark, .land: return (0, 1)
             case .scaffold, .islet, .wreckHull, .campfire, .raftFrame, .defense: return (0, 1)
+            case .keepsake: return (rng.jitter(0.5), 1)
             case .wreckage, .leanTo, .fishingSpot: return (rng.jitter(0.1), rng.range(0.96, 1.04))
             }
         }
@@ -328,6 +342,7 @@ struct HarborSceneView: UIViewRepresentable {
                 case .fishingSpot: return HarborModels.fishingSpot(site, founder: founder)
                 case .raftFrame(let fraction): return HarborModels.raftFrame(site, fraction: fraction)
                 case .defense(let kind): return HarborModels.defense(kind, site: site)
+                case .keepsake(let kind, let level, let look): return HarborModels.keepsake(kind, level: level, look: look, founder: founder, site: site)
                 }
             }
         }
@@ -403,6 +418,70 @@ struct HarborSceneView: UIViewRepresentable {
             start.translation.y += landmark ? -0.4 : 0.3
             entity.transform = start
             entity.move(to: final, relativeTo: entity.parent, duration: landmark ? 1.6 : 0.45, timingFunction: .easeOut)
+        }
+
+        private func settle(_ entity: Entity, from scale: Float) {
+            let final = entity.transform
+            entity.transform.scale = final.scale * scale
+            entity.move(to: final, relativeTo: entity.parent, duration: scale > 0.8 ? 0.3 : 0.5, timingFunction: .easeOut)
+        }
+
+        // MARK: Celebrating
+
+        /// How much something new is worth looking at. 0 for the comings and goings nobody needs to be shown.
+        private static func weight(_ item: HarborLayout.Placement.Item, isNew: Bool) -> Int {
+            switch item {
+            case .project, .home, .branch, .defense: 3
+            case .campfire(let lit): lit ? 3 : 0
+            case .wreckage(let salvaged): salvaged ? 3 : 0
+            case .leanTo, .fishingSpot: 3
+            case .keepsake: 2
+            case .land: isNew ? 1 : 0
+            default: 0
+            }
+        }
+
+        /// The camera goes to whatever just went up, and it lands with a burst. Never over a landmark's own reveal.
+        private func celebrate(_ fresh: [(item: HarborLayout.Placement.Item, position: SIMD3<Float>)]) {
+            guard let best = fresh.max(by: { Self.weight($0.item, isNew: true) < Self.weight($1.item, isNew: true) }) else { return }
+            for thing in fresh.prefix(4) { burst(at: thing.position, big: Self.weight(thing.item, isNew: true) > 2) }
+            guard cameraOverride?.until != .infinity else { return }
+            // The Home card has a panel over its lower edge, so aim low to lift the build clear of it.
+            cameraOverride = (best.position + [0, style == .card ? 0.02 : 0.1, style == .card ? 0.25 : 0], time + 4)
+        }
+
+        private static let burstMesh = MeshResource.generateBox(size: 0.032, cornerRadius: 0.008)
+        private static let burstMaterials = [IslandSwatch.yellow, .red, .white, .seafoam].map { UnlitMaterial(color: $0.uiColor) }
+
+        private func burst(at position: SIMD3<Float>, big: Bool) {
+            guard !UIAccessibility.isReduceMotionEnabled else { return }
+            let root = Entity()
+            root.position = position + [0, 0.12, 0]
+            let count = big ? 26 : 12
+            let bits = (0..<count).map { k in
+                let a = Float(k) * 2.4
+                let out: Float = (big ? 0.5 : 0.32) * (0.6 + 0.4 * Float(k % 3) / 2)
+                let bit = ModelEntity(mesh: Self.burstMesh, materials: [Self.burstMaterials[k % Self.burstMaterials.count]])
+                root.addChild(bit)
+                return (entity: bit, way: SIMD3<Float>(cos(a) * out, (big ? 1.25 : 0.9) + 0.12 * Float(k % 4), sin(a) * out))
+            }
+            world.addChild(root)
+            // The drop-in lands first; the burst answers it.
+            bursts.append((root, bits, time + 0.3))
+        }
+
+        private func animateBursts() {
+            for burst in bursts {
+                let t = Float(time - burst.start)
+                for (k, bit) in burst.bits.enumerated() {
+                    guard t > 0 else { bit.entity.scale = .zero; continue }
+                    bit.entity.position = bit.way * t - [0, 1.5 * t * t, 0]
+                    bit.entity.orientation = simd_quatf(angle: t * (5 + Float(k % 5)), axis: simd_normalize([1, Float(k % 3), 0.5]))
+                    bit.entity.scale = SIMD3(repeating: max(0.001, 1 - t / 1.3))
+                }
+                if t > 1.3 { burst.root.removeFromParent() }
+            }
+            bursts.removeAll { time - $0.start > 1.3 }
         }
 
         private func syncBoats(_ wanted: [HarborBoat], animated: Bool) {
@@ -510,8 +589,9 @@ struct HarborSceneView: UIViewRepresentable {
             cameraOverride = (entity.position(relativeTo: world) + [0, -0.3, 0], .infinity)
         }
 
+        /// SwiftUI calls this on every redraw, so it only ends a reveal, never a look at something new.
         func endReveal() {
-            cameraOverride = nil
+            if cameraOverride?.until == .infinity { cameraOverride = nil }
         }
 
         // MARK: Animation
@@ -564,6 +644,7 @@ struct HarborSceneView: UIViewRepresentable {
                 for fire in parts.fires { flicker(fire, t: t) }
             }
 
+            if !bursts.isEmpty { animateBursts() }
             if let trip = raftTrip { sailRaft(trip, t: time) }
 
             if style == .card {
@@ -654,7 +735,7 @@ struct HarborSceneView: UIViewRepresentable {
 
         private var framed: (camp: Bool, stage: Int)?
 
-        /// In a shipwreck's first week the camp is the story, with the broken village behind it. After that the
+        /// Until a shipwreck's camp is finished it's the story, with the broken village behind it. After that the
         /// camera steps back each time new land joins, so growth is something you see.
         private func frame(camp: Bool) {
             guard framed?.camp != camp || framed?.stage != landStage else { return }
@@ -677,13 +758,13 @@ struct HarborSceneView: UIViewRepresentable {
             if let override = cameraOverride {
                 if time < override.until {
                     target = override.target
-                    dist = 6.2
+                    dist = style == .card ? 4.6 : 6.2
                 } else {
                     cameraOverride = nil
                 }
             }
             var pitch: Float = style == .full ? 0.64 : 0.56
-            if cameraOverride != nil { pitch = 0.9 }
+            if cameraOverride != nil { pitch = style == .card ? 0.7 : 0.9 }
             let desired = target + SIMD3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
             let current = camera.position
             let next = animated ? current + (desired - current) * 0.06 : desired

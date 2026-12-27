@@ -46,6 +46,29 @@ struct GoLiveCard: View {
     }
 }
 
+/// One thing the workout is about to bring.
+struct ComingUp: Equatable, Identifiable {
+    var name: String
+    /// Minutes at the current effort, or nil while nothing is being earned.
+    var minutes: Double?
+    var pointsToGo: Double
+
+    var id: String { name }
+
+    var detail: String {
+        guard let minutes else { return "\(max(Int(pointsToGo.rounded(.up)), 1)) pts" }
+        return minutes < 1 ? "under a minute" : "\(Int(minutes.rounded(.up))) min"
+    }
+
+    /// The soonest few things: what points bring, and the next chest, which comes from minutes in the zones.
+    static func list(_ milestones: [HarborMilestone], weekPoints: Double, pointsPerMinute rate: Double, chestMinutesLeft: Double?, limit: Int = 3) -> [ComingUp] {
+        let earning = rate > 0.05
+        var list = milestones.map { ComingUp(name: $0.name, minutes: earning ? ($0.at - weekPoints) / rate : nil, pointsToGo: $0.at - weekPoints) }
+        if let chestMinutesLeft, rate > 0.9 { list.append(ComingUp(name: "Chest", minutes: chestMinutesLeft, pointsToGo: chestMinutesLeft * rate)) }
+        return Array(list.sorted { $0.pointsToGo < $1.pointsToGo }.prefix(limit))
+    }
+}
+
 /// The live readout: heart rate, zone, what it's earning, and how close the next point is.
 struct LiveSessionCard: View {
     var summary: LiveSessionSummary
@@ -57,8 +80,8 @@ struct LiveSessionCard: View {
     var waiting: Bool
     /// Set until heart rate reaches the easy zone.
     var warmUp: LiveSessionSummary.WarmUp? = nil
-    /// Zone minutes toward the next chest, 0..<30. Nil when this week's chests are all earned.
-    var chestMinutes: Int? = nil
+    /// The next few things this workout will put on the island, soonest first.
+    var comingUp: [ComingUp] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -116,9 +139,29 @@ struct LiveSessionCard: View {
                 HarborProgressBar(fraction: nextPointFraction, tint: waiting ? Logbook.inkFaint : Logbook.seafoam, height: 8)
             }
 
-            if let chestMinutes, warmUp == nil {
-                meter("Next chest", "\(chestMinutes) of \(Int(HarborChest.zoneMinutesPerChest)) min",
-                      fraction: Double(chestMinutes) / HarborChest.zoneMinutesPerChest, tint: Logbook.rope)
+            if let first = comingUp.first {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(first.name)
+                            .font(Logbook.heading(20))
+                            .foregroundStyle(Logbook.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Spacer()
+                        Text(first.detail)
+                            .font(Logbook.figures(17, .bold))
+                            .foregroundStyle(Logbook.ink)
+                    }
+                    HarborProgressBar(fraction: 1 - min(first.pointsToGo / HarborKeepsakes.pointsEach, 1), tint: Logbook.rope, height: 12)
+                    ForEach(comingUp.dropFirst()) { next in
+                        HStack {
+                            Text(next.name).foregroundStyle(Logbook.inkSoft).lineLimit(1)
+                            Spacer()
+                            Text(next.detail).font(Logbook.figures(15)).foregroundStyle(Logbook.inkSoft)
+                        }
+                        .font(Logbook.text(15))
+                    }
+                }
             }
 
             InkRule()
@@ -212,10 +255,31 @@ struct SessionRecapCard: View {
                     Spacer(minLength: 0)
                 }
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                Text(line)
-                    .font(Logbook.note(15))
-                    .foregroundStyle(Logbook.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+                // Once the goal's met the card above already says what's next.
+                if remaining > 0 {
+                    Text(line)
+                        .font(Logbook.note(15))
+                        .foregroundStyle(Logbook.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if !haul.built.isEmpty || !haul.keepsakes.isEmpty || haul.chests > 0 {
+                    VStack(alignment: .leading, spacing: 7) {
+                        ForEach(Array(haul.built.prefix(12).enumerated()), id: \.offset) { _, name in
+                            HStack(spacing: 10) {
+                                InkIconView(.check, size: 15, color: Logbook.seafoam, weight: 2.4)
+                                Text(name).font(Logbook.heading(18)).foregroundStyle(Logbook.ink)
+                            }
+                        }
+                        if let extras {
+                            Text(extras)
+                                .font(Logbook.text(15))
+                                .foregroundStyle(Logbook.inkSoft)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                    .accessibilityElement(children: .combine)
+                }
                 if let caught = haul.line {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         InkIconView(.fish, size: 18, color: Logbook.sea, weight: 1.8)
@@ -233,8 +297,17 @@ struct SessionRecapCard: View {
         }
     }
 
+    /// "Plus a hen, a lantern and 2 chests", kept to one short line.
+    private var extras: String? {
+        var parts = haul.keepsakes.prefix(5).map { $0.lowercased() }
+        if haul.keepsakes.count > 5 { parts.append("\(haul.keepsakes.count - 5) more small things") }
+        if haul.chests > 0 { parts.append(haul.chests == 1 ? "1 chest" : "\(haul.chests) chests") }
+        guard let last = parts.popLast() else { return nil }
+        let list = parts.isEmpty ? last : parts.joined(separator: ", ") + " and " + last
+        return haul.built.isEmpty ? list.prefix(1).uppercased() + list.dropFirst() + "." : "Plus \(list)."
+    }
+
     private var line: String {
-        if remaining == 0 { return "This week's goal is met. Everything now is extra planks." }
         if points == 0 { return "An easy one. It still counts as showing up." }
         let planks = points == 1 ? "1 plank laid" : "\(points) planks laid"
         return "\(planks). \(remaining) to go for the \(nextLandmark)."
@@ -297,7 +370,7 @@ struct HarborCard: View {
 
 struct BuildingNowRow: View {
     var harbor: HarborState
-    /// This week's points and goal, for the raft in a shipwreck's first week.
+    /// This week's points and goal, for the raft in a shipwreck's camp.
     var weekPoints: Int = 0
     var weekGoal: Int = 0
 

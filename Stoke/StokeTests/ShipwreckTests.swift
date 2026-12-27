@@ -1,8 +1,8 @@
 import XCTest
 @testable import Stoke
 
-/// A fresh start washes up on a bare beach: the first week builds a camp and a raft, with no sharks,
-/// then the harbor opens with sharks and defenses. Existing islands never see any of it.
+/// A fresh start washes up on a bare beach: the first points build a camp, the village opens the moment it's done,
+/// and the first week's goal launches a raft. Sharks wait until week two. Existing islands never see any of it.
 @MainActor
 final class ShipwreckTests: XCTestCase {
     private func freshWorld(founder: HarborFounder = .fisher) -> World {
@@ -79,8 +79,9 @@ final class ShipwreckTests: XCTestCase {
         let met = HarborState.compute(closedWeeks: [], currentWeekPoints: 100, currentWeekMet: true, founder: .builder, shipwreck: true, currentWeekTarget: 95)
         XCTAssertEqual(met.landmarks.map(\.kind), [.raft])
         XCTAssertEqual(met.landmarks.first?.name, "Plank boat", "The founder flavors the first build.")
-        XCTAssertEqual(met.villagers, 2)
-        XCTAssertEqual(met.fish, Int(ShipwreckCamp.firstCatch), "The camp doesn't fish; the raft brings the first catch.")
+        XCTAssertGreaterThanOrEqual(met.villagers, 2, "One comes with the raft, more as homes go up.")
+        XCTAssertGreaterThanOrEqual(met.fish, Int(ShipwreckCamp.firstCatch), "The raft brings the first catch, on top of the village's own.")
+        XCTAssertEqual(met.planksFromEffort, 60, "Everything past the camp's 40 builds the village.")
         XCTAssertEqual(met.camp?.launched, true)
         XCTAssertTrue(met.thisWeekLandmarkBuilt, "The raft is week one's reveal.")
 
@@ -137,16 +138,24 @@ final class ShipwreckTests: XCTestCase {
                                         currentWeekPoints: 0, currentWeekMet: false, shipwreck: true)
         XCTAssertEqual(light.sharks, 1)
         XCTAssertEqual(heavy.sharks, 1)
-        XCTAssertEqual(light.defenses.tier, 0, "The first week's points don't build defenses.")
+        XCTAssertEqual(light.defenses.points, 80, "The camp's 40 points don't build defenses; the rest do.")
+        XCTAssertEqual(light.defenses.tier, 1)
         XCTAssertEqual(heavy.defenses.tier, 2)
         XCTAssertGreaterThan(heavy.fishRate, light.fishRate)
     }
 
-    func testNoDefensesOrCampInTheFirstWeek() {
-        let harbor = HarborState.compute(closedWeeks: [], currentWeekPoints: 400, currentWeekMet: false, shipwreck: true, currentWeekTarget: 500)
-        XCTAssertEqual(harbor.defenses.tier, 0)
-        XCTAssertEqual(harbor.planksLaid, 0, "The first week builds the camp, not the harbor.")
-        XCTAssertEqual(harbor.sharks, 0)
+    func testTheVillageOpensTheMomentTheCampIsDone() {
+        func at(_ points: Double) -> HarborState {
+            HarborState.compute(closedWeeks: [], currentWeekPoints: points, currentWeekMet: false, shipwreck: true, currentWeekTarget: 500)
+        }
+        XCTAssertTrue(at(39.5).isCampStage)
+        XCTAssertEqual(at(39.5).planksLaid, 0)
+        XCTAssertFalse(at(40).isCampStage)
+        XCTAssertEqual(at(40).nextLandmark.kind, .raft, "The raft is still the week's goal.")
+        XCTAssertEqual(at(52).completedProjects.count, 1)
+        XCTAssertEqual(at(400).planksFromEffort, 360)
+        XCTAssertEqual(at(400).defenses.tier, 3)
+        XCTAssertEqual(at(400).sharks, 0)
     }
 
     // MARK: Existing players

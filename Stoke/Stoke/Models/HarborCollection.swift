@@ -155,6 +155,8 @@ struct HarborChest: Equatable, Identifiable {
         case longEasy
         /// The weekly goal. Bigger, with a guaranteed rare or better.
         case weeklyGoal
+        /// Each mark passed after the weekly goal.
+        case extraMile
     }
 
     /// `<week key>-<kind>-<n>`, stable for the life of the install.
@@ -168,6 +170,7 @@ struct HarborChest: Equatable, Identifiable {
         case .zone: "Zone chest"
         case .longEasy: "Long haul chest"
         case .weeklyGoal: "Weekly goal chest"
+        case .extraMile: "Bonus chest"
         }
     }
 
@@ -176,6 +179,7 @@ struct HarborChest: Equatable, Identifiable {
         case .zone: "30 minutes in your zones"
         case .longEasy: "A 45-minute easy session"
         case .weeklyGoal: "You hit your weekly goal"
+        case .extraMile: "You kept going past your goal"
         }
     }
 
@@ -184,12 +188,13 @@ struct HarborChest: Equatable, Identifiable {
     static let maxLongEasyChestsPerWeek = 3
 
     /// Chests a week's activity has earned, in a fixed order.
-    static func earned(weekKey: Int, activity: HarborActivity, goalMet: Bool, playerID: String) -> [HarborChest] {
+    static func earned(weekKey: Int, activity: HarborActivity, goalMet: Bool, marks: Int = 0, playerID: String) -> [HarborChest] {
         var chests: [HarborChest] = []
         let zoneCount = min(Int(((activity.zoneMinutes + 1e-9) / zoneMinutesPerChest).rounded(.down)), maxZoneChestsPerWeek)
         for n in 0..<zoneCount { chests.append(make(.zone, n, weekKey, playerID)) }
         for n in 0..<min(activity.longEasySessions, maxLongEasyChestsPerWeek) { chests.append(make(.longEasy, n, weekKey, playerID)) }
         if goalMet { chests.append(make(.weeklyGoal, 0, weekKey, playerID)) }
+        for n in 0..<max(marks, 0) { chests.append(make(.extraMile, n, weekKey, playerID)) }
         return chests
     }
 

@@ -2,7 +2,12 @@ import Foundation
 
 enum OnboardingCalibrator {
     private static let minimumTarget = 40
-    private static let maximumInitialTarget = 125
+    private static let maximumInitialTarget = 240
+
+    /// Where someone starts when Health has nothing to go on.
+    static func startingTarget(age: Int, activityLevel: ActivityLevel) -> Int {
+        clamp(activityLevel.suggestedWeeklyTarget + ageAdjustment(age: age))
+    }
 
     static func suggestedWeeklyTarget(
         age: Int,

@@ -15,9 +15,12 @@ struct HomeView: View {
     @State private var watchStartTimeout: Task<Void, Never>?
     @State private var liveMessage: String?
     @State private var toast: String?
+    /// Good news arriving together is shown one after another, never on top of itself.
+    @State private var toastQueue: [String] = []
+    @State private var lastKeepsakes = -1
     @State private var lastPlanks = -1
     @State private var lastProjects = -1
-    @State private var lastChests = -1
+    @State private var lastChests: Set<String>?
     @State private var showFounderPick = false
     @State private var founderPickForExistingPlayer = false
     @State private var scrollTarget: String?
@@ -105,7 +108,7 @@ struct HomeView: View {
                                     points: Int(sessionPoints(finished).rounded(.down)),
                                     remaining: max(programStore.periodTarget - Int(programStore.weekPoints.rounded(.down)), 0),
                                     nextLandmark: harbor.nextLandmark.name.lowercased(),
-                                    haul: programStore.haul(fromSession: sessionPoints(finished)),
+                                    haul: programStore.haul(fromSession: sessionPoints(finished), activity: sessionActivity(finished)),
                                     onDone: { withAnimation { hub.dismissFinished() } }
                                 )
                             }
@@ -228,7 +231,7 @@ struct HomeView: View {
                 .presentationDetents([.medium, .large])
         }
         .fullScreenCover(isPresented: $showHarbor) {
-            HarborView(reveal: revealing)
+            HarborView(reveal: revealing, stepsAside: isLive)
         }
         .fullScreenCover(isPresented: $showFounderPick) {
             FounderPickView(isExistingPlayer: founderPickForExistingPlayer) { pick in
@@ -260,7 +263,8 @@ struct HomeView: View {
             await programStore.refresh(modelContext: modelContext)
             lastPlanks = programStore.harbor.planksLaid
             lastProjects = programStore.harbor.completedProjects.count
-            lastChests = programStore.harbor.chests.count
+            lastChests = Set(programStore.harbor.chests.map(\.id))
+            lastKeepsakes = HarborKeepsakes.earned(points: programStore.harbor.defenses.points)
             #if DEBUG
             openDemoScreen()
             #endif
@@ -272,15 +276,23 @@ struct HomeView: View {
         }
         .onChange(of: programStore.harbor.camp?.built.count ?? 0) { old, new in
             guard lastPlanks >= 0, new > old, let camp = programStore.harbor.camp, let step = camp.built.last, step != .raft else { return }
-            show(toast: step.doneLine)
+            show(toast: camp.isFinished ? "Camp's done. Now mend the village." : step.doneLine)
             LogHaptics.success()
         }
         .onChange(of: Int(programStore.harbor.camp?.points ?? 0)) { old, new in
             if isLive, programStore.harbor.isCampStage, new > old { LogHaptics.tick() }
         }
-        .onChange(of: programStore.harbor.chests.count) { _, count in
-            defer { lastChests = count }
-            guard lastChests >= 0, count > lastChests, let newest = programStore.harbor.chests.last else { return }
+        .onChange(of: HarborKeepsakes.earned(points: programStore.harbor.defenses.points)) { _, count in
+            defer { lastKeepsakes = count }
+            guard lastKeepsakes >= 0, count > lastKeepsakes,
+                  let name = HarborKeepsakes.name(count - 1, stage: HarborLayout.landStage(of: programStore.harbor)) else { return }
+            show(toast: name)
+            LogHaptics.success()
+        }
+        .onChange(of: programStore.harbor.chests.count) { _, _ in
+            let chests = programStore.harbor.chests
+            defer { lastChests = Set(chests.map(\.id)) }
+            guard let lastChests, let newest = chests.last(where: { !lastChests.contains($0.id) }) else { return }
             show(toast: "Chest aboard: \(newest.title)")
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         }
@@ -407,7 +419,7 @@ struct HomeView: View {
                         .foregroundStyle(Logbook.ink)
                         .contentTransition(.numericText(value: programStore.weekPoints))
                 }
-                Text("of \(programStore.periodTarget) points")
+                Text(programStore.nextMark.map { "of \($0) points" } ?? "points")
                     .font(Logbook.text(17, .medium))
                     .foregroundStyle(Logbook.inkSoft)
                 Spacer(minLength: 0)
@@ -418,8 +430,8 @@ struct HomeView: View {
             }
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             InkGauge(
-                fraction: checkingLog ? 0 : programStore.actualProgressFraction(),
-                pace: checkingLog ? nil : programStore.paceRingDisplayFraction(),
+                fraction: checkingLog ? 0 : GoalMarks.fraction(points: programStore.weekPoints, target: programStore.periodTarget),
+                pace: checkingLog || programStore.goalMetThisWeek ? nil : programStore.paceRingDisplayFraction(),
                 tint: Logbook.seafoam
             )
             Text(checkingLog ? "Reading your heart rate…" : paceLine(harbor))
@@ -436,8 +448,8 @@ struct HomeView: View {
 
     private func paceLine(_ harbor: HarborState) -> String {
         if programStore.goalMetThisWeek {
-            guard let built = harbor.landmarks.last else { return "Goal met." }
-            return built.kind == .raft ? "Goal met. The \(built.name.lowercased())'s away." : "Goal met. The \(built.name.lowercased())'s up."
+            guard let mark = programStore.nextMark else { return "Goal met, and every bonus chest is in." }
+            return "Goal met. Bonus chest at \(mark)."
         }
         let remaining = max(programStore.periodTarget - Int(programStore.weekPoints.rounded(.down)), 0)
         let expected = programStore.expectedPointsSoFar()
@@ -445,7 +457,7 @@ struct HomeView: View {
         if programStore.weekPoints + 0.5 >= expected {
             return "On pace. \(remaining) to the \(next)."
         }
-        if harbor.isCampStage {
+        if harbor.camp?.isActive == true {
             return "No rush this week. \(remaining) to the \(next)."
         }
         return "A little behind. One good session closes the gap: \(remaining) to the \(next)."
@@ -464,11 +476,12 @@ struct HomeView: View {
                 summary: summary,
                 sourceLabel: hub.activeSource?.label ?? "Apple Watch",
                 weekPoints: Int(programStore.weekPoints.rounded(.down)),
-                periodTarget: programStore.periodTarget,
+                periodTarget: programStore.nextMark ?? programStore.periodTarget,
                 nextPointFraction: harbor.nextPointFraction,
                 waiting: !hub.isLive,
                 warmUp: hub.currentBpm.flatMap { LiveSessionSummary.warmUp(bpm: Double($0), zones: programStore.zones) },
-                chestMinutes: chestMinutes
+                comingUp: ComingUp.list(programStore.milestones(limit: 4), weekPoints: programStore.weekPoints,
+                                        pointsPerMinute: hub.isLive ? summary.pointsPerMinute : 0, chestMinutesLeft: chestMinutesLeft)
             )
         }
     }
@@ -512,16 +525,21 @@ struct HomeView: View {
         UIApplication.shared.isIdleTimerDisabled = hub.sessionStartedAt != nil && scenePhase == .active
     }
 
-    /// Minutes into the next zone chest, or nil once this week's are all earned.
-    private var chestMinutes: Int? {
+    /// Minutes in the zones until the next chest, or nil once this week's are all earned.
+    private var chestMinutesLeft: Double? {
         let minutes = programStore.currentWeekActivity.zoneMinutes
         guard minutes < HarborChest.zoneMinutesPerChest * Double(HarborChest.maxZoneChestsPerWeek) else { return nil }
-        return Int(minutes.truncatingRemainder(dividingBy: HarborChest.zoneMinutesPerChest))
+        return HarborChest.zoneMinutesPerChest - minutes.truncatingRemainder(dividingBy: HarborChest.zoneMinutesPerChest)
     }
 
     private func sessionPoints(_ session: LiveHeartRateHub.FinishedSession) -> Double {
         let readings = hub.readings(from: session.start, to: session.end.addingTimeInterval(0.001))
         return HeartRateScoring.score(readings, zones: programStore.zones).points
+    }
+
+    private func sessionActivity(_ session: LiveHeartRateHub.FinishedSession) -> HarborActivity {
+        let end = session.end.addingTimeInterval(0.001)
+        return HarborActivity.detect(readings: hub.readings(from: session.start, to: end), strength: [], zones: programStore.zones, window: session.start..<max(end, session.start))
     }
 
     private func endSession() {
@@ -546,12 +564,18 @@ struct HomeView: View {
     }
 
     private func show(toast text: String) {
+        guard toast == nil else {
+            // After a long gap there can be a pile of news. The recap has the full list.
+            if toastQueue.count < 3 { toastQueue.append(text) }
+            return
+        }
         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { toast = text }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(text.count > 34 ? 4.2 : 2.6))
-            if toast == text {
-                withAnimation(.easeOut(duration: 0.25)) { toast = nil }
-            }
+            withAnimation(.easeOut(duration: 0.25)) { toast = nil }
+            guard !toastQueue.isEmpty else { return }
+            try? await Task.sleep(for: .seconds(0.35))
+            if toast == nil { show(toast: toastQueue.removeFirst()) }
         }
     }
 

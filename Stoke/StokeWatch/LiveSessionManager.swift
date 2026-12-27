@@ -36,10 +36,15 @@ final class LiveSessionManager: NSObject {
     private(set) var profile: WatchProfile?
     private(set) var sessionPoints = 0.0
     private(set) var finished: Finished?
+    /// What just went up on the island. Shown for a few seconds.
+    private(set) var justBuilt: String?
 
     private var readings: [HeartRateReading] = []
     private var weekPointsAtStart = 0
     private var band: LiveSessionSummary.Band?
+    /// Milestones up to this week total have been called out already.
+    private var calledUpTo = 0.0
+    private var clearBuilt: Task<Void, Never>?
 
     private let healthStore = HKHealthStore()
     private var session: HKWorkoutSession?
@@ -81,6 +86,32 @@ final class LiveSessionManager: NSObject {
     var weekPoints: Int? {
         guard let profile, Date() < profile.weekEnds else { return nil }
         return max(profile.weekPoints, weekPointsAtStart + Int(sessionPoints))
+    }
+
+    /// The next thing to go up, and how long at this effort (nil while nothing is being earned).
+    var nextUp: (name: String, minutes: Int?)? {
+        guard let profile, let next = profile.milestones?.first(where: { $0.at > exactWeekPoints }) else { return nil }
+        let rate = summary?.pointsPerMinute ?? 0
+        return (next.name, rate > 0.05 ? max(Int(((next.at - exactWeekPoints) / rate).rounded(.up)), 1) : nil)
+    }
+
+    private var exactWeekPoints: Double { max(Double(profile?.weekPoints ?? 0), Double(weekPointsAtStart) + sessionPoints) }
+
+    /// Calls out everything reached since the last look. True when there was something.
+    @discardableResult
+    private func callOut(_ milestones: [HarborMilestone]?, at week: Double) -> Bool {
+        guard startedAt != nil, week > calledUpTo else { return false }
+        let reached = (milestones ?? []).filter { $0.at > calledUpTo && $0.at <= week + 1e-9 }
+        calledUpTo = week
+        guard let newest = reached.last else { return false }
+        justBuilt = newest.name
+        WKInterfaceDevice.current().play(.success)
+        clearBuilt?.cancel()
+        clearBuilt = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled { justBuilt = nil }
+        }
+        return true
     }
 
     // MARK: - Session
@@ -136,6 +167,8 @@ final class LiveSessionManager: NSObject {
         band = nil
         weekPointsAtStart = weekPoints ?? 0
         startedAt = start
+        calledUpTo = Double(weekPointsAtStart)
+        justBuilt = nil
         phase = .running
         WKInterfaceDevice.current().play(.start)
     }
@@ -227,6 +260,7 @@ final class LiveSessionManager: NSObject {
 
         let week = weekPointsAtStart + Int(sessionPoints)
         let device = WKInterfaceDevice.current()
+        if callOut(profile.milestones, at: exactWeekPoints) { return }
         if profile.weekTarget > 0, weekPointsAtStart + before < profile.weekTarget, week >= profile.weekTarget {
             device.play(.success)
         } else if let band, newBand.rawValue > band.rawValue {
@@ -258,6 +292,8 @@ final class LiveSessionManager: NSObject {
     }
 
     fileprivate func receive(_ new: WatchProfile) {
+        // The iPhone may have counted past something first; its new list no longer has it.
+        if let old = profile, Date() < old.weekEnds { callOut(old.milestones, at: Double(new.weekPoints)) }
         profile = new
         if let data = try? JSONEncoder().encode(new) { UserDefaults.standard.set(data, forKey: Self.profileKey) }
     }
@@ -266,7 +302,8 @@ final class LiveSessionManager: NSObject {
     /// `-demoLive`: a climbing heart rate without a sensor, for looking at the screen in the simulator.
     func runDemo() async {
         receive(WatchProfile(age: 34, gender: .woman, restingHeartRate: 60, weekPoints: 41, weekTarget: 90,
-                             weekEnds: Date().addingTimeInterval(3 * 86_400)))
+                             weekEnds: Date().addingTimeInterval(3 * 86_400),
+                             milestones: [.init(at: 41.6, name: "Lantern"), .init(at: 44, name: "Rowboat"), .init(at: 56, name: "Hen")]))
         begin(at: Date())
         var tick = 0.0
         while !Task.isCancelled, startedAt != nil {

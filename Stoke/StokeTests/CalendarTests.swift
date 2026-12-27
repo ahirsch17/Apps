@@ -23,10 +23,11 @@ final class WeekPeriodTests: XCTestCase {
     }
 
     func testFirstWeekGoalIsProrated() {
-        // Goal 100: install Sunday = 7 days, Wednesday = 4 days, Saturday = 1 day. Week one adds a 5% lift.
+        // Goal 100: install Sunday = 7 days, Wednesday = 4 days, Saturday = 1 day but never less than half a goal. Week one adds a 5% lift.
         XCTAssertEqual(ProgramStore.periodTarget(for: period(installedOn: 4), weeklyTarget: 100, week: 1), 105)
         XCTAssertEqual(ProgramStore.periodTarget(for: period(installedOn: 7), weeklyTarget: 100, week: 1), 60)
-        XCTAssertEqual(ProgramStore.periodTarget(for: period(installedOn: 10), weeklyTarget: 100, week: 1), 15)
+        XCTAssertEqual(ProgramStore.periodTarget(for: period(installedOn: 10), weeklyTarget: 100, week: 1), 53)
+        XCTAssertEqual(ProgramStore.periodTarget(for: period(installedOn: 10), weeklyTarget: 100, week: 1, shortWeekFloor: false), 15, "Installs from before keep the goal they were shown.")
         XCTAssertEqual(ProgramStore.periodTarget(for: period(installedOn: 7), weeklyTarget: 100, week: 2), 57)
     }
 

@@ -7,6 +7,8 @@ struct HarborView: View {
     @Environment(\.dismiss) private var dismiss
     /// Landmark to reveal on open (a goal week the player hasn't seen yet).
     var reveal: HarborLandmark?
+    /// Mid-workout nobody has a hand free: the reveal plays, then goes back to the live screen by itself.
+    var stepsAside = false
 
     @State private var showingReveal = false
     @State private var flyTo: Int?
@@ -68,6 +70,9 @@ struct HarborView: View {
             try? await Task.sleep(for: .seconds(reveal.kind == .raft ? 6.5 : 2.2))
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) { showingReveal = true }
+            guard stepsAside, (try? await Task.sleep(for: .seconds(6))) != nil, showingReveal else { return }
+            programStore.markLandmarksRevealed()
+            dismiss()
         }
     }
 
@@ -87,7 +92,7 @@ struct HarborView: View {
                 tally(.villager, "\(harbor.villagers)", label: "villagers")
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text("\(Int(programStore.weekPoints.rounded(.down)))").font(Logbook.figures(15, .bold)).foregroundStyle(Logbook.ink)
-                    Text("/\(programStore.periodTarget) pts").font(Logbook.text(13)).foregroundStyle(Logbook.inkSoft)
+                    Text("/\(programStore.nextMark ?? programStore.periodTarget) pts").font(Logbook.text(13)).foregroundStyle(Logbook.inkSoft)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -160,7 +165,7 @@ struct LandmarkRevealView: View {
                     if isRaft {
                         rewardLine(.fish, "First catch: \(Int(ShipwreckCamp.firstCatch)) fish")
                         rewardLine(.villager, "A second castaway aboard")
-                        rewardLine(.anchor, "Next week you start mending the village")
+                        rewardLine(.anchor, "The village is yours to mend")
                     } else {
                         rewardLine(.lighthouse, "Landmark \(landmark.index + 1) raised")
                         rewardLine(.villager, "One more villager")

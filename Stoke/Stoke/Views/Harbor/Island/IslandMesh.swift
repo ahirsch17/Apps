@@ -21,8 +21,11 @@ struct IslandMesh {
     var isEmpty: Bool { indices.isEmpty }
     var vertexCount: Int { positions.count }
 
+    /// Colors to use in place of others, so one model can come in several.
+    var recolor: [IslandSwatch: IslandSwatch] = [:]
+
     mutating func paint(_ swatch: IslandSwatch, _ shade: Int = IslandPaint.baseShade) {
-        paint = IslandPaint(swatch, shade)
+        paint = IslandPaint(recolor[swatch] ?? swatch, shade)
     }
 
     mutating func glow() { paint = .glow }

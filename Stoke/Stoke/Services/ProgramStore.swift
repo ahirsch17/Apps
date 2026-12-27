@@ -19,6 +19,8 @@ final class ProgramStore {
         static let onboardingDate = "onboardingDate"
         static let weekNumber = "weekNumber"
         static let weeklyTarget = "weeklyTarget"
+        static let goalRules = "goalRules"
+        static let metGoals = "metGoals"
         static let restingHeartRateBpm = "restingHeartRateBpm"
         static let lastRolloverPeriodEnd = "lastRolloverPeriodEnd"
         static let previousWeekEarned = "previousWeekEarned"
@@ -77,7 +79,8 @@ final class ProgramStore {
         } else {
             // The week turned over while the app was closed; its points wait as unclosed until the refresh closes it.
             let key = HarborWeek.key(for: cache.periodEnd)
-            waiting.append(HarborWeek(points: cache.weekPoints, met: false, closed: false, key: key, activity: activity(forWeekEnding: cache.periodEnd)))
+            waiting.append(HarborWeek(points: cache.weekPoints, met: false, closed: false, key: key, activity: activity(forWeekEnding: cache.periodEnd),
+                                      target: waiting.isEmpty ? periodTarget(for: WeekPeriod.current(onboardingDate: onboardingDate, now: cache.periodEnd), week: weekNumber) : 0))
         }
         unclosedWeeks = waiting
     }
@@ -90,6 +93,15 @@ final class ProgramStore {
     /// The player started from a shipwreck: their first week builds a camp and a raft before the harbor opens.
     /// Only ever set for someone brand new, so an existing island is never rebuilt.
     private(set) var shipwreckStart = false
+
+    /// Which way this install's goals are set. 1 (or nothing saved): a short first week got a sliver of the goal, and
+    /// starting goals were low. 2: a short first week is at least one good session, and starting goals are higher.
+    /// An older install finishes its first week on the goal it was shown, then steps up. See `archivePeriod`.
+    private var goalRules = 2
+    /// Goals that were already met when the weekly goal was changed by hand, by week key. Those weeks keep the goal
+    /// they met, so changing it never takes back a build or a chest.
+    private var metGoals: [String: Int] = [:]
+    private static let currentGoalRules = 2
 
     /// The week this island moved to the food-and-trade economy, as a week key. Weeks up to then never make people
     /// wait for food, so nobody already living there goes missing. 0 for islands that began with it.
@@ -201,13 +213,18 @@ final class ProgramStore {
     }
 
     func periodTarget(for period: WeekPeriod, week: Int) -> Int {
-        Self.periodTarget(for: period, weeklyTarget: weeklyTarget, week: week)
+        metGoals[String(HarborWeek.key(for: period.end))]
+            ?? Self.periodTarget(for: period, weeklyTarget: weeklyTarget, week: week, shortWeekFloor: goalRules >= 2)
     }
 
     /// Week 1: small bump so the ring means something, still reachable for new users.
     /// Static so onboarding shows the exact number Home will show.
-    nonisolated static func periodTarget(for period: WeekPeriod, weeklyTarget: Int, week: Int) -> Int {
-        let base = period.targetForWeek(fullTarget: weeklyTarget)
+    ///
+    /// Signing up on a Saturday used to give a one-day week a seventh of the goal, gone in ten minutes. However short
+    /// the first week is, it now asks for at least half a normal one: about one good session.
+    nonisolated static func periodTarget(for period: WeekPeriod, weeklyTarget: Int, week: Int, shortWeekFloor: Bool = true) -> Int {
+        var base = period.targetForWeek(fullTarget: weeklyTarget)
+        if shortWeekFloor { base = max(base, Int((Double(weeklyTarget) * 0.5).rounded())) }
         guard week == 1 else { return base }
         return Int((Double(base) * 1.05).rounded())
     }
@@ -277,7 +294,8 @@ final class ProgramStore {
                 met: false,
                 closed: false,
                 key: HarborWeek.key(for: pointsPeriodEnd),
-                activity: activity(forWeekEnding: pointsPeriodEnd)
+                activity: activity(forWeekEnding: pointsPeriodEnd),
+                target: waiting.isEmpty ? periodTarget(for: WeekPeriod.current(onboardingDate: onboardingDate, now: pointsPeriodEnd), week: weekNumber) : 0
             ))
             points = 0
         }
@@ -301,17 +319,40 @@ final class ProgramStore {
     }
 
     /// What a finished session did for the island: this week with it, less this week without it.
-    func haul(fromSession points: Double) -> SessionHaul {
-        let now = harbor.economy
+    func haul(fromSession points: Double, activity: HarborActivity = .init()) -> SessionHaul {
+        let now = harbor
         guard points > 0, var inputs = harborMemo?.inputs else { return SessionHaul() }
         inputs.points = max(inputs.points - points, 0)
-        let before = Self.island(from: inputs).economy
+        inputs.met = inputs.met && inputs.points >= inputs.target
+        inputs.activity = inputs.activity.less(activity)
+        let before = Self.island(from: inputs)
+
+        var built: [String] = []
+        if now.landmarks.count > before.landmarks.count { built += now.landmarks.dropFirst(before.landmarks.count).map(\.name) }
+        built += now.completedProjects.dropFirst(before.completedProjects.count).map(\.name)
+        built += now.defenses.built.dropFirst(before.defenses.tier).map(\.name)
+        built += now.branchBuilds.dropFirst(before.branchBuilds.count).map(\.name)
+        if let camp = now.camp, let old = before.camp {
+            built += camp.built.filter { $0 != .raft && !old.isBuilt($0) }.map(camp.name)
+        }
+        let small = HarborKeepsakes.earned(points: before.defenses.points)..<max(HarborKeepsakes.earned(points: now.defenses.points), HarborKeepsakes.earned(points: before.defenses.points))
         return SessionHaul(
-            caught: max(Int((now.caught - before.caught).rounded()), 0),
-            traded: max(Int((now.traded - before.traded).rounded()), 0),
-            planks: max(now.weekTradePlanks - before.weekTradePlanks, 0)
+            caught: max(Int((now.economy.caught - before.economy.caught).rounded()), 0),
+            traded: max(Int((now.economy.traded - before.economy.traded).rounded()), 0),
+            planks: max(now.economy.weekTradePlanks - before.economy.weekTradePlanks, 0),
+            built: built,
+            keepsakes: small.compactMap { HarborKeepsakes.name($0, stage: HarborLayout.landStage(of: now)) },
+            chests: max(now.chests.count - before.chests.count, 0)
         )
     }
+
+    /// What the next points bring, soonest first.
+    func milestones(limit: Int = 14) -> [HarborMilestone] {
+        harbor.milestones(weekPoints: harborWeekPoints, target: periodTarget, limit: limit)
+    }
+
+    /// The number to aim for now: the weekly goal, then each bonus mark. Nil once they're all passed.
+    var nextMark: Int? { GoalMarks.next(points: goalMetThisWeek ? max(weekPoints, Double(periodTarget)) : min(weekPoints, Double(periodTarget) - 0.01), target: periodTarget) }
 
     private static func island(from inputs: HarborInputs) -> HarborState {
         HarborState.compute(
@@ -409,6 +450,9 @@ final class ProgramStore {
         weekNumber = storedWeek == 0 ? 1 : storedWeek
         let storedTarget = defaults.integer(forKey: Keys.weeklyTarget)
         weeklyTarget = storedTarget == 0 ? 52 : storedTarget
+        let storedRules = defaults.integer(forKey: Keys.goalRules)
+        goalRules = storedRules > 0 ? storedRules : onboardingComplete ? 1 : Self.currentGoalRules
+        metGoals = defaults.dictionary(forKey: Keys.metGoals) as? [String: Int] ?? [:]
         let storedTilesRequired = defaults.integer(forKey: Keys.badgeTilesRequired)
         badgeTilesRequired = storedTilesRequired == 0 ? BadgeCycle.tilesRequired(badgeIndex: 0) : storedTilesRequired
         badgeTilesCompleted = max(defaults.integer(forKey: Keys.badgeTilesCompleted), 0)
@@ -490,6 +534,8 @@ final class ProgramStore {
         self.silentWeeksInARow = 0
         self.comebackNoticeTarget = nil
 
+        goalRules = Self.currentGoalRules
+        defaults.set(goalRules, forKey: Keys.goalRules)
         openDoorsThrough = 0
         defaults.set(0, forKey: Keys.openDoorsThrough)
         defaults.removeObject(forKey: Keys.lastRolloverPeriodEnd)
@@ -543,6 +589,7 @@ final class ProgramStore {
         onboardingDate = clock()
         weekNumber = 1
         weeklyTarget = 52
+        metGoals = [:]
         badgeTilesRequired = BadgeCycle.tilesRequired(badgeIndex: 0)
         badgeTilesCompleted = 0
         badgesEarned = 0
@@ -568,8 +615,18 @@ final class ProgramStore {
         persistProfile()
     }
 
-    /// Manual override (injury, travel, or a goal that's clearly off). Applies to the current week too.
+    /// Manual override (injury, travel, or a goal that's clearly off). Applies to the current week too, unless it's
+    /// already met.
     func updateWeeklyTarget(_ target: Int) {
+        var met: [String: Int] = [:]
+        if goalMetThisWeek { met[String(HarborWeek.key(for: currentPeriod.end))] = periodTarget }
+        if let week = unclosedWeeks.first, week.target > 0, week.points >= Double(week.target) { met[String(week.key)] = week.target }
+        if weekPointsAreStale, unclosedWeeks.isEmpty, let pointsPeriodEnd {
+            let goal = periodTarget(for: WeekPeriod.current(onboardingDate: onboardingDate, now: pointsPeriodEnd), week: weekNumber)
+            if harborWeekPoints >= Double(goal) { met[String(HarborWeek.key(for: pointsPeriodEnd))] = goal }
+        }
+        metGoals = met
+        defaults.set(metGoals, forKey: Keys.metGoals)
         weeklyTarget = min(max(target, WeekProgression.minimumTarget), WeekProgression.maximumTarget)
         persistProfile()
     }
@@ -772,7 +829,8 @@ final class ProgramStore {
                 points: $0.pointsEarned,
                 met: $0.metTarget,
                 key: HarborWeek.key(for: $0.endDate),
-                activity: activity(from: $0.startDate, through: $0.endDate)
+                activity: activity(from: $0.startDate, through: $0.endDate),
+                target: $0.periodTarget
             )
         }
 
@@ -795,13 +853,16 @@ final class ProgramStore {
             let end = calendar.startOfDay(for: WeekPeriod.current(onboardingDate: onboardingDate, now: record.dayStart).end)
             byWeek[end, default: 0] += max(record.points, 0)
         }
+        // Only the first waiting week's goal is settled: closing it can change the goal of the ones after.
+        let first = byWeek.keys.min()
         unclosedWeeks = byWeek.keys.sorted().map { end in
             HarborWeek(
                 points: byWeek[end] ?? 0,
                 met: false,
                 closed: false,
                 key: HarborWeek.key(for: end),
-                activity: activity(forWeekEnding: end)
+                activity: activity(forWeekEnding: end),
+                target: end == first ? periodTarget(for: WeekPeriod.current(onboardingDate: onboardingDate, now: end), week: weekNumber) : 0
             )
         }
     }
@@ -1148,7 +1209,13 @@ final class ProgramStore {
                 previousWeekMet: prevMet
             )
             weeklyTarget = result.target
-            nextTargetAfterWeek = result.target
+            if goalRules < Self.currentGoalRules, weekNumber == 1 {
+                // Started under the old, low goals and beat the first one: step up to where a new player starts now.
+                weeklyTarget = max(weeklyTarget, OnboardingCalibrator.startingTarget(age: age, activityLevel: activityLevel))
+            }
+            goalRules = Self.currentGoalRules
+            defaults.set(goalRules, forKey: Keys.goalRules)
+            nextTargetAfterWeek = weeklyTarget
             wasRecalibrated = result.wasRecalibrated
             record.wasRecalibrated = result.wasRecalibrated
             awardBadgeTileProgress()

@@ -24,6 +24,16 @@ struct HarborActivity: Codable, Equatable {
         )
     }
 
+    /// This activity without `other`, for showing what one session added.
+    func less(_ other: HarborActivity) -> HarborActivity {
+        HarborActivity(
+            zoneMinutes: max(zoneMinutes - other.zoneMinutes, 0),
+            intervalSessions: max(intervalSessions - other.intervalSessions, 0),
+            longEasySessions: max(longEasySessions - other.longEasySessions, 0),
+            strengthSessions: max(strengthSessions - other.strengthSessions, 0)
+        )
+    }
+
     static func + (lhs: HarborActivity, rhs: HarborActivity) -> HarborActivity {
         HarborActivity(
             zoneMinutes: lhs.zoneMinutes + rhs.zoneMinutes,

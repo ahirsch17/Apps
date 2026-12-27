@@ -249,11 +249,16 @@ struct SettingsView: View {
 
                 Section {
                     LabeledContent("This week's goal", value: "\(programStore.periodTarget) pts")
-                    LabeledContent("Full-week pace", value: "\(programStore.weeklyTarget) pts")
+                    Stepper(value: Binding(get: { programStore.weeklyTarget }, set: { programStore.updateWeeklyTarget($0) }),
+                            in: WeekProgression.minimumTarget...WeekProgression.maximumTarget, step: 5) {
+                        LabeledContent("Full week", value: "\(programStore.weeklyTarget) pts")
+                    }
                 } header: {
                     Text("Weekly goal")
                 } footer: {
-                    Text("Stoke adjusts this a little after each week. One big week won't suddenly raise it.")
+                    Text(programStore.goalMetThisWeek
+                         ? "You've hit this week's goal, so a change starts next week."
+                         : "Stoke adjusts this a little after each week. One big week won't suddenly raise it.")
                 }
 
                 Section("Reminders") {

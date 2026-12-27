@@ -32,6 +32,8 @@ struct HarborLayout: Equatable {
             /// The raft taking shape on the beach, before it launches.
             case raftFrame(fraction: Double)
             case defense(HarborDefenses.Kind)
+            /// A small thing that turned up along the way.
+            case keepsake(HarborKeepsakes.Kind, level: Int, look: Int)
         }
 
         let id: String
@@ -222,6 +224,12 @@ struct HarborLayout: Equatable {
                 }
                 let position: SIMD3<Float> = kind == .nets ? [spot.x, 0, spot.y] : ground(spot.x, spot.y)
                 placements.append(Placement(id: "defense-\(kind.rawValue)", item: .defense(kind), position: position, yaw: kind == .nets ? 0 : yaw(for: spot)))
+            }
+        }
+
+        if !campStage {
+            for item in HarborKeepsakes.placed(points: state.defenses.points, stage: stage) {
+                placements.append(Placement(id: "keepsake-\(item.index)", item: .keepsake(item.kind, level: item.level, look: item.look), position: ground(item.spot.x, item.spot.y), yaw: yaw(for: item.spot)))
             }
         }
 

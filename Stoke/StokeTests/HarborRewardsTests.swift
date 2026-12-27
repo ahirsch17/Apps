@@ -192,13 +192,13 @@ final class HarborRewardsTests: XCTestCase {
         // Brisk, so it's zone time but not an easy session: two zone chests and no long-haul chest.
         await world.playDay(.brisk(65))
         let pending = world.store.pendingChests
-        XCTAssertEqual(pending.map(\.kind), [.zone, .zone, .weeklyGoal], "195 points also met the week's goal.")
+        XCTAssertEqual(pending.map(\.kind), [.zone, .zone, .weeklyGoal, .extraMile], "195 points also met the week's goal of 100 and passed the mark at 150.")
         let harbor = world.store.harbor
         world.store.markChestsOpened([pending[0].id])
         XCTAssertEqual(world.store.pendingChests.map(\.id), pending.dropFirst().map(\.id))
         XCTAssertEqual(world.store.harbor, harbor, "Opening changes nothing but what's been seen.")
         world.relaunch()
-        XCTAssertEqual(world.store.pendingChests.count, 2, "Opened chests stay opened.")
+        XCTAssertEqual(world.store.pendingChests.count, 3, "Opened chests stay opened.")
     }
 
     // MARK: Side quests

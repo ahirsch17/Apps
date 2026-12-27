@@ -10,6 +10,7 @@ import SwiftData
 ///     -demoLive                     stream fake live heart rate into LiveHeartRateHub every 2 s
 ///     -demoWarmUp                   with -demoLive: start near resting and climb, like the first minutes of a workout
 ///     -demoEndAfter 70              with -demoLive: end the session after this many seconds
+///     -demoFastJog 60               with -demoLive: play an hour's jog at 20 times the speed
 ///     -demoHealthProblem            Watch heart rate looks paused (steps fresh, heart rate 40 h old)
 ///     -demoOnboarding               start at onboarding instead of an onboarded profile
 ///     -demoScreen harbor            harbor | chest | reveal | collection | healthHelp
@@ -127,11 +128,19 @@ enum DemoMode {
         liveTask = Task { @MainActor in
             var tick = 0.0
             let endAfter = value(after: "-demoEndAfter").flatMap(Double.init) ?? .infinity
+            let jog = value(after: "-demoFastJog").flatMap(Double.init) ?? 0
+            var filled = Date().addingTimeInterval(-jog * 60)
             while !Task.isCancelled {
                 if tick * 2 >= endAfter { LiveHeartRateHub.shared.endSession(); return }
                 let effort = arguments.contains("-demoWarmUp") ? min(84 + tick * 1.5, 138) : 138
                 let bpm = effort + 6 * sin(tick / 9) + Double(Int(tick) % 3)
                 LiveHeartRateHub.shared.ingest(bpm: bpm, at: Date(), source: .watch)
+                if jog > 0, tick == 0 { LiveHeartRateHub.shared.handle(.started(at: filled)) }
+                // Minutes already behind us arrive 40 seconds at a time.
+                for _ in 0..<8 where jog > 0 && filled < Date().addingTimeInterval(-6) {
+                    LiveHeartRateHub.shared.ingest(bpm: bpm, at: filled, source: .watch)
+                    filled += 5
+                }
                 tick += 1
                 try? await Task.sleep(for: .seconds(2))
             }

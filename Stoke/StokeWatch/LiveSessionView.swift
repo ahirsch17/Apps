@@ -63,41 +63,65 @@ struct LiveSessionView: View {
     private var running: some View {
         // Once a second so the countdown to the next point moves between readings.
         TimelineView(.periodic(from: .now, by: 1)) { _ in
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(manager.bpm.map(String.init) ?? "––")
-                        .font(.system(size: 46, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                    Image(systemName: "heart.fill")
-                        .foregroundStyle(.red)
-                        .symbolEffect(.pulse, isActive: manager.bpm != nil)
-                    Spacer(minLength: 0)
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text(LiveSessionSummary.pointsText(manager.sessionPoints))
-                            .font(.system(.title2, design: .rounded, weight: .bold))
-                            .foregroundStyle(ember)
+            // Scrolls on the smallest watches instead of squeezing the text.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(manager.bpm.map(String.init) ?? "––")
+                            .font(.system(size: 40, weight: .bold, design: .rounded))
+                            .monospacedDigit()
                             .contentTransition(.numericText())
-                        if let startedAt = manager.startedAt {
-                            Text(startedAt, style: .timer)
-                                .font(.system(.caption, design: .rounded))
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.trailing)
+                            // The timer beside it takes all the width it can get; the heart rate is never the one to give way.
+                            .fixedSize()
+                        Image(systemName: "heart.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.red)
+                            .symbolEffect(.pulse, isActive: manager.bpm != nil)
+                        Spacer(minLength: 0)
+                        VStack(alignment: .trailing, spacing: 0) {
+                            // Tenths matter while the first points come in; later there's no room for them.
+                            Text(manager.sessionPoints < 10 ? LiveSessionSummary.pointsText(manager.sessionPoints) : "+\(Int(manager.sessionPoints))")
+                                .font(.system(.title2, design: .rounded, weight: .bold))
+                                .foregroundStyle(ember)
+                                .contentTransition(.numericText())
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                            if let startedAt = manager.startedAt {
+                                Text(startedAt, style: .timer)
+                                    .font(.system(.caption, design: .rounded))
+                                    .monospacedDigit()
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.trailing)
+                            }
                         }
                     }
+                    progress
+                    if let built = manager.justBuilt {
+                        Label(built, systemImage: "checkmark.circle.fill")
+                            .font(.system(.headline, design: .rounded))
+                            .foregroundStyle(sea)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .transition(.scale.combined(with: .opacity))
+                    } else if let next = manager.nextUp {
+                        HStack {
+                            Text(next.name).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.7)
+                            Spacer(minLength: 4)
+                            if let minutes = next.minutes { Text("\(minutes) min").foregroundStyle(.secondary) }
+                        }
+                        .font(.system(.headline, design: .rounded))
+                    }
+                    if let week = manager.weekPoints, let target = manager.profile?.weekTarget {
+                        weekLine(week, of: target)
+                    }
+                    Button(role: .destructive) {
+                        Task { await manager.stop() }
+                    } label: {
+                        Text("End").frame(maxWidth: .infinity)
+                    }
+                    .controlSize(.small)
+                    .disabled(manager.phase == .ending)
                 }
-                progress
-                if let week = manager.weekPoints, let target = manager.profile?.weekTarget {
-                    weekLine(week, of: target)
-                }
-                Button(role: .destructive) {
-                    Task { await manager.stop() }
-                } label: {
-                    Text("End").frame(maxWidth: .infinity)
-                }
-                .controlSize(.small)
-                .disabled(manager.phase == .ending)
             }
         }
     }
@@ -129,7 +153,7 @@ struct LiveSessionView: View {
     }
 
     private func weekLine(_ week: Int, of target: Int) -> some View {
-        Text("\(week) of \(target) this week")
+        Text(week >= target ? "\(week) this week, goal met" : "\(week) of \(target) this week")
             .font(.footnote)
             .monospacedDigit()
             .foregroundStyle(week >= target ? sea : .secondary)

@@ -90,7 +90,8 @@ final class WatchLiveLink: NSObject {
             restingHeartRate: store.restingHeartRateBpm,
             weekPoints: Int(store.weekPoints.rounded(.down)),
             weekTarget: store.periodTarget,
-            weekEnds: Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: store.currentPeriod.end)) ?? store.currentPeriod.end
+            weekEnds: Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: store.currentPeriod.end)) ?? store.currentPeriod.end,
+            milestones: store.milestones()
         )
         guard profile != lastProfile else { return }
         do {

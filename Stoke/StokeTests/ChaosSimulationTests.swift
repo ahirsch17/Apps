@@ -196,8 +196,8 @@ final class ChaosSimulationTests: XCTestCase {
         var previousPlanks = 0
         var previousLandmarks = 0
         for week in 0..<104 {
-            // 3 tempo days a week = 3 x 40 min x 2 pt = 240 pts: comfortably above every goal up to the 210 ceiling.
-            for day in 0..<7 { await world.playDay([1, 3, 5].contains(day) ? .tempo(40) : nil) }
+            // 3 tempo days a week = 3 x 55 min x 2 pt = 330 pts: above every goal up to the 320 ceiling.
+            for day in 0..<7 { await world.playDay([1, 3, 5].contains(day) ? .tempo(55) : nil) }
 
             let snap = world.snapshot()
             XCTAssertGreaterThanOrEqual(snap.weeks.count, previousWeeks, "History only ever grows (week \(week)).")
@@ -235,6 +235,6 @@ final class ChaosSimulationTests: XCTestCase {
         XCTAssertEqual(closed.weeks.count, 104)
         XCTAssertEqual(closed.landmarks, closed.weeks.filter(\.met).count)
         XCTAssertEqual(Array(closed.chests.prefix(end.chests.count)), end.chests, "Closing the week keeps every chest's id.")
-        XCTAssertEqual(closed.chests.count, end.chests.count + 1, "Plus week 104's goal chest.")
+        XCTAssertEqual(closed.chests.count, end.chests.count, "Week 104's goal chest was already there while it waited.")
     }
 }

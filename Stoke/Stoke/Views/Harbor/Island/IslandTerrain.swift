@@ -152,7 +152,7 @@ enum IslandTerrain {
         var mesh = IslandMesh()
         addCap(&mesh, mass.sand, rows: 12, columns: 64, seed: "district-\(index)", paint: sandPaint)
         var rng = IslandRandom("district-\(index)-\(founder?.rawValue ?? "none")")
-        let blocked = district.spots + HarborLayout.landSlots + HarborLayout.landmarkSlots + [HarborLayout.lookoutSpot, HarborLayout.signalTowerSpot]
+        let blocked = district.spots + HarborKeepsakes.spots(inDistrict: index) + HarborLayout.landSlots + HarborLayout.landmarkSlots + [HarborLayout.lookoutSpot, HarborLayout.signalTowerSpot]
         for k in 0..<46 {
             let a = rng.range(0, 2 * .pi)
             let r = mass.grass.radius * mass.grass.coast(a) * rng.range(0.05, 1).squareRoot() * 0.94
@@ -236,6 +236,7 @@ enum IslandScatter {
         for x in stride(from: Float(-0.4), through: 0.2, by: 0.2) {
             zones.append(Zone(center: [x, 1.98], radius: 0.2))
         }
+        zones += HarborKeepsakes.mainSpots.map { Zone(center: $0, radius: 0.17) }
         return zones
     }()
 

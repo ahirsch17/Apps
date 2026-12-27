@@ -69,6 +69,11 @@ struct SessionHaul: Equatable {
     var caught = 0
     var traded = 0
     var planks = 0
+    /// What the workout put on the island, biggest first.
+    var built: [String] = []
+    /// Small things that turned up along the way.
+    var keepsakes: [String] = []
+    var chests = 0
 
     /// One plain line for the recap, or nil when no boat went out.
     var line: String? {

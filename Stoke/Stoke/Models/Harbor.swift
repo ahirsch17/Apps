@@ -9,13 +9,16 @@ struct HarborWeek: Equatable, Codable {
     /// The week's last day as yyyymmdd. Seeds that week's chests, so it must never change once the week exists.
     var key: Int = 0
     var activity: HarborActivity = .init()
+    /// The week's goal. 0 when it isn't known (saved by an older version).
+    var target: Int = 0
 
-    init(points: Double, met: Bool, closed: Bool = true, key: Int = 0, activity: HarborActivity = .init()) {
+    init(points: Double, met: Bool, closed: Bool = true, key: Int = 0, activity: HarborActivity = .init(), target: Int = 0) {
         self.points = points
         self.met = met
         self.closed = closed
         self.key = key
         self.activity = activity
+        self.target = target
     }
 
     init(from decoder: Decoder) throws {
@@ -25,6 +28,7 @@ struct HarborWeek: Equatable, Codable {
         closed = try c.decodeIfPresent(Bool.self, forKey: .closed) ?? true
         key = try c.decodeIfPresent(Int.self, forKey: .key) ?? 0
         activity = try c.decodeIfPresent(HarborActivity.self, forKey: .activity) ?? .init()
+        target = try c.decodeIfPresent(Int.self, forKey: .target) ?? 0
     }
 
     static func key(for periodEnd: Date, calendar: Calendar = .current) -> Int {
@@ -120,8 +124,8 @@ struct HarborState: Equatable {
     /// Who works, what they caught, and what the trader made of it.
     var economy = HarborEconomy()
 
-    /// The first week of a shipwreck start: only the camp is shown and nothing can raid it.
-    var isCampStage: Bool { camp?.isActive == true }
+    /// A shipwreck start before the camp is finished: only the camp is shown.
+    var isCampStage: Bool { camp?.isActive == true && camp?.isFinished == false }
 
     var projectFraction: Double {
         guard currentProject.planks > 0 else { return 0 }
@@ -130,14 +134,14 @@ struct HarborState: Equatable {
 
     var planksToGo: Int { max(currentProject.planks - currentPlanks, 0) }
 
-    /// How far into the next point the effort is, 0..<1: camp points in a shipwreck's first week, planks after.
+    /// How far into the next point the effort is, 0..<1: camp points until the camp is finished, planks after.
     var nextPointFraction: Double {
         guard isCampStage, let camp else { return nextPlankFraction }
         return camp.points - camp.points.rounded(.down)
     }
 
     var nextLandmark: HarborLandmark {
-        if isCampStage, camp?.launched != true { return ShipwreckCamp.raftLandmark(founder: founder) }
+        if camp?.isActive == true, camp?.launched != true { return ShipwreckCamp.raftLandmark(founder: founder) }
         return Self.landmark(listIndex: landmarks.count, raftFirst: landmarks.first?.kind == .raft, founder: founder)
     }
 
@@ -185,9 +189,9 @@ struct HarborState: Equatable {
     ///   - currentWeekMet: this week's goal is met and counts (earlier weeks are closed, so the goal isn't stale).
     ///   - founder: biases what gets built and how fish and sharks behave. Never how many planks effort lays.
     ///   - playerID: seeds every chest, so contents are unique per person and identical on every launch.
-    ///   - shipwreck: the player started from a wreck. Their first week builds the camp instead of the harbor,
-    ///     brings no sharks, and its goal launches the raft as the first landmark.
-    ///   - currentWeekTarget: this week's goal, used only to draw the raft's progress in the first week.
+    ///   - shipwreck: the player started from a wreck. Their first points build the camp and the rest the harbor.
+    ///     The first week brings no sharks, and its goal launches the raft as the first landmark.
+    ///   - currentWeekTarget: this week's goal: the raft's progress, a small first camp, and the marks past the goal.
     ///   - openDoorsThrough: weeks up to this key never make newcomers wait for food. Set for islands that were
     ///     lived on before food mattered, so nobody already there goes missing.
     static func compute(
@@ -216,10 +220,19 @@ struct HarborState: Equatable {
         case .waiting: max(unclosedWeeks[0].points, 0)
         case .current: max(currentWeekPoints, 0)
         }
+        let wreckTarget: Double = switch wreckWeek {
+        case .none: 0
+        case .closed: Double(closedWeeks[0].target)
+        case .waiting: Double(unclosedWeeks[0].target)
+        case .current: currentWeekTarget
+        }
+        let campCost = ShipwreckCamp.cost(target: wreckTarget)
+        /// First-week points left over once the camp stood. They build the harbor like any others.
+        let pastCamp = max(wreckPoints - campCost, 0)
         let raftLaunched = (wreckWeek == .closed && closedWeeks[0].met) || (wreckWeek == .current && currentWeekMet)
 
         var lifetime = 0.0
-        // Points that build the harbor: everything but a shipwreck's first week.
+        // Points that build the harbor: everything but a shipwreck's camp.
         var harborLifetime = 0.0
         var landmarkCount = 0
         var sharks = 0
@@ -236,11 +249,11 @@ struct HarborState: Equatable {
 
         var works = IslandWorks(founder: founder, people: startingVillagers, raftFirst: raftLaunched)
         func earn(week: HarborWeek, key: Int, goalMet: Bool, quests: Bool = true) {
-            let earned = HarborChest.earned(weekKey: key, activity: week.activity, goalMet: goalMet, playerID: playerID)
+            let earned = HarborChest.earned(weekKey: key, activity: week.activity, goalMet: goalMet, marks: goalMet ? GoalMarks.reached(points: week.points, target: week.target) : 0, playerID: playerID)
             chests += earned
             collection.add(earned)
             bonusPlanks = collection.duplicatePlanks
-            // Side quests open with the harbor, after a shipwreck's first week.
+            // Side quests open with the harbor, once a shipwreck's camp is finished.
             guard quests else { return }
             for quest in SideQuest.allCases where quest.isDone(in: week.activity) {
                 let tier = branchTiers[quest.branch, default: 0]
@@ -250,15 +263,15 @@ struct HarborState: Equatable {
         }
 
         for (index, week) in closedWeeks.enumerated() {
-            let points = max(week.points, 0)
             let isWreck = wreckWeek == .closed && index == 0
+            let points = isWreck ? pastCamp : max(week.points, 0)
             // Sharks that arrived after earlier misses cut this week's catch; defenses built so far cut what they take.
-            let defending = HarborDefenses.tier(for: harborLifetime + (isWreck ? 0 : points))
+            let defending = HarborDefenses.tier(for: harborLifetime + points)
             let key = week.key != 0 ? week.key : index + 1
-            lifetime += points
-            earn(week: week, key: key, goalMet: week.met, quests: !isWreck)
-            // The camp doesn't fish yet: its only catch is what the raft brings back.
-            if !isWreck {
+            lifetime += max(week.points, 0)
+            earn(week: week, key: key, goalMet: week.met, quests: !isWreck || pastCamp > 0)
+            // The camp itself doesn't fish.
+            if points > 0 || !isWreck {
                 works.openDoors = key <= openDoorsThrough
                 works.play(points: points, from: harborLifetime, bonusPlanks: bonusPlanks, landmarks: landmarkCount, sharks: sharks, plainSharks: plainSharks, defenses: defending)
                 harborLifetime += points
@@ -276,18 +289,19 @@ struct HarborState: Equatable {
             works.eat()
         }
 
+        // A waiting week whose goal is known keeps the chests it showed; only its landmark waits for the week to close.
         // Each open week is played with the duplicates known by its own end, just as it will be once it closes.
         var bonusByOpenWeek: [Int] = []
         for (index, week) in unclosedWeeks.enumerated() {
             defer { bonusByOpenWeek.append(bonusPlanks) }
-            earn(week: week, key: week.key != 0 ? week.key : 100_000 + index, goalMet: false, quests: !(wreckWeek == .waiting && index == 0))
+            earn(week: week, key: week.key != 0 ? week.key : 100_000 + index, goalMet: week.target > 0 && week.points >= Double(week.target), quests: !(wreckWeek == .waiting && index == 0) || pastCamp > 0)
         }
-        let current = HarborWeek(points: currentWeekPoints, met: currentWeekMet, closed: false, key: currentWeekKey, activity: currentActivity)
-        earn(week: current, key: currentWeekKey != 0 ? currentWeekKey : 999_999, goalMet: currentWeekMet, quests: wreckWeek != .current)
+        let current = HarborWeek(points: currentWeekPoints, met: currentWeekMet, closed: false, key: currentWeekKey, activity: currentActivity, target: Int(currentWeekTarget))
+        earn(week: current, key: currentWeekKey != 0 ? currentWeekKey : 999_999, goalMet: currentWeekMet, quests: wreckWeek != .current || pastCamp > 0)
 
         let waiting = max(unclosedPoints, 0) + unclosedWeeks.reduce(0) { $0 + max($1.points, 0) }
         let thisWeek = max(currentWeekPoints, 0) + waiting
-        let thisWeekForHarbor = thisWeek - (wreckWeek == .waiting || wreckWeek == .current ? wreckPoints : 0)
+        let thisWeekForHarbor = thisWeek - (wreckWeek == .waiting || wreckWeek == .current ? wreckPoints - pastCamp : 0)
         harborLifetime += thisWeekForHarbor
         let defenses = HarborDefenses(points: harborLifetime)
         // The first week still open starts from settled history, so its trade is final. Weeks after it might still
@@ -301,13 +315,12 @@ struct HarborState: Equatable {
             laidSoFar += points
         }
         if unclosedPoints > 0 { playOpen(unclosedPoints, bonus: bonusPlanks) }
-        for (index, week) in unclosedWeeks.enumerated() where !(wreckWeek == .waiting && index == 0) {
-            playOpen(max(week.points, 0), bonus: bonusByOpenWeek[index])
+        for (index, week) in unclosedWeeks.enumerated() {
+            playOpen(wreckWeek == .waiting && index == 0 ? pastCamp : max(week.points, 0), bonus: bonusByOpenWeek[index])
             tradeIsFinal = false
         }
-        if wreckWeek == .waiting { tradeIsFinal = false }
         works.startCounting()
-        if wreckWeek != .current { playOpen(max(currentWeekPoints, 0), bonus: bonusPlanks) }
+        playOpen(wreckWeek == .current ? pastCamp : max(currentWeekPoints, 0), bonus: bonusPlanks)
         lifetime += thisWeek
         if currentWeekMet {
             landmarkCount += 1
@@ -319,6 +332,7 @@ struct HarborState: Equatable {
             founder: founder,
             isActive: wreckWeek != .closed,
             points: wreckPoints,
+            cost: campCost,
             launched: raftLaunched,
             raftFraction: raftLaunched ? 1
                 : wreckWeek == .current && currentWeekTarget > 0 ? min(wreckPoints / currentWeekTarget, 0.95)

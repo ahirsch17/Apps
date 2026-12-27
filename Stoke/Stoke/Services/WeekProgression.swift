@@ -17,7 +17,7 @@ enum LapsePolicy {
 enum WeekProgression {
     static let minimumTarget = 30
     static var maximumTarget: Int { hardCap }
-    private static let hardCap = 210
+    private static let hardCap = 320
     /// After two missed weeks in a row the goal steps down so it stays winnable.
     private static let missEaseFactor = 0.92
 
