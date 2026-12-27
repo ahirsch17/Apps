@@ -1,6 +1,13 @@
 const crypto = require('crypto');
 
-const DEMO_KEY = process.env.SPARQ_DEMO_KEY || 'sparq-vt-pilot-encryption-demo-key-32b!';
+// The key comes from the environment, never from the source. Production refuses to start without it.
+// Local development gets a random key per run, so nothing can be decrypted with a key from the repo.
+const DEMO_KEY = process.env.SPARQ_DEMO_KEY || (() => {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('SPARQ_DEMO_KEY must be set in production.');
+  }
+  return crypto.randomBytes(32).toString('hex');
+})();
 
 function encryptPayload(obj, context = '') {
   const iv = crypto.randomBytes(12);

@@ -48,5 +48,6 @@ Use your Mac's LAN IP instead of `localhost` on a physical device.
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `SPARQ_SEED_MODE` | `true` | Seed-backed v1 API |
-| `JWT_SECRET` | demo secret | JWT signing (change in real deploys) |
+| `JWT_SECRET` | random per run | JWT signing. Required in production; the server refuses to start without it |
+| `SPARQ_DEMO_KEY` | random per run | Payload encryption. Required in production |
 | `DATABASE_URL` | unset | Optional Postgres for legacy routes |

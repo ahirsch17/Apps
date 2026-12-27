@@ -3,7 +3,14 @@ const jwt = require('jsonwebtoken');
 const defaultStore = require('./dataStore');
 const { encryptPayload, decryptPayload } = require('./crypto');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'sparq-demo-jwt-secret-vt-pilot';
+// Never ship a known signing key. Production must provide JWT_SECRET; local dev gets a random secret per run,
+// which logs everyone out on restart but can't be forged from the source code.
+const JWT_SECRET = process.env.JWT_SECRET || (() => {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be set in production.');
+  }
+  return require('crypto').randomBytes(32).toString('hex');
+})();
 
 function signSession(userId, email) {
   const token = jwt.sign({ sub: userId, email }, JWT_SECRET, { expiresIn: '7d' });
