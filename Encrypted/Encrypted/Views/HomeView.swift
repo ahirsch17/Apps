@@ -6,17 +6,14 @@ struct HomeView: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Text("ENCRYPTED")
-                .font(.custom("AmericanTypewriter-CondensedBold", fixedSize: 58))
-                .tracking(3)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 4)
-                .background(Theme.paper)
-                .rotationEffect(.degrees(-2))
-                .padding(.top, 24)
+            // Nine letters on the game's nine cards.
+            Image("Wordmark")
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: 216)
+                .shadow(color: .black.opacity(0.6), radius: 14, y: 6)
+                .padding(.top, 28)
+                .accessibilityLabel("Encrypted")
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             if store.canContinue {

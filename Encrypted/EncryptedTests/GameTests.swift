@@ -125,4 +125,66 @@ final class GameTests: XCTestCase {
         XCTAssertEqual(again.game?.cards, store.game?.cards)
         XCTAssertEqual(again.game?.phase, .passToEncoder)
     }
+
+    /// Three hundred random games, closing and reopening the app at random moments, checking the rules after every move.
+    @MainActor func testRandomGamesSurviveClosingTheAppAtAnyMoment() {
+        let defaults = UserDefaults(suiteName: "encrypted.play")!
+        defaults.removePersistentDomain(forName: "encrypted.play")
+        var store = GameStore(defaults: defaults)
+        store.players = players
+        var endings = Set<String>()
+        for round in 0..<300 {
+            store.turnSeconds = round % 3 == 0 ? 60 : nil
+            store.start()
+            XCTAssertEqual(store.game?.cards.count, 25)
+            var moves = 0
+            while let game = store.game, game.phase != .over {
+                moves += 1
+                guard moves < 400 else { return XCTFail("round \(round) never ends") }
+                if Int.random(in: 0..<12) == 0 {
+                    let before = game
+                    store = GameStore(defaults: defaults)
+                    XCTAssertTrue(store.canContinue)
+                    XCTAssertNotEqual(store.game?.phase, .clue, "the secret board stays hidden after reopening")
+                    XCTAssertEqual(store.game?.cards, before.cards)
+                    XCTAssertEqual(store.game?.turn, before.turn)
+                    continue
+                }
+                switch game.phase {
+                case .passToEncoder, .passToTeam: store.openPhone()
+                case .clue: store.give("orbit", Int.random(in: 1...4))
+                case .guess:
+                    if game.guessesMade > 0, Int.random(in: 0..<4) == 0 { store.endTurn(); break }
+                    let id = game.cards.filter { !$0.revealed }.randomElement()!.id
+                    store.open(card: id)
+                    store.open(card: id)
+                    XCTAssertEqual(store.game!.cards.filter(\.revealed).count, game.cards.filter(\.revealed).count + 1, "a double tap opens one card")
+                    store.flash = nil
+                case .over: break
+                }
+            }
+            let end = store.game!
+            XCTAssertNotNil(end.winner)
+            XCTAssertFalse(store.canContinue)
+            if end.ending == .foundAll { XCTAssertEqual(end.left(end.winner!), 0) }
+            endings.insert("\(end.ending!)")
+        }
+        XCTAssertEqual(endings.count, 2)
+        store.players = Array(players.prefix(3))
+        XCTAssertFalse(Roster.isReady(store.players))
+    }
+
+    @MainActor func testATurnThatRanOutWhileTheAppWasClosedPasses() {
+        let defaults = UserDefaults(suiteName: "encrypted.timer")!
+        defaults.removePersistentDomain(forName: "encrypted.timer")
+        let store = GameStore(defaults: defaults)
+        store.players = players
+        store.turnSeconds = 0
+        store.start(); store.openPhone(); store.give("orbit", 2); store.openPhone()
+        let team = store.game?.turn
+        let again = GameStore(defaults: defaults)
+        again.tick()
+        XCTAssertEqual(again.game?.turn, team?.opposite)
+        XCTAssertEqual(again.game?.phase, .passToEncoder)
+    }
 }
