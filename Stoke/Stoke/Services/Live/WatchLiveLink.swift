@@ -20,7 +20,10 @@ final class WatchLiveLink: NSObject {
         case failed(String)
     }
 
-    private(set) var isPaired = false
+    /// iOS takes a moment after launch to say, so it starts from last time's answer and the start button doesn't change
+    /// under anyone's thumb.
+    private(set) var isPaired = UserDefaults.standard.object(forKey: WatchLiveLink.pairedKey) as? Bool ?? true
+    private static let pairedKey = "live.watchPaired"
     private(set) var isWatchAppInstalled = false
     private(set) var lastStartError: String?
 
@@ -105,6 +108,7 @@ final class WatchLiveLink: NSObject {
     private func refreshPairing() {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         isPaired = WCSession.default.isPaired
+        UserDefaults.standard.set(isPaired, forKey: Self.pairedKey)
         isWatchAppInstalled = WCSession.default.isWatchAppInstalled
     }
 

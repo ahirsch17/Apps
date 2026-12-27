@@ -164,6 +164,8 @@ struct InkGauge: View {
     var pace: Double?
     var tint: Color = Logbook.ink
     var height: CGFloat = 14
+    /// Small marks along the way, 0...1.
+    var ticks: [Double] = []
 
     var body: some View {
         GeometryReader { proxy in
@@ -174,6 +176,12 @@ struct InkGauge: View {
                 Capsule()
                     .fill(tint)
                     .frame(width: f > 0 ? max(w * f, height) : 0)
+                ForEach(ticks, id: \.self) { tick in
+                    Circle()
+                        .fill(f > tick ? Logbook.paper : Logbook.inkSoft)
+                        .frame(width: 5, height: 5)
+                        .offset(x: w * tick - 2.5)
+                }
                 if let pace, pace > 0.02, pace < 0.98 {
                     Capsule()
                         .fill(f > pace ? Logbook.paper : Logbook.ink)

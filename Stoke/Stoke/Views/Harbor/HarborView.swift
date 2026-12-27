@@ -12,6 +12,8 @@ struct HarborView: View {
 
     @State private var showingReveal = false
     @State private var flyTo: Int?
+    /// Folded to begin with: people open this screen to look at the island.
+    @State private var showsLife = false
 
     var body: some View {
         let harbor = programStore.harbor
@@ -30,7 +32,9 @@ struct HarborView: View {
                         BuildingNowRow(harbor: harbor, weekPoints: Int(programStore.weekPoints.rounded(.down)), weekGoal: programStore.periodTarget)
                         if !harbor.isCampStage {
                             InkRule()
-                            IslandLifeRow(harbor: harbor)
+                            IslandLifeRow(harbor: harbor, isOpen: showsLife)
+                                .opens { withAnimation(.easeOut(duration: 0.25)) { showsLife.toggle() } }
+                                .accessibilityHint(showsLife ? "Hides the details" : "Shows who does what")
                         }
                         InkRule()
                         HStack(alignment: .firstTextBaseline) {

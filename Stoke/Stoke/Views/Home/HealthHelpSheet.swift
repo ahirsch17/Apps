@@ -4,13 +4,14 @@ import UIKit
 /// One line on Home. Never expands in place: the details open in `HealthHelpSheet`, so nothing above it moves.
 struct HealthWarningBanner: View {
     let problem: HealthProblem
+    var device: HealthDevice?
     let onTap: () -> Void
 
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 10) {
                 InkIconView(.warning, size: 18, color: Logbook.signal, weight: 1.8)
-                Text(Self.headline(problem))
+                Text(Self.headline(problem, device: device))
                     .font(Logbook.text(14, .medium))
                     .foregroundStyle(Logbook.ink)
                     .lineLimit(2)
@@ -30,7 +31,8 @@ struct HealthWarningBanner: View {
         .accessibilityHint("Shows how to fix it")
     }
 
-    static func headline(_ problem: HealthProblem) -> String {
+    static func headline(_ problem: HealthProblem, device: HealthDevice? = nil) -> String {
+        if let device, device != .appleWatch { return "No heart rate from your \(device.name) lately." }
         switch problem {
         case .watchHeartRatePaused: return "Watch paused heart rate. Workouts still count."
         case .stale: return "No heart rate from the Watch lately."
@@ -44,20 +46,21 @@ struct HealthHelpSheet: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     let problem: HealthProblem
+    var device: HealthDevice?
     var onStartWatch: (() -> Void)?
     var onFullCheck: (() -> Void)?
 
-    private var copy: HealthAccessHelpCard { HealthAccessHelpCard(problem: problem) }
+    private var copy: HealthAccessHelpCard { HealthAccessHelpCard(problem: problem, device: device) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(Self.title(problem))
+                Text(Self.title(problem, device: device))
                     .font(Logbook.heading(28))
                     .foregroundStyle(Logbook.ink)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text(Self.explanation(problem))
+                Text(Self.explanation(problem, device: device))
                     .font(Logbook.text(15))
                     .foregroundStyle(Logbook.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
@@ -120,7 +123,8 @@ struct HealthHelpSheet: View {
         .preferredColorScheme(.light)
     }
 
-    static func title(_ problem: HealthProblem) -> String {
+    static func title(_ problem: HealthProblem, device: HealthDevice? = nil) -> String {
+        if let device, device != .appleWatch { return "Your \(device.name) hasn't synced lately" }
         switch problem {
         case .watchHeartRatePaused: return "Your Watch stopped logging heart rate"
         case .stale: return "Heart rate stopped coming in"
@@ -129,7 +133,10 @@ struct HealthHelpSheet: View {
         }
     }
 
-    static func explanation(_ problem: HealthProblem) -> String {
+    static func explanation(_ problem: HealthProblem, device: HealthDevice? = nil) -> String {
+        if let device, device != .appleWatch {
+            return "Stoke reads your \(device.name) through Apple Health, and nothing new has arrived. Late workouts still count once they do."
+        }
         switch problem {
         case .watchHeartRatePaused:
             return "This is usually Low Power Mode. Your steps still sync, and starting a workout in Stoke turns the sensor back on."

@@ -152,6 +152,17 @@ enum HarborKeepsakes {
 enum GoalMarks {
     static let maxMarks = 10
 
+    /// Small wins on the way to the weekly goal.
+    static let checkpoints: [(share: Double, name: String)] = [
+        (0.25, "A quarter of your goal"), (0.5, "Halfway to your goal"), (0.75, "Three quarters of your goal"),
+    ]
+
+    /// Checkpoints behind you this week.
+    static func checkpointsPassed(points: Double, target: Int) -> Int {
+        guard target > 0 else { return 0 }
+        return checkpoints.filter { points + 1e-9 >= $0.share * Double(target) }.count
+    }
+
     static func step(target: Int) -> Int { max(Int((Double(target) * 0.5).rounded()), 30) }
 
     static func reached(points: Double, target: Int) -> Int {
@@ -206,6 +217,9 @@ extension HarborState {
         }
         if let next = defenses.next {
             list.append(HarborMilestone(at: offset + HarborDefenses.thresholds[next.rawValue], name: next.name))
+        }
+        for checkpoint in GoalMarks.checkpoints where target > 0 {
+            list.append(HarborMilestone(at: checkpoint.share * Double(target), name: checkpoint.name))
         }
         if let mark = GoalMarks.next(points: weekPoints, target: target) {
             list.append(HarborMilestone(at: Double(mark), name: mark == target ? nextLandmark.name : "Bonus chest"))

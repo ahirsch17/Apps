@@ -3,7 +3,26 @@ import simd
 
 /// The animals that move in. Small, round and easy to tell apart from across the island. Each faces +z.
 extension HarborModels {
-    static func animal(_ animal: HarborAnimal) -> Entity {
+    /// How big each one stands next to a villager. Small ones are still a little larger than life, to be seen from
+    /// across the island, but a squirrel never looks anyone in the eye.
+    private static func islandScale(_ species: HarborAnimal.Species) -> Float {
+        switch species {
+        case .rabbit, .duckling, .squirrel, .owl, .frog: 0.5
+        case .cat, .hedgehog: 0.55
+        case .heron, .otter: 0.6
+        case .fox, .flamingo, .swan: 0.65
+        case .turtle, .penguin, .badger, .peacock: 0.7
+        case .dog: 0.77
+        case .sheep, .pig, .seal: 0.85
+        case .donkey: 1
+        case .deer: 1.1
+        case .cow: 1.15
+        case .bear: 1.4
+        }
+    }
+
+    /// `onIsland` sizes it to live among people. Without it every kind comes out about as big, for its picture.
+    static func animal(_ animal: HarborAnimal, onIsland: Bool = false) -> Entity {
         var m = IslandMesh()
         let coats: [(IslandSwatch, IslandSwatch)] = switch animal.species {
         case .rabbit: [(.white, .pink), (.wood, .paper), (.ink, .silver)]
@@ -212,9 +231,8 @@ extension HarborModels {
             }
             wear(outfit, &m, at: xf(0, y + r * 0.62, z - r * 0.1, pitch: -0.16, scale: SIMD3(repeating: r)))
         }
-        // Seen from across the island, so a little larger than life.
         let root = finish(m, name: "animal")
-        root.children.first?.scale = SIMD3(repeating: 1.55)
+        root.children.first?.scale = SIMD3(repeating: onIsland ? islandScale(animal.species) : 1.55)
         return root
     }
 

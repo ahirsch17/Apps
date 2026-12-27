@@ -5,6 +5,7 @@ import UIKit
 struct HealthAccessHelpCard: View {
     @Environment(\.openURL) private var openURL
     let problem: HealthProblem
+    var device: HealthDevice?
     var onCheckAgain: (() -> Void)?
     var onFullCheck: (() -> Void)?
 
@@ -105,8 +106,12 @@ struct HealthAccessHelpCard: View {
         )
     }
 
-    init(problem: HealthProblem, onCheckAgain: (() -> Void)? = nil, onFullCheck: (() -> Void)? = nil) {
+    /// Set when they wear something other than an Apple Watch.
+    private var band: HealthDevice? { device == .appleWatch ? nil : device }
+
+    init(problem: HealthProblem, device: HealthDevice? = nil, onCheckAgain: (() -> Void)? = nil, onFullCheck: (() -> Void)? = nil) {
         self.problem = problem
+        self.device = device
         self.onCheckAgain = onCheckAgain
         self.onFullCheck = onFullCheck
     }
@@ -123,11 +128,12 @@ struct HealthAccessHelpCard: View {
     }
 
     var message: String {
+        if let band { return "Nothing new from your \(band.name) has reached Apple Health. It counts as soon as it does." }
         switch problem {
         case .stale(let last):
             return "Health is connected, but nothing new since \(last.formatted(.dateTime.month(.abbreviated).day().hour().minute())). Wear the Watch and sync. Later readings still count."
         case .nothingAtAll:
-            return "Apple Health has no heart rate Stoke can read. Turn Heart Rate on for Stoke and sync your Watch."
+            return "Apple Health has no heart rate Stoke can read. Turn Heart Rate on for Stoke, and sync your Watch or band."
         case .heartRateQuiet(_, let workout):
             if let workout {
                 return "Stoke sees a workout from \(workout.formatted(.dateTime.month(.abbreviated).day().hour().minute())). Recorded lifts still move your week even when continuous heart rate is sparse. Check that Heart Rate and Workouts are on for Stoke in Health."
@@ -140,6 +146,7 @@ struct HealthAccessHelpCard: View {
     }
 
     var steps: [String] {
+        if let band { return band.syncSteps }
         switch problem {
         case .stale:
             return [
@@ -150,7 +157,8 @@ struct HealthAccessHelpCard: View {
         case .nothingAtAll:
             return [
                 "In Health, tap your picture, then Apps, then Stoke. Tap Turn On All.",
-                "Check that your Watch is connected.",
+                "Apple Watch: check that it's connected.",
+                "Garmin, Whoop, Hume or another band: turn on Apple Health in its app, then open that app so it syncs.",
             ]
         case .heartRateQuiet:
             return [

@@ -53,6 +53,19 @@ final class LiveHeartRateHub {
     private(set) var sessionStartedAt: Date?
     private var lastEndedAt: Date?
 
+    /// Heart rate from here up means someone is exercising. 0 until the player's zones are known.
+    @ObservationIgnored var effortBpm = 0.0
+    /// The player asked to go live with a band, so its next reading starts the session whatever it says.
+    @ObservationIgnored private var bandExpected = false
+    /// A band can broadcast all day, so on its own it only starts a session after this much steady effort.
+    static let effortBeforeAutoStart: TimeInterval = 2 * 60
+    /// And a band session with no effort for this long is over: they're just wearing it.
+    static let bandIdleLimit: TimeInterval = 30 * 60
+    /// With two devices streaming, the one on screen stays until it has been quiet this long.
+    static let sourceSwitchAfter: TimeInterval = 10
+
+    func expectBand() { bandExpected = true }
+
     /// The last session that ran long enough to be worth a look back. Home shows it until it's dismissed.
     struct FinishedSession: Codable, Equatable {
         let start: Date
@@ -114,7 +127,7 @@ final class LiveHeartRateHub {
         let sample = Sample(bpm: bpm, at: date, source: source)
         samples.insert(sample, at: index)
         // Late delivery of an older reading doesn't change what's showing now.
-        if latest.map({ $0.at <= date }) ?? true { latest = sample }
+        if latest.map({ $0.at <= date && ($0.source == source || date.timeIntervalSince($0.at) > Self.sourceSwitchAfter) }) ?? true { latest = sample }
         openSessionIfNeeded(at: date, source: source, index: index)
         persistIfDue()
         onSamplesChanged?()
@@ -144,6 +157,7 @@ final class LiveHeartRateHub {
         let end = date ?? clock()
         if let sessionStartedAt, end < sessionStartedAt { return }
         lastEndedAt = max(lastEndedAt ?? .distantPast, end)
+        bandExpected = false
         guard let started = sessionStartedAt else { return }
         // Time ran until the last reading, not until someone remembered to press End.
         let lastReading = latest.map { min(max($0.at, started), end) } ?? started
@@ -157,8 +171,24 @@ final class LiveHeartRateHub {
 
     /// Closes a session nothing has been heard from for `dropoutTolerance`, as of its last reading.
     func endSessionIfAbandoned() {
-        guard let sessionStartedAt, !sessionActive else { return }
-        endSession(at: max(latest?.at ?? sessionStartedAt, sessionStartedAt))
+        guard let sessionStartedAt else { return }
+        if !sessionActive {
+            endSession(at: max(latest?.at ?? sessionStartedAt, sessionStartedAt))
+        } else if let lastEffort = idleBandSince(sessionStartedAt) {
+            endSession(at: lastEffort)
+        }
+    }
+
+    /// When effort last showed in a band session that has gone idle, or nil if it hasn't. The Watch ends its own.
+    private func idleBandSince(_ started: Date) -> Date? {
+        guard effortBpm > 0, case .bluetooth = latest?.source else { return nil }
+        let now = clock()
+        guard now.timeIntervalSince(started) >= Self.bandIdleLimit else { return nil }
+        for sample in samples.reversed() {
+            if sample.at <= started { break }
+            if sample.bpm >= effortBpm { return now.timeIntervalSince(sample.at) >= Self.bandIdleLimit ? sample.at : nil }
+        }
+        return started
     }
 
     /// Live samples in `from ..< to`, shaped like Health readings. While readings are arriving the newest one counts
@@ -217,15 +247,29 @@ final class LiveHeartRateHub {
         if let started = sessionStartedAt {
             // Quiet for too long: that session is over and this reading begins another.
             let lastHeard = index > 0 ? max(samples[index - 1].at, started) : started
-            if index == samples.count - 1, date.timeIntervalSince(lastHeard) > Self.dropoutTolerance {
-                sessionStartedAt = date
-            }
-            return
+            guard index == samples.count - 1, date.timeIntervalSince(lastHeard) > Self.dropoutTolerance else { return }
+            sessionStartedAt = nil
         }
         // A backlog arriving long after the fact is history, not a workout happening now.
         guard clock().timeIntervalSince(date) <= Self.liveWindow else { return }
         if let lastEndedAt, date < lastEndedAt.addingTimeInterval(source == .watch ? Self.reopenAfterEnd : 0) { return }
-        sessionStartedAt = date
+        guard case .bluetooth = source, !bandExpected, effortBpm > 0 else {
+            sessionStartedAt = date
+            return
+        }
+        guard let effortBegan = steadyEffort(endingAt: index, source: source), date.timeIntervalSince(effortBegan) >= Self.effortBeforeAutoStart else { return }
+        sessionStartedAt = effortBegan
+    }
+
+    /// When the unbroken run of effort that includes sample `index` began, or nil if that sample isn't effort.
+    private func steadyEffort(endingAt index: Int, source: LiveHeartRateSource) -> Date? {
+        var began: Date?
+        for sample in samples[...index].reversed() where sample.source == source {
+            if let lastEndedAt, sample.at <= lastEndedAt { break }
+            guard sample.bpm >= effortBpm, began.map({ $0.timeIntervalSince(sample.at) <= Self.liveWindow }) ?? true else { break }
+            began = sample.at
+        }
+        return began
     }
 
     // MARK: - Saving

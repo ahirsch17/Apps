@@ -81,9 +81,15 @@ final class HealthKitSyncCoordinator {
     /// Live samples from the Watch app or a Bluetooth band rescore today as they land.
     func startLiveStream(hub: LiveHeartRateHub = .shared) {
         self.hub = hub
+        updateEffort()
         hub.onSamplesChanged = { [weak self] in self?.scheduleLiveTick() }
         // A session that was running when the app was killed keeps going, or gets closed if it's long over.
         if hub.sessionStartedAt != nil { scheduleLiveTick() }
+    }
+
+    private func updateEffort() {
+        guard let programStore, programStore.onboardingComplete else { return }
+        hub?.effortBpm = programStore.zones.effortBpm
     }
 
     private func scheduleLiveTick() {
@@ -100,6 +106,7 @@ final class HealthKitSyncCoordinator {
 
     private func liveTick() {
         guard let hub else { return }
+        updateEffort()
         hub.endSessionIfAbandoned()
         // Keep going between readings, and through a dropout, until the session ends.
         if hub.sessionStartedAt != nil { scheduleLiveTick() }

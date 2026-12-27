@@ -34,7 +34,7 @@ final class WeekProgressionPolicyTests: XCTestCase {
         XCTAssertLessThan(result.target, 150)
     }
 
-    func testTwoEasyWeeksStillOnlyTakeASmallStep() {
+    func testTwoEasyWeeksInARowCatchTheGoalUp() {
         let result = WeekProgression.nextTarget(
             current: 100,
             earned: 160,
@@ -45,7 +45,7 @@ final class WeekProgressionPolicyTests: XCTestCase {
             previousWeekTarget: 95,
             previousWeekMet: true
         )
-        XCTAssertEqual(result.target, 105)
+        XCTAssertEqual(result.target, 115, "One big week is a fluke. Two mean the goal is too low.")
         XCTAssertFalse(result.wasRecalibrated)
     }
 

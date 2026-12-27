@@ -29,8 +29,8 @@ enum HeartRateScoring {
 
         for index in samples.indices {
             let sample = samples[index]
-            let duration = minutes(forSampleAt: index, in: samples)
-            totalPoints += zones.pointsPerMinute(for: sample.bpm) * duration
+            let duration = minutes(forSampleAt: index, in: samples, zones: zones)
+            totalPoints += points(forSampleAt: index, in: samples, zones: zones)
             if zones.zone2.contains(sample.bpm) { z2 += duration }
             else if zones.zone3.contains(sample.bpm) { z3 += duration }
             else if zones.zone4.contains(sample.bpm) { z4 += duration }
@@ -66,6 +66,34 @@ enum HeartRateScoring {
         let sample = samples[index]
         let nextStart = index + 1 < samples.count ? samples[index + 1].start : sample.end
         return min(nextStart.timeIntervalSince(sample.start) / 60.0, maxSampleMinutes)
+    }
+
+    /// Some bands only save a reading every ten minutes or so. When two in a row are both at effort, the time between
+    /// them was too, so it all counts, at the lower of the two rates. One stray reading still can't claim it.
+    static let longestBridgeMinutes = 15.0
+
+    /// Like `minutes(forSampleAt:in:)`, plus the time up to the next reading when both are at effort.
+    static func minutes(forSampleAt index: Int, in samples: [HeartRateReading], zones: HeartRateZones) -> Double {
+        minutes(forSampleAt: index, in: samples) + bridgedMinutes(after: index, in: samples, zones: zones)
+    }
+
+    private static func bridgedMinutes(after index: Int, in samples: [HeartRateReading], zones: HeartRateZones) -> Double {
+        guard index + 1 < samples.count else { return 0 }
+        let gap = samples[index + 1].start.timeIntervalSince(samples[index].start) / 60
+        guard gap > maxSampleMinutes, gap <= longestBridgeMinutes else { return 0 }
+        let effort = zones.zone2.lowerBound...max(zones.ceilingBpm, zones.zone2.lowerBound)
+        guard effort.contains(samples[index].bpm), effort.contains(samples[index + 1].bpm) else { return 0 }
+        return gap - maxSampleMinutes
+    }
+
+    /// What sample `index` earned. Below the easy zone a sample speaks for one minute at most: away from a workout the
+    /// Watch only looks every few minutes, and one flight of stairs shouldn't score like a five-minute walk.
+    static func points(forSampleAt index: Int, in samples: [HeartRateReading], zones: HeartRateZones) -> Double {
+        let bpm = samples[index].bpm, duration = minutes(forSampleAt: index, in: samples)
+        let own = zones.pointsPerMinute(for: bpm) * (bpm < zones.zone2.lowerBound ? min(duration, 1) : duration)
+        let bridged = bridgedMinutes(after: index, in: samples, zones: zones)
+        guard bridged > 0 else { return own }
+        return own + bridged * zones.pointsPerMinute(for: min(bpm, samples[index + 1].bpm))
     }
 
     static func median(_ values: [Double]) -> Double? {

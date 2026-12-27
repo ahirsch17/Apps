@@ -21,6 +21,45 @@ final class SnapshotRenderTests: XCTestCase {
         print("SNAPSHOT \(dir.path)/\(name).png")
     }
 
+    /// For screens that scroll, which `ImageRenderer` leaves blank.
+    private func renderScreen<V: View>(_ name: String, size: CGSize = CGSize(width: 393, height: 852), _ view: V) throws {
+        // A window without a scene draws nothing.
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(origin: .zero, size: size)
+        window.rootViewController = UIHostingController(rootView: view)
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        let image = UIGraphicsImageRenderer(size: size).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
+        let dir = URL(fileURLWithPath: "/tmp/stoke-snapshots", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try XCTUnwrap(image.pngData()).write(to: dir.appendingPathComponent("\(name).png"))
+        window.isHidden = true
+    }
+
+    func testRenderBandScreens() throws {
+        let garmin = SimBand("Forerunner 265"), whoop = SimBand("WHOOP 4C0123456")
+        let world = BandWorld(garmin, whoop)
+        defer { world.tearDown() }
+        try renderScreen("band-picker-empty", BandPickerSheet(monitor: world.monitor))
+        world.pair(garmin)
+        garmin.broadcasting = false
+        world.pass(40)
+        world.monitor.startScanning()
+        world.pass(3)
+        try renderScreen("band-picker-silent", BandPickerSheet(monitor: world.monitor))
+        try render("no-watch-start") {
+            VStack(spacing: 24) {
+                GoLiveCard(starting: false, bandName: nil, hasWatch: false, message: nil, onWatch: {}, onBand: {})
+                GoLiveCard(starting: false, bandName: "Forerunner 265", hasWatch: false, message: nil, onWatch: {}, onBand: {})
+                HealthWarningBanner(problem: .stale(lastSample: Date()), device: .garmin) {}
+            }
+            .padding(.horizontal, 20)
+        }
+        try renderScreen("health-help-garmin", HealthHelpSheet(problem: .stale(lastSample: Date().addingTimeInterval(-3 * 86_400)), device: .garmin, onStartWatch: nil, onFullCheck: {}))
+    }
+
     private var week: [Date] {
         // Sun-Sat of the current calendar week.
         let cal = Calendar.current

@@ -43,6 +43,9 @@ final class ProgramStore {
         static let activityLedger = "harbor.activityLedger"
         static let chestsOpened = "harbor.chestsOpened"
         static let animalDays = "harbor.animalDays"
+        static let beforeCloses = "beforeCloses"
+        static let reopening = "reopeningWeekEnd"
+        static let goalSetByHandAt = "goalSetByHandAt"
     }
 
     /// The harbor's inputs as of the last refresh, so it's drawn right away at launch. A copy of the week log,
@@ -440,6 +443,8 @@ final class ProgramStore {
     var lastRefreshHeartRateSampleCount: Int = 0
     /// Set when heart rate has stopped arriving (or never has), so Home can say so instead of showing a quiet zero.
     var healthProblem: HealthProblem?
+    /// What recorded the newest heart rate, so help is about the thing they wear.
+    private(set) var healthDevice: HealthDevice?
     private var healthAuthorizationFailed = false
     /// When the newest heart-rate sample in Health was recorded, as of the last refresh that could read Health.
     var lastHeartRateSample: Date?
@@ -577,6 +582,8 @@ final class ProgramStore {
         defaults.removeObject(forKey: Keys.previousWeekEarned)
         defaults.removeObject(forKey: Keys.previousWeekTarget)
         defaults.removeObject(forKey: Keys.previousWeekMet)
+        defaults.removeObject(forKey: Keys.beforeCloses)
+        defaults.removeObject(forKey: Keys.reopening)
         persistProfile()
     }
 
@@ -636,6 +643,9 @@ final class ProgramStore {
         silentWeeksInARow = 0
         comebackNoticeTarget = nil
         restingHeartRateBpm = nil
+        healthDevice = nil
+        lastLateCheck = nil
+        lastOlderLateCheck = nil
         todayPoints = 0
         todayZoneMinutes = [:]
         weekPoints = 0
@@ -664,6 +674,7 @@ final class ProgramStore {
         metGoals = met
         defaults.set(metGoals, forKey: Keys.metGoals)
         weeklyTarget = min(max(target, WeekProgression.minimumTarget), WeekProgression.maximumTarget)
+        defaults.set(clock(), forKey: Keys.goalSetByHandAt)
         persistProfile()
     }
 
@@ -932,6 +943,7 @@ final class ProgramStore {
         _ = try? await health.latestWorkoutEndDate()
 
         await refreshRestingHeartRateFromHealth()
+        await countLateData(modelContext: modelContext)
         await performRolloverIfNeeded(modelContext: modelContext)
         await reloadPoints(modelContext: modelContext)
         if sendsPaceNudges { await PaceNudgeService.shared.maybeSendOffPaceNudge(
@@ -1098,6 +1110,7 @@ final class ProgramStore {
         if freshQueryFailureCount == 0 {
             do {
                 lastHeartRateSample = try await health.latestHeartRateSampleDate()
+                healthDevice = await health.latestHeartRateDevice()
                 let latestWorkout = try? await health.latestWorkoutEndDate()
                 let latestResting = try? await health.latestRestingHeartRateSampleDate()
                 let latestSteps = try? await health.latestStepSampleDate()
@@ -1118,18 +1131,195 @@ final class ProgramStore {
         try? modelContext.save()
     }
 
-    private func performRolloverIfNeeded(modelContext: ModelContext) async {
+    // MARK: Late data
+
+    /// Everything closing a week changes, as it was just before. Garmin, Whoop and Hume only reach Health once their own
+    /// app is opened, often days later, so a week can close before its workouts arrive. With this it closes again,
+    /// exactly as if they had been on time.
+    private struct BeforeClose: Codable {
+        var weekEnd: Date
+        var closedAt: Date
+        var lastRollover: Date?
+        var weekNumber: Int
+        var weeklyTarget: Int
+        var goalRules: Int
+        var consecutiveWeeksMet: Int
+        var silentWeeksInARow: Int
+        var badgeTilesRequired: Int
+        var badgeTilesCompleted: Int
+        var badgesEarned: Int
+        var unlockedTileActivities: Int
+        var previousWeekEarned: Double?
+        var previousWeekTarget: Int?
+        var previousWeekMet: Bool?
+    }
+
+    /// What was on screen when a closed week was opened again. Saved first, so being killed partway loses none of it.
+    private struct Reopening: Codable {
+        var weekEnd: Date
+        var goal: Int
+        var weekKey: String
+        var weekGoal: Int
+        var streak: Int
+        var comeback: Int?
+        var changedByHand: Bool
+    }
+
+    /// Garmin backfills Health up to two weeks when sharing is turned on.
+    private static let lateDataDays = 14
+    private static let lateCheckInterval: TimeInterval = 60
+    private static let olderLateCheckInterval: TimeInterval = 30 * 60
+    /// Less than this is the same week scored a hair differently, say because resting heart rate moved.
+    private static let latePointsWorthReopening = 5.0
+
+    @ObservationIgnored private var lastLateCheck: Date?
+    @ObservationIgnored private var lastOlderLateCheck: Date?
+
+    private var beforeCloses: [BeforeClose] {
+        get { defaults.data(forKey: Keys.beforeCloses).flatMap { try? JSONDecoder().decode([BeforeClose].self, from: $0) } ?? [] }
+        set { if let data = try? JSONEncoder().encode(newValue) { defaults.set(data, forKey: Keys.beforeCloses) } }
+    }
+
+    private func rememberBeforeClosing(_ period: WeekPeriod) {
+        // Already there if the app was killed halfway through closing this week: the first one is the true "before".
+        guard !beforeCloses.contains(where: { $0.weekEnd == period.end }) else { return }
+        let before = BeforeClose(
+            weekEnd: period.end,
+            closedAt: clock(),
+            lastRollover: defaults.object(forKey: Keys.lastRolloverPeriodEnd) as? Date,
+            weekNumber: weekNumber,
+            weeklyTarget: weeklyTarget,
+            goalRules: goalRules,
+            consecutiveWeeksMet: consecutiveWeeksMet,
+            silentWeeksInARow: silentWeeksInARow,
+            badgeTilesRequired: badgeTilesRequired,
+            badgeTilesCompleted: badgeTilesCompleted,
+            badgesEarned: badgesEarned,
+            unlockedTileActivities: unlockedTileActivities,
+            previousWeekEarned: defaults.object(forKey: Keys.previousWeekEarned) as? Double,
+            previousWeekTarget: defaults.object(forKey: Keys.previousWeekTarget) as? Int,
+            previousWeekMet: defaults.object(forKey: Keys.previousWeekMet) as? Bool
+        )
+        beforeCloses = Array((beforeCloses + [before]).suffix(4))
+    }
+
+    /// Looks again at weeks that closed lately, and closes them over if more has arrived since.
+    private func countLateData(modelContext: ModelContext) async {
+        guard isProtectedDataAvailable() else { return }
+        let calendar = Calendar.current
+        let now = clock()
+        // Reading old weeks can wait until a workout is over.
+        guard health.liveReadings(from: now.addingTimeInterval(-60), to: now).isEmpty else { return }
+        let recent = beforeCloses.filter {
+            (calendar.dateComponents([.day], from: calendar.startOfDay(for: $0.weekEnd), to: now).day ?? .max) <= Self.lateDataDays
+        }
+        guard let newest = recent.last else { return }
+        func isDue(_ last: Date?, every interval: TimeInterval) -> Bool { last.map { now < $0 || now.timeIntervalSince($0) >= interval } ?? true }
+        guard isDue(lastLateCheck, every: Self.lateCheckInterval) else { return }
+        lastLateCheck = now
+        let checkAll = isDue(lastOlderLateCheck, every: Self.olderLateCheckInterval)
+        if checkAll { lastOlderLateCheck = now }
+
+        let interrupted = defaults.data(forKey: Keys.reopening).flatMap { try? JSONDecoder().decode(Reopening.self, from: $0) }
+        var known: [Date: ClosingWeek] = [:]
+        var reopenFrom: BeforeClose?
+        for week in recent where checkAll || week.weekEnd == newest.weekEnd || reopenFrom != nil {
+            let period = WeekPeriod.current(onboardingDate: onboardingDate, now: week.weekEnd)
+            // Every week from the late one on is read before anything changes, so a failed read leaves it all as it was.
+            guard let closing = await archivedDayPoints(for: period, modelContext: modelContext) else { return }
+            known[week.weekEnd] = closing
+            if reopenFrom == nil, week.weekEnd == interrupted?.weekEnd || cameLate(closing, weekEnd: week.weekEnd, modelContext: modelContext) {
+                reopenFrom = week
+            }
+        }
+        if let reopenFrom { await reopen(from: reopenFrom, known: known, interrupted: interrupted, modelContext: modelContext) }
+    }
+
+    private func cameLate(_ closing: ClosingWeek, weekEnd: Date, modelContext: ModelContext) -> Bool {
+        let points = closing.pointsByDay.values.reduce(0, +)
+        let descriptor = FetchDescriptor<WeekHistoryRecord>(predicate: #Predicate { $0.endDate == weekEnd })
+        guard let record = try? modelContext.fetch(descriptor).first else { return points >= Self.latePointsWorthReopening }
+        return points >= record.pointsEarned + Self.latePointsWorthReopening || (!record.metTarget && points >= Double(record.periodTarget))
+    }
+
+    /// Goes back to just before `first` closed and closes it and every week since again. Nothing already shown is taken
+    /// back: goals stay as they were for those weeks and this one, and streaks only grow.
+    private func reopen(from first: BeforeClose, known: [Date: ClosingWeek], interrupted: Reopening?, modelContext: ModelContext) async {
+        let shown = Reopening(
+            weekEnd: first.weekEnd,
+            goal: max(weeklyTarget, interrupted?.goal ?? 0),
+            weekKey: String(HarborWeek.key(for: currentPeriod.end)),
+            weekGoal: periodTarget,
+            streak: max(consecutiveWeeksMet, interrupted?.streak ?? 0),
+            comeback: comebackNoticeTarget ?? interrupted?.comeback,
+            changedByHand: interrupted?.changedByHand ?? false
+                || (defaults.object(forKey: Keys.goalSetByHandAt) as? Date).map { $0 >= first.closedAt } ?? false
+        )
+        guard let saved = try? JSONEncoder().encode(shown) else { return }
+        let start = first.weekEnd
+        let records = (try? modelContext.fetch(FetchDescriptor<WeekHistoryRecord>(predicate: #Predicate { $0.endDate >= start }))) ?? []
+        let recaps = (try? modelContext.fetch(FetchDescriptor<WeekRecapRecord>(predicate: #Predicate { $0.endDate >= start }))) ?? []
+
+        // If the app is killed partway, the next refresh sees this and starts over from the same place.
+        for record in records { metGoals[String(HarborWeek.key(for: record.endDate))] = record.periodTarget }
+        metGoals[shown.weekKey] = shown.weekGoal
+        defaults.set(metGoals, forKey: Keys.metGoals)
+        defaults.set(saved, forKey: Keys.reopening)
+
+        for record in records { modelContext.delete(record) }
+        for recap in recaps { modelContext.delete(recap) }
+
+        weekNumber = first.weekNumber
+        weeklyTarget = first.weeklyTarget
+        goalRules = first.goalRules
+        consecutiveWeeksMet = first.consecutiveWeeksMet
+        silentWeeksInARow = first.silentWeeksInARow
+        badgeTilesRequired = first.badgeTilesRequired
+        badgeTilesCompleted = first.badgeTilesCompleted
+        badgesEarned = first.badgesEarned
+        unlockedTileActivities = first.unlockedTileActivities
+        comebackNoticeTarget = nil
+        restore(first.previousWeekEarned, forKey: Keys.previousWeekEarned)
+        restore(first.previousWeekTarget, forKey: Keys.previousWeekTarget)
+        restore(first.previousWeekMet, forKey: Keys.previousWeekMet)
+        restore(first.lastRollover, forKey: Keys.lastRolloverPeriodEnd)
+        beforeCloses.removeAll { $0.weekEnd > first.weekEnd }
+
+        await performRolloverIfNeeded(modelContext: modelContext, known: known)
+
+        // This week keeps the goal it was shown. A higher one, now deserved, starts next week.
+        weeklyTarget = shown.changedByHand ? shown.goal : max(weeklyTarget, shown.goal)
+        consecutiveWeeksMet = max(consecutiveWeeksMet, shown.streak)
+        bestWeekStreak = max(bestWeekStreak, consecutiveWeeksMet)
+        if silentWeeksInARow >= LapsePolicy.silentWeeksBeforeEasing { comebackNoticeTarget = shown.comeback }
+        metGoals = [shown.weekKey: shown.weekGoal]
+        defaults.set(metGoals, forKey: Keys.metGoals)
+        persistProfile()
+        try? modelContext.save()
+        defaults.removeObject(forKey: Keys.reopening)
+    }
+
+    private func restore(_ value: Any?, forKey key: String) {
+        if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+    }
+
+    /// `known` are weeks already read, by week end, so closing them again doesn't wait on Health.
+    private func performRolloverIfNeeded(modelContext: ModelContext, known: [Date: ClosingWeek] = [:]) async {
         // Published once at the end, so the harbor's landmark for this week doesn't flicker off mid-refresh.
         var closed = false
         defer { earlierWeeksAreClosed = closed }
         // Health data is encrypted while the phone is locked (background delivery); closing a week then would read zeros.
+        let calendar = Calendar.current
+        let now = clock()
         guard isProtectedDataAvailable() else {
-            // Stays "not closed" so this week's landmark waits until an unlocked refresh closes earlier weeks.
+            // An earlier week still to close keeps this week's landmark waiting. With none, a locked phone changes nothing.
+            let start = calendar.startOfDay(for: currentPeriod.start)
+            let nextToClose = (defaults.object(forKey: Keys.lastRolloverPeriodEnd) as? Date)
+                .flatMap { calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: $0)) } ?? calendar.startOfDay(for: onboardingDate)
+            closed = nextToClose >= start
             return
         }
 
-        let calendar = Calendar.current
-        let now = clock()
         var checkDate = onboardingDate
         if let lastClosed = defaults.object(forKey: Keys.lastRolloverPeriodEnd) as? Date,
            let dayAfterClosed = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: lastClosed)) {
@@ -1154,11 +1344,14 @@ final class ProgramStore {
                 continue
             }
 
-            guard let closing = await archivedDayPoints(for: period, modelContext: modelContext) else {
+            var closingWeek = known[period.end]
+            if closingWeek == nil { closingWeek = await archivedDayPoints(for: period, modelContext: modelContext) }
+            guard let closing = closingWeek else {
                 // Retry on a later refresh instead of locking in a week that looks empty.
                 break
             }
             let pointsByDay = closing.pointsByDay
+            rememberBeforeClosing(period)
 
             if closing.silent {
                 // Not a missed week: Health held no heart rate at all, which a broken Watch and a week off look like.
@@ -1225,6 +1418,7 @@ final class ProgramStore {
             greenDayCount: greenDays
         )
         modelContext.insert(record)
+        let recentWeeks = recentFullWeeks(modelContext: modelContext)
 
         let prevEarned = defaults.object(forKey: Keys.previousWeekEarned) as? Double
         let prevTarget = defaults.object(forKey: Keys.previousWeekTarget) as? Int
@@ -1245,7 +1439,8 @@ final class ProgramStore {
                 weekNumber: weekNumber,
                 previousWeekEarned: prevEarned,
                 previousWeekTarget: prevTarget,
-                previousWeekMet: prevMet
+                previousWeekMet: prevMet,
+                recentWeeks: recentWeeks
             )
             weeklyTarget = result.target
             if goalRules < Self.currentGoalRules, weekNumber == 1 {
@@ -1261,7 +1456,12 @@ final class ProgramStore {
             weekNumber += 1
         } else {
             consecutiveWeeksMet = 0
-            if let eased = WeekProgression.targetAfterMiss(current: weeklyTarget, previousWeekMet: prevMet) {
+            if let eased = WeekProgression.targetAfterMiss(
+                current: weeklyTarget,
+                previousWeekMet: prevMet,
+                recentWeeks: recentWeeks,
+                floor: min(WeekProgression.healthyMinimum, OnboardingCalibrator.startingTarget(age: age, activityLevel: activityLevel))
+            ) {
                 weeklyTarget = eased
                 nextTargetAfterWeek = eased
                 wasEased = true
@@ -1293,6 +1493,17 @@ final class ProgramStore {
         defaults.set(earned, forKey: Keys.previousWeekEarned)
         defaults.set(target, forKey: Keys.previousWeekTarget)
         defaults.set(met, forKey: Keys.previousWeekMet)
+    }
+
+    /// Points in the last few full weeks, oldest first, the one just closed included. A short first week
+    /// says nothing about a normal one, and neither does a week off.
+    private func recentFullWeeks(modelContext: ModelContext) -> [Double] {
+        var descriptor = FetchDescriptor<WeekHistoryRecord>(
+            predicate: #Predicate { $0.dayCount >= 7 && $0.pointsEarned > 0 },
+            sortBy: [SortDescriptor(\.endDate, order: .reverse)]
+        )
+        descriptor.fetchLimit = WeekProgression.weeksRemembered
+        return ((try? modelContext.fetch(descriptor)) ?? []).map(\.pointsEarned).reversed()
     }
 
     /// Fresh Health numbers per day, falling back to the points cached during the week.

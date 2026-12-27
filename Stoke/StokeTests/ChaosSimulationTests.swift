@@ -179,7 +179,7 @@ final class ChaosSimulationTests: XCTestCase {
         await assertSameOutcome(seed: 402, days: 24 * 7, start: Cal.date(2026, 1, 7), weeklyTarget: 205)
     }
 
-    /// Two full years: the goal climbs to its ceiling, the harbor keeps growing, and badges cycle.
+    /// Two full years: the goal climbs to what they can keep up, the harbor keeps growing, and badges cycle.
     /// Perfect and chaotic users must still agree on every number at the end.
     func testTwoYearsEndToEnd() async {
         await assertSameOutcome(seed: 777, days: 104 * 7, start: Cal.date(2026, 1, 7), weeklyTarget: 100)
@@ -215,7 +215,7 @@ final class ChaosSimulationTests: XCTestCase {
         }
 
         let end = world.snapshot()
-        XCTAssertEqual(end.weeklyTarget, WeekProgression.maximumTarget, "The goal climbs to its ceiling and stays there.")
+        XCTAssertEqual(end.weeklyTarget, 297, "The goal climbs to 90% of the 330 they do, and stays there.")
         XCTAssertTrue(end.weeks.dropFirst().allSatisfy(\.met))
         XCTAssertEqual(end.streak, end.weeks.count)
         XCTAssertGreaterThanOrEqual(end.badgesEarned, 5)

@@ -16,6 +16,12 @@ struct HeartRateZones: Equatable {
     let zone2: ClosedRange<Double>
     let zone3: ClosedRange<Double>
     let zone4: ClosedRange<Double>
+    /// Where moderate effort starts, like a brisk walk (40% of reserve). Nil without a resting heart rate, when the
+    /// easy zone already starts about there.
+    var moderateFrom: Double? = nil
+
+    /// Clearly exercising, even if it's only the warm-up.
+    var effortBpm: Double { moderateFrom ?? zone2.lowerBound - 8 }
 
     /// Display alias for settings / copy.
     var maxHR: Double { estimatedMaxHR }
@@ -54,7 +60,8 @@ struct HeartRateZones: Equatable {
                 model: .heartRateReserve,
                 zone2: bpm(forHRRFraction: 0.60)...bpm(forHRRFraction: 0.70),
                 zone3: bpm(forHRRFraction: 0.70)...bpm(forHRRFraction: 0.80),
-                zone4: bpm(forHRRFraction: 0.80)...bpm(forHRRFraction: 0.90)
+                zone4: bpm(forHRRFraction: 0.80)...bpm(forHRRFraction: 0.90),
+                moderateFrom: bpm(forHRRFraction: 0.40)
             )
         }
 
@@ -87,10 +94,15 @@ struct HeartRateZones: Equatable {
         let rTempo: Double = 2
         let rBrisk: Double = 3
         let rHard: Double = 3
-        let rWarm: Double = 0.2
+        // Health guidelines count two moderate minutes as one vigorous minute.
+        let rWarm: Double = moderateFrom == nil ? 0.2 : 0.5
 
         let warmUpper = z2L - bw
         let warmLower = warmUpper - HeartRateZonePolicy.warmupBandWidthBpm
+
+        if let moderateFrom, moderateFrom + bw < warmUpper, bpm < warmUpper {
+            return max(0, smoothTransition(bpm, edge: moderateFrom, halfWidth: bw, low: r0, high: rWarm))
+        }
 
         if bpm < warmLower {
             return r0
@@ -145,7 +157,7 @@ struct HeartRateZones: Equatable {
         let bw = blendHalfWidthBpm()
         let warmUpper = zone2.lowerBound - bw
         let warmLower = warmUpper - HeartRateZonePolicy.warmupBandWidthBpm
-        let warmRange = "\(Int(warmLower.rounded(.down)))-\(Int(warmUpper.rounded(.down)))"
+        let warmRange = "\(Int((moderateFrom ?? warmLower).rounded(.down)))-\(Int(warmUpper.rounded(.down)))"
         let highLo = Int(zone4.upperBound.rounded(.up))
         let highHi = Int(highEffortUpperBpm.rounded(.down))
         let veryHardRange: String
@@ -157,7 +169,7 @@ struct HeartRateZones: Equatable {
 
         return [
             // Same names as the live screen.
-            ("Warm", warmRange, "1 every 5 min"),
+            ("Warm", warmRange, moderateFrom == nil ? "1 every 5 min" : "1 every 2 min"),
             ("Easy", "\(Int(zone2.lowerBound))-\(Int(zone2.upperBound))", "1 a minute"),
             ("Tempo", "\(Int(zone3.lowerBound))-\(Int(zone3.upperBound))", "2 a minute"),
             ("Brisk", "\(Int(zone4.lowerBound))-\(Int(zone4.upperBound))", "3 a minute"),

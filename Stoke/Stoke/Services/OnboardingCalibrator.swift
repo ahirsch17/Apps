@@ -26,11 +26,11 @@ enum OnboardingCalibrator {
             return clamp(questionnaireBase)
         }
 
-        let averageDaily = nonZeroDays.reduce(0, +) / Double(nonZeroDays.count)
-        let projectedWeekly = averageDaily * 7
-        let healthBased = Int((projectedWeekly * 0.85).rounded())
-        let blended = Int((Double(questionnaireBase) * 0.45 + Double(healthBased) * 0.55).rounded())
-        return clamp(max(blended, questionnaireBase - 8))
+        // Every day counts here, rest days too: averaging only active days turned three workouts a week into seven.
+        let realWeek = healthDailyAverages.reduce(0, +) / Double(healthDailyAverages.count) * 7
+        // What someone does says more than what they picked from a list. Slightly under it, so week one is winnable.
+        let blended = Int((Double(questionnaireBase) * 0.3 + realWeek * 0.9 * 0.7).rounded())
+        return clamp(max(blended, min(questionnaireBase, WeekProgression.healthyMinimum)))
     }
 
     static func clamp(_ value: Int) -> Int {

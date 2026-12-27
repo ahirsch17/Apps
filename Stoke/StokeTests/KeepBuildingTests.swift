@@ -191,7 +191,7 @@ final class KeepBuildingTests: XCTestCase {
             func island(_ points: Double) -> HarborState {
                 HarborState.compute(closedWeeks: [], currentWeekPoints: points, currentWeekMet: points >= 100, founder: .fisher, playerID: "p", shipwreck: true, currentWeekTarget: 100)
             }
-            for milestone in island(start).milestones(weekPoints: start, target: 100) where milestone.name != "Bonus chest" {
+            for milestone in island(start).milestones(weekPoints: start, target: 100) where milestone.name != "Bonus chest" && !GoalMarks.checkpoints.contains(where: { $0.name == milestone.name }) {
                 let before = Self.names(island(milestone.at - 0.5)), after = Self.names(island(milestone.at + 0.01))
                 XCTAssertTrue(after.count > before.count || after.contains(milestone.name), "\(milestone.name) at \(milestone.at)")
                 XCTAssertTrue(after.contains(milestone.name), "\(milestone.name) at \(milestone.at) from \(start)")

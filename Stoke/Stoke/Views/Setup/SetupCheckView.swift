@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// "Check my setup": confirms Stoke can see your Watch's heart rate before you rely on it for a workout.
+/// "Check my setup": confirms Stoke can see your heart rate before you rely on it for a workout.
 struct SetupCheckView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -19,7 +19,7 @@ struct SetupCheckView: View {
                     } else if model.isChecking {
                         ProgressView().frame(maxWidth: .infinity).padding(.top, 20)
                     }
-                    liveTestCard
+                    if model.report?.device?.canGoLive ?? true { liveTestCard }
                     Button {
                         Task { await model.runCheck() }
                     } label: {
@@ -103,33 +103,46 @@ struct SetupCheckView: View {
         .shadow(color: StokeTheme.ink.opacity(0.05), radius: 8, y: 2)
     }
 
+    /// Set when they wear something other than an Apple Watch.
+    private var band: HealthDevice? { model.report?.device.flatMap { $0 == .appleWatch ? nil : $0 } }
+    private var wornName: String { band?.name ?? (model.report?.device == .appleWatch ? "Watch" : "Watch or band") }
+
+    private var liveTestIntro: LocalizedStringKey {
+        if let band { return "Connect your \(band.name) on Home with **Connect a band**, then start the test. Stoke will watch for a reading to arrive." }
+        return "Put your Watch on, open the **Heart Rate** app on it, and tap Start. With a band, connect it on Home first. Stoke will watch for the reading to arrive."
+    }
+
+    private var liveTestFixes: [String] {
+        let open = "Keep the iPhone unlocked and Stoke open, then try again"
+        if let band { return ["Check that heart rate broadcast is on for your \(band.name)", open] }
+        return ["Apple Watch: check the Watch app shows it as connected", "Band: check that heart rate broadcast is on", open]
+    }
+
     private var liveTestCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("Live test", systemImage: "applewatch.watchface")
+            Label("Live test", systemImage: band == nil ? "applewatch.watchface" : "heart.fill")
                 .font(.subheadline.weight(.bold)).foregroundStyle(StokeTheme.terracottaDeep)
             switch model.liveTest {
             case .idle:
-                Text("Put your Watch on, open the **Heart Rate** app on it, and tap Start. Stoke will watch for the reading to arrive.")
+                Text(liveTestIntro)
                     .font(.footnote).foregroundStyle(StokeTheme.ink)
                 Button { startLive() } label: { tapText("Start live test") }
                     .font(.subheadline.weight(.bold)).foregroundStyle(StokeTheme.terracottaDeep)
             case .waiting(let left):
                 HStack(spacing: 10) {
                     ProgressView()
-                    Text("Waiting for a reading from your Watch… \(left)s").font(.footnote).foregroundStyle(StokeTheme.ink)
+                    Text("Waiting for a reading from your \(wornName)… \(left)s").font(.footnote).foregroundStyle(StokeTheme.ink)
                 }
                 Button { liveTask?.cancel(); model.cancelLiveTest() } label: { tapText("Cancel") }
                     .font(.footnote).foregroundStyle(StokeTheme.inkMuted)
             case .success(let bpm, let age):
-                Label("Got it: \(bpm) bpm, \(age). Your Watch is recording and Stoke can see it.", systemImage: "checkmark.circle.fill")
+                Label("Got it: \(bpm) bpm, \(age). Your \(wornName) is recording and Stoke can see it.", systemImage: "checkmark.circle.fill")
                     .font(.footnote.weight(.semibold)).foregroundStyle(StokeTheme.sageDeep)
             case .failed:
                 Label("No reading arrived in 2 minutes. A workout wouldn't have counted right now.", systemImage: "xmark.octagon.fill")
                     .font(.footnote.weight(.semibold)).foregroundStyle(.red)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("• Check the Watch app shows your Watch as connected")
-                    Text("• Keep the iPhone unlocked and Stoke open, then try again")
-                    Text("• Restart the Watch and iPhone if it keeps failing")
+                    ForEach(liveTestFixes, id: \.self) { Text("• \($0)") }
                 }
                 .font(.footnote).foregroundStyle(StokeTheme.ink)
                 Button("Try again") { startLive() }

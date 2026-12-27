@@ -342,7 +342,7 @@ struct HarborSceneView: UIViewRepresentable {
                 case .home(let level, let roof): return HarborModels.home(level: level, founder: founder, site: site, roof: roof)
                 case .feature(let feature): return HarborModels.feature(feature, site: site)
                 case .wonder(let wonder, let part): return HarborModels.wonder(wonder, part: part, site: site)
-                case .animal(let animal): return HarborModels.animal(animal)
+                case .animal(let animal): return HarborModels.animal(animal, onIsland: true)
                 case .ruin(let kind): return HarborModels.ruin(kind, founder: founder, site: site)
                 case .ruinedLandmark(let kind): return HarborModels.ruinedLandmark(kind, site: site)
                 case .land(let index): return IslandTerrain.district(index, founder: founder, stage: landStage)
@@ -763,7 +763,7 @@ struct HarborSceneView: UIViewRepresentable {
             case (true, .card): focus = [-0.7, 0.1, 1.5]; distance = 6.0
             case (true, .full): focus = [-0.3, 0.1, 1.9]; distance = 11.5
             case (false, .card): focus = [0, 0.2, 0.3 - growth * 0.2]; distance = 8.2 + growth * 0.5
-            case (false, .full): focus = [0, 0.2, 2.0 - growth * 0.1]; distance = 15 + growth * 0.8
+            case (false, .full): focus = [0, 0.2, 1.3 - growth * 0.1]; distance = 13 + growth * 0.8
             }
             #if DEBUG
             if let demoDistance = DemoMode.distance, style == .full { distance = demoDistance }

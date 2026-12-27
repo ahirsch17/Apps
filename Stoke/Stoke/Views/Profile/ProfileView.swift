@@ -258,7 +258,7 @@ struct SettingsView: View {
                 } footer: {
                     Text(programStore.goalMetThisWeek
                          ? "You've hit this week's goal, so a change starts next week."
-                         : "Stoke adjusts this a little after each week. One big week won't suddenly raise it.")
+                         : "Stoke keeps this just under your usual week, so an ordinary week makes it. Past it, there's a stretch goal.")
                 }
 
                 Section("Reminders") {

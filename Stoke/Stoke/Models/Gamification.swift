@@ -112,7 +112,7 @@ enum GamificationEngine {
             return line
         }
         if wasEased, let next = nextWeeklyTarget {
-            return "Week \(weekNumber): \(pct)% of goal. Two short weeks in a row, so next week eases to \(next) pts."
+            return "Week \(weekNumber): \(pct)% of goal. Next week eases to \(next) pts, closer to your usual."
         }
         return "Week \(weekNumber): \(pct)% of goal. Same target next week. Keep building."
     }

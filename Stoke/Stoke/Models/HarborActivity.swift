@@ -65,7 +65,7 @@ extension HarborActivity {
 
         var sessionStart = 0
         for index in samples.indices {
-            let duration = HeartRateScoring.minutes(forSampleAt: index, in: samples)
+            let duration = HeartRateScoring.minutes(forSampleAt: index, in: samples, zones: zones)
             let bpm = samples[index].bpm
             if bpm >= zones.zone2.lowerBound, bpm <= zones.ceilingBpm { activity.zoneMinutes += duration }
 

@@ -66,4 +66,5 @@ final class LiveMergedHealthSource: HealthDataSource {
     func exerciseMinutes(from: Date, to: Date) async throws -> Double { try await health.exerciseMinutes(from: from, to: to) }
     func flightsClimbed(from: Date, to: Date) async throws -> Double { try await health.flightsClimbed(from: from, to: to) }
     func latestStepSampleDate() async throws -> Date? { try await health.latestStepSampleDate() }
+    func latestHeartRateDevice() async -> HealthDevice? { await health.latestHeartRateDevice() }
 }

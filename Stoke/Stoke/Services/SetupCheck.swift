@@ -17,6 +17,8 @@ struct SetupCheckItem: Identifiable, Equatable {
 
 struct SetupCheckReport: Equatable {
     let items: [SetupCheckItem]
+    /// What recorded the newest heart rate, if Health could say.
+    var device: HealthDevice?
 
     var verdict: SetupCheckItem.Status {
         if items.contains(where: { $0.status == .problem }) { return .problem }
@@ -78,12 +80,12 @@ enum SetupCheck {
             } else {
                 items.append(SetupCheckItem(
                     id: "health", title: "No heart rate in Health",
-                    detail: "Stoke can't see any heart rate. Either access is off, or your Watch has never sent any.",
+                    detail: "Stoke can't see any heart rate. Either access is off, or your Watch or band has never sent any.",
                     status: .problem,
                     steps: [
                         "Open Health, tap your picture, then Apps, then Stoke, then Turn On All",
-                        "Check your Watch is worn and connected in the Watch app",
-                        "Open the Heart Rate app on the Watch to take a reading, then Check again",
+                        "Apple Watch: check it's connected in the Watch app, then open Heart Rate on it once",
+                        "Garmin, Whoop, Hume or another band: turn on Apple Health in its app, then open that app so it syncs",
                     ]
                 ))
             }
@@ -95,10 +97,15 @@ enum SetupCheck {
             id: "health", title: "Stoke can read your heart rate",
             detail: "Apple Health is connected.", status: .good, steps: []
         ))
-        items.append(freshnessItem(latest: latest, now: now, stepsDate: stepsDate))
-        items.append(await recordingItem(health: health, now: now))
+        let device = await health.latestHeartRateDevice()
+        if let device, device != .appleWatch {
+            items.append(bandItem(device, latest: latest, now: now))
+        } else {
+            items.append(freshnessItem(latest: latest, now: now, stepsDate: stepsDate))
+            items.append(await recordingItem(health: health, now: now))
+        }
         items.append(await workoutItem(health: health, now: now))
-        return SetupCheckReport(items: items)
+        return SetupCheckReport(items: items, device: device)
     }
 
     private static let watchHeartRateFixSteps = [
@@ -109,6 +116,23 @@ enum SetupCheck {
     ]
 
     // MARK: Pieces
+
+    /// Bands reach Health in batches, when their app syncs, so hours of quiet is normal and a steady stream isn't expected.
+    private static func bandItem(_ device: HealthDevice, latest: Date, now: Date) -> SetupCheckItem {
+        let age = now.timeIntervalSince(latest)
+        guard age > HealthProblem.quietLimit else {
+            return SetupCheckItem(
+                id: "fresh", title: "Your \(device.name) is reaching Stoke",
+                detail: "Newest reading: \(ago(age)). If you just worked out, open \(device.appName) so it syncs.",
+                status: .good, steps: []
+            )
+        }
+        return SetupCheckItem(
+            id: "fresh", title: "Your \(device.name) hasn't synced lately",
+            detail: "The newest heart rate in Health is from \(latest.formatted(.dateTime.month(.abbreviated).day())).",
+            status: .problem, steps: device.syncSteps
+        )
+    }
 
     private static func freshnessItem(latest: Date, now: Date, stepsDate: Date?) -> SetupCheckItem {
         let age = now.timeIntervalSince(latest)
@@ -249,6 +273,8 @@ final class SetupCheckModel {
     private(set) var liveTest: LiveTest = .idle
 
     private let health: any HealthDataSource
+    /// A band connected on Home counts for the live test, though Health hasn't heard from it yet.
+    private let liveHealth: any HealthDataSource
     private let clock: () -> Date
     private let sleep: (TimeInterval) async -> Void
 
@@ -258,6 +284,7 @@ final class SetupCheckModel {
         sleep: @escaping (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) }
     ) {
         self.health = health ?? HealthKitService.shared
+        self.liveHealth = health ?? LiveMergedHealthSource(health: HealthKitService.shared, live: .shared)
         self.clock = clock
         self.sleep = sleep
     }
@@ -272,7 +299,7 @@ final class SetupCheckModel {
         let start = clock()
         liveTest = .waiting(secondsLeft: Int(timeout))
         let reading = await SetupCheck.waitForReading(
-            health: health, since: start, timeout: timeout,
+            health: liveHealth, since: start, timeout: timeout,
             now: clock, sleep: sleep,
             onTick: { [weak self] left in self?.liveTest = .waiting(secondsLeft: Int(left.rounded(.up))) }
         )

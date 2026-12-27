@@ -81,9 +81,9 @@ final class PaceNudgeService {
 
     private func nudgeBody(gap: Int, weekNumber: Int) -> String {
         if weekNumber == 1 {
-            return "A short walk or easy movement still adds to week one. About \(gap) pts to match today's pace."
+            return "A brisk walk counts too. Start a workout first, so it's recorded. About \(gap) pts to match today's pace."
         }
-        return "You are close. About \(gap) pts to match today's pace. Any movement counts."
+        return "About \(gap) pts to match today's pace. A brisk walk, a run or a lift all count."
     }
 
     private func withinNudgeHours() -> Bool {

@@ -118,6 +118,8 @@ final class FakeHealth: HealthDataSource {
     var flightsByDay: [Date: Double] = [:]
     var exerciseByDay: [Date: Double] = [:]
     var latestStepsDate: Date?
+    var device: HealthDevice?
+    func latestHeartRateDevice() async -> HealthDevice? { device }
 
     func stepCount(from: Date, to: Date) async throws -> Double {
         if let readError { throw readError }
@@ -238,9 +240,10 @@ final class World {
 
     /// Starts on `start` (07:00 by default) with the app freshly installed and onboarded.
     /// `playerID` seeds chests. Worlds compared against each other share one, like the same person on two timelines.
-    init(start: Date, weeklyTarget: Int = 100, onboard: Bool = true, playerID: String = "test-player") {
+    init(start: Date, weeklyTarget: Int = 100, onboard: Bool = true, playerID: String = "test-player",
+         makeDefaults: (String) -> UserDefaults = { UserDefaults(suiteName: $0)! }) {
         suiteName = "stoke.tests.\(UUID().uuidString)"
-        defaults = UserDefaults(suiteName: suiteName)!
+        defaults = makeDefaults(suiteName)
         defaults.set(playerID, forKey: "family.myId")
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(suiteName, isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -253,6 +256,37 @@ final class World {
         if onboard {
             store.completeOnboarding(age: 30, gender: .woman, activity: .sedentary, weeklyTarget: weeklyTarget)
         }
+    }
+
+    /// A copy of everything on disk right now, as if the app had just been killed. Open it with `init(killedAt:)`.
+    struct DiskCopy {
+        let directory: URL
+        let settings: [String: Any]
+        let now: Date
+        let health: FakeHealth
+    }
+
+    func copyDisk() -> DiskCopy {
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent("stoke.tests.copy.\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.copyItem(at: directory, to: copy)
+        return DiskCopy(directory: copy, settings: defaults.persistentDomain(forName: suiteName) ?? [:], now: clock.now, health: health)
+    }
+
+    /// They all share one settings file, one at a time: a test opens hundreds of these, and the system only allows so many.
+    init(killedAt copy: DiskCopy) {
+        suiteName = "stoke.tests.killed"
+        defaults = UserDefaults(suiteName: suiteName)!
+        defaults.setPersistentDomain(copy.settings, forName: suiteName)
+        directory = copy.directory
+        storeURL = directory.appendingPathComponent("Stoke.store")
+        let simClock = SimClock(copy.now)
+        clock = simClock
+        live = LiveHeartRateHub(storeURL: directory.appendingPathComponent("Live.json"), clock: { simClock.now })
+        container = StokePersistence.makeContainer(storeURL: storeURL, backupsRoot: directory)
+        health.readings = copy.health.readings
+        health.strengthWorkouts = copy.health.strengthWorkouts
+        health.cardioWorkouts = copy.health.cardioWorkouts
+        store = makeStore()
     }
 
     private func makeStore() -> ProgramStore {

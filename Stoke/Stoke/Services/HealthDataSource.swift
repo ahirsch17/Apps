@@ -35,8 +35,11 @@ protocol HealthDataSource: AnyObject {
     func exerciseMinutes(from: Date, to: Date) async throws -> Double
     /// Flights climbed overlapping `from ..< to` (stairs).
     func flightsClimbed(from: Date, to: Date) async throws -> Double
-    /// When the newest step sample ended — proves the Watch is syncing even if HR is dead.
+    /// When the newest step sample from an Apple Watch ended: proves the Watch is syncing even if HR is dead. The
+    /// iPhone counts steps too, and those prove nothing about anything on your wrist.
     func latestStepSampleDate() async throws -> Date?
+    /// What recorded the newest heart rate in Health. Nil if there's none, or no way to tell.
+    func latestHeartRateDevice() async -> HealthDevice?
 }
 
 /// Village extras from everyday movement. Feeds the shore (timber / stone) — never the week streak.
@@ -100,23 +103,41 @@ enum StrengthCredit {
         zones: HeartRateZones,
         window: Range<Date>
     ) -> (credit: Double, sessionMinutes: Double) {
-        var credit = 0.0
-        var sessionMinutes = 0.0
+        let credits = credits(sessions: sessions, readings: readings, zones: zones, window: window)
+        return (credits.reduce(0) { $0 + $1.credit }, credits.reduce(0) { $0 + $1.session.minutes })
+    }
+
+    /// The same, one lift at a time.
+    static func credits(
+        sessions: [StrengthSession],
+        readings: [HeartRateReading],
+        zones: HeartRateZones,
+        window: Range<Date>
+    ) -> [(session: StrengthSession, credit: Double)] {
         let sorted = HeartRateScoring.dedupe(readings)
-        for session in merged(sessions, within: window) {
-            let minutes = session.end.timeIntervalSince(session.start) / 60
-            guard minutes >= minimumMinutes else { continue }
-            sessionMinutes += minutes
-            let floor = min(minutes, creditedMinutesCap) * pointsPerMinute
-            // Heart rate earned inside the session, timed against the full list so the last sample isn't cut short.
-            var earned = 0.0
-            for index in sorted.indices where sorted[index].start >= session.start && sorted[index].start < session.end {
-                earned += zones.pointsPerMinute(for: sorted[index].bpm)
-                    * HeartRateScoring.minutes(forSampleAt: index, in: sorted)
-            }
-            credit += max(0, floor - earned)
+        return merged(sessions, within: window).filter { $0.minutes >= minimumMinutes }.map { session in
+            let floor = min(session.minutes, creditedMinutesCap) * pointsPerMinute
+            return (session, max(0, floor - session.measured(in: sorted, zones: zones).points))
         }
-        return (credit, sessionMinutes)
+    }
+}
+
+extension StrengthSession {
+    var minutes: Double { end.timeIntervalSince(start) / 60 }
+
+    /// Heart rate earned inside the session, timed against the full list so the last sample isn't cut short, and how
+    /// many of its minutes heart rate covers. `sorted` must be deduped.
+    func measured(in sorted: [HeartRateReading], zones: HeartRateZones) -> (points: Double, minutes: Double) {
+        var points = 0.0, minutes = 0.0
+        for index in sorted.indices where sorted[index].start >= start && sorted[index].start < end {
+            points += HeartRateScoring.points(forSampleAt: index, in: sorted, zones: zones)
+            minutes += HeartRateScoring.minutes(forSampleAt: index, in: sorted, zones: zones)
+        }
+        return (points, minutes)
+    }
+
+    func overlapMinutes(with other: StrengthSession) -> Double {
+        max(0, min(end, other.end).timeIntervalSince(max(start, other.start)) / 60)
     }
 }
 
@@ -129,28 +150,51 @@ enum CardioEffortCredit {
     /// Slightly under easy-zone continuous HR so floors never outpace a real HR stream of the same length.
     static let pointsPerMinute = 0.75
 
+    /// Garmin sends Apple Health only the highest and lowest heart rate of a recorded activity. That's still evidence of
+    /// how hard it was, so it sets the rate, up to tempo, and for longer than a workout with nothing to go by.
+    static let estimatedMinutesCap = 120.0
+    static let estimatedRateCap = 2.0
+    /// Steady effort spends more of its time near the top than the bottom.
+    static let shareTowardHighest = 2.0 / 3
+    /// Heart rate covering this much of a workout speaks for itself.
+    static let measuredShare = 0.5
+
+    /// `lifts` are what `StrengthCredit` already paid. Two apps often log one workout as different things, so where they
+    /// overlap only the larger of the two counts.
     static func credit(
         sessions: [StrengthSession],
         readings: [HeartRateReading],
         zones: HeartRateZones,
-        window: Range<Date>
+        window: Range<Date>,
+        besides lifts: [(session: StrengthSession, credit: Double)] = []
     ) -> (credit: Double, sessionMinutes: Double) {
         var credit = 0.0
         var sessionMinutes = 0.0
         let sorted = HeartRateScoring.dedupe(readings)
-        for session in StrengthCredit.merged(sessions, within: window) {
-            let minutes = session.end.timeIntervalSince(session.start) / 60
-            guard minutes >= minimumMinutes else { continue }
-            sessionMinutes += minutes
-            let floor = min(minutes, creditedMinutesCap) * pointsPerMinute
-            var earned = 0.0
-            for index in sorted.indices where sorted[index].start >= session.start && sorted[index].start < session.end {
-                earned += zones.pointsPerMinute(for: sorted[index].bpm)
-                    * HeartRateScoring.minutes(forSampleAt: index, in: sorted)
+        for session in StrengthCredit.merged(sessions, within: window) where session.minutes >= minimumMinutes {
+            sessionMinutes += session.minutes
+            let measured = session.measured(in: sorted, zones: zones)
+            var floor = min(session.minutes, creditedMinutesCap) * pointsPerMinute
+            if measured.minutes < session.minutes * measuredShare, let bpm = typicalBpm(of: session, readings: readings) {
+                let rate = min(zones.pointsPerMinute(for: bpm), estimatedRateCap)
+                floor = max(floor, min(session.minutes, estimatedMinutesCap) * rate)
             }
-            credit += max(0, floor - earned)
+            let alreadyPaid = lifts.reduce(0) { $0 + $1.credit * session.overlapMinutes(with: $1.session) / max($1.session.minutes, 1) }
+            credit += max(0, floor - measured.points - alreadyPaid)
         }
         return (credit, sessionMinutes)
+    }
+
+    /// What heart rate probably was, from the few readings a workout came with. Nil when they say nothing.
+    static func typicalBpm(of session: StrengthSession, readings: [HeartRateReading]) -> Double? {
+        // Both numbers can carry the workout's start or end time, so the edges count and nothing is folded together.
+        let slack = HeartRateScoring.duplicateWindow
+        let bpms = readings
+            .filter { $0.start >= session.start.addingTimeInterval(-slack) && $0.start <= session.end.addingTimeInterval(slack) }
+            .map(\.bpm)
+        if bpms.count >= 4 { return HeartRateScoring.median(bpms) }
+        guard bpms.count >= 2, let low = bpms.min(), let high = bpms.max(), high > low else { return nil }
+        return low + (high - low) * shareTowardHighest
     }
 }
 
@@ -179,17 +223,17 @@ struct DayScore {
         var result = DayScore(points: scored.points, sampleCount: scored.sampleCount, zoneMinutes: scored.zoneMinutes)
         guard start < end else { return result }
 
-        if !inputs.strength.isEmpty {
-            let lift = StrengthCredit.credit(sessions: inputs.strength, readings: readings, zones: zones, window: start..<end)
-            if lift.sessionMinutes > 0 {
-                result.points += lift.credit
-                result.zoneMinutes["lift"] = lift.sessionMinutes
-                result.zoneMinutes["liftCredit"] = lift.credit
-            }
+        // Unfolded readings for the workouts: folding would merge Garmin's highest and lowest when they share a time.
+        let lifts = inputs.strength.isEmpty ? [] : StrengthCredit.credits(sessions: inputs.strength, readings: inputs.readings, zones: zones, window: start..<end)
+        if !lifts.isEmpty {
+            let credit = lifts.reduce(0) { $0 + $1.credit }
+            result.points += credit
+            result.zoneMinutes["lift"] = lifts.reduce(0) { $0 + $1.session.minutes }
+            result.zoneMinutes["liftCredit"] = credit
         }
         // Cardio floors: a live HR gap must not discard a recorded run/ride sitting in Health.
         if !inputs.cardio.isEmpty {
-            let floor = CardioEffortCredit.credit(sessions: inputs.cardio, readings: readings, zones: zones, window: start..<end)
+            let floor = CardioEffortCredit.credit(sessions: inputs.cardio, readings: inputs.readings, zones: zones, window: start..<end, besides: lifts)
             if floor.sessionMinutes > 0 {
                 result.points += floor.credit
                 result.zoneMinutes["cardio"] = floor.sessionMinutes
@@ -213,6 +257,8 @@ struct DayScore {
 extension HealthDataSource {
     /// Nothing live unless the source has a stream (see `LiveMergedHealthSource`).
     func liveReadings(from start: Date, to end: Date) -> [HeartRateReading] { [] }
+
+    func latestHeartRateDevice() async -> HealthDevice? { nil }
 
     /// Heart rate is required; everything else is a bonus on top, so if workouts or steps can't be read,
     /// heart rate still counts and the rest waits for the next successful read.

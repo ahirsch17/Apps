@@ -4,11 +4,36 @@ import SwiftUI
 struct GoLiveCard: View {
     var starting: Bool
     var bandName: String?
+    /// Without an Apple Watch, the band is the way to start.
+    var hasWatch = true
     var message: String?
     let onWatch: () -> Void
     let onBand: () -> Void
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if hasWatch { watchButtons } else { bandButton }
+            if let message {
+                Text(message)
+                    .font(Logbook.text(15))
+                    .foregroundStyle(Logbook.signal)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var bandButton: some View {
+        Button(action: onBand) {
+            HStack(spacing: 8) {
+                InkIconView(.band, size: 20, color: Logbook.paper, weight: 1.8)
+                Text(bandName.map { "Start with \($0)" } ?? "Connect a band").lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, minHeight: 52)
+        }
+        .buttonStyle(LogbookButtonStyle(kind: .signal))
+    }
+
+    private var watchButtons: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button(action: onWatch) {
                 HStack(spacing: 8) {
@@ -36,12 +61,6 @@ struct GoLiveCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            if let message {
-                Text(message)
-                    .font(Logbook.text(15))
-                    .foregroundStyle(Logbook.signal)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
     }
 }
@@ -131,7 +150,7 @@ struct LiveSessionCard: View {
                             .font(Logbook.figures(15))
                             .foregroundStyle(Logbook.ink)
                     } else {
-                        Text(waiting ? "waiting for heart rate" : "starts just below Easy")
+                        Text(waiting ? "waiting for heart rate" : "starts at a brisk walk")
                             .font(Logbook.note(15))
                             .foregroundStyle(Logbook.inkSoft)
                     }
@@ -507,6 +526,8 @@ struct AnimalPicture: View {
 /// The island's people at work: what they caught, what it was traded for, and who does what.
 struct IslandLifeRow: View {
     var harbor: HarborState
+    /// Set where the row opens and closes in place. Nil where tapping it goes somewhere.
+    var isOpen: Bool?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -518,8 +539,15 @@ struct IslandLifeRow: View {
                 Text(harbor.foodLine)
                     .font(Logbook.note(15))
                     .foregroundStyle(Logbook.inkSoft)
-                Chevron()
+                Chevron().rotationEffect(.degrees(isOpen.map { $0 ? -90 : 90 } ?? 0))
             }
+            if isOpen ?? true { details }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 0) {
                 fact(.fish, Int(harbor.economy.caught), "caught this week")
                 fact(.plank, harbor.economy.weekTradePlanks, "extra planks")
@@ -534,7 +562,6 @@ struct IslandLifeRow: View {
                 .foregroundStyle(Logbook.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .accessibilityElement(children: .combine)
     }
 
     private func fact(_ icon: InkIcon, _ value: Int, _ label: String) -> some View {
@@ -562,17 +589,20 @@ struct BandPickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     var monitor: BluetoothHeartRateMonitor
 
+    /// Already connected, so "Connect" would be the wrong word.
+    private var isSilent: Bool {
+        switch monitor.state {
+        case .notBroadcasting, .noContact: return true
+        default: return false
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             LogLabel("Go live")
             Text("Connect a band")
                 .font(Logbook.heading(28))
                 .foregroundStyle(Logbook.ink)
-            Text("Turn on heart-rate broadcast on the band. Garmin: Broadcast Heart Rate. Whoop: HR Broadcast. Polar and chest straps broadcast on their own.")
-                .font(Logbook.text(14))
-                .foregroundStyle(Logbook.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-
             statusRow
 
             if monitor.hasSavedDevice, !monitor.isStreaming, let saved = monitor.savedDeviceName {
@@ -580,7 +610,7 @@ struct BandPickerSheet: View {
                     monitor.reconnect()
                     dismiss()
                 } label: {
-                    Text("Connect \(saved)").frame(maxWidth: .infinity, minHeight: 50)
+                    Text(isSilent ? "Try again" : "Connect \(saved)").frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .buttonStyle(LogbookButtonStyle(kind: .signal))
             }
@@ -605,6 +635,18 @@ struct BandPickerSheet: View {
                         .buttonStyle(.plain)
                     }
                 }
+                VStack(alignment: .leading, spacing: 12) {
+                    LogLabel("Not in the list?")
+                    ForEach(HealthDevice.liveGuide, id: \.device) { guide in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(guide.device).font(Logbook.text(15, .semibold)).foregroundStyle(Logbook.ink)
+                            Text(guide.how).font(Logbook.text(14)).foregroundStyle(Logbook.inkSoft)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 14)
             }
 
             if monitor.hasSavedDevice {
@@ -638,7 +680,15 @@ struct BandPickerSheet: View {
             case .connecting(let name), .waitingForBand(let name):
                 ProgressView().tint(Logbook.ink)
                 Text("Waiting for \(name)…")
-            case .scanning, .idle:
+            case .notBroadcasting(let name):
+                InkIconView(.warning, size: 16, color: Logbook.signal)
+                Text("\(name) is connected but isn't sending heart rate. Turn on its broadcast.")
+                    .fixedSize(horizontal: false, vertical: true)
+            case .noContact(let name):
+                InkIconView(.warning, size: 16, color: Logbook.signal)
+                Text("\(name) can't feel your skin. Tighten it a little.")
+                    .fixedSize(horizontal: false, vertical: true)
+            case .idle:
                 ProgressView().tint(Logbook.ink)
                 Text(monitor.discovered.isEmpty ? "Looking for bands…" : "Tap your band")
             }

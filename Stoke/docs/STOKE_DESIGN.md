@@ -143,7 +143,7 @@ Caps stay hard so walking all day can’t fake a hard week — it can only **fee
 
 ## 6. Health reliability & multi-device matrix
 
-Stoke does **not** talk to Garmin/Whoop/Huawei radios directly. Those wearables count when they **write into Apple Health** and the user has granted Stoke read access. Our job: request every type we need **once**, observe broadly, score any source, and **never** require the Heart Rate app to be open for normal credit.
+Wearables reach Stoke two ways. **Live over Bluetooth:** any band that broadcasts the standard heart-rate service (Garmin's Broadcast Heart Rate, Whoop's HR Broadcast, Polar, chest straps) streams straight to the iPhone. **Through Apple Health:** everything else, once the brand's own app has synced and the user has granted Stoke read access. Our job: request every type we need **once**, observe broadly, score any source, and **never** require the Heart Rate app to be open for normal credit.
 
 ### 6.1 Permission contract
 - Onboarding (and a one-shot catch-up for existing installs) requests **all** read types Stoke uses: heart rate, resting HR, HRV, walking HR average, steps, flights, exercise time, active energy, workouts, distance walking/running, cycling distance.  
@@ -162,7 +162,9 @@ Stoke does **not** talk to Garmin/Whoop/Huawei radios directly. Those wearables 
 |----------|-----------------|
 | Watch Low Power / wrist detection paused HR; steps still flow | Diagnose **Watch HR paused**; steps still feed village; lifts/cardio floors from workouts still count |
 | Live stream missed; Health later has HR for the window | Next refresh scores HR normally — never wipe a prior scored day |
-| Garmin/Whoop wrote a workout + sparse/no HR | Cardio / strength **floor credit** from the workout duration so the session isn’t zeroed |
+| Garmin wrote a workout with only its highest and lowest HR | Effort is **estimated** from the two (two thirds of the way up), at most 2 points a minute for 2 hours. With no HR at all, the duration floor |
+| A band synced after its week closed | Weeks from the last 14 days are closed again as if it had been on time. Goals already shown stay, streaks and builds only grow |
+| One workout logged by two apps, or as two types | Only the larger credit counts |
 | Lift with low between-set HR | Strength floor tops up only the gap (no double count) |
 | User deletes a workout later | Never lower an already-earned day’s haul/points |
 | Workouts permission off | Banner: turn on Workouts in Health → Apps → Stoke; HR-only path still works if allowed |
@@ -172,8 +174,9 @@ Stoke does **not** talk to Garmin/Whoop/Huawei radios directly. Those wearables 
 |--------|--------------------|----------------|
 | Apple Watch | HR, workouts, steps, exercise | Full live + floor |
 | iPhone only | Steps, some workouts | Village + any logged workouts; explain missing continuous HR |
-| Garmin (Health sync on) | Workouts, often HR/steps | Score whatever landed; floor if HR thin |
-| Whoop (Health sync on) | Workouts / strain proxies as workouts or HR | Same |
+| Garmin | Workouts with only the highest and lowest HR, all-day HR, steps. Syncs only while Garmin Connect is open, up to two weeks back | Live over Bluetooth, or an estimate from Health |
+| Whoop | Workouts, HR during workouts and sleep, resting HR | Live over Bluetooth, or full HR from Health |
+| Hume Band | HR and steps, no workouts. No broadcast | Health only. Readings up to 15 minutes apart are joined when both are at effort |
 | Huawei / other bands | Varies by Health bridge | Same rule: if Health has it, Stoke counts it |
 
 If a brand never writes to Health, Stoke cannot invent samples — copy should say “enable Health sync in that app,” not pretend.
@@ -240,7 +243,12 @@ Effort → crewed boats → fish → food first, spare traded for planks → hom
 ### One workout never stops building
 - The first week's camp costs at most 40 points. Every point after it builds the village, the same day.
 - Something small lands every 15 points (`HarborKeepsakes.swift`), between the bigger builds. When every spot is full, they come back in new colors.
-- Past the weekly goal there's a bonus chest every half goal (`GoalMarks`), up to ten.
+- The weekly goal fits the person (`WeekProgression`). Raises stop at 90% of the middle of the last four full weeks. Two weeks in a row beaten by 30% raise it 15% a week until it catches up. After a miss it eases toward the same 90%, by at most 15% a week, once there are three full weeks to go by. Weeks with no points don't count as usual.
+- Misses never ease a goal below 75, the vigorous minutes health guidelines ask for, unless it started lower.
+- The starting goal leans on real Health data, rest days included (`OnboardingCalibrator`).
+- A brisk walk earns half a point a minute, from 40% of heart rate reserve, when the resting heart rate is known. Outside a workout each reading counts for a minute at most.
+- A quarter, half and three quarters of the goal each get a small moment, on the phone and the Watch. No chests for these: a goal raised midweek would take them back.
+- The stretch goal is one and a half times the weekly goal. Past the weekly goal there's a bonus chest every half goal (`GoalMarks`), up to ten.
 - The first week's goal is never less than half a full week, however late in the week someone signs up.
 - The live card and the Watch name the next thing coming and the minutes to go. The camera goes to each thing as it lands.
 - A goal reveal during a workout goes away by itself. Nobody has a hand free.

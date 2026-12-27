@@ -255,7 +255,7 @@ struct OnboardingFlowView: View {
             }
             .disabled(isFinishingOnboarding)
 
-            Button("Test that my Watch is recording") { showSetupCheck = true }
+            Button("Test my Watch or band") { showSetupCheck = true }
                 .buttonStyle(LogbookButtonStyle(kind: .text))
         }
     }

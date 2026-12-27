@@ -160,9 +160,13 @@ final class HealthKitService: HealthDataSource {
 
     /// Newest end date for a quantity type. `start == nil` searches all time.
     private func newestSampleEnd(type: HKQuantityType, start: Date?) async -> Date? {
-        let predicate: NSPredicate? = start.map {
-            HKQuery.predicateForSamples(withStart: $0, end: Date().addingTimeInterval(60))
-        }
+        await newestSample(type: type, start: start)?.endDate
+    }
+
+    private func newestSample(type: HKQuantityType, start: Date?, matching extra: NSPredicate? = nil) async -> HKSample? {
+        let recent = start.map { HKQuery.predicateForSamples(withStart: $0, end: Date().addingTimeInterval(60)) }
+        let parts = [recent, extra].compactMap { $0 }
+        let predicate: NSPredicate? = parts.isEmpty ? nil : NSCompoundPredicate(andPredicateWithSubpredicates: parts)
         let samples: [HKSample] = await withCheckedContinuation { continuation in
             let query = HKSampleQuery(
                 sampleType: type,
@@ -174,7 +178,7 @@ final class HealthKitService: HealthDataSource {
             }
             store.execute(query)
         }
-        return samples.first?.endDate
+        return samples.first
     }
 
     /// Newest resting-HR sample — proves the Watch→Phone Health pipe is alive even when
@@ -201,10 +205,17 @@ final class HealthKitService: HealthDataSource {
 
     func latestStepSampleDate() async throws -> Date? {
         guard isAvailable else { throw HealthKitError.unavailable }
-        return await newestSampleEnd(
+        return await newestSample(
             type: HKQuantityType(.stepCount),
-            start: Calendar.current.date(byAdding: .day, value: -7, to: Date())
-        )
+            start: Calendar.current.date(byAdding: .day, value: -7, to: Date()),
+            matching: HKQuery.predicateForObjects(withDeviceProperty: HKDevicePropertyKeyModel, allowedValues: ["Watch"])
+        )?.endDate
+    }
+
+    func latestHeartRateDevice() async -> HealthDevice? {
+        guard isAvailable, let sample = await newestSample(type: HKQuantityType(.heartRate), start: nil) else { return nil }
+        let revision = sample.sourceRevision
+        return HealthDevice.identify(source: revision.source.name, bundleID: revision.source.bundleIdentifier, productType: revision.productType)
     }
 
     private func sumQuantity(
@@ -258,43 +269,20 @@ final class HealthKitService: HealthDataSource {
         .other, // Strong / Hevy / Whoop / many gym apps write "Other"
     ]
 
-    /// Cardio / endurance types that often arrive from Garmin, Whoop, or Watch Outdoor Run with thin HR
-    /// when live sync failed. Floor credit keeps the session from vanishing (see CardioEffortCredit).
-    private static let cardioActivityTypes: Set<HKWorkoutActivityType> = [
-        .running,
-        .walking,
-        .hiking,
-        .cycling,
-        .swimming,
-        .elliptical,
-        .rowing,
-        .stairs,
-        .stepTraining,
-        .dance,
-        .socialDance,
-        .cardioDance,
-        .jumpRope,
-        .wheelchairRunPace,
-        .wheelchairWalkPace,
-        .handCycling,
-        .paddleSports,
-        .surfingSports,
-        .tennis,
-        .basketball,
-        .soccer,
-        .americanFootball,
-        .downhillSkiing,
-        .snowboarding,
-        .skatingSports,
-        .climbing,
-        .equestrianSports,
-        .fishing,
-        .waterFitness,
-        .waterPolo,
-        .waterSports,
-        .yoga,
-        .cooldown,
+    /// Recorded, but not effort by themselves. Heart rate during them still counts. Everything that's neither this nor a
+    /// lift is cardio: a list of sports to include left out volleyball, pickleball and skiing.
+    private static let restfulActivityTypes: Set<HKWorkoutActivityType> = [
+        .mindAndBody, .preparationAndRecovery, .taiChi, .transition,
+        .archery, .bowling, .curling, .golf, .hunting, .sailing, .underwaterDiving,
     ]
+
+    enum WorkoutKind { case lift, cardio, restful }
+
+    static func kind(of type: HKWorkoutActivityType) -> WorkoutKind {
+        // Prefer the lift floor when a type could be either (e.g. stepTraining).
+        if liftActivityTypes.contains(type) { return .lift }
+        return restfulActivityTypes.contains(type) ? .restful : .cardio
+    }
 
     private func workouts(from start: Date, to end: Date) async throws -> [HKWorkout] {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end)
@@ -323,7 +311,7 @@ final class HealthKitService: HealthDataSource {
         guard isAvailable else { throw HealthKitError.unavailable }
         // Pull every workout in range, then keep lift-like ones. Narrow HK predicates miss app-logged lifts.
         return try await workouts(from: start, to: end).compactMap { workout -> StrengthSession? in
-            guard Self.liftActivityTypes.contains(workout.workoutActivityType) else { return nil }
+            guard Self.kind(of: workout.workoutActivityType) == .lift else { return nil }
             // Ignore tiny accidental taps / 2-minute "Other" noise.
             let minutes = workout.endDate.timeIntervalSince(workout.startDate) / 60
             guard minutes >= 5 else { return nil }
@@ -334,9 +322,7 @@ final class HealthKitService: HealthDataSource {
     func cardioSessions(from start: Date, to end: Date) async throws -> [StrengthSession] {
         guard isAvailable else { throw HealthKitError.unavailable }
         return try await workouts(from: start, to: end).compactMap { workout -> StrengthSession? in
-            // Prefer lift floor when a type is in both sets (e.g. stepTraining).
-            guard Self.cardioActivityTypes.contains(workout.workoutActivityType) else { return nil }
-            guard !Self.liftActivityTypes.contains(workout.workoutActivityType) else { return nil }
+            guard Self.kind(of: workout.workoutActivityType) == .cardio else { return nil }
             let minutes = workout.endDate.timeIntervalSince(workout.startDate) / 60
             guard minutes >= 5 else { return nil }
             return StrengthSession(start: workout.startDate, end: workout.endDate)
@@ -414,7 +400,7 @@ final class HealthKitService: HealthDataSource {
             let stepSum = (try? await stepCount(from: Calendar.current.startOfDay(for: now), to: now)) ?? 0
             lines.append("Steps: latest \(df.string(from: stepEnd)) · \(Int(stepSum)) today")
         } else {
-            lines.append("Steps: none visible to Stoke (enable Steps for Stoke in Health → Apps)")
+            lines.append("Steps: none from an Apple Watch visible to Stoke")
         }
         if let ex = try? await exerciseMinutes(from: Calendar.current.startOfDay(for: now), to: now) {
             lines.append("Exercise minutes today: \(Int(ex))")
@@ -476,10 +462,8 @@ final class HealthKitService: HealthDataSource {
             lines.append("All workouts, last 7 days: \(rawWorkouts.count)")
             for w in rawWorkouts.prefix(12) {
                 let mins = Int(w.endDate.timeIntervalSince(w.startDate) / 60)
-                let lift = Self.liftActivityTypes.contains(w.workoutActivityType) && mins >= 5
-                let cardio = Self.cardioActivityTypes.contains(w.workoutActivityType)
-                    && !Self.liftActivityTypes.contains(w.workoutActivityType)
-                    && mins >= 5
+                let lift = Self.kind(of: w.workoutActivityType) == .lift && mins >= 5
+                let cardio = Self.kind(of: w.workoutActivityType) == .cardio && mins >= 5
                 let tag = lift ? " ✓lift" : (cardio ? " ✓cardio" : "")
                 lines.append("  \(df.string(from: w.startDate)) \(mins)m \(Self.workoutTypeName(w.workoutActivityType))\(tag) · \(w.sourceRevision.source.name)")
             }

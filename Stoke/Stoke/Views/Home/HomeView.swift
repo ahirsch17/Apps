@@ -81,7 +81,7 @@ struct HomeView: View {
                         .padding(.horizontal, 20)
 
                     if let problem = programStore.healthProblem, !hub.isLive {
-                        HealthWarningBanner(problem: problem) { showHealthHelp = true }
+                        HealthWarningBanner(problem: problem, device: programStore.healthDevice) { showHealthHelp = true }
                             .padding(.horizontal, 20)
                     }
 
@@ -115,6 +115,7 @@ struct HomeView: View {
                             GoLiveCard(
                                 starting: startingWatch,
                                 bandName: band.savedDeviceName,
+                                hasWatch: watch.isPaired,
                                 message: liveMessage,
                                 onWatch: startWatch,
                                 onBand: { showBandPicker = true }
@@ -222,6 +223,7 @@ struct HomeView: View {
             if let problem = programStore.healthProblem {
                 HealthHelpSheet(
                     problem: problem,
+                    device: programStore.healthDevice,
                     onStartWatch: watch.isPaired ? startWatch : nil,
                     onFullCheck: { showSetupCheck = true }
                 )
@@ -289,6 +291,12 @@ struct HomeView: View {
             guard lastKeepsakes >= 0, count > lastKeepsakes,
                   let name = HarborKeepsakes.name(count - 1, stage: HarborLayout.landStage(of: programStore.harbor)) else { return }
             show(toast: name)
+            LogHaptics.success()
+        }
+        .onChange(of: GoalMarks.checkpointsPassed(points: programStore.weekPoints, target: programStore.periodTarget)) { old, new in
+            // Meeting the goal has its own reveal.
+            guard lastPlanks >= 0, new > old, !programStore.goalMetThisWeek else { return }
+            show(toast: GoalMarks.checkpoints[new - 1].name)
             LogHaptics.success()
         }
         .onChange(of: programStore.harbor.chests.count) { _, _ in
@@ -436,7 +444,8 @@ struct HomeView: View {
             InkGauge(
                 fraction: checkingLog ? 0 : GoalMarks.fraction(points: programStore.weekPoints, target: programStore.periodTarget),
                 pace: checkingLog || programStore.goalMetThisWeek ? nil : programStore.paceRingDisplayFraction(),
-                tint: Logbook.seafoam
+                tint: Logbook.seafoam,
+                ticks: checkingLog || programStore.goalMetThisWeek ? [] : GoalMarks.checkpoints.map(\.share)
             )
             Text(checkingLog ? "Reading your heart rate…" : paceLine(harbor))
                 .font(Logbook.note(16))
@@ -453,7 +462,9 @@ struct HomeView: View {
     private func paceLine(_ harbor: HarborState) -> String {
         if programStore.goalMetThisWeek {
             guard let mark = programStore.nextMark else { return "Goal met, and every bonus chest is in." }
-            return "Goal met. Bonus chest at \(mark)."
+            return GoalMarks.reached(points: programStore.weekPoints, target: programStore.periodTarget) == 0
+                ? "Goal met. Stretch goal: \(mark), for a bonus chest."
+                : "Past your stretch goal. Next bonus chest at \(mark)."
         }
         let remaining = max(programStore.periodTarget - Int(programStore.weekPoints.rounded(.down)), 0)
         let expected = programStore.expectedPointsSoFar()
