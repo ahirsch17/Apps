@@ -22,16 +22,6 @@ struct WeekScheduleView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("YOUR WEEK")
-                .font(ScheduleTheme.sectionFont)
-                .foregroundStyle(ScheduleTheme.inkMuted)
-                .tracking(1.2)
-
-            Text("Each block is one calendar event. Same class, different day or time — separate blocks.")
-                .font(.system(size: 12, weight: .regular, design: .rounded))
-                .foregroundStyle(ScheduleTheme.inkMuted)
-                .fixedSize(horizontal: false, vertical: true)
-
             if timed.isEmpty {
                 Text("Pick days on a class below to see it here.")
                     .font(.system(size: 13, weight: .medium, design: .rounded))

@@ -15,10 +15,8 @@ targets:
       - path: BluffLocation
         excludes:
           - "**/*.plist"
-          - "**/*.storyboard"
     resources:
       - BluffLocation/Assets.xcassets
-      - BluffLocation/LaunchScreen.storyboard
       - BluffLocation/PrivacyInfo.xcprivacy
     dependencies:
       - package: SocketIO
@@ -35,9 +33,23 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: BluffLocation
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
-        INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         DEVELOPMENT_TEAM: SPDTT4AL46
     scheme:
-      testTargets: []
+      testTargets:
+        - BluffLocationTests
+
+  BluffLocationTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: BluffLocationTests
+    dependencies:
+      - target: BluffLocation
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hirschengineering.blufflocation.tests
+        SWIFT_VERSION: 5.0
+        GENERATE_INFOPLIST_FILE: YES

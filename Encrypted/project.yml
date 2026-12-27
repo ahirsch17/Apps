@@ -25,4 +25,18 @@ targets:
         DEVELOPMENT_TEAM: SPDTT4AL46
         TARGETED_DEVICE_FAMILY: "1,2"
     scheme:
-      testTargets: []
+      testTargets:
+        - EncryptedTests
+
+  EncryptedTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - EncryptedTests
+    dependencies:
+      - target: Encrypted
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hirschengineering.encrypted.tests
+        SWIFT_VERSION: 5.0
+        GENERATE_INFOPLIST_FILE: YES

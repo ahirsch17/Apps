@@ -3,34 +3,21 @@ import SwiftUI
 @main
 struct EncryptedApp: App {
     @StateObject private var store = GameStore()
-    @State private var path = NavigationPath()
 
     var body: some Scene {
         WindowGroup {
-            NavigationStack(path: $path) {
-                LobbyView(path: $path)
-                    .navigationDestination(for: AppRoute.self) { route in
-                        switch route {
-                        case .setup:
-                            GameSetupView(path: $path)
-                        case .game:
-                            GameView(path: $path)
-                        case .results:
-                            ResultsView(path: $path)
-                        case .help:
-                            HelpView()
-                        }
-                    }
+            ZStack {
+                Theme.night.ignoresSafeArea()
+                switch store.screen {
+                case .home: HomeView().transition(.opacity)
+                case .setup: SetupView().transition(.move(edge: .trailing))
+                case .game: GameView().transition(.opacity)
+                }
             }
+            .animation(.easeInOut(duration: 0.3), value: store.screen)
             .environmentObject(store)
             .preferredColorScheme(.dark)
+            .tint(Theme.lamp)
         }
     }
-}
-
-enum AppRoute: Hashable {
-    case setup
-    case game
-    case results
-    case help
 }

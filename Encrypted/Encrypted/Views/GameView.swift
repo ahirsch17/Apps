@@ -2,321 +2,263 @@ import SwiftUI
 
 struct GameView: View {
     @EnvironmentObject private var store: GameStore
-    @Binding var path: NavigationPath
-
-    private var game: GameState? { store.game }
-    private var me: Player? { store.viewingPlayer }
+    @State private var pick: Int?
+    @State private var clue = ""
+    @State private var number = 2
+    @State private var confirmLeave = false
+    @FocusState private var typing: Bool
+    private let clock = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        BackgroundView(imageName: "OtherBackground", overlayOpacity: 0.5) {
-            if let game, let me {
-                ScrollView {
-                    VStack(spacing: 12) {
-                        header(game: game, me: me)
-                        scoreRow(game: game)
-                        viewingPicker(players: game.players)
-
-                        GameBoardView(
-                            cards: game.cards,
-                            playerRole: me.role,
-                            playerTeam: me.team,
-                            votes: game.votes,
-                            currentGuesses: game.currentGuesses,
-                            onCardPress: { cardId in
-                                if canGuess(game: game, me: me) {
-                                    store.toggleGuess(cardId: cardId)
-                                }
-                            }
-                        )
-                        .padding(.vertical, 4)
-
-                        if canGuess(game: game, me: me), !game.currentGuesses.isEmpty {
-                            guessPanel(game: game)
-                        }
-
-                        cluePanel(game: game, me: me)
-                        clueHistory(game: game)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.top, 8)
-                    .padding(.bottom, 28)
+        Group {
+            if let game = store.game {
+                if store.flash == nil, game.phase == .passToEncoder || game.phase == .passToTeam {
+                    PassView(game: game).id(game.phase).transition(.move(edge: .bottom))
+                } else if store.flash == nil, game.phase == .over {
+                    ResultView(game: game).transition(.opacity)
+                } else {
+                    table(game)
                 }
-            } else {
-                VStack(spacing: 20) {
-                    Text("No active game")
-                        .font(.system(size: 24, weight: .black))
+            }
+        }
+        .animation(.spring(duration: 0.45, bounce: 0.15), value: store.game?.phase)
+        .animation(.spring(duration: 0.45, bounce: 0.15), value: store.flash)
+        .onReceive(clock) { _ in store.tick() }
+        .onChange(of: store.game?.phase) { _, _ in pick = nil; clue = ""; number = 2; typing = false }
+        .confirmationDialog("Leave the game? You can continue it later.", isPresented: $confirmLeave, titleVisibility: .visible) {
+            Button("Leave") { store.screen = .home }
+        }
+    }
+
+    private func table(_ game: GameState) -> some View {
+        let isEncoder = game.phase == .clue
+        return VStack(spacing: 14) {
+            HStack(spacing: 10) {
+                RoundIcon(symbol: "xmark", label: "Leave game") { confirmLeave = true }
+                Spacer()
+                if let deadline = game.deadline { TimerPill(deadline: deadline) }
+                Spacer()
+                score(.red, game)
+                score(.blue, game)
+            }
+
+            if !isEncoder, let clue = game.clue {
+                HStack(spacing: 14) {
+                    Text(clue.word).font(Theme.type(30)).lineLimit(1).minimumScaleFactor(0.5)
+                    Text("\(clue.number)")
+                        .font(Theme.type(28))
                         .foregroundStyle(.white)
-                    Button("Back to Lobby") {
-                        path = NavigationPath()
-                    }
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 12)
-                    .background(Theme.primary)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .frame(width: 48, height: 48)
+                        .background(Circle().fill(clue.team.color))
                 }
-            }
-        }
-        .toolbar(.hidden, for: .navigationBar)
-    }
-
-    private func myTurn(game: GameState, me: Player) -> Bool {
-        game.currentTurn == me.team
-    }
-
-    private func hasActiveClue(game: GameState, me: Player) -> Bool {
-        guard let latest = game.latestClue else { return false }
-        return latest.team == me.team
-    }
-
-    private func canGuess(game: GameState, me: Player) -> Bool {
-        me.role == .decoder
-            && myTurn(game: game, me: me)
-            && hasActiveClue(game: game, me: me)
-            && game.guessesRemaining > 0
-            && !game.isGameOver
-    }
-
-    @ViewBuilder
-    private func header(game: GameState, me: Player) -> some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 4) {
-                    Text("Current Turn:")
-                        .foregroundStyle(.white)
-                    Text(game.currentTurn.displayName)
-                        .foregroundStyle(game.currentTurn == .red ? Theme.redTeam : Theme.blueTeam)
-                        .fontWeight(.black)
-                }
-                .font(.system(size: 18, weight: .bold))
-
-                Text("You: \(me.name) • \(me.team.displayName) • \(me.role.displayName)")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.textSecondary)
-            }
-
-            Spacer()
-
-            HStack(spacing: 8) {
-                Button {
-                    path.append(AppRoute.help)
-                } label: {
-                    Text("?")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 36, height: 36)
-                        .background(Theme.primary.opacity(0.9))
-                        .clipShape(Circle())
-                }
-
-                if game.isGameOver {
-                    Button("Results") {
-                        path.append(AppRoute.results)
-                    }
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(Theme.secondary)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                }
-            }
-        }
-    }
-
-    private func scoreRow(game: GameState) -> some View {
-        HStack(spacing: 12) {
-            scoreCard(title: "Red Team", value: game.remaining.red, border: Theme.redTeam.opacity(0.5))
-            scoreCard(title: "Blue Team", value: game.remaining.blue, border: Theme.blueTeam.opacity(0.5))
-        }
-    }
-
-    private func scoreCard(title: String, value: Int, border: Color) -> some View {
-        VStack(spacing: 4) {
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.textSecondary)
-            Text("\(value)")
-                .font(.system(size: 28, weight: .black))
-                .foregroundStyle(.white)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(12)
-        .background(Theme.panelFill)
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(border, lineWidth: 2))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-
-    private func viewingPicker(players: [Player]) -> some View {
-        HStack {
-            Text("Viewing as")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.textSecondary)
-            Spacer()
-            Menu {
-                ForEach(players) { player in
-                    Button("\(player.name) (\(player.team.displayName) \(player.role.displayName))") {
-                        store.viewingPlayerId = player.id
-                    }
-                }
-            } label: {
-                HStack(spacing: 6) {
-                    if let me = store.viewingPlayer {
-                        Text("\(me.name)")
-                            .fontWeight(.bold)
-                        Text("• \(me.role.displayName)")
-                            .foregroundStyle(Theme.textMuted)
-                    }
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 11, weight: .semibold))
-                }
-                .font(.system(size: 14))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(Color.white.opacity(0.15))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-        }
-        .padding(.horizontal, 4)
-    }
-
-    private func guessPanel(game: GameState) -> some View {
-        VStack(spacing: 10) {
-            Text("Selected \(game.currentGuesses.count) card(s) • \(game.guessesRemaining) guess(es) remaining")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-
-            Button("Reveal Selected Cards") {
-                store.submitGuesses()
-            }
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 11)
-            .background(Theme.success)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-        }
-        .frame(maxWidth: .infinity)
-        .padding(14)
-        .background(Theme.primary.opacity(0.3))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.primary.opacity(0.6), lineWidth: 2))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-
-    @ViewBuilder
-    private func cluePanel(game: GameState, me: Player) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(me.role == .encoder ? "Give Clue" : "Current Clue")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 14)
-
-            if me.role == .encoder {
-                ClueInputView(
-                    disabled: !myTurn(game: game, me: me) || game.isGameOver,
-                    boardWords: game.cards.map(\.word)
-                ) { word, number in
-                    store.submitClue(word: word, number: number)
-                }
-            } else {
-                VStack(spacing: 8) {
-                    if let clue = game.latestClue, clue.team == me.team {
-                        Text("\(clue.word) \(clue.number)")
-                            .font(.system(size: 24, weight: .black))
-                            .foregroundStyle(Theme.gold)
-                        if canGuess(game: game, me: me) {
-                            Text("Tap cards to select, then submit your guesses")
-                                .font(.system(size: 13).italic())
-                                .foregroundStyle(Theme.textSecondary)
-                                .multilineTextAlignment(.center)
-                        }
-                    } else {
-                        Text("Waiting for Encoder's clue...")
-                            .font(.system(size: 15).italic())
-                            .foregroundStyle(Theme.textMuted)
-                    }
-                }
-                .frame(maxWidth: .infinity)
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, 20)
                 .padding(.vertical, 10)
+                .background(RoundedRectangle(cornerRadius: 4).fill(Theme.paper))
+                .rotationEffect(.degrees(-1))
+                .accessibilityElement(children: .combine)
             }
 
-            if game.isGameOver {
-                VStack(spacing: 10) {
-                    Text("Game Over!")
-                        .font(.system(size: 24, weight: .black))
-                        .foregroundStyle(Theme.gold)
-                    HStack(spacing: 4) {
-                        Text("Winner:")
-                            .foregroundStyle(.white)
-                        Text("\(game.winner?.displayName ?? "") TEAM")
-                            .foregroundStyle(game.winner == .red ? Theme.redTeam : Theme.blueTeam)
-                            .fontWeight(.bold)
-                    }
-                    .font(.system(size: 18))
-
-                    Button("Back to Lobby") {
-                        path = NavigationPath()
-                    }
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 11)
-                    .background(Theme.primary)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 4)
-            } else {
-                Button(me.role == .encoder && !hasActiveClue(game: game, me: me) ? "Skip Turn" : "End Turn") {
-                    store.endTurn()
-                }
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 11)
-                .background(myTurn(game: game, me: me) ? Theme.success : Color.gray.opacity(0.5))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .disabled(!myTurn(game: game, me: me))
-                .padding(.horizontal, 14)
-                .padding(.bottom, 8)
+            BoardView(cards: game.cards, secret: isEncoder, pick: pick, flat: typing) { id in
+                guard !isEncoder, store.flash == nil else { return }
+                pick = pick == id ? nil : id
             }
+            .overlay { if let flash = store.flash { FlashCard(card: flash, turn: game.clue?.team ?? game.turn) } }
+
+            Spacer(minLength: 0)
+            if isEncoder { clueForm(game) } else if store.flash == nil { guessForm(game) }
         }
-        .padding(.vertical, 10)
-        .background(Theme.panelFill)
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.panelBorder))
-        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .padding(16)
+        .frame(maxWidth: 620)
+        .sensoryFeedback(.selection, trigger: pick)
+        .sensoryFeedback(trigger: store.flash) { _, card in
+            guard let card else { return nil }
+            return card.type == CardType(team: game.clue?.team ?? game.turn) ? .success : .error
+        }
+        .task(id: store.flash) {
+            guard store.flash != nil else { return }
+            try? await Task.sleep(for: .seconds(1.3))
+            if !Task.isCancelled { store.flash = nil; pick = nil }
+        }
     }
 
-    private func clueHistory(game: GameState) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Clue History")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(.white)
+    private func score(_ team: TeamColor, _ game: GameState) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: CardType(team: team).symbol ?? "").font(.system(size: 11))
+            Text("\(game.left(team))").font(Theme.type(22)).contentTransition(.numericText())
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12)
+        .frame(height: 40)
+        .background(RoundedRectangle(cornerRadius: 6).fill(team.color))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(team.name) has \(game.left(team)) left")
+    }
 
-            if game.clues.isEmpty {
-                Text("No clues yet. Encoders start giving clues!")
-                    .font(.system(size: 14).italic())
-                    .foregroundStyle(Theme.textSecondary)
-            } else {
-                ForEach(Array(game.clues.reversed().prefix(10))) { clue in
-                    HStack(spacing: 8) {
-                        Text("\(clue.team.displayName):")
-                            .font(.system(size: 14, weight: .black))
-                            .foregroundStyle(clue.team == .red ? Theme.redTeam : Theme.blueTeam)
-                        Text("\(clue.word) (\(clue.number))")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(.white)
-                    }
+    private func clueForm(_ game: GameState) -> some View {
+        let problem = GameLogic.problem(with: clue, board: game.cards)
+        let most = max(1, min(9, game.left(game.turn)))
+        return VStack(spacing: 12) {
+            HStack(spacing: 10) {
+                TextField("Clue", text: $clue, prompt: Text("One-word clue").foregroundStyle(Color(hex: 0x6E6350)))
+                    .font(Theme.type(20))
+                    .foregroundStyle(Theme.ink)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .focused($typing)
+                    .submitLabel(.done)
+                    .padding(.horizontal, 14)
+                    .frame(height: 54)
+                    .background(RoundedRectangle(cornerRadius: 6).fill(Theme.paper))
+
+                HStack(spacing: 0) {
+                    step("minus", "Fewer") { number = max(1, number - 1) }
+                    Text("\(min(number, most))").font(Theme.type(24)).foregroundStyle(Theme.paper).frame(width: 30)
+                        .contentTransition(.numericText())
+                    step("plus", "More") { number = min(most, number + 1) }
                 }
+                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.desk))
+            }
+            Button(clue.isEmpty ? "Send clue" : (problem ?? "Send clue")) { store.give(clue, min(number, most)) }
+                .buttonStyle(LampButton())
+                .disabled(problem != nil)
+        }
+        .animation(.snappy, value: number)
+        .animation(.snappy, value: typing)
+    }
+
+    private func step(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 15, weight: .black)).foregroundStyle(Theme.lamp).frame(width: 44, height: 54)
+        }
+        .accessibilityLabel(label)
+    }
+
+    private func guessForm(_ game: GameState) -> some View {
+        let word = pick.flatMap { id in game.cards.first { $0.id == id }?.word.uppercased() }
+        return HStack(spacing: 10) {
+            if game.guessesMade > 0 {
+                Button("Stop") { store.endTurn() }.buttonStyle(LampButton.dark).frame(width: 110)
+            }
+            Button(word.map { "Open \($0)" } ?? "Pick a card") {
+                if let pick { store.open(card: pick) }
+            }
+            .buttonStyle(LampButton())
+            .disabled(pick == nil)
+        }
+    }
+}
+
+struct TimerPill: View {
+    let deadline: Date
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let left = max(0, Int(deadline.timeIntervalSince(context.date).rounded(.up)))
+            Text(String(format: "%d:%02d", left / 60, left % 60))
+                .font(Theme.type(24).monospacedDigit())
+                .foregroundStyle(left <= 10 ? Theme.lamp : Theme.paper)
+                .accessibilityLabel("\(left) seconds left")
+        }
+    }
+}
+
+struct BoardView: View {
+    let cards: [GameCard]
+    /// True only for the encoder: colors show on unopened cards.
+    let secret: Bool
+    var pick: Int?
+    /// Shorter cards, so the whole board stays in view above the keyboard.
+    var flat = false
+    var onTap: (Int) -> Void = { _ in }
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 5), spacing: 6) {
+            ForEach(cards) { card in
+                Button { onTap(card.id) } label: { WordCard(card: card, secret: secret, picked: pick == card.id, flat: flat) }
+                    .buttonStyle(.plain)
+                    .disabled(card.revealed)
+                    .accessibilityLabel(label(card))
+                    .accessibilityAddTraits(pick == card.id ? .isSelected : [])
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(Theme.panelFill)
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.panelBorder))
-        .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func label(_ card: GameCard) -> String {
+        guard secret || card.revealed else { return card.word }
+        let kind = card.type == .neutral ? "bystander" : card.type.rawValue
+        return "\(card.word), \(kind)" + (card.revealed ? ", opened" : "")
+    }
+}
+
+struct WordCard: View {
+    let card: GameCard
+    let secret: Bool
+    let picked: Bool
+    var flat = false
+
+    var body: some View {
+        let colored = secret || card.revealed
+        let light = card.type != .neutral
+        RoundedRectangle(cornerRadius: 5)
+            .fill(colored ? card.type.color : (picked ? Theme.lamp : Theme.paper))
+            .shadow(color: .black.opacity(picked ? 0.6 : 0.3), radius: picked ? 6 : 1, y: picked ? 6 : 2)
+            .aspectRatio(flat ? 1.7 : 0.82, contentMode: .fit)
+            .overlay {
+                Text(card.word.uppercased())
+                    .font(Theme.card(16))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.45)
+                    .foregroundStyle(colored && light ? .white : Theme.ink)
+                    .padding(.horizontal, 5)
+            }
+            .overlay(alignment: .top) {
+                if colored, !flat, let symbol = card.type.symbol {
+                    Image(systemName: symbol)
+                        .font(.system(size: 11, weight: .black))
+                        .foregroundStyle(card.type == .assassin ? Theme.lamp : .white.opacity(0.85))
+                        .padding(.top, 9)
+                }
+            }
+            .overlay {
+                if card.type == .assassin, colored { RoundedRectangle(cornerRadius: 5).stroke(Theme.lamp, lineWidth: 2) }
+            }
+            .opacity(card.revealed ? 0.38 : 1)
+            .offset(y: picked ? -5 : 0)
+            .animation(.spring(duration: 0.25, bounce: 0.4), value: picked)
+    }
+}
+
+/// The opened card, large, for just over a second.
+struct FlashCard: View {
+    let card: GameCard
+    let turn: TeamColor
+    @State private var open = false
+
+    var body: some View {
+        let light = card.type != .neutral
+        VStack(spacing: 16) {
+            Text(card.word.uppercased())
+                .font(.custom("AmericanTypewriter-CondensedBold", fixedSize: 40))
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+            Stamp(text: verdict, color: light ? .white : Theme.ink, size: 28)
+        }
+        .foregroundStyle(light ? .white : Theme.ink)
+        .padding(20)
+        .frame(width: 250, height: 290)
+        .background(RoundedRectangle(cornerRadius: 12).fill(card.type.color))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(card.type == .assassin ? Theme.lamp : .white.opacity(0.25), lineWidth: 3))
+        .shadow(color: .black.opacity(0.7), radius: 24, y: 12)
+        .rotation3DEffect(.degrees(open ? 0 : 90), axis: (0, 1, 0))
+        .onAppear { withAnimation(.spring(duration: 0.45, bounce: 0.35)) { open = true } }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var verdict: String {
+        switch card.type {
+        case .assassin: return "ASSASSIN"
+        case .neutral: return "NOBODY"
+        default: return card.type == CardType(team: turn) ? "GOT IT" : "THEIRS"
+        }
     }
 }

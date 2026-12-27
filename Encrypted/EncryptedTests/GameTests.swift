@@ -1,0 +1,128 @@
+import XCTest
+@testable import Encrypted
+
+final class GameTests: XCTestCase {
+    private let players = [
+        Player(name: "Ana", team: .red, isEncoder: true), Player(name: "Ben", team: .red, isEncoder: false),
+        Player(name: "Cy", team: .blue, isEncoder: true), Player(name: "Di", team: .blue, isEncoder: false),
+    ]
+
+    private func game(_ first: TeamColor = .red, seconds: Int? = nil) -> GameState {
+        var used: Set<String> = []
+        return GameLogic.newGame(players: players, turnSeconds: seconds, usedWords: &used, first: first)
+    }
+
+    private func guessing(_ number: Int = 2, first: TeamColor = .red) -> GameState {
+        var state = game(first)
+        state.open(); state.give("orbit", number); state.open()
+        return state
+    }
+
+    private func card(_ type: CardType, in state: GameState) -> Int {
+        state.cards.first { $0.type == type && !$0.revealed }!.id
+    }
+
+    func testTheStartingTeamHasTheExtraCard() {
+        for team in TeamColor.allCases {
+            let state = game(team)
+            XCTAssertEqual(state.cards.count, 25)
+            XCTAssertEqual(state.left(team), 9)
+            XCTAssertEqual(state.left(team.opposite), 8)
+            XCTAssertEqual(state.cards.filter { $0.type == .assassin }.count, 1)
+            XCTAssertEqual(Set(state.cards.map(\.word)).count, 25)
+        }
+    }
+
+    func testThePhoneIsPassedBeforeEverySecret() {
+        var state = game()
+        XCTAssertEqual(state.phase, .passToEncoder)
+        state.open(); XCTAssertEqual(state.phase, .clue)
+        state.give("orbit", 2); XCTAssertEqual(state.phase, .passToTeam)
+        state.open(); XCTAssertEqual(state.phase, .guess)
+        state.open(card: card(.neutral, in: state))
+        XCTAssertEqual(state.phase, .passToEncoder)
+        XCTAssertEqual(state.turn, .blue)
+    }
+
+    func testTheNumberPlusOneGuessesThenTheTurnPasses() {
+        var state = guessing(2)
+        for _ in 0..<2 { state.open(card: card(.red, in: state)); XCTAssertEqual(state.turn, .red) }
+        state.open(card: card(.red, in: state))
+        XCTAssertEqual(state.turn, .blue)
+    }
+
+    func testAssassinLosesAtOnce() {
+        var state = guessing()
+        state.open(card: card(.assassin, in: state))
+        XCTAssertEqual(state.winner, .blue)
+        XCTAssertEqual(state.ending, .assassin)
+    }
+
+    func testFindingTheOtherTeamsLastCardWinsItForThem() {
+        var state = guessing()
+        for index in state.cards.indices where state.cards[index].type == .blue { state.cards[index].revealed = true }
+        let last = state.cards.firstIndex { $0.type == .blue }!
+        state.cards[last].revealed = false
+        state.open(card: state.cards[last].id)
+        XCTAssertEqual(state.winner, .blue)
+        XCTAssertEqual(state.ending, .foundAll)
+    }
+
+    func testAWholeGameEnds() {
+        var state = game()
+        var turns = 0
+        while state.phase != .over {
+            state.open(); state.give("orbit", 3); state.open()
+            let team = state.turn
+            while state.phase == .guess, state.turn == team { state.open(card: card(CardType(team: team), in: state)) }
+            turns += 1
+            XCTAssertLessThan(turns, 10)
+        }
+        // Four cards a turn: Red needs three turns for nine, Blue only two for eight.
+        XCTAssertEqual(state.winner, .blue)
+        XCTAssertEqual(state.left(.blue), 0)
+    }
+
+    func testTimerPassesTheTurn() {
+        let now = Date(timeIntervalSince1970: 1000)
+        var state = game(seconds: 60)
+        XCTAssertNil(state.deadline)
+        state.open(now: now)
+        state.tick(now: now.addingTimeInterval(59)); XCTAssertEqual(state.phase, .clue)
+        state.tick(now: now.addingTimeInterval(60)); XCTAssertEqual(state.turn, .blue)
+        XCTAssertEqual(state.phase, .passToEncoder)
+    }
+
+    func testClueRules() {
+        let board = [GameCard(id: 0, word: "Moon", type: .red), GameCard(id: 1, word: "Fish", type: .blue, revealed: true)]
+        XCTAssertNil(GameLogic.problem(with: "orbit", board: board))
+        XCTAssertNotNil(GameLogic.problem(with: "", board: board))
+        XCTAssertNotNil(GameLogic.problem(with: "two words", board: board))
+        XCTAssertNotNil(GameLogic.problem(with: "moonlight", board: board))
+        XCTAssertNil(GameLogic.problem(with: "fishing", board: board), "opened words are fair game")
+    }
+
+    func testRosterAlwaysHasOneEncoderEach() {
+        var people = players
+        people[0].team = .blue
+        Roster.fix(&people)
+        for team in TeamColor.allCases { XCTAssertEqual(people.filter { $0.team == team && $0.isEncoder }.count, 1) }
+        XCTAssertFalse(Roster.isReady(people))
+        Roster.shuffle(&people)
+        XCTAssertTrue(Roster.isReady(people))
+        for team in TeamColor.allCases { XCTAssertEqual(people.filter { $0.team == team && $0.isEncoder }.count, 1) }
+    }
+
+    @MainActor func testAGameSurvivesClosingTheAppWithoutShowingTheSecretBoard() {
+        let defaults = UserDefaults(suiteName: "encrypted.tests")!
+        defaults.removePersistentDomain(forName: "encrypted.tests")
+        let store = GameStore(defaults: defaults)
+        store.players = players
+        store.start()
+        store.openPhone()
+        let again = GameStore(defaults: defaults)
+        XCTAssertTrue(again.canContinue)
+        XCTAssertEqual(again.game?.cards, store.game?.cards)
+        XCTAssertEqual(again.game?.phase, .passToEncoder)
+    }
+}

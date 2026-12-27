@@ -159,20 +159,23 @@ struct ContentView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .center, spacing: 14) {
             WeekStripMark()
-                .padding(.top, 6)
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Schedule")
-                    .font(ScheduleTheme.brandFont)
-                    .foregroundStyle(ScheduleTheme.ink)
-                    .tracking(-0.8)
+            Text("Schedule")
+                .font(ScheduleTheme.brandFont)
+                .foregroundStyle(ScheduleTheme.ink)
+                .tracking(-0.8)
 
-                Text("Paste your classes. Check them. Drop them on your calendar.")
-                    .font(ScheduleTheme.bodyFont)
-                    .foregroundStyle(ScheduleTheme.inkMuted)
-                    .fixedSize(horizontal: false, vertical: true)
+            Spacer()
+
+            if inputSource != .none {
+                Text(inputSource.label)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(ScheduleTheme.teal)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Capsule(style: .continuous).fill(ScheduleTheme.teal.opacity(0.12)))
             }
         }
         .padding(.top, 12)
@@ -180,59 +183,39 @@ struct ContentView: View {
 
     private var inputBlock: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("YOUR SCHEDULE")
-                    .font(ScheduleTheme.sectionFont)
-                    .foregroundStyle(ScheduleTheme.inkMuted)
-                    .tracking(1.2)
-
-                Spacer()
-
-                if inputSource != .none {
-                    Text(inputSource.label)
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .foregroundStyle(ScheduleTheme.teal)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(ScheduleTheme.teal.opacity(0.12))
-                        )
-                }
+            if events.isEmpty {
+                FillingWeek()
+                    .frame(height: 250)
+                    .padding(.vertical, 8)
             }
 
             Button(action: pasteAndScan) {
-                HStack(spacing: 14) {
-                    Image(systemName: "doc.on.clipboard.fill")
-                        .font(.system(size: 22, weight: .semibold))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Paste schedule")
-                            .font(.system(size: 17, weight: .bold, design: .rounded))
-                        Text("Copy Student Schedule, then tap")
-                            .font(.system(size: 13, weight: .medium, design: .rounded))
-                            .opacity(0.88)
-                    }
-                    Spacer()
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 14, weight: .semibold))
-                        .opacity(0.7)
-                }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 16)
+                Label(events.isEmpty ? "Paste my schedule" : "Paste again", systemImage: "doc.on.clipboard.fill")
+                    .font(.system(size: 19, weight: .bold, design: .rounded))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
             }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(isReadingInput)
 
-            Text("Works with the Student Schedule page a lot of US schools share (title, days, times, CRN). A syllabus line is fine too. Paste text — not a screenshot.")
-                .font(.system(size: 12, weight: .regular, design: .rounded))
-                .foregroundStyle(ScheduleTheme.inkMuted)
-                .fixedSize(horizontal: false, vertical: true)
+            if events.isEmpty {
+                Text("Copy it from your school's site first.")
+                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .foregroundStyle(ScheduleTheme.inkMuted)
+                    .frame(maxWidth: .infinity)
+
+                HStack(spacing: 10) {
+                    Button { showFileImporter = true } label: { otherWay("From a file", "doc.fill") }
+                    Button(action: addBlankClass) { otherWay("Add by hand", "plus") }
+                }
+                .buttonStyle(SoftButtonStyle())
+            }
 
             DisclosureGroup(isExpanded: $showTextEditor) {
                 VStack(alignment: .leading, spacing: 10) {
                     ZStack(alignment: .topLeading) {
                         if hasText == false {
-                            Text("Paste the schedule text here if you want to edit it first.")
+                            Text("BIO 101 MWF 9:00-9:50")
                                 .font(ScheduleTheme.monoFont)
                                 .foregroundStyle(ScheduleTheme.inkMuted.opacity(0.55))
                                 .padding(.horizontal, 16)
@@ -272,14 +255,6 @@ struct ContentView: View {
                             .foregroundStyle(ScheduleTheme.inkMuted)
                         }
 
-                        Button {
-                            showFileImporter = true
-                        } label: {
-                            Text("From file")
-                                .font(.system(size: 14, weight: .semibold, design: .rounded))
-                                .foregroundStyle(ScheduleTheme.inkMuted)
-                        }
-
                         Spacer()
 
                         Button(action: parse) {
@@ -294,12 +269,19 @@ struct ContentView: View {
                 }
                 .padding(.top, 8)
             } label: {
-                Text(showTextEditor ? "Hide text" : (hasText ? "Edit the pasted text" : "Or type it in"))
+                Text(showTextEditor ? "Hide text" : (hasText ? "Edit the text" : "Type or paste text"))
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(ScheduleTheme.inkMuted)
             }
             .tint(ScheduleTheme.teal)
         }
+    }
+
+    private func otherWay(_ title: String, _ symbol: String) -> some View {
+        Label(title, systemImage: symbol)
+            .font(.system(size: 15, weight: .semibold, design: .rounded))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 15)
     }
 
     private var readingOverlay: some View {
@@ -332,7 +314,7 @@ struct ContentView: View {
         case .empty:
             VStack(alignment: .leading, spacing: 10) {
                 statusChip(
-                    text: "Couldn’t find any meetings in that paste. Check the text, or add a class yourself.",
+                    text: "No classes found in that text.",
                     tone: .warn
                 )
                 Button(action: addBlankClass) {
@@ -349,12 +331,12 @@ struct ContentView: View {
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .foregroundStyle(ScheduleTheme.ink)
                 if needs > 0 {
-                    Text("\(needs) need weekdays tapped below")
+                    Text("\(needs) still need days")
                         .font(.system(size: 13, weight: .medium, design: .rounded))
                         .foregroundStyle(ScheduleTheme.amber)
                 }
                 if tba > 0 {
-                    Text("\(tba) TBA / async — skipped for calendar")
+                    Text("\(tba) with no set time, left out")
                         .font(.system(size: 13, weight: .regular, design: .rounded))
                         .foregroundStyle(ScheduleTheme.inkMuted)
                 }
@@ -517,11 +499,11 @@ struct ContentView: View {
 
     private var importTitle: String {
         if selectedNeedingDays > 0 { return "Pick days first" }
-        if selectedImportable.isEmpty { return "Select meetings" }
+        if selectedImportable.isEmpty { return "Pick a class" }
         switch destination {
         case .apple: return "Add to iPhone Calendar"
-        case .google: return "Share .ics file"
-        case .both: return "Add + Share .ics"
+        case .google: return "Share calendar file"
+        case .both: return "Add and share"
         }
     }
 
@@ -574,7 +556,7 @@ struct ContentView: View {
             .trimmingCharacters(in: .whitespacesAndNewlines),
             s.isEmpty == false
         else {
-            inputNote = "Clipboard is empty — copy your schedule first."
+            inputNote = "Nothing copied yet. Copy your schedule first."
             return
         }
         inputSource = .paste
@@ -599,7 +581,7 @@ struct ContentView: View {
                 showTextEditor = false
             } else {
                 showTextEditor = true
-                inputNote = "File was read, but no meetings matched. Edit the text and re-parse."
+                inputNote = "No classes found in that file. Check the text below."
             }
         } catch {
             inputNote = error.localizedDescription
@@ -648,7 +630,7 @@ struct ContentView: View {
         let plans = CalendarEventPlanner.blueprints(from: selectedImportable)
         guard plans.isEmpty == false else {
             importFeedback.notificationOccurred(.warning)
-            importNote = "Select rows with days and real meeting times"
+            importNote = "Pick a class with days and a time"
             return
         }
 
@@ -658,7 +640,7 @@ struct ContentView: View {
                 let ok = try await CalendarImportService.requestAccess(eventStore: eventStore)
                 guard ok else {
                     importFeedback.notificationOccurred(.error)
-                    importNote = "Calendars off — Settings → Schedule"
+                    importNote = "Turn on calendar access in Settings."
                     return
                 }
                 refreshCalendars()
@@ -680,7 +662,7 @@ struct ContentView: View {
                 if saved > 0 {
                     let calName = selectedCalendar?.title ?? "Calendar"
                     importNote = destination.usesICSShare
-                        ? "Added \(saved) to \(calName). Share the .ics into Google Calendar."
+                        ? "Added \(saved) to \(calName). Open the shared file in Google Calendar."
                         : "Added \(saved) to \(calName)."
                     withAnimation {
                         events = []
@@ -689,10 +671,10 @@ struct ContentView: View {
                         inputSource = .none
                     }
                 } else if destination == .apple {
-                    importNote = "Select rows with days picked"
+                    importNote = "Pick days for a class first"
                 }
             } else {
-                importNote = "Open the .ics in Google Calendar, Outlook, or any calendar app."
+                importNote = "Open the file in Google Calendar or Outlook."
                 withAnimation {
                     events = []
                     parseOutcome = .none
@@ -758,6 +740,53 @@ private struct AtmosphereBackground: View {
                 endPoint: .bottom
             )
         }
+    }
+}
+
+/// The app icon come to life: an empty week that fills with classes.
+private struct FillingWeek: View {
+    @State private var filled = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Day, start and length as fractions of the day, and color.
+    private let blocks: [(day: Int, top: CGFloat, height: CGFloat, color: Color)] = [
+        (0, 0.06, 0.18, ScheduleTheme.cream), (0, 0.30, 0.18, ScheduleTheme.amber),
+        (1, 0.36, 0.44, ScheduleTheme.tealBright),
+        (2, 0.06, 0.18, ScheduleTheme.cream), (2, 0.30, 0.18, ScheduleTheme.amber), (2, 0.56, 0.22, ScheduleTheme.surfaceSolid),
+        (3, 0.10, 0.34, ScheduleTheme.tealBright),
+        (4, 0.06, 0.18, ScheduleTheme.cream), (4, 0.68, 0.18, ScheduleTheme.amber),
+    ]
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 0) {
+                ForEach(Array("MTWTF".enumerated()), id: \.offset) { _, day in
+                    Text(String(day))
+                        .font(.system(size: 14, weight: .heavy, design: .rounded))
+                        .foregroundStyle(ScheduleTheme.cream.opacity(0.85))
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            GeometryReader { geo in
+                let column = geo.size.width / 5
+                ForEach(0..<4, id: \.self) { line in
+                    Rectangle().fill(.white.opacity(0.14)).frame(width: 1.5, height: geo.size.height)
+                        .offset(x: column * CGFloat(line + 1))
+                }
+                ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(block.color)
+                        .frame(width: column - 12, height: geo.size.height * block.height)
+                        .offset(x: column * CGFloat(block.day) + 6, y: geo.size.height * block.top + (filled ? 0 : -24))
+                        .opacity(filled ? 1 : 0)
+                        .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.35).delay(0.25 + Double(index) * 0.07), value: filled)
+                }
+            }
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(ScheduleTheme.teal))
+        .onAppear { filled = true }
+        .accessibilityHidden(true)
     }
 }
 
@@ -939,7 +968,7 @@ private struct EventEditorRow: View {
             }
 
             if event.isTBA {
-                Text("No timed meetings — skipped for calendar import.")
+                Text("No set time, so it stays off your calendar.")
                     .font(.system(size: 12, weight: .medium, design: .rounded))
                     .foregroundStyle(ScheduleTheme.amber)
             } else {

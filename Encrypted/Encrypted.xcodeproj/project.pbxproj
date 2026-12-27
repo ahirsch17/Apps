@@ -7,40 +7,47 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0032A8F5B3F03EA26BBB5416 /* BackgroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09749BF875FAE6F7CBCF58DC /* BackgroundView.swift */; };
 		1A8270F64FE53734E0DFF7B2 /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51D7B8DF47F3FC7FA0885C97 /* GameView.swift */; };
 		20B09816BF40DBCBCB30A0D3 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D3CF503DAEBA9FDE2AAA443 /* Theme.swift */; };
 		2BB18C88B7B61C8EB00375B1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 06680CB613CAFC927212EF71 /* Assets.xcassets */; };
 		36B4C7A2956FCA4D0AD0E81A /* GameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F65F4027207C50D42B6810A5 /* GameStore.swift */; };
-		5AD5CDD8FCFAE31FA1E3E36F /* LobbyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8BE677E0A79D3F2DCA42AD0 /* LobbyView.swift */; };
+		3CD28EEF35B63FD044F6492B /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FA04AC459A0D513595681AB /* SetupView.swift */; };
+		4EA8A96310B0DCEBA8A19B60 /* PassView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04858F67957179EC2621F7FC /* PassView.swift */; };
+		5C05AD3CBBAEAF73999A34C0 /* ResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B39D3205511C3F1322E443A /* ResultView.swift */; };
 		5F37C816540CBD18EB63EB0E /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08821DCA63CF9EC73F9109C /* HelpView.swift */; };
-		640862EED8244B4B37F7A70D /* WordCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444FEAFDD2936669D155F831 /* WordCardView.swift */; };
 		784FB224E1344836A0CFAC15 /* WordBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = 556494CE2BC8BB57B710378F /* WordBank.swift */; };
 		8AE7BC1F9BA4BE6F7E59F46F /* EncryptedApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C6FDAF88F1DA1217C10353F /* EncryptedApp.swift */; };
-		924E171B710A127BFEC90061 /* GameBoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCD450D8D8B6C8187B410C5C /* GameBoardView.swift */; };
-		9DA76E96B56B7500D4DD3776 /* GameSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CF8A2CBDE4CAB76EAE40AA3 /* GameSetupView.swift */; };
-		A0581BDCB1800400667C7C07 /* ResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DED0B249AAEA4B658ACA021C /* ResultsView.swift */; };
+		D646E3424F099A102BB5CE13 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E21D952C66CF4BA1C5043277 /* HomeView.swift */; };
 		DE085A2580B419CC5BF0D762 /* GameModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C468D801EF5FF91EB284C861 /* GameModels.swift */; };
-		F826616DF07FD27A7EA97C99 /* ClueInputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54847930E4DD245EA08E2B08 /* ClueInputView.swift */; };
+		F276777C324D2534803EACC1 /* GameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FA08AFB27368AECF5ADB50C /* GameTests.swift */; };
 		FC8D5D15D0E2E479F8786A60 /* GameLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = E53BD82F576CCDAAE63C9EF8 /* GameLogic.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		06F8262F54E36DD2CB9C15CB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 25379491F6A38F8F71A02B05 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 180CBF16B817056614511DD2;
+			remoteInfo = Encrypted;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		04858F67957179EC2621F7FC /* PassView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassView.swift; sourceTree = "<group>"; };
 		06680CB613CAFC927212EF71 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		09749BF875FAE6F7CBCF58DC /* BackgroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundView.swift; sourceTree = "<group>"; };
 		0D3CF503DAEBA9FDE2AAA443 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		3C5CC66792ADD538FEB88038 /* Encrypted.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Encrypted.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3C6FDAF88F1DA1217C10353F /* EncryptedApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncryptedApp.swift; sourceTree = "<group>"; };
-		444FEAFDD2936669D155F831 /* WordCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordCardView.swift; sourceTree = "<group>"; };
 		51D7B8DF47F3FC7FA0885C97 /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameView.swift; sourceTree = "<group>"; };
-		54847930E4DD245EA08E2B08 /* ClueInputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClueInputView.swift; sourceTree = "<group>"; };
 		556494CE2BC8BB57B710378F /* WordBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordBank.swift; sourceTree = "<group>"; };
-		9CF8A2CBDE4CAB76EAE40AA3 /* GameSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSetupView.swift; sourceTree = "<group>"; };
-		BCD450D8D8B6C8187B410C5C /* GameBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameBoardView.swift; sourceTree = "<group>"; };
+		5FA08AFB27368AECF5ADB50C /* GameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameTests.swift; sourceTree = "<group>"; };
+		6B39D3205511C3F1322E443A /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
+		7FA04AC459A0D513595681AB /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
+		B87B2644FA40CA9972DF9CD9 /* EncryptedTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = EncryptedTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C08821DCA63CF9EC73F9109C /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
 		C468D801EF5FF91EB284C861 /* GameModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameModels.swift; sourceTree = "<group>"; };
-		D8BE677E0A79D3F2DCA42AD0 /* LobbyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LobbyView.swift; sourceTree = "<group>"; };
-		DED0B249AAEA4B658ACA021C /* ResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsView.swift; sourceTree = "<group>"; };
+		E21D952C66CF4BA1C5043277 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		E53BD82F576CCDAAE63C9EF8 /* GameLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameLogic.swift; sourceTree = "<group>"; };
 		F65F4027207C50D42B6810A5 /* GameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -60,6 +67,7 @@
 			isa = PBXGroup;
 			children = (
 				3C5CC66792ADD538FEB88038 /* Encrypted.app */,
+				B87B2644FA40CA9972DF9CD9 /* EncryptedTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -67,11 +75,12 @@
 		4F992F40C271CA3FA99EE88A /* Views */ = {
 			isa = PBXGroup;
 			children = (
-				9CF8A2CBDE4CAB76EAE40AA3 /* GameSetupView.swift */,
 				51D7B8DF47F3FC7FA0885C97 /* GameView.swift */,
 				C08821DCA63CF9EC73F9109C /* HelpView.swift */,
-				D8BE677E0A79D3F2DCA42AD0 /* LobbyView.swift */,
-				DED0B249AAEA4B658ACA021C /* ResultsView.swift */,
+				E21D952C66CF4BA1C5043277 /* HomeView.swift */,
+				04858F67957179EC2621F7FC /* PassView.swift */,
+				6B39D3205511C3F1322E443A /* ResultView.swift */,
+				7FA04AC459A0D513595681AB /* SetupView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -84,13 +93,20 @@
 			path = Models;
 			sourceTree = "<group>";
 		};
+		51CB79F130E558330B07F58D /* EncryptedTests */ = {
+			isa = PBXGroup;
+			children = (
+				5FA08AFB27368AECF5ADB50C /* GameTests.swift */,
+			);
+			path = EncryptedTests;
+			sourceTree = "<group>";
+		};
 		9A9DF6CB8333E39497F64F67 /* Encrypted */ = {
 			isa = PBXGroup;
 			children = (
 				06680CB613CAFC927212EF71 /* Assets.xcassets */,
 				3C6FDAF88F1DA1217C10353F /* EncryptedApp.swift */,
 				0D3CF503DAEBA9FDE2AAA443 /* Theme.swift */,
-				DDB66CA1E5E4D0F2438BEFDD /* Components */,
 				1CBF13F22E14F20159370BDA /* Game */,
 				508A5393D4B76FFBFDDDEEAE /* Models */,
 				4F992F40C271CA3FA99EE88A /* Views */,
@@ -98,21 +114,11 @@
 			path = Encrypted;
 			sourceTree = "<group>";
 		};
-		DDB66CA1E5E4D0F2438BEFDD /* Components */ = {
-			isa = PBXGroup;
-			children = (
-				09749BF875FAE6F7CBCF58DC /* BackgroundView.swift */,
-				54847930E4DD245EA08E2B08 /* ClueInputView.swift */,
-				BCD450D8D8B6C8187B410C5C /* GameBoardView.swift */,
-				444FEAFDD2936669D155F831 /* WordCardView.swift */,
-			);
-			path = Components;
-			sourceTree = "<group>";
-		};
 		EFFE7A61241EEBA4397D7981 = {
 			isa = PBXGroup;
 			children = (
 				9A9DF6CB8333E39497F64F67 /* Encrypted */,
+				51CB79F130E558330B07F58D /* EncryptedTests */,
 				1ED1281F9F881C237703ACDE /* Products */,
 			);
 			sourceTree = "<group>";
@@ -120,6 +126,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		014F4988F0E3D8BECBA37958 /* EncryptedTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C8F3EB868356736C4F33955C /* Build configuration list for PBXNativeTarget "EncryptedTests" */;
+			buildPhases = (
+				916C1EFD458C3C1508DA7977 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AAE0A88ADD132D2004377761 /* PBXTargetDependency */,
+			);
+			name = EncryptedTests;
+			packageProductDependencies = (
+			);
+			productName = EncryptedTests;
+			productReference = B87B2644FA40CA9972DF9CD9 /* EncryptedTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		180CBF16B817056614511DD2 /* Encrypted */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = B131E90882DC4D114AA24B66 /* Build configuration list for PBXNativeTarget "Encrypted" */;
@@ -167,6 +191,7 @@
 			projectRoot = "";
 			targets = (
 				180CBF16B817056614511DD2 /* Encrypted */,
+				014F4988F0E3D8BECBA37958 /* EncryptedTests */,
 			);
 		};
 /* End PBXProject section */
@@ -187,27 +212,76 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0032A8F5B3F03EA26BBB5416 /* BackgroundView.swift in Sources */,
-				F826616DF07FD27A7EA97C99 /* ClueInputView.swift in Sources */,
 				8AE7BC1F9BA4BE6F7E59F46F /* EncryptedApp.swift in Sources */,
-				924E171B710A127BFEC90061 /* GameBoardView.swift in Sources */,
 				FC8D5D15D0E2E479F8786A60 /* GameLogic.swift in Sources */,
 				DE085A2580B419CC5BF0D762 /* GameModels.swift in Sources */,
-				9DA76E96B56B7500D4DD3776 /* GameSetupView.swift in Sources */,
 				36B4C7A2956FCA4D0AD0E81A /* GameStore.swift in Sources */,
 				1A8270F64FE53734E0DFF7B2 /* GameView.swift in Sources */,
 				5F37C816540CBD18EB63EB0E /* HelpView.swift in Sources */,
-				5AD5CDD8FCFAE31FA1E3E36F /* LobbyView.swift in Sources */,
-				A0581BDCB1800400667C7C07 /* ResultsView.swift in Sources */,
+				D646E3424F099A102BB5CE13 /* HomeView.swift in Sources */,
+				4EA8A96310B0DCEBA8A19B60 /* PassView.swift in Sources */,
+				5C05AD3CBBAEAF73999A34C0 /* ResultView.swift in Sources */,
+				3CD28EEF35B63FD044F6492B /* SetupView.swift in Sources */,
 				20B09816BF40DBCBCB30A0D3 /* Theme.swift in Sources */,
 				784FB224E1344836A0CFAC15 /* WordBank.swift in Sources */,
-				640862EED8244B4B37F7A70D /* WordCardView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		916C1EFD458C3C1508DA7977 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F276777C324D2534803EACC1 /* GameTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		AAE0A88ADD132D2004377761 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 180CBF16B817056614511DD2 /* Encrypted */;
+			targetProxy = 06F8262F54E36DD2CB9C15CB /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		5E600951B86288CEA44F8793 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.encrypted.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Encrypted.app/Encrypted";
+			};
+			name = Debug;
+		};
+		88BF0013EE2A96F1162E6542 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.encrypted.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Encrypted.app/Encrypted";
+			};
+			name = Release;
+		};
 		8E4E7E334554FB2C4FFA3FB4 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -392,6 +466,15 @@
 			buildConfigurations = (
 				8E4E7E334554FB2C4FFA3FB4 /* Debug */,
 				9D050C1DC1ACF687E2763A42 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C8F3EB868356736C4F33955C /* Build configuration list for PBXNativeTarget "EncryptedTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5E600951B86288CEA44F8793 /* Debug */,
+				88BF0013EE2A96F1162E6542 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

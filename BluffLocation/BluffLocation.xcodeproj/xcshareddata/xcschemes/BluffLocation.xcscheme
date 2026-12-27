@@ -39,6 +39,17 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "5DF3CAB8D884FCB9B371EA0C"
+               BuildableName = "BluffLocationTests.xctest"
+               BlueprintName = "BluffLocationTests"
+               ReferencedContainer = "container:BluffLocation.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

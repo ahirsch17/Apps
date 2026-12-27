@@ -1,128 +1,74 @@
 import Foundation
 
-enum TeamColor: String, Codable, CaseIterable, Identifiable, Hashable {
-    case red
-    case blue
+enum TeamColor: String, Codable, CaseIterable, Hashable {
+    case red, blue
 
-    var id: String { rawValue }
-
-    var displayName: String { rawValue.uppercased() }
-
-    var opposite: TeamColor {
-        self == .red ? .blue : .red
-    }
+    var name: String { self == .red ? "Red" : "Blue" }
+    var opposite: TeamColor { self == .red ? .blue : .red }
 }
 
 enum CardType: String, Codable, Hashable {
-    case red
-    case blue
-    case neutral
-    case assassin
+    case red, blue, neutral, assassin
 
-    init(team: TeamColor) {
-        switch team {
-        case .red: self = .red
-        case .blue: self = .blue
-        }
-    }
-
-    var asTeam: TeamColor? {
-        switch self {
-        case .red: return .red
-        case .blue: return .blue
-        default: return nil
-        }
-    }
-}
-
-enum PlayerRole: String, Codable, CaseIterable, Identifiable, Hashable {
-    case encoder
-    case decoder
-
-    var id: String { rawValue }
-
-    var displayName: String {
-        switch self {
-        case .encoder: return "Encoder"
-        case .decoder: return "Decoder"
-        }
-    }
+    init(team: TeamColor) { self = team == .red ? .red : .blue }
 }
 
 struct Player: Identifiable, Codable, Hashable {
-    var id: String
+    var id = UUID()
     var name: String
     var team: TeamColor
-    var role: PlayerRole
-    var isHost: Bool
-}
-
-struct CardPosition: Codable, Hashable {
-    var row: Int
-    var col: Int
+    /// The encoder sees the secret board and gives the clues. One per team.
+    var isEncoder: Bool
 }
 
 struct GameCard: Identifiable, Codable, Hashable {
-    var id: String
+    var id: Int
     var word: String
     var type: CardType
-    var revealed: Bool
-    var position: CardPosition
+    var revealed = false
 }
 
-enum AssignmentMode: String, Codable {
-    case random
-    case choose
-    case rotate
-}
-
-struct GameSettings: Codable, Hashable {
-    var useTimer: Bool
-    var encoderTimer: Int
-    var decoderTimer: Int
-    var teamAssignment: AssignmentMode
-    var roleAssignment: AssignmentMode
-
-    static let `default` = GameSettings(
-        useTimer: false,
-        encoderTimer: 60,
-        decoderTimer: 60,
-        teamAssignment: .choose,
-        roleAssignment: .choose
-    )
-}
-
-struct Clue: Identifiable, Codable, Hashable {
-    var id: String { "\(timestamp)_\(word)_\(number)" }
+struct Clue: Codable, Hashable {
     var word: String
     var number: Int
     var team: TeamColor
-    var timestamp: String
 }
 
-struct RemainingCounts: Codable, Hashable {
-    var red: Int
-    var blue: Int
-}
+struct GameState: Codable, Equatable {
+    /// Who should be holding the phone right now.
+    enum Phase: String, Codable {
+        case passToEncoder, clue, passToTeam, guess, over
+    }
 
-struct GameState: Identifiable {
-    var id: String
+    enum Ending: Codable, Equatable {
+        case foundAll
+        case assassin
+    }
+
     var players: [Player]
     var cards: [GameCard]
-    var currentTurn: TeamColor
-    var clues: [Clue]
-    var remaining: RemainingCounts
-    var isGameOver: Bool
+    var turn: TeamColor
+    var phase: Phase = .passToEncoder
+    var clues: [Clue] = []
+    var guessesLeft = 0
+    var guessesMade = 0
     var winner: TeamColor?
-    var settings: GameSettings
-    var votes: [String: [String]]
-    var currentGuesses: [String]
-    var guessesRemaining: Int
-    var roundNumber: Int
+    var ending: Ending?
+    /// Seconds each turn gets, or nil for no timer.
+    var turnSeconds: Int?
+    var deadline: Date?
 
-    var latestClue: Clue? { clues.last }
+    var clue: Clue? { clues.last }
 
-    func latestClue(for team: TeamColor) -> Clue? {
-        clues.last { $0.team == team }
+    func left(_ team: TeamColor) -> Int {
+        cards.filter { $0.type == CardType(team: team) && !$0.revealed }.count
+    }
+
+    func encoder(_ team: TeamColor) -> Player? {
+        players.first { $0.team == team && $0.isEncoder }
+    }
+
+    func guessers(_ team: TeamColor) -> [Player] {
+        players.filter { $0.team == team && !$0.isEncoder }
     }
 }

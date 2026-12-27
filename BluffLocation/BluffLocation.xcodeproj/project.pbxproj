@@ -10,36 +10,45 @@
 		0A11ECD114DDF7538613B9F0 /* MainMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB85FBD19DC529BC5BBA1F96 /* MainMenuView.swift */; };
 		0F1EA1D98C3900FA830640D1 /* BluffLocationApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFB9E1C43C5884CCD655202A /* BluffLocationApp.swift */; };
 		18DAEEC7EBB5D000C9EBE78F /* SocketIO in Frameworks */ = {isa = PBXBuildFile; productRef = AB5FD2A7641A195690ED78AD /* SocketIO */; };
-		52CC4BF0361B3BA99DA7455A /* JSONValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6CD32C6C407C1BD2931CD5F /* JSONValue.swift */; };
+		2A7326AFCD5D9007B8C81F81 /* LobbyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED7C8824777ECA0A63C6069B /* LobbyView.swift */; };
+		3F1AA8484CA89C5012EC8939 /* ResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D92BCA2D6728468972F6B5B4 /* ResultView.swift */; };
 		600581922E1E3177A1BDB324 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 446318BD710377FF241CCA2C /* Assets.xcassets */; };
 		6FF3F55283CEC346ABC0B032 /* BluffLocationSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A4135428AE7A33A36CCA7FE /* BluffLocationSocket.swift */; };
-		79543DFA1F6C674363F492B9 /* JoinGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59219D9CC2BBD4457620D2CC /* JoinGameView.swift */; };
 		93E634532EC1BE56506B9D5A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B022E0057C9FA2916BF98684 /* PrivacyInfo.xcprivacy */; };
-		95FFA58E9022023723514785 /* BackgroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B72A389171AF510BDE842DD2 /* BackgroundView.swift */; };
 		9ADA43B2D13BC50E0753E362 /* BluffLocationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE57224DBAD9066AC669B7BF /* BluffLocationStore.swift */; };
 		B1DEFED442DFE28E0D469C35 /* PrimaryButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1057A88EAAD30282D11BC22A /* PrimaryButton.swift */; };
-		B546BE9CC145BD710A8048E1 /* CreateGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC2C265D386A4897EB7C45AE /* CreateGameView.swift */; };
 		BAC907E4158DB743782A98A8 /* BluffModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2725A10B9AADCDF48DFB27EF /* BluffModels.swift */; };
 		C41860FBCADABC6F00AE9F87 /* GameRoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FAB0E4A1F621B5599D0EE8C /* GameRoomView.swift */; };
+		C423B8121F7CFD6E501114F6 /* RoomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F0AC290868F5C1E5D3DA4E1 /* RoomTests.swift */; };
 		FB9828AE3A0CE17C2EE315DE /* RulesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E620D9B1DBCA34C8E61CFF0 /* RulesView.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		004589B92ED18175BF4DCFCF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AD8DCE69E60F0519F4C094EA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = ED740DB7B9A923FA14CA525D;
+			remoteInfo = BluffLocation;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		1057A88EAAD30282D11BC22A /* PrimaryButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrimaryButton.swift; sourceTree = "<group>"; };
+		122531D1F02717E88F248262 /* BluffLocationTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BluffLocationTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		1FAB0E4A1F621B5599D0EE8C /* GameRoomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameRoomView.swift; sourceTree = "<group>"; };
 		2725A10B9AADCDF48DFB27EF /* BluffModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluffModels.swift; sourceTree = "<group>"; };
 		343EB4B1F3E38C875E697EBB /* BluffLocation.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BluffLocation.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		446318BD710377FF241CCA2C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4E620D9B1DBCA34C8E61CFF0 /* RulesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulesView.swift; sourceTree = "<group>"; };
-		59219D9CC2BBD4457620D2CC /* JoinGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JoinGameView.swift; sourceTree = "<group>"; };
+		7F0AC290868F5C1E5D3DA4E1 /* RoomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomTests.swift; sourceTree = "<group>"; };
 		8A4135428AE7A33A36CCA7FE /* BluffLocationSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluffLocationSocket.swift; sourceTree = "<group>"; };
 		B022E0057C9FA2916BF98684 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		B72A389171AF510BDE842DD2 /* BackgroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundView.swift; sourceTree = "<group>"; };
 		BE57224DBAD9066AC669B7BF /* BluffLocationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluffLocationStore.swift; sourceTree = "<group>"; };
 		BFB9E1C43C5884CCD655202A /* BluffLocationApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluffLocationApp.swift; sourceTree = "<group>"; };
-		CC2C265D386A4897EB7C45AE /* CreateGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateGameView.swift; sourceTree = "<group>"; };
+		D92BCA2D6728468972F6B5B4 /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
 		DB85FBD19DC529BC5BBA1F96 /* MainMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMenuView.swift; sourceTree = "<group>"; };
-		F6CD32C6C407C1BD2931CD5F /* JSONValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValue.swift; sourceTree = "<group>"; };
+		ED7C8824777ECA0A63C6069B /* LobbyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LobbyView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -58,6 +67,7 @@
 			isa = PBXGroup;
 			children = (
 				343EB4B1F3E38C875E697EBB /* BluffLocation.app */,
+				122531D1F02717E88F248262 /* BluffLocationTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -79,17 +89,23 @@
 		19DB7F6F8535620BE00CDDFF /* Components */ = {
 			isa = PBXGroup;
 			children = (
-				B72A389171AF510BDE842DD2 /* BackgroundView.swift */,
 				1057A88EAAD30282D11BC22A /* PrimaryButton.swift */,
 			);
 			path = Components;
+			sourceTree = "<group>";
+		};
+		39BEA3B78B294562DCC12C08 /* BluffLocationTests */ = {
+			isa = PBXGroup;
+			children = (
+				7F0AC290868F5C1E5D3DA4E1 /* RoomTests.swift */,
+			);
+			path = BluffLocationTests;
 			sourceTree = "<group>";
 		};
 		3AB328EC4CD73FFCB7DBA5ED /* Models */ = {
 			isa = PBXGroup;
 			children = (
 				2725A10B9AADCDF48DFB27EF /* BluffModels.swift */,
-				F6CD32C6C407C1BD2931CD5F /* JSONValue.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -106,6 +122,7 @@
 			isa = PBXGroup;
 			children = (
 				1980619B901E63897C3B636A /* BluffLocation */,
+				39BEA3B78B294562DCC12C08 /* BluffLocationTests */,
 				155E7E05C7004F315F44AE1D /* Products */,
 			);
 			sourceTree = "<group>";
@@ -121,10 +138,10 @@
 		F6C3457A4AD76436F2AD294D /* Views */ = {
 			isa = PBXGroup;
 			children = (
-				CC2C265D386A4897EB7C45AE /* CreateGameView.swift */,
 				1FAB0E4A1F621B5599D0EE8C /* GameRoomView.swift */,
-				59219D9CC2BBD4457620D2CC /* JoinGameView.swift */,
+				ED7C8824777ECA0A63C6069B /* LobbyView.swift */,
 				DB85FBD19DC529BC5BBA1F96 /* MainMenuView.swift */,
+				D92BCA2D6728468972F6B5B4 /* ResultView.swift */,
 				4E620D9B1DBCA34C8E61CFF0 /* RulesView.swift */,
 				19DB7F6F8535620BE00CDDFF /* Components */,
 			);
@@ -134,6 +151,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		5DF3CAB8D884FCB9B371EA0C /* BluffLocationTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E8150D60F6D51C48F93F27A0 /* Build configuration list for PBXNativeTarget "BluffLocationTests" */;
+			buildPhases = (
+				FA48CDB990D6C289F7904042 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2CD4C42FB1B380BA55440816 /* PBXTargetDependency */,
+			);
+			name = BluffLocationTests;
+			packageProductDependencies = (
+			);
+			productName = BluffLocationTests;
+			productReference = 122531D1F02717E88F248262 /* BluffLocationTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		ED740DB7B9A923FA14CA525D /* BluffLocation */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = E7CBB5D01ECEC34D5EFC9301 /* Build configuration list for PBXNativeTarget "BluffLocation" */;
@@ -186,6 +221,7 @@
 			projectRoot = "";
 			targets = (
 				ED740DB7B9A923FA14CA525D /* BluffLocation */,
+				5DF3CAB8D884FCB9B371EA0C /* BluffLocationTests */,
 			);
 		};
 /* End PBXProject section */
@@ -207,22 +243,36 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				95FFA58E9022023723514785 /* BackgroundView.swift in Sources */,
 				0F1EA1D98C3900FA830640D1 /* BluffLocationApp.swift in Sources */,
 				6FF3F55283CEC346ABC0B032 /* BluffLocationSocket.swift in Sources */,
 				9ADA43B2D13BC50E0753E362 /* BluffLocationStore.swift in Sources */,
 				BAC907E4158DB743782A98A8 /* BluffModels.swift in Sources */,
-				B546BE9CC145BD710A8048E1 /* CreateGameView.swift in Sources */,
 				C41860FBCADABC6F00AE9F87 /* GameRoomView.swift in Sources */,
-				52CC4BF0361B3BA99DA7455A /* JSONValue.swift in Sources */,
-				79543DFA1F6C674363F492B9 /* JoinGameView.swift in Sources */,
+				2A7326AFCD5D9007B8C81F81 /* LobbyView.swift in Sources */,
 				0A11ECD114DDF7538613B9F0 /* MainMenuView.swift in Sources */,
 				B1DEFED442DFE28E0D469C35 /* PrimaryButton.swift in Sources */,
+				3F1AA8484CA89C5012EC8939 /* ResultView.swift in Sources */,
 				FB9828AE3A0CE17C2EE315DE /* RulesView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FA48CDB990D6C289F7904042 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C423B8121F7CFD6E501114F6 /* RoomTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2CD4C42FB1B380BA55440816 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = ED740DB7B9A923FA14CA525D /* BluffLocation */;
+			targetProxy = 004589B92ED18175BF4DCFCF /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		2076202569FB17ADCE1D89DC /* Debug */ = {
@@ -288,6 +338,42 @@
 			};
 			name = Debug;
 		};
+		26CF14307BD324EACF09885E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.blufflocation.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BluffLocation.app/BluffLocation";
+			};
+			name = Release;
+		};
+		53B8B87E3149CD660FDC8030 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.blufflocation.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BluffLocation.app/BluffLocation";
+			};
+			name = Debug;
+		};
 		B920A53877AB1A42F8326F2E /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -299,7 +385,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = BluffLocation;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -326,7 +412,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = BluffLocation;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -415,6 +501,15 @@
 			buildConfigurations = (
 				D3E281C2B7A17D2768B05D14 /* Debug */,
 				B920A53877AB1A42F8326F2E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E8150D60F6D51C48F93F27A0 /* Build configuration list for PBXNativeTarget "BluffLocationTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				53B8B87E3149CD660FDC8030 /* Debug */,
+				26CF14307BD324EACF09885E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

@@ -39,6 +39,17 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "014F4988F0E3D8BECBA37958"
+               BuildableName = "EncryptedTests.xctest"
+               BlueprintName = "EncryptedTests"
+               ReferencedContainer = "container:Encrypted.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>
