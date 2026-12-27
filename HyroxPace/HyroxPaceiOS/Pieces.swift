@@ -2,7 +2,11 @@ import SwiftUI
 
 extension Font {
     /// The tall, tight type used for titles and times.
-    static func race(_ size: CGFloat) -> Font { .system(size: size, weight: .black).width(.condensed) }
+    /// Grows with the reader's text size, less so for the ones that are already huge.
+    static func race(_ size: CGFloat) -> Font {
+        let grown = UIFontMetrics(forTextStyle: size > 60 ? .largeTitle : .title3).scaledValue(for: size)
+        return .system(size: min(grown, size * (size > 40 ? 1.25 : 1.5)), weight: .black).width(.condensed)
+    }
 }
 
 extension Color {
@@ -51,7 +55,7 @@ struct BigButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                if let symbol { Image(systemName: symbol) }
+                if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
                 Text(title)
             }
             .font(.headline)
@@ -60,6 +64,21 @@ struct BigButton: View {
             .foregroundStyle(.black)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Text alone is a small target, so the space around it counts too.
+struct TextButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.body.weight(.semibold))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
     }
 }
 

@@ -12,6 +12,7 @@ struct PlanView: View {
     @EnvironmentObject private var store: PlanStore
     @State private var editing: Editing?
     @State private var startingOver = false
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         if let plan = store.plan { page(plan) }
@@ -37,9 +38,8 @@ struct PlanView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 6)
-                Button("Start over") { startingOver = true }
-                    .font(.body.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 48)
+                TextButton(title: "Start over") { startingOver = true }
+                    .frame(maxWidth: .infinity)
                     .padding(.top, 12)
             }
             .padding(.horizontal, 20)
@@ -65,9 +65,9 @@ struct PlanView: View {
 
     private func header(_ plan: RacePlan) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) {
-                pill(plan.division.name, .race)
-                pill(plan.athletes.map(\.name).joined(separator: " + "), .people)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { pills(plan) }
+                VStack(alignment: .leading, spacing: 0) { pills(plan) }
             }
             Button { editing = .setup(.goal) } label: {
                 Text(ProgressFormatting.clock(plan.finish))
@@ -83,15 +83,25 @@ struct PlanView: View {
             .accessibilityHint("Changes your goal")
             CourseStrip(plan: plan)
             if plan.division.isPair {
-                HStack(spacing: 18) {
-                    ForEach(plan.athletes.indices, id: \.self) { i in
-                        key("\(plan.athletes[i].name) \(ProgressFormatting.clock(plan.workSeconds(i)))", RaceStyle.color(for: i))
-                    }
-                    key("Both run", RaceStyle.run)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 18) { keys(plan) }
+                    VStack(alignment: .leading, spacing: 6) { keys(plan) }
                 }
             }
         }
         .animation(.snappy, value: plan.finish)
+    }
+
+    @ViewBuilder private func pills(_ plan: RacePlan) -> some View {
+        pill(plan.division.name, .race)
+        pill(plan.athletes.map(\.name).joined(separator: " + "), .people)
+    }
+
+    @ViewBuilder private func keys(_ plan: RacePlan) -> some View {
+        ForEach(plan.athletes.indices, id: \.self) { i in
+            key("\(plan.athletes[i].name) \(ProgressFormatting.clock(plan.workSeconds(i)))", RaceStyle.color(for: i))
+        }
+        key("Both run", RaceStyle.run)
     }
 
     private func pill(_ text: String, _ step: SetupStep) -> some View {
@@ -100,9 +110,10 @@ struct PlanView: View {
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
                 .padding(.horizontal, 14)
-                .frame(height: 38)
+                .frame(minHeight: 38)
                 .background(Color.raised, in: Capsule())
                 .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityHint("Changes it")
@@ -155,11 +166,11 @@ struct PlanView: View {
         let plan = Binding(get: { store.plan ?? .example }, set: { store.plan = $0 })
         Group {
             switch item {
-            case .run(let i): RunsEditor(plan: plan, selected: i)
-            case .station(let kind): StationEditor(plan: plan, kind: kind)
-            case .transitions: TransitionsEditor(plan: plan).presentationDetents([.medium])
+            case .run(let i): RunsEditor(plan: plan, selected: i).withDone()
+            case .station(let kind): StationEditor(plan: plan, kind: kind).withDone()
+            case .transitions: TransitionsEditor(plan: plan).withDone().presentationDetents(textSize.isAccessibilitySize ? [.large] : [.medium, .large])
             case .setup(let step): SetupView(steps: [step])
-            case .install: InstallSheet().presentationDetents([.height(380)])
+            case .install: InstallSheet().withDone().presentationDetents(textSize.isAccessibilitySize ? [.large] : [.height(440)])
             }
         }
         .environmentObject(store)
@@ -180,7 +191,18 @@ struct PlanView: View {
     #endif
 }
 
+/// Changes save as you make them. Done just closes the sheet, for anyone who doesn't swipe.
+private struct DoneBar: ViewModifier {
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom) { BigButton(title: "Done") { dismiss() }.bottomBar() }
+    }
+}
+
 private extension View {
+    func withDone() -> some View { modifier(DoneBar()) }
+
     func bottomBar() -> some View {
         padding(.horizontal, 20).padding(.vertical, 10).frame(maxWidth: .infinity).background(Color.black)
     }
@@ -193,7 +215,7 @@ private struct PlainRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: symbol).frame(width: 36)
+            Image(systemName: symbol).dynamicTypeSize(...DynamicTypeSize.xxLarge).frame(width: 36).accessibilityHidden(true)
             Text(name)
             Spacer()
             Text(ProgressFormatting.clock(seconds)).monospacedDigit()
@@ -282,6 +304,7 @@ private struct InstallSheet: View {
     private func step(_ symbol: String, _ text: String) -> some View {
         HStack(spacing: 16) {
             Image(systemName: symbol)
+                .accessibilityHidden(true)
                 .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(.black)
                 .frame(width: 48, height: 48)

@@ -16,6 +16,7 @@ struct SetupView: View {
     @State private var goal = Division(pair: true, field: .mixed).middleFinish
     @State private var goalTouched = false
     @FocusState private var typing: Int?
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private var step: SetupStep { steps[index] }
     private var isLast: Bool { index == steps.count - 1 }
@@ -51,7 +52,7 @@ struct SetupView: View {
         HStack(spacing: 12) {
             if index > 0 {
                 Button { withAnimation { index -= 1 } } label: {
-                    Image(systemName: "chevron.left").font(.headline).frame(width: 44, height: 44)
+                    Image(systemName: "chevron.left").font(.headline).frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Back")
@@ -87,7 +88,7 @@ struct SetupView: View {
             VStack(spacing: 0) {
                 ForEach(StationKind.allCases) { kind in
                     HStack(spacing: 12) {
-                        Image(systemName: kind.symbol).frame(width: 30)
+                        Image(systemName: kind.symbol).dynamicTypeSize(...DynamicTypeSize.xxLarge).frame(width: 30).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(kind.name).font(.body.weight(.semibold))
                             Text(kind == .wallBalls ? "\(kind.work), \(division.wallBallTarget)" : kind.work)
@@ -112,9 +113,7 @@ struct SetupView: View {
             Text("1K run before each one. Sled weights include the sled.")
                 .font(.footnote).foregroundStyle(.white.opacity(0.65))
             if steps.count > 1 {
-                Button("Look at Alex and Ty's plan") { store.plan = .example }
-                    .font(.body.weight(.semibold))
-                    .frame(minHeight: 44)
+                TextButton(title: "Look at Alex and Ty's plan") { store.plan = .example }
             }
         }
         .animation(.snappy, value: division)
@@ -171,7 +170,7 @@ struct SetupView: View {
                 ForEach([Level.weak, .okay, .strong], id: \.self) { level in
                     HStack(spacing: 7) {
                         LevelBars(level: level, color: .white)
-                        Text(level.word)
+                        Text(level.word).lineLimit(1).minimumScaleFactor(0.6)
                     }
                 }
             }
@@ -191,14 +190,15 @@ struct SetupView: View {
         HStack(spacing: 8) {
             if division.isPair { levelButton(0, name, level) }
             HStack(spacing: 10) {
-                Image(systemName: symbol).frame(width: 26)
-                Text(name).lineLimit(1).minimumScaleFactor(0.75)
+                Image(systemName: symbol).dynamicTypeSize(...DynamicTypeSize.xxLarge).frame(width: 26).accessibilityHidden(true)
+                Text(name).lineLimit(textSize.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.75)
+                    .multilineTextAlignment(.center)
             }
             .font(.body.weight(.semibold))
             .frame(maxWidth: .infinity, alignment: division.isPair ? .center : .leading)
             levelButton(division.isPair ? 1 : 0, name, level)
         }
-        .frame(height: 50)
+        .frame(minHeight: 50)
     }
 
     private func levelButton(_ i: Int, _ name: String, _ level: WritableKeyPath<Athlete, Level>) -> some View {
@@ -245,6 +245,7 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 1) {
             Text(label).font(.footnote.weight(.semibold))
             Text(value).font(.race(32)).monospacedDigit().contentTransition(.numericText())
+                .lineLimit(1).minimumScaleFactor(0.6)
             Text(detail).font(.footnote).foregroundStyle(.white.opacity(0.65))
         }
         .frame(maxWidth: .infinity, alignment: .leading)

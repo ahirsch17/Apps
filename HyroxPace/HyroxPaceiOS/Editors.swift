@@ -17,7 +17,7 @@ struct StationEditor: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
                 HStack(spacing: 14) {
-                    Image(systemName: kind.symbol).font(.system(size: 28, weight: .semibold))
+                    Image(systemName: kind.symbol).font(.system(size: 28, weight: .semibold)).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(kind.name).font(.race(36)).lineLimit(1).minimumScaleFactor(0.7)
                             .accessibilityAddTraits(.isHeader)
@@ -33,8 +33,7 @@ struct StationEditor: View {
                         .font(.subheadline).foregroundStyle(.white.opacity(0.7))
                 }
                 if station.timeIsMine || station.turnsAreMine {
-                    Button("Back to suggested", action: reset)
-                        .font(.body.weight(.semibold)).frame(minHeight: 44)
+                    TextButton(title: "Back to suggested", action: reset)
                 }
             }
             .padding(.horizontal, 20)
@@ -50,6 +49,7 @@ struct StationEditor: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(ProgressFormatting.clock(station.seconds))
                 .font(.race(76)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.5)
                 .contentTransition(.numericText())
             TimeSlider(
                 seconds: Binding(get: { station.seconds }, set: {
@@ -284,16 +284,20 @@ struct RunsEditor: View {
                     Text(selected.map { "Run \($0 + 1)" } ?? "All 8 runs").font(.race(36))
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Button("All") { selected = nil }
-                        .font(.race(21))
-                        .frame(width: 64, height: 44)
-                        .background(selected == nil ? RaceStyle.first : .raised, in: RoundedRectangle(cornerRadius: 12))
-                        .foregroundStyle(selected == nil ? .black : .white)
-                        .buttonStyle(.plain)
+                    Button { selected = nil } label: {
+                        Text("All")
+                            .font(.race(21))
+                            .frame(width: 64, height: 44)
+                            .background(selected == nil ? RaceStyle.first : .raised, in: RoundedRectangle(cornerRadius: 12))
+                            .foregroundStyle(selected == nil ? .black : .white)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected == nil ? .isSelected : [])
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         Text(ProgressFormatting.clock(shown)).font(.race(76)).contentTransition(.numericText())
+                            .lineLimit(1).fixedSize()
                         Text("\(ProgressFormatting.perMile(shown)) a mile").font(.title3.weight(.semibold))
                     }
                     .monospacedDigit()
@@ -308,13 +312,12 @@ struct RunsEditor: View {
                         .font(.subheadline).foregroundStyle(.white.opacity(0.7))
                 }
                 if plan.runsAreMine {
-                    Button("Back to suggested") {
+                    TextButton(title: "Back to suggested") {
                         withAnimation {
                             plan.runs = PlanBuilder.plan(plan.division, athletes: plan.athletes, goal: plan.goal).runs
                             plan.runsAreMine = false
                         }
                     }
-                    .font(.body.weight(.semibold)).frame(minHeight: 44)
                 }
             }
             .padding(.horizontal, 20)
@@ -345,6 +348,7 @@ struct RunsEditor: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Run \(i + 1), \(ProgressFormatting.clock(plan.runs[i]))")
+                .accessibilityAddTraits(selected == i ? .isSelected : [])
             }
         }
         .frame(height: 170, alignment: .bottom)
@@ -371,6 +375,7 @@ struct TransitionsEditor: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text(ProgressFormatting.clock(plan.transitions)).font(.race(76)).contentTransition(.numericText())
+                        .lineLimit(1).fixedSize()
                     Text("\(Int((Double(plan.transitions) / 15).rounded())) s each time").font(.title3.weight(.semibold))
                 }
                 .monospacedDigit()
