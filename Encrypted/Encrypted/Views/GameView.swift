@@ -58,21 +58,20 @@ struct GameView: View {
                         .font(Theme.type(28))
                         .foregroundStyle(.white)
                         .frame(width: 48, height: 48)
-                        .background(Circle().fill(clue.team.color))
+                        .background(RoundedRectangle(cornerRadius: 6).fill(clue.team.color))
                 }
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: 4).fill(Theme.paper))
-                .rotationEffect(.degrees(-1))
+                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.paper))
                 .accessibilityElement(children: .combine)
             }
 
-            BoardView(cards: game.cards, secret: isEncoder, pick: pick, flat: typing, shape: shape) { id in
+            BoardView(game: game, secret: isEncoder, pick: pick, flat: typing, shape: shape) { id in
                 guard !isEncoder, store.flash == nil else { return }
                 pick = pick == id ? nil : id
             }
-            .overlay { if let flash = store.flash { FlashCard(card: flash, turn: game.clue?.team ?? game.turn) } }
+            .overlay { if let flash = store.flash { FlashCard(card: flash, face: game.face(flash), turn: game.clue?.team ?? game.turn) } }
 
             Spacer(minLength: 0)
             if isEncoder { clueForm(game) } else if store.flash == nil { guessForm(game) }
@@ -93,7 +92,7 @@ struct GameView: View {
 
     private func score(_ team: TeamColor, _ game: GameState) -> some View {
         HStack(spacing: 5) {
-            Image(systemName: CardType(team: team).symbol ?? "").font(.system(size: 11))
+            Text(team.name).font(Theme.type(15))
             Text("\(game.left(team))").font(Theme.type(22)).contentTransition(.numericText())
         }
         .foregroundStyle(.white)
@@ -109,7 +108,7 @@ struct GameView: View {
         let most = max(1, min(9, game.left(game.turn)))
         return VStack(spacing: 12) {
             HStack(spacing: 10) {
-                TextField("Clue", text: $clue, prompt: Text("One-word clue").foregroundStyle(Color(hex: 0x6E6350)))
+                TextField("Clue", text: $clue, prompt: Text("One-word clue").foregroundStyle(Color(hex: 0x5D6B7C)))
                     .font(Theme.type(20))
                     .foregroundStyle(Theme.ink)
                     .textInputAutocapitalization(.characters)
@@ -120,27 +119,13 @@ struct GameView: View {
                     .frame(height: 54)
                     .background(RoundedRectangle(cornerRadius: 6).fill(Theme.paper))
 
-                HStack(spacing: 0) {
-                    step("minus", "Fewer") { number = max(1, number - 1) }
-                    Text("\(min(number, most))").font(Theme.type(24)).foregroundStyle(Theme.paper).frame(width: 30)
-                        .contentTransition(.numericText())
-                    step("plus", "More") { number = min(most, number + 1) }
-                }
-                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.desk))
+                NumberStepper(number: $number, most: most)
             }
             Button(clue.isEmpty ? "Send clue" : (problem ?? "Send clue")) { store.give(clue, min(number, most)) }
                 .buttonStyle(LampButton())
                 .disabled(problem != nil)
         }
-        .animation(.snappy, value: number)
         .animation(.snappy, value: typing)
-    }
-
-    private func step(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 15, weight: .black)).foregroundStyle(Theme.lamp).frame(width: 44, height: 54)
-        }
-        .accessibilityLabel(label)
     }
 
     private func guessForm(_ game: GameState) -> some View {
@@ -158,13 +143,38 @@ struct GameView: View {
     }
 }
 
+struct NumberStepper: View {
+    @Binding var number: Int
+    let most: Int
+
+    var body: some View {
+        HStack(spacing: 0) {
+            step("minus", "Fewer") { number = max(1, min(number, most) - 1) }
+            Text("\(min(number, most))").font(Theme.type(24)).foregroundStyle(Theme.paper).frame(width: 30)
+                .contentTransition(.numericText())
+            step("plus", "More") { number = min(most, number + 1) }
+        }
+        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.desk))
+        .animation(.snappy, value: number)
+    }
+
+    private func step(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 15, weight: .black)).foregroundStyle(Theme.lamp).frame(width: 44, height: 54)
+        }
+        .accessibilityLabel(label)
+    }
+}
+
 struct TimerPill: View {
     let deadline: Date
+    /// A set size for the TV; on the phone it follows the reader's text size.
+    var size: CGFloat?
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let left = max(0, Int(deadline.timeIntervalSince(context.date).rounded(.up)))
             Text(String(format: "%d:%02d", left / 60, left % 60))
-                .font(Theme.type(24).monospacedDigit())
+                .font((size.map { Theme.fixed($0) } ?? Theme.type(24)).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .foregroundStyle(left <= 10 ? Theme.lamp : Theme.paper)
@@ -174,7 +184,7 @@ struct TimerPill: View {
 }
 
 struct BoardView: View {
-    let cards: [GameCard]
+    let game: GameState
     /// True only for the encoder: colors show on unopened cards.
     let secret: Bool
     var pick: Int?
@@ -186,8 +196,8 @@ struct BoardView: View {
 
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 5), spacing: 5) {
-            ForEach(cards) { card in
-                Button { onTap(card.id) } label: { WordCard(card: card, secret: secret, picked: pick == card.id, flat: flat, shape: shape) }
+            ForEach(game.cards) { card in
+                Button { onTap(card.id) } label: { WordCard(card: card, face: game.face(card), secret: secret, picked: pick == card.id, flat: flat, shape: shape) }
                     .buttonStyle(.plain)
                     .disabled(card.revealed)
                     .accessibilityLabel(label(card))
@@ -207,6 +217,8 @@ struct BoardView: View {
 
 struct WordCard: View {
     let card: GameCard
+    /// The drawing it turns into once opened.
+    var face: String?
     let secret: Bool
     let picked: Bool
     var flat = false
@@ -215,67 +227,71 @@ struct WordCard: View {
 
     var body: some View {
         let colored = secret || card.revealed
-        let light = card.type != .neutral
-        RoundedRectangle(cornerRadius: 5)
+        RoundedRectangle(cornerRadius: 4)
             .fill(colored ? card.type.color : (picked ? Theme.lamp : Theme.paper))
-            .shadow(color: .black.opacity(picked ? 0.6 : 0.3), radius: picked ? 6 : 1, y: picked ? 6 : 2)
             .aspectRatio(flat ? 1.7 : shape, contentMode: .fit)
             .overlay {
-                Text(card.word.uppercased())
-                    .font(Theme.card(17))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.45)
-                    .foregroundStyle(colored && light ? .white : Theme.ink)
-                    .padding(.horizontal, 2)
-            }
-            .overlay(alignment: .top) {
-                if colored, !flat, let symbol = card.type.symbol {
-                    Image(systemName: symbol)
-                        .font(.system(size: 11, weight: .black))
-                        .foregroundStyle(card.type == .assassin ? Theme.lamp : .white.opacity(0.85))
-                        .padding(.top, 9)
-                }
+                if card.revealed, let face { Image(face).resizable().scaledToFill() }
             }
             .overlay {
-                if card.type == .assassin, colored { RoundedRectangle(cornerRadius: 5).stroke(Theme.lamp, lineWidth: 2) }
+                if !card.revealed || face == nil {
+                    Text(card.word.uppercased())
+                        .font(Theme.card(17))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.45)
+                        .foregroundStyle(colored && card.type != .neutral ? .white : Theme.ink)
+                        .padding(.horizontal, 3)
+                }
             }
-            .opacity(card.revealed ? 0.38 : 1)
-            .offset(y: picked ? -5 : 0)
-            .animation(.spring(duration: 0.25, bounce: 0.4), value: picked)
+            .overlay(alignment: .top) {
+                if secret, !card.revealed, !flat, let label = card.type.label {
+                    Text(label).font(.custom(Theme.semibold, fixedSize: 13)).foregroundStyle(.white).padding(.top, 4)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .overlay {
+                if card.type == .assassin, colored { RoundedRectangle(cornerRadius: 4).strokeBorder(.white, lineWidth: 2) }
+            }
+            .opacity(secret && card.revealed ? 0.45 : 1)
+            .offset(y: picked ? -4 : 0)
+            .animation(.spring(duration: 0.25, bounce: 0.3), value: picked)
     }
 }
 
 /// The opened card, large, for just over a second.
 struct FlashCard: View {
     let card: GameCard
+    let face: String
     let turn: TeamColor
     @State private var open = false
 
     var body: some View {
-        let light = card.type != .neutral
-        VStack(spacing: 16) {
-            Text(card.word.uppercased())
-                .font(.custom("AmericanTypewriter-CondensedBold", fixedSize: 40))
-                .lineLimit(1)
-                .minimumScaleFactor(0.4)
-            Stamp(text: verdict, color: light ? .white : Theme.ink, size: 28)
-        }
-        .foregroundStyle(light ? .white : Theme.ink)
-        .padding(20)
-        .frame(width: 250, height: 290)
-        .background(RoundedRectangle(cornerRadius: 12).fill(card.type.color))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(card.type == .assassin ? Theme.lamp : .white.opacity(0.25), lineWidth: 3))
-        .shadow(color: .black.opacity(0.7), radius: 24, y: 12)
-        .rotation3DEffect(.degrees(open ? 0 : 90), axis: (0, 1, 0))
-        .onAppear { withAnimation(.spring(duration: 0.45, bounce: 0.35)) { open = true } }
-        .accessibilityElement(children: .combine)
+        Image(face)
+            .resizable()
+            .scaledToFill()
+            .frame(width: 310, height: 270)
+            .overlay(alignment: .bottom) {
+                VStack(spacing: 0) {
+                    Text(card.word.uppercased()).font(Theme.fixed(26)).lineLimit(1).minimumScaleFactor(0.4)
+                    Text(verdict).font(Theme.fixed(34)).lineLimit(1).minimumScaleFactor(0.4)
+                }
+                .foregroundStyle(card.type == .neutral ? Theme.ink : .white)
+                .padding(10)
+                .frame(maxWidth: .infinity)
+                .background(card.type.color)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .shadow(color: .black.opacity(0.6), radius: 24, y: 12)
+            .rotation3DEffect(.degrees(open ? 0 : 90), axis: (0, 1, 0))
+            .onAppear { withAnimation(.spring(duration: 0.45, bounce: 0.3)) { open = true } }
+            .accessibilityElement(children: .combine)
     }
 
     private var verdict: String {
         switch card.type {
-        case .assassin: return "ASSASSIN"
-        case .neutral: return "NOBODY"
-        default: return card.type == CardType(team: turn) ? "GOT IT" : "THEIRS"
+        case .assassin: return "Assassin"
+        case .neutral: return "Just a bystander"
+        default: return card.type == CardType(team: turn) ? "\(turn.name) found an agent" : "Works for \(turn.opposite.name)"
         }
     }
 }

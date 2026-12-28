@@ -57,8 +57,17 @@ struct GameState: Codable, Equatable {
     /// Seconds each turn gets, or nil for no timer.
     var turnSeconds: Int?
     var deadline: Date?
+    /// The board is on the TV, and both encoders share this phone. Nobody passes it around.
+    var onTV = false
+    /// Time left on a stopped clock, while the TV is away.
+    var pausedLeft: TimeInterval?
 
     var clue: Clue? { clues.last }
+
+    /// Which of its team's drawings a card turns into. No two cards share one.
+    func face(_ card: GameCard) -> String {
+        "\(card.type.rawValue)\(cards.filter { $0.type == card.type && $0.id < card.id }.count)"
+    }
 
     func left(_ team: TeamColor) -> Int {
         cards.filter { $0.type == CardType(team: team) && !$0.revealed }.count

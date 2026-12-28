@@ -1,7 +1,6 @@
 enum WordBank {
     static let words: [String] = [
         "AFRICA",
-        "AGENT",
         "AIR",
         "AIRCRAFT",
         "ALIEN",
@@ -17,7 +16,6 @@ enum WordBank {
         "ARMY",
         "ART",
         "ASIA",
-        "ASSASSIN",
         "ATLANTIS",
         "AUSTRALIA",
         "AZTEC",
@@ -43,11 +41,9 @@ enum WordBank {
         "BILL",
         "BILLIONAIRE",
         "BIRD",
-        "BLACK",
         "BLADE",
         "BLOCK",
         "BLOOD",
-        "BLUE",
         "BOARD",
         "BOAT",
         "BOLT",

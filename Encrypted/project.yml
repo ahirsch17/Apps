@@ -9,15 +9,13 @@ targets:
     platform: iOS
     sources:
       - Encrypted
-    resources:
-      - Encrypted/Assets.xcassets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hirschengineering.encrypted
         PRODUCT_NAME: Encrypted
         SWIFT_VERSION: 5.0
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_FILE: Info.plist
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
@@ -27,6 +25,7 @@ targets:
     scheme:
       testTargets:
         - EncryptedTests
+        - EncryptedUITests
 
   EncryptedTests:
     type: bundle.unit-test
@@ -38,5 +37,18 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hirschengineering.encrypted.tests
+        SWIFT_VERSION: 5.0
+        GENERATE_INFOPLIST_FILE: YES
+
+  EncryptedUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - EncryptedUITests
+    dependencies:
+      - target: Encrypted
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hirschengineering.encrypted.uitests
         SWIFT_VERSION: 5.0
         GENERATE_INFOPLIST_FILE: YES

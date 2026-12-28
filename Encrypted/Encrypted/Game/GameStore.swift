@@ -2,7 +2,10 @@ import SwiftUI
 
 @MainActor
 final class GameStore: ObservableObject {
-    enum Screen { case home, setup, game }
+    /// One game, drawn by both the phone and the TV.
+    static let shared = GameStore()
+
+    enum Screen { case home, setup, tvSetup, game }
 
     @Published var screen: Screen = .home
     @Published var players: [Player] { didSet { save(players, "players") } }
@@ -24,7 +27,9 @@ final class GameStore: ObservableObject {
         usedWords = load("usedWords") ?? []
         game = load("game")
         // Reopening must not show the secret board to whoever picks the phone up.
-        if game?.phase == .clue { game?.phase = .passToEncoder; game?.deadline = nil }
+        // On the TV the key stays covered until the board is up, so only the clock stops.
+        if game?.onTV == true { game?.pause() }
+        else if game?.phase == .clue { game?.phase = .passToEncoder; game?.deadline = nil }
     }
 
     var canContinue: Bool { game != nil && game?.phase != .over }
@@ -35,6 +40,22 @@ final class GameStore: ObservableObject {
         screen = .game
     }
 
+    /// No names and no passing: straight to a dealt board.
+    func startOnTV() {
+        flash = nil
+        var next = GameLogic.newGame(players: [], turnSeconds: turnSeconds, usedWords: &usedWords)
+        next.onTV = true
+        next.open()
+        game = next
+        screen = .game
+    }
+
+    /// The clock only runs while the TV shows the board.
+    func tv(showing: Bool) {
+        guard game?.onTV == true else { return }
+        if !showing { game?.pause() } else if flash == nil { game?.resume() }
+    }
+
     func openPhone() { game?.open() }
     func give(_ word: String, _ number: Int) { game?.give(word, number) }
     func endTurn() { game?.endTurn() }
@@ -42,7 +63,14 @@ final class GameStore: ObservableObject {
     func open(card id: Int) {
         guard var next = game, next.open(card: id) != nil else { return }
         flash = next.cards.first { $0.id == id }
+        // The reveal on the TV takes a few seconds that nobody should lose.
+        if next.onTV { next.pause() }
         game = next
+    }
+
+    func closeFlash(resume: Bool) {
+        flash = nil
+        if resume { game?.resume() }
     }
 
     func tick() {

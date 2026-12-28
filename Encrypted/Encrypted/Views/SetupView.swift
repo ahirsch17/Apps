@@ -5,8 +5,6 @@ struct SetupView: View {
     @State private var newName = ""
     @FocusState private var typing: Bool
 
-    private let timers: [(String, Int?)] = [("No timer", nil), ("1 min", 60), ("2 min", 120), ("3 min", 180)]
-
     var body: some View {
         VStack(spacing: 16) {
             HStack {
@@ -19,7 +17,7 @@ struct SetupView: View {
             }
 
             HStack(spacing: 10) {
-                TextField("Name", text: $newName, prompt: Text("Add a name").foregroundStyle(Color(hex: 0x6E6350)))
+                TextField("Name", text: $newName, prompt: Text("Add a name").foregroundStyle(Color(hex: 0x5D6B7C)))
                     .font(Theme.type(19))
                     .foregroundStyle(Theme.ink)
                     .textInputAutocapitalization(.words)
@@ -50,26 +48,10 @@ struct SetupView: View {
             .scrollDismissesKeyboard(.interactively)
             .scrollBounceBehavior(.basedOnSize)
 
-            if !typing {
-                HStack(spacing: 8) {
-                    ForEach(timers, id: \.0) { title, seconds in
-                        let on = store.turnSeconds == seconds
-                        Button { store.turnSeconds = seconds } label: {
-                            Text(title)
-                                .font(Theme.type(15))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.5)
-                                .foregroundStyle(on ? Theme.ink : Theme.paper)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(RoundedRectangle(cornerRadius: 6).fill(on ? Theme.paper : Theme.desk))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                    }
-                }
-                .sensoryFeedback(.selection, trigger: store.turnSeconds)
-
-                Button(Roster.isReady(store.players) ? "Start" : "Two on each team to start") { store.start() }
+            if !typing { TimerPicker() }
+            // Ready is ready, even with the keyboard still up.
+            if !typing || Roster.isReady(store.players) {
+                Button(Roster.isReady(store.players) ? "Start" : "Two on each team to start") { typing = false; store.start() }
                     .buttonStyle(LampButton())
                     .disabled(!Roster.isReady(store.players))
             }
@@ -81,10 +63,7 @@ struct SetupView: View {
     private func folder(_ team: TeamColor) -> some View {
         let members = store.players.filter { $0.team == team }
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
-                Image(systemName: CardType(team: team).symbol ?? "").font(.system(size: 12))
-                Text(team.name).font(Theme.type(18))
-            }
+            Text(team.name).font(Theme.type(19))
             .foregroundStyle(.white)
             .padding(.horizontal, 14)
             .frame(height: 38)
@@ -171,5 +150,30 @@ struct RoundIcon: View {
                 .background(Circle().fill(Theme.desk))
         }
         .accessibilityLabel(label)
+    }
+}
+
+struct TimerPicker: View {
+    @EnvironmentObject private var store: GameStore
+    private let timers: [(String, Int?)] = [("No timer", nil), ("1 min", 60), ("2 min", 120), ("3 min", 180)]
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(timers, id: \.0) { title, seconds in
+                let on = store.turnSeconds == seconds
+                Button { store.turnSeconds = seconds } label: {
+                    Text(title)
+                        .font(Theme.type(15))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .foregroundStyle(on ? Theme.ink : Theme.paper)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(on ? Theme.paper : Theme.desk))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .sensoryFeedback(.selection, trigger: store.turnSeconds)
     }
 }

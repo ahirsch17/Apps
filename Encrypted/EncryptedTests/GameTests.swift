@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Encrypted
 
@@ -186,5 +187,91 @@ final class GameTests: XCTestCase {
         again.tick()
         XCTAssertEqual(again.game?.turn, team?.opposite)
         XCTAssertEqual(again.game?.phase, .passToEncoder)
+    }
+
+    // MARK: On the TV
+
+    private func onTV(_ first: TeamColor = .red, seconds: Int? = nil, now: Date = Date()) -> GameState {
+        var state = game(first, seconds: seconds)
+        state.onTV = true
+        state.open(now: now)
+        return state
+    }
+
+    func testNobodyPassesThePhoneOnTheTV() {
+        var state = onTV()
+        XCTAssertEqual(state.phase, .clue)
+        state.give("", 1); XCTAssertEqual(state.phase, .guess, "a clue can stay unwritten")
+        state.open(card: card(.neutral, in: state))
+        XCTAssertEqual(state.phase, .clue)
+        XCTAssertEqual(state.turn, .blue)
+        state.give("orbit", 1); state.endTurn()
+        XCTAssertEqual(state.phase, .clue)
+        XCTAssertEqual(state.turn, .red)
+    }
+
+    func testTheClockStopsWhileTheTVIsAway() {
+        let start = Date(timeIntervalSince1970: 1000)
+        var state = onTV(seconds: 60, now: start)
+        state.pause(now: start.addingTimeInterval(20))
+        state.tick(now: start.addingTimeInterval(500))
+        XCTAssertEqual(state.turn, .red)
+        state.resume(now: start.addingTimeInterval(500))
+        XCTAssertEqual(state.deadline, start.addingTimeInterval(540))
+        state.tick(now: start.addingTimeInterval(540))
+        XCTAssertEqual(state.turn, .blue)
+        XCTAssertEqual(state.deadline, start.addingTimeInterval(600))
+    }
+
+    func testEveryCardHasItsOwnDrawing() {
+        for first in TeamColor.allCases {
+            let state = game(first)
+            let faces = state.cards.map(state.face)
+            XCTAssertEqual(Set(faces).count, 25)
+            for face in faces { XCTAssertNotNil(UIImage(named: face), face) }
+        }
+    }
+
+    @MainActor func testTheKeyIsSafeOnlyWhileTheTVShowsTheBoardAndTheAppIsInFront() async throws {
+        let center = NotificationCenter()
+        let tv = TVLink(center: center)
+        XCTAssertFalse(tv.keyIsSafe, "no TV yet")
+        tv.tvAppeared(settle: .milliseconds(50))
+        XCTAssertFalse(tv.keyIsSafe, "the TV may still be copying the phone")
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(tv.keyIsSafe)
+        center.post(name: UIApplication.willResignActiveNotification, object: nil)
+        XCTAssertFalse(tv.keyIsSafe)
+        center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        XCTAssertTrue(tv.keyIsSafe)
+        tv.tvLeft()
+        XCTAssertFalse(tv.keyIsSafe)
+        tv.tvAppeared(settle: .milliseconds(50)); tv.tvLeft()
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(tv.keyIsSafe, "a TV that left before settling never counts")
+        tv.tvAppeared("old", settle: .zero); tv.tvAppeared("new", settle: .milliseconds(50)); tv.tvLeft("old")
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(tv.keyIsSafe, "the old window's late goodbye doesn't count against the new one")
+    }
+
+    @MainActor func testTheKeyIsDrawnInTheProtectedView() {
+        let host = PhoneOnly<Text>.Host(content: Text("key"))
+        host.loadViewIfNeeded()
+        XCTAssertTrue(host.isProtected)
+    }
+
+    @MainActor func testATVGameSurvivesClosingTheApp() {
+        let defaults = UserDefaults(suiteName: "encrypted.tv")!
+        defaults.removePersistentDomain(forName: "encrypted.tv")
+        let store = GameStore(defaults: defaults)
+        store.turnSeconds = 60
+        store.startOnTV()
+        store.give("orbit", 2)
+        let again = GameStore(defaults: defaults)
+        XCTAssertTrue(again.canContinue)
+        XCTAssertEqual(again.game?.phase, .guess)
+        XCTAssertNil(again.game?.deadline, "the clock waits for the TV")
+        again.tv(showing: true)
+        XCTAssertNotNil(again.game?.deadline)
     }
 }

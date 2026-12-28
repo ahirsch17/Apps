@@ -50,6 +50,17 @@
                ReferencedContainer = "container:Encrypted.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "8E92A55704944DEAB7D06091"
+               BuildableName = "EncryptedUITests.xctest"
+               BlueprintName = "EncryptedUITests"
+               ReferencedContainer = "container:Encrypted.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

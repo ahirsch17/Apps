@@ -7,19 +7,33 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0138A721C7E3D859DA8ACCA6 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 4B1029FEC569D89748C81487 /* OFL.txt */; };
+		09E52CD02E6DC7065B1FBB9C /* BarlowCondensed-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 264375BDAFB381F0EE62A102 /* BarlowCondensed-Bold.ttf */; };
 		1A8270F64FE53734E0DFF7B2 /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51D7B8DF47F3FC7FA0885C97 /* GameView.swift */; };
 		20B09816BF40DBCBCB30A0D3 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D3CF503DAEBA9FDE2AAA443 /* Theme.swift */; };
+		21DCDDED91179AA384FA14F9 /* BarlowCondensed-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DD33904F546EA4C58894C38C /* BarlowCondensed-SemiBold.ttf */; };
 		2BB18C88B7B61C8EB00375B1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 06680CB613CAFC927212EF71 /* Assets.xcassets */; };
 		36B4C7A2956FCA4D0AD0E81A /* GameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F65F4027207C50D42B6810A5 /* GameStore.swift */; };
+		3A90F980D61CF2CDD3F753E3 /* TVKeyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C97ECFCA4123141DDAD789BD /* TVKeyView.swift */; };
 		3CD28EEF35B63FD044F6492B /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FA04AC459A0D513595681AB /* SetupView.swift */; };
+		3CEBE7BF49FD478A1317E234 /* miss.wav in Resources */ = {isa = PBXBuildFile; fileRef = 14EFAEC7EE3CFBFCA28DC5F2 /* miss.wav */; };
+		41E6E03BCF141AE891A3D913 /* suspense.wav in Resources */ = {isa = PBXBuildFile; fileRef = F3FAD2F1498B441DBC9E0F06 /* suspense.wav */; };
+		4C8C43EFC88E3FCC18B5C4DF /* TVLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5256B1FB8F1C9FBF193DCCCD /* TVLink.swift */; };
 		4EA8A96310B0DCEBA8A19B60 /* PassView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04858F67957179EC2621F7FC /* PassView.swift */; };
+		562A320780BE7C77A39598CE /* assassin.wav in Resources */ = {isa = PBXBuildFile; fileRef = 2364F0A0393EC1B8A56F9D0E /* assassin.wav */; };
 		5C05AD3CBBAEAF73999A34C0 /* ResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B39D3205511C3F1322E443A /* ResultView.swift */; };
 		5F37C816540CBD18EB63EB0E /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08821DCA63CF9EC73F9109C /* HelpView.swift */; };
+		63D3BABBA645A22D03086B1C /* found.wav in Resources */ = {isa = PBXBuildFile; fileRef = 700F0F46FE4DC2E262EC740B /* found.wav */; };
 		784FB224E1344836A0CFAC15 /* WordBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = 556494CE2BC8BB57B710378F /* WordBank.swift */; };
 		8AE7BC1F9BA4BE6F7E59F46F /* EncryptedApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C6FDAF88F1DA1217C10353F /* EncryptedApp.swift */; };
+		91F814A78A2DE312477CFA35 /* TVGameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AB27C2BD120586E255B6C74 /* TVGameTests.swift */; };
+		A52AF51B995B65AC12E20E19 /* Sounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22E81BEF59EE0F87BDCEAE95 /* Sounds.swift */; };
+		C803C577480F71AE5D0386F4 /* PhoneOnly.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62FBDF07B8A75CB3BCC81DC9 /* PhoneOnly.swift */; };
+		C82BEB0E321E1848F33111CB /* win.wav in Resources */ = {isa = PBXBuildFile; fileRef = 77E938562A4BCF0C6DF82E9A /* win.wav */; };
 		D646E3424F099A102BB5CE13 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E21D952C66CF4BA1C5043277 /* HomeView.swift */; };
 		DE085A2580B419CC5BF0D762 /* GameModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C468D801EF5FF91EB284C861 /* GameModels.swift */; };
 		F276777C324D2534803EACC1 /* GameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FA08AFB27368AECF5ADB50C /* GameTests.swift */; };
+		FB8315196E5E60762103528E /* TVView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91DF41F7FEDF31E3C2BB7C34 /* TVView.swift */; };
 		FC8D5D15D0E2E479F8786A60 /* GameLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = E53BD82F576CCDAAE63C9EF8 /* GameLogic.swift */; };
 /* End PBXBuildFile section */
 
@@ -31,28 +45,72 @@
 			remoteGlobalIDString = 180CBF16B817056614511DD2;
 			remoteInfo = Encrypted;
 		};
+		1B4569537E1B0961BE4E2520 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 25379491F6A38F8F71A02B05 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 180CBF16B817056614511DD2;
+			remoteInfo = Encrypted;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		04858F67957179EC2621F7FC /* PassView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassView.swift; sourceTree = "<group>"; };
 		06680CB613CAFC927212EF71 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		0AB27C2BD120586E255B6C74 /* TVGameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVGameTests.swift; sourceTree = "<group>"; };
 		0D3CF503DAEBA9FDE2AAA443 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		14EFAEC7EE3CFBFCA28DC5F2 /* miss.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = miss.wav; sourceTree = "<group>"; };
+		22E81BEF59EE0F87BDCEAE95 /* Sounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sounds.swift; sourceTree = "<group>"; };
+		2364F0A0393EC1B8A56F9D0E /* assassin.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = assassin.wav; sourceTree = "<group>"; };
+		264375BDAFB381F0EE62A102 /* BarlowCondensed-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BarlowCondensed-Bold.ttf"; sourceTree = "<group>"; };
 		3C5CC66792ADD538FEB88038 /* Encrypted.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Encrypted.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3C6FDAF88F1DA1217C10353F /* EncryptedApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncryptedApp.swift; sourceTree = "<group>"; };
+		4B1029FEC569D89748C81487 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		51D7B8DF47F3FC7FA0885C97 /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameView.swift; sourceTree = "<group>"; };
+		5256B1FB8F1C9FBF193DCCCD /* TVLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVLink.swift; sourceTree = "<group>"; };
 		556494CE2BC8BB57B710378F /* WordBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordBank.swift; sourceTree = "<group>"; };
 		5FA08AFB27368AECF5ADB50C /* GameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameTests.swift; sourceTree = "<group>"; };
+		62FBDF07B8A75CB3BCC81DC9 /* PhoneOnly.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneOnly.swift; sourceTree = "<group>"; };
 		6B39D3205511C3F1322E443A /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
+		700F0F46FE4DC2E262EC740B /* found.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = found.wav; sourceTree = "<group>"; };
+		77E938562A4BCF0C6DF82E9A /* win.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = win.wav; sourceTree = "<group>"; };
 		7FA04AC459A0D513595681AB /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
+		91DF41F7FEDF31E3C2BB7C34 /* TVView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVView.swift; sourceTree = "<group>"; };
 		B87B2644FA40CA9972DF9CD9 /* EncryptedTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = EncryptedTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C08821DCA63CF9EC73F9109C /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
 		C468D801EF5FF91EB284C861 /* GameModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameModels.swift; sourceTree = "<group>"; };
+		C97ECFCA4123141DDAD789BD /* TVKeyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVKeyView.swift; sourceTree = "<group>"; };
+		DD33904F546EA4C58894C38C /* BarlowCondensed-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BarlowCondensed-SemiBold.ttf"; sourceTree = "<group>"; };
 		E21D952C66CF4BA1C5043277 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		E53BD82F576CCDAAE63C9EF8 /* GameLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameLogic.swift; sourceTree = "<group>"; };
+		F3FAD2F1498B441DBC9E0F06 /* suspense.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = suspense.wav; sourceTree = "<group>"; };
 		F65F4027207C50D42B6810A5 /* GameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameStore.swift; sourceTree = "<group>"; };
+		FE50EB4BD4B07482DDDE3CA3 /* EncryptedUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = EncryptedUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		0E15DBBFD0D0545831BE3DF0 /* TV */ = {
+			isa = PBXGroup;
+			children = (
+				62FBDF07B8A75CB3BCC81DC9 /* PhoneOnly.swift */,
+				22E81BEF59EE0F87BDCEAE95 /* Sounds.swift */,
+				C97ECFCA4123141DDAD789BD /* TVKeyView.swift */,
+				5256B1FB8F1C9FBF193DCCCD /* TVLink.swift */,
+				91DF41F7FEDF31E3C2BB7C34 /* TVView.swift */,
+			);
+			path = TV;
+			sourceTree = "<group>";
+		};
+		10248EB4EAC0D2D926E54E7E /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				264375BDAFB381F0EE62A102 /* BarlowCondensed-Bold.ttf */,
+				DD33904F546EA4C58894C38C /* BarlowCondensed-SemiBold.ttf */,
+				4B1029FEC569D89748C81487 /* OFL.txt */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
 		1CBF13F22E14F20159370BDA /* Game */ = {
 			isa = PBXGroup;
 			children = (
@@ -68,6 +126,7 @@
 			children = (
 				3C5CC66792ADD538FEB88038 /* Encrypted.app */,
 				B87B2644FA40CA9972DF9CD9 /* EncryptedTests.xctest */,
+				FE50EB4BD4B07482DDDE3CA3 /* EncryptedUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -101,17 +160,40 @@
 			path = EncryptedTests;
 			sourceTree = "<group>";
 		};
+		87C9C411FF9A964413AF525A /* EncryptedUITests */ = {
+			isa = PBXGroup;
+			children = (
+				0AB27C2BD120586E255B6C74 /* TVGameTests.swift */,
+			);
+			path = EncryptedUITests;
+			sourceTree = "<group>";
+		};
 		9A9DF6CB8333E39497F64F67 /* Encrypted */ = {
 			isa = PBXGroup;
 			children = (
 				06680CB613CAFC927212EF71 /* Assets.xcassets */,
 				3C6FDAF88F1DA1217C10353F /* EncryptedApp.swift */,
 				0D3CF503DAEBA9FDE2AAA443 /* Theme.swift */,
+				B776BC7CB38898362C95FAB6 /* Audio */,
+				10248EB4EAC0D2D926E54E7E /* Fonts */,
 				1CBF13F22E14F20159370BDA /* Game */,
 				508A5393D4B76FFBFDDDEEAE /* Models */,
+				0E15DBBFD0D0545831BE3DF0 /* TV */,
 				4F992F40C271CA3FA99EE88A /* Views */,
 			);
 			path = Encrypted;
+			sourceTree = "<group>";
+		};
+		B776BC7CB38898362C95FAB6 /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				2364F0A0393EC1B8A56F9D0E /* assassin.wav */,
+				700F0F46FE4DC2E262EC740B /* found.wav */,
+				14EFAEC7EE3CFBFCA28DC5F2 /* miss.wav */,
+				F3FAD2F1498B441DBC9E0F06 /* suspense.wav */,
+				77E938562A4BCF0C6DF82E9A /* win.wav */,
+			);
+			path = Audio;
 			sourceTree = "<group>";
 		};
 		EFFE7A61241EEBA4397D7981 = {
@@ -119,6 +201,7 @@
 			children = (
 				9A9DF6CB8333E39497F64F67 /* Encrypted */,
 				51CB79F130E558330B07F58D /* EncryptedTests */,
+				87C9C411FF9A964413AF525A /* EncryptedUITests */,
 				1ED1281F9F881C237703ACDE /* Products */,
 			);
 			sourceTree = "<group>";
@@ -162,6 +245,24 @@
 			productReference = 3C5CC66792ADD538FEB88038 /* Encrypted.app */;
 			productType = "com.apple.product-type.application";
 		};
+		8E92A55704944DEAB7D06091 /* EncryptedUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7FA7613B62E4666184EA537A /* Build configuration list for PBXNativeTarget "EncryptedUITests" */;
+			buildPhases = (
+				420BCC6456F7E8C26C216AB5 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				55A88130412B5DCF69B3BABC /* PBXTargetDependency */,
+			);
+			name = EncryptedUITests;
+			packageProductDependencies = (
+			);
+			productName = EncryptedUITests;
+			productReference = FE50EB4BD4B07482DDDE3CA3 /* EncryptedUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -173,6 +274,9 @@
 				TargetAttributes = {
 					180CBF16B817056614511DD2 = {
 						DevelopmentTeam = SPDTT4AL46;
+					};
+					8E92A55704944DEAB7D06091 = {
+						TestTargetID = 180CBF16B817056614511DD2;
 					};
 				};
 			};
@@ -192,6 +296,7 @@
 			targets = (
 				180CBF16B817056614511DD2 /* Encrypted */,
 				014F4988F0E3D8BECBA37958 /* EncryptedTests */,
+				8E92A55704944DEAB7D06091 /* EncryptedUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -202,6 +307,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				2BB18C88B7B61C8EB00375B1 /* Assets.xcassets in Resources */,
+				09E52CD02E6DC7065B1FBB9C /* BarlowCondensed-Bold.ttf in Resources */,
+				21DCDDED91179AA384FA14F9 /* BarlowCondensed-SemiBold.ttf in Resources */,
+				0138A721C7E3D859DA8ACCA6 /* OFL.txt in Resources */,
+				562A320780BE7C77A39598CE /* assassin.wav in Resources */,
+				63D3BABBA645A22D03086B1C /* found.wav in Resources */,
+				3CEBE7BF49FD478A1317E234 /* miss.wav in Resources */,
+				41E6E03BCF141AE891A3D913 /* suspense.wav in Resources */,
+				C82BEB0E321E1848F33111CB /* win.wav in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -220,10 +333,23 @@
 				5F37C816540CBD18EB63EB0E /* HelpView.swift in Sources */,
 				D646E3424F099A102BB5CE13 /* HomeView.swift in Sources */,
 				4EA8A96310B0DCEBA8A19B60 /* PassView.swift in Sources */,
+				C803C577480F71AE5D0386F4 /* PhoneOnly.swift in Sources */,
 				5C05AD3CBBAEAF73999A34C0 /* ResultView.swift in Sources */,
 				3CD28EEF35B63FD044F6492B /* SetupView.swift in Sources */,
+				A52AF51B995B65AC12E20E19 /* Sounds.swift in Sources */,
+				3A90F980D61CF2CDD3F753E3 /* TVKeyView.swift in Sources */,
+				4C8C43EFC88E3FCC18B5C4DF /* TVLink.swift in Sources */,
+				FB8315196E5E60762103528E /* TVView.swift in Sources */,
 				20B09816BF40DBCBCB30A0D3 /* Theme.swift in Sources */,
 				784FB224E1344836A0CFAC15 /* WordBank.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		420BCC6456F7E8C26C216AB5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				91F814A78A2DE312477CFA35 /* TVGameTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -238,6 +364,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		55A88130412B5DCF69B3BABC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 180CBF16B817056614511DD2 /* Encrypted */;
+			targetProxy = 1B4569537E1B0961BE4E2520 /* PBXContainerItemProxy */;
+		};
 		AAE0A88ADD132D2004377761 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 180CBF16B817056614511DD2 /* Encrypted */;
@@ -246,6 +377,24 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		4CE3F72CC4150F3F03434401 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.encrypted.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Encrypted;
+			};
+			name = Debug;
+		};
 		5E600951B86288CEA44F8793 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -263,6 +412,24 @@
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Encrypted.app/Encrypted";
 			};
 			name = Debug;
+		};
+		7A21BAA2E13A80E0D3A3CD55 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.encrypted.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Encrypted;
+			};
+			name = Release;
 		};
 		88BF0013EE2A96F1162E6542 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -289,8 +456,8 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Encrypted;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -313,8 +480,8 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Encrypted;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -452,6 +619,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		7FA7613B62E4666184EA537A /* Build configuration list for PBXNativeTarget "EncryptedUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4CE3F72CC4150F3F03434401 /* Debug */,
+				7A21BAA2E13A80E0D3A3CD55 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		84CB135D4C5BB88CE9B64E06 /* Build configuration list for PBXProject "Encrypted" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

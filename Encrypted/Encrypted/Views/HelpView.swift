@@ -9,18 +9,19 @@ struct HelpView: View {
             VStack(alignment: .leading, spacing: 22) {
                 Text("How to play").font(Theme.type(32)).foregroundStyle(Theme.paper).frame(maxWidth: .infinity)
 
+                line("On a TV, both codemasters share this phone and everyone else looks at the TV. Without one, you pass the phone.")
+
                 step("One player on each team sees the secret colors.", cards: [("MOON", .red), ("ROCKET", .red), ("BANK", .blue), ("KNIFE", .assassin)], secret: true)
 
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 12) {
                         Text("SPACE").font(Theme.type(28))
-                        Text("2").font(Theme.type(24)).foregroundStyle(.white).frame(width: 42, height: 42).background(Circle().fill(Theme.red))
+                        Text("2").font(Theme.type(24)).foregroundStyle(.white).frame(width: 42, height: 42).background(RoundedRectangle(cornerRadius: 6).fill(Theme.red))
                     }
                     .foregroundStyle(Theme.ink)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(Theme.paper))
-                    .rotationEffect(.degrees(-1.5))
+                    .background(RoundedRectangle(cornerRadius: 6).fill(Theme.paper))
                     line("They give one word, and how many cards it fits.")
                 }
 
@@ -66,10 +67,9 @@ struct HelpView: View {
 
     private func outcome(_ type: CardType, _ text: String) -> some View {
         HStack(spacing: 14) {
-            RoundedRectangle(cornerRadius: 5).fill(type.color)
-                .overlay { if let symbol = type.symbol { Image(systemName: symbol).font(.system(size: 14, weight: .black)).foregroundStyle(type == .assassin ? Theme.lamp : .white) } }
-                .overlay { if type == .assassin { RoundedRectangle(cornerRadius: 5).stroke(Theme.lamp, lineWidth: 2) } }
-                .frame(width: 38, height: 46)
+            Image("\(type.rawValue)\(type == .neutral ? 4 : type == .red ? 7 : 0)").resizable().scaledToFill()
+                .frame(width: 76, height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
             line(text)
         }
     }

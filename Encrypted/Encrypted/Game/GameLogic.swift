@@ -46,13 +46,27 @@ extension GameState {
         deadline = turnSeconds.map { now.addingTimeInterval(Double($0)) }
     }
 
-    mutating func give(_ word: String, _ number: Int) {
+    mutating func give(_ word: String, _ number: Int, now: Date = Date()) {
         guard phase == .clue else { return }
         clues.append(Clue(word: word.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(), number: number, team: turn))
         guessesLeft = number + 1
         guessesMade = 0
         deadline = nil
         phase = .passToTeam
+        if onTV { open(now: now) }
+    }
+
+    /// The TV went away: stop the clock where it is.
+    mutating func pause(now: Date = Date()) {
+        guard let deadline else { return }
+        pausedLeft = max(0, deadline.timeIntervalSince(now))
+        self.deadline = nil
+    }
+
+    mutating func resume(now: Date = Date()) {
+        guard let pausedLeft else { return }
+        deadline = now.addingTimeInterval(pausedLeft)
+        self.pausedLeft = nil
     }
 
     /// Turns a card over. Returns its type, or nil if it couldn't be opened.
@@ -74,18 +88,20 @@ extension GameState {
         return type
     }
 
-    mutating func endTurn() {
+    mutating func endTurn(now: Date = Date()) {
         guard phase != .over else { return }
         turn = turn.opposite
         guessesLeft = 0
         deadline = nil
+        pausedLeft = nil
         phase = .passToEncoder
+        if onTV { open(now: now) }
     }
 
     /// Out of time: the turn passes.
     mutating func tick(now: Date = Date()) {
         guard let deadline, now >= deadline, phase == .clue || phase == .guess else { return }
-        endTurn()
+        endTurn(now: now)
     }
 
     private mutating func finish(winner: TeamColor, _ ending: Ending) {

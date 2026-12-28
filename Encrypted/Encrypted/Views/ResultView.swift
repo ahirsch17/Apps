@@ -12,13 +12,12 @@ struct ResultView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     Text("\(winner.name) wins")
-                        .font(.custom("AmericanTypewriter-CondensedBold", fixedSize: 56))
+                        .font(Theme.fixed(68))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 24)
                         .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(winner.color))
-                        .rotationEffect(.degrees(landed ? -3 : 6))
-                        .scaleEffect(landed ? 1 : 1.8)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(winner.color))
+                        .scaleEffect(landed ? 1 : 1.6)
                         .padding(.top, 10)
                     Text(game.ending == .assassin ? "\(winner.opposite.name) opened the assassin." : "Every \(winner.name.lowercased()) word found.")
                         .font(Theme.type(18))
@@ -26,7 +25,7 @@ struct ResultView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    BoardView(cards: game.cards.map { var card = $0; card.revealed = false; return card }, secret: true, shape: 1.12)
+                    BoardView(game: { var all = game; for index in all.cards.indices { all.cards[index].revealed = false }; return all }(), secret: true, shape: 1.12)
                         .allowsHitTesting(false)
                 }
                 .padding(.horizontal, 20)

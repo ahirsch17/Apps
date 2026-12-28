@@ -1,0 +1,171 @@
+import XCTest
+
+/// Plays on the phone with a TV attached. Turn one on first: `xcrun simctl io <device> screenConfig --display=TVOut power on`.
+final class TVGameTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() { continueAfterFailure = false }
+
+    /// Everything the key gives away is a label like "MOON, red".
+    private var secrets: XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "label MATCHES %@", ".*, (red|blue|bystander|assassin)"))
+    }
+
+    private func cards(_ kind: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", ", \(kind)")).firstMatch
+    }
+
+    private func deal() throws {
+        app.launch()
+        app.buttons["Play on TV"].tap()
+        photo("connect")
+        guard app.staticTexts["The TV is ready"].waitForExistence(timeout: 10) else { throw XCTSkip("No TV attached") }
+        app.buttons["Deal the board"].tap()
+        XCTAssertTrue(cards("assassin").waitForExistence(timeout: 5))
+        XCTAssertEqual(secrets.count, 25)
+    }
+
+    private func give(_ clue: String?) {
+        let start = app.buttons["Start guessing"]
+        XCTAssertTrue(start.waitForExistence(timeout: 8))
+        if let clue {
+            app.textFields.firstMatch.tap()
+            app.textFields.firstMatch.typeText(clue + "\n")
+        }
+        start.tap()
+    }
+
+    private func open(_ kind: String, photos: String? = nil) {
+        let card = cards(kind)
+        XCTAssertTrue(card.waitForExistence(timeout: 8))
+        card.tap()
+        if let photos { photo(photos + "-pick") }
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open '")).firstMatch.tap()
+        if let photos { usleep(700_000); photo(photos + "-reveal") }
+    }
+
+    /// Lets a script outside take a picture of both screens at once: it waits for the file, shoots, and deletes it.
+    private func photo(_ name: String) {
+        let file = "/tmp/encrypted-photos/\(name)"
+        guard FileManager.default.fileExists(atPath: "/tmp/encrypted-photos") else { return }
+        FileManager.default.createFile(atPath: file, contents: nil)
+        for _ in 0..<100 where FileManager.default.fileExists(atPath: file) { usleep(100_000) }
+    }
+
+    private var turn: String {
+        app.staticTexts["Red, give a clue out loud"].waitForExistence(timeout: 8) ? "red" : "blue"
+    }
+
+    /// A few turns, leaving the app in the middle, then a win.
+    func testAWholeGameOnTheTV() throws {
+        try deal()
+        photo("dealt")
+        give("ORBITAL")
+        let first = app.staticTexts["Tap the word Red calls out"].exists ? "red" : "blue"
+        let second = first == "red" ? "blue" : "red"
+        open(first)
+        sleep(4)
+        open("bystander")
+
+        XCTAssertEqual(turn, second)
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.activate()
+        XCTAssertTrue(cards("assassin").waitForExistence(timeout: 10), "the key comes back once the TV shows the board again")
+        give(nil)
+        open(second)
+        sleep(4)
+        open(first)
+
+        XCTAssertEqual(turn, first)
+        var opened = 2
+        let words = ["WINTERTIME", "ORCHESTRA", "VOLTAGE", "FOLKLORE", "MIDNIGHT"]
+        while !app.buttons["Deal again"].exists, opened < 9 {
+            if app.buttons["Start guessing"].exists { give(words[opened % words.count]) }
+            open(turnIsGuessing(first) ? first : "bystander", photos: "turn\(opened)")
+            if turnIsGuessing(first) { opened += 1 }
+            sleep(4)
+        }
+        XCTAssertTrue(app.buttons["Deal again"].waitForExistence(timeout: 8))
+        sleep(3)
+        photo("win")
+        app.buttons["Deal again"].tap()
+        give("SHADOW")
+        open("assassin", photos: "assassin")
+        XCTAssertTrue(app.buttons["Deal again"].waitForExistence(timeout: 10))
+        sleep(3)
+    }
+
+    private func turnIsGuessing(_ team: String) -> Bool { app.staticTexts["Tap the word \(team.capitalized) calls out"].exists }
+
+    /// Unplug the TV in the middle of a game. Whoever runs this turns the TV off and on again when the marker files appear.
+    func testLosingTheTVHidesTheKey() throws {
+        try deal()
+        let folder = ProcessInfo.processInfo.environment["TV_MARKERS"] ?? "/tmp/encrypted-tv"
+        guard FileManager.default.fileExists(atPath: folder) else { throw XCTSkip("Nobody to unplug the TV") }
+        FileManager.default.createFile(atPath: folder + "/unplug", contents: nil)
+        XCTAssertTrue(app.staticTexts["The colors are hidden until the TV is back"].waitForExistence(timeout: 30))
+        XCTAssertEqual(secrets.count, 0)
+        FileManager.default.createFile(atPath: folder + "/plug", contents: nil)
+        XCTAssertTrue(cards("assassin").waitForExistence(timeout: 30))
+        XCTAssertEqual(secrets.count, 25)
+    }
+
+    /// Home, then the app switcher: neither may show a color. Watch a recording of the phone to judge the switcher.
+    func testLeavingTheAppHidesTheKey() throws {
+        try deal()
+        sleep(2)
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.activate()
+        XCTAssertTrue(cards("assassin").waitForExistence(timeout: 10))
+        sleep(1)
+        let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard").coordinate(withNormalizedOffset: .zero)
+        let size = app.frame.size
+        screen.withOffset(CGVector(dx: size.width / 2, dy: size.height - 2))
+            .press(forDuration: 0.05, thenDragTo: screen.withOffset(CGVector(dx: size.width / 2, dy: size.height * 0.5)), withVelocity: .slow, thenHoldForDuration: 1.5)
+        sleep(2)
+    }
+
+    /// Without a TV: names, then the phone goes from encoder to team and back.
+    func testATurnOnOnePhone() {
+        app.launch()
+        photo("p1-home")
+        app.buttons["How to play"].tap()
+        XCTAssertTrue(app.buttons["Got it"].waitForExistence(timeout: 5))
+        sleep(1); photo("p2-help")
+        app.swipeUp(); sleep(1); photo("p3-help")
+        app.buttons["Got it"].tap()
+        app.buttons["Play on this phone"].tap()
+        let name = app.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        if !app.buttons["Start"].exists {
+            name.tap()
+            for person in ["Alexis", "Tyler", "Maya", "Sam"] { name.typeText(person + "\n") }
+        }
+        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 5))
+        photo("p4-setup")
+        app.buttons["Start"].tap()
+        let me = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "I'm ")).firstMatch
+        XCTAssertTrue(me.waitForExistence(timeout: 5))
+        sleep(1); photo("p5-pass")
+        me.tap()
+        XCTAssertTrue(cards("assassin").waitForExistence(timeout: 5))
+        sleep(1); photo("p6-clue")
+        let word = app.buttons.matching(NSPredicate(format: "label ENDSWITH ', assassin'")).firstMatch.label.components(separatedBy: ",")[0]
+        app.textFields.firstMatch.tap()
+        app.textFields.firstMatch.typeText("ORBITAL\n")
+        app.buttons["Send clue"].tap()
+        XCTAssertTrue(app.buttons["Ready"].waitForExistence(timeout: 5))
+        sleep(1)
+        app.buttons["Ready"].tap()
+        XCTAssertTrue(app.buttons[word].waitForExistence(timeout: 5))
+        XCTAssertEqual(secrets.count, 0, "guessers never see a color")
+        app.buttons[word].tap()
+        sleep(1); photo("p7-guess")
+        app.buttons["Open \(word)"].tap()
+        usleep(500_000); photo("p8-flash")
+        XCTAssertTrue(app.buttons["Play again"].waitForExistence(timeout: 8))
+        sleep(1); photo("p9-result")
+    }
+}

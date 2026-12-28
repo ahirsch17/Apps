@@ -10,11 +10,11 @@ struct PassView: View {
         let encoder = game.encoder(game.turn)?.name ?? "\(game.turn.name) encoder"
         VStack(spacing: 22) {
             Spacer()
-            Image(systemName: toEncoder ? "key.fill" : "person.2.fill")
-                .font(.system(size: 72, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 160, height: 160)
-                .background(Circle().fill(.black.opacity(0.2)))
+            Image("\(game.turn.rawValue)\(toEncoder ? 4 : 0)")
+                .resizable()
+                .scaledToFit()
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .accessibilityHidden(true)
             VStack(spacing: 6) {
                 Text("Pass to").font(Theme.type(22)).foregroundStyle(.white)
                 Text(toEncoder ? encoder : names)
