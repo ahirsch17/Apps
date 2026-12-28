@@ -235,12 +235,7 @@ struct WordCard: View {
             }
             .overlay {
                 if !card.revealed || face == nil {
-                    Text(card.word.uppercased())
-                        .font(Theme.card(17))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.45)
-                        .foregroundStyle(colored && card.type != .neutral ? .white : Theme.ink)
-                        .padding(.horizontal, 3)
+                    CardWord(word: card.word).foregroundStyle(colored && card.type != .neutral ? .white : Theme.ink)
                 }
             }
             .overlay(alignment: .top) {

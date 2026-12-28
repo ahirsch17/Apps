@@ -85,12 +85,7 @@ struct TVBoard: View {
             }
             .overlay {
                 if !open {
-                    Text(card.word.uppercased())
-                        .font(Theme.fixed(7 * u))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.4)
-                        .foregroundStyle(Theme.ink)
-                        .padding(.horizontal, 1.2 * u)
+                    CardWord(word: card.word, inset: 1.6 * u).foregroundStyle(Theme.ink)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 0.9 * u))
@@ -127,7 +122,7 @@ struct TVBoard: View {
             Spacer()
         }
         .foregroundStyle(.white)
-        .frame(width: 22 * u)
+        .frame(width: 18 * u)
         .background(RoundedRectangle(cornerRadius: 0.9 * u).fill(team.color))
         .opacity(on ? 1 : 0.4)
         .animation(.easeInOut(duration: 0.4), value: on)

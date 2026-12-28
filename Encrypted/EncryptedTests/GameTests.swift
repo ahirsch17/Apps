@@ -274,4 +274,12 @@ final class GameTests: XCTestCase {
         again.tv(showing: true)
         XCTAssertNotNil(again.game?.deadline)
     }
+
+    func testEveryWordFitsAtTheOneSharedSize() {
+        let font = UIFont(name: Theme.bold, size: 100)!
+        for word in WordBank.words {
+            let width = (word as NSString).size(withAttributes: [.font: font]).width / 100
+            XCTAssertLessThanOrEqual(width, WordBank.widest, "\(word) would have to shrink")
+        }
+    }
 }

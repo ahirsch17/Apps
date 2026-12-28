@@ -150,12 +150,7 @@ struct TVKeyView: View {
                 }
                 .overlay {
                     if !card.revealed {
-                        Text(card.word.uppercased())
-                            .font(Theme.fixed(21))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.45)
-                            .foregroundStyle(card.type == .neutral ? Theme.ink : .white)
-                            .padding(.horizontal, 3)
+                        CardWord(word: card.word).foregroundStyle(card.type == .neutral ? Theme.ink : .white)
                     }
                 }
                 .overlay(alignment: .top) {

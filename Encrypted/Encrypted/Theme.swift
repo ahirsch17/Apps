@@ -20,7 +20,6 @@ enum Theme {
 
     // Barlow Condensed is narrow, so it runs a little larger for the same reading size.
     static func type(_ size: CGFloat) -> Font { .custom(bold, size: size * 1.15, relativeTo: .body) }
-    static func card(_ size: CGFloat) -> Font { .custom(bold, fixedSize: size * 1.2) }
     static func fixed(_ size: CGFloat) -> Font { .custom(bold, fixedSize: size) }
 
     static func loadFonts() {
@@ -59,6 +58,22 @@ extension CardType {
 extension Color {
     init(hex: UInt32) {
         self.init(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
+}
+
+/// A word on a card. The size comes from the card's width and never from the word, so a whole board matches.
+struct CardWord: View {
+    let word: String
+    var inset: CGFloat = 5
+
+    var body: some View {
+        GeometryReader { space in
+            Text(word.uppercased())
+                .font(Theme.fixed(max(1, (space.size.width - inset) / WordBank.widest)))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5) // Only for a saved game with a word that has since been removed.
+                .frame(width: space.size.width, height: space.size.height)
+        }
     }
 }
 
