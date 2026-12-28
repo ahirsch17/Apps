@@ -299,11 +299,13 @@ extension HarborModels {
         return finish(m, name: "upgrade-frame")
     }
 
+    /// A home in one of the places has that place's own shape, whoever built it. The first homes keep the founder's.
     /// Upgrades build up, not out, so a better house always looks bigger on the same plot.
     /// Level 2 is a tall timbered house. Level 3 is a stone manor with a tower, a gold ridge and a flag.
     static func home(level: Int, founder: HarborFounder?, site: Site, roof: HarborChapter.Roof? = nil) -> Entity {
-        guard level > 1 else { return project(.hut, founder: founder, site: site, roof: roof?.swatch) }
-        return founder == .ranger ? treeLodge(grand: level > 2, site: site, roof: roof?.swatch) : townhouse(grand: level > 2, founder: founder, site: site, roof: roof?.swatch)
+        if let roof { return placeHome(roof, level: level, site: site) }
+        guard level > 1 else { return project(.hut, founder: founder, site: site) }
+        return founder == .ranger ? treeLodge(grand: level > 2, site: site, roof: nil) : townhouse(grand: level > 2, founder: founder, site: site, roof: nil)
     }
 
     private static func townhouse(grand: Bool, founder: HarborFounder?, site: Site, roof color: IslandSwatch?) -> Entity {

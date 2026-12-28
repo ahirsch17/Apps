@@ -100,7 +100,7 @@ struct CampLogCard: View {
     }
 }
 
-/// Lookout, nets and tower: what stands, what's next, and how much less the sharks take.
+/// What guards the coast: the newest defense standing, the next two, and how much less the sharks take.
 struct DefensesRow: View {
     var defenses: HarborDefenses
     var sharks: Int
@@ -111,6 +111,13 @@ struct DefensesRow: View {
     /// Percent of the catch sharks take with no defenses.
     private var baseTake: Double { founder == .ranger ? 25 : 50 }
 
+    /// Three at a time: eight won't fit, and the ones around what's next are what matters.
+    private var shown: [HarborDefenses.Kind] {
+        let all = HarborDefenses.Kind.allCases
+        let first = min(max(defenses.tier - 1, 0), all.count - 3)
+        return Array(all[first..<first + 3])
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
@@ -118,13 +125,13 @@ struct DefensesRow: View {
                     .font(Logbook.heading(20))
                     .foregroundStyle(Logbook.ink)
                 Spacer()
-                Text(defenses.tier == 0 ? "none yet" : "\(defenses.tier) of 3 standing")
+                Text(defenses.tier == 0 ? "none yet" : "\(defenses.tier) of \(HarborDefenses.Kind.allCases.count) standing")
                     .font(Logbook.note(15))
                     .foregroundStyle(Logbook.inkSoft)
                 Chevron()
             }
             HStack(spacing: 0) {
-                ForEach(HarborDefenses.Kind.allCases, id: \.rawValue) { kind in
+                ForEach(shown, id: \.rawValue) { kind in
                     let built = defenses.built.contains(kind)
                     let next = defenses.next == kind
                     VStack(spacing: 4) {
@@ -154,7 +161,8 @@ struct DefensesRow: View {
         switch kind {
         case .lookout: .lookout
         case .nets: .nets
-        case .signalTower: .tower
+        case .seaDragon: .fish
+        default: .tower
         }
     }
 
@@ -167,6 +175,6 @@ struct DefensesRow: View {
             }
             return "\(next.name) in \(toGo) points. Sharks only come after a missed week."
         }
-        return sharks > 0 ? "All three standing. The sharks get \(taking)% of the catch." : "All three standing. The coast is watched."
+        return sharks > 0 ? "All standing. The sharks get \(taking)% of the catch." : "All standing. The coast is watched."
     }
 }

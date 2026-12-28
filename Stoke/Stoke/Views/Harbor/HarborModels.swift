@@ -1315,80 +1315,227 @@ enum HarborModels {
 
     // MARK: Life
 
-    static func villager(_ index: Int) -> Entity {
+    /// Hips and shoulders, where legs and arms swing from.
+    static let hip: Float = 0.068, shoulder: Float = 0.136
+
+    /// Someone who lives here: a body with two legs and two arms that move on their own ("leg-l", "arm-r" and so on).
+    static func villager(_ index: Int, child: Bool = false) -> Entity {
         var rng = IslandRandom("villager-\(index)")
-        let shirts: [IslandSwatch] = [.shirt1, .shirt2, .shirt3, .shirt4, .shirt5, .seafoam, .paper]
+        let shirts: [IslandSwatch] = [.shirt1, .shirt2, .shirt3, .shirt4, .shirt5, .seafoam, .paper, .yellow, .lavender]
         let skins: [IslandSwatch] = [.skin1, .skin2, .skin3]
-        var m = IslandMesh()
+        let hairs: [IslandSwatch] = [.ink, .woodDark, .terracotta, .thatch, .silver]
         let shirt = shirts[index % shirts.count]
         let skin = skins[(index / 2 + rng.pick(2)) % skins.count]
-        m.paint(rng.chance(0.5) ? .ink : .woodDark, 3)
-        for x: Float in [-0.016, 0.016] { m.cylinder(0.011, 0.01, height: 0.065, at: xf(x, 0, 0), segments: 6) }
-        m.paint(shirt, rng.shade(1))
-        m.lathe([[0, 0.06], [0.034, 0.06], [0.036, 0.1], [0.03, 0.14], [0, 0.148]], segments: 9, smoothAngle: 1.0)
-        m.paint(shirt, 2)
-        for x: Float in [-1, 1] { m.rod(from: [x * 0.034, 0.135, 0], to: [x * 0.042, 0.085, 0.006], radius: 0.009, segments: 5) }
+        let hair = hairs[child ? index % 4 : (index * 3 + 1) % hairs.count]
+        let trousers: IslandSwatch = [.ink, .woodDark, .seaBlue, .slateDark][index / 3 % 4]
+        let skirt = index % 3 == 1
+
+        var m = IslandMesh()
+        m.paint(shirt, 3)
+        m.lathe([[0, 0.062], [0.032, 0.062], [0.035, 0.1], [0.03, 0.14], [0, 0.15]], segments: 9, smoothAngle: 1.0)
+        if skirt {
+            m.paint(shirt, 1)
+            m.lathe([[0, 0.03], [0.046, 0.03], [0.034, 0.09], [0, 0.092]], segments: 9, smoothAngle: 1.0)
+        } else {
+            m.paint(trousers, 3)
+            m.lathe([[0, 0.055], [0.032, 0.055], [0.0335, 0.078], [0, 0.079]], segments: 9, smoothAngle: 1.0)
+        }
+        if index % 4 == 2, !child {
+            // An apron.
+            m.paint(.white, 3)
+            m.box([0.042, 0.07, 0.008], at: xf(0, 0.088, 0.034), radius: 0.003)
+        }
         m.paint(skin)
-        m.sphere(0.031, at: xf(0, 0.178, 0), segments: 9, rings: 6)
+        m.sphere(0.032, at: xf(0, 0.18, 0), segments: 9, rings: 6)
+        m.sphere(0.006, at: xf(0, 0.176, 0.032), segments: 5, rings: 3)
         m.paint(.ink, 2)
-        for x: Float in [-0.011, 0.011] { m.sphere(0.0045, at: xf(x, 0.182, 0.028), segments: 4, rings: 3) }
-        switch index % 4 {
-        case 0:
-            m.paint(.thatch, 4)
-            m.cylinder(0.05, height: 0.006, at: xf(0, 0.198, 0), segments: 10)
-            m.dome(0.026, at: xf(0, 0.2, 0), segments: 8, rings: 2)
-        case 1:
-            m.paint(rng.pick([IslandSwatch.red, .seaBlue, .yellow]), 3)
-            m.dome(0.033, at: xf(0, 0.188, 0), scale: [1, 0.9, 1], segments: 9, rings: 3)
-        case 2:
-            m.paint(.ink, 3)
-            m.dome(0.032, at: xf(0, 0.19, -0.002), segments: 9, rings: 3)
-            m.box([0.04, 0.005, 0.03], at: xf(0, 0.192, 0.03))
-        default:
-            m.paint(.woodDark, 2)
-            m.dome(0.033, at: xf(0, 0.182, -0.004), scale: [1, 1, 1.05], segments: 9, rings: 3)
+        for x: Float in [-0.012, 0.012] { m.sphere(0.0048, at: xf(x, 0.185, 0.028), segments: 4, rings: 3) }
+        m.paint(hair, 2)
+        m.dome(0.034, at: xf(0, 0.183, -0.004), scale: [1, 1, 1.05], segments: 9, rings: 3)
+        if skirt {
+            // Long hair, or a bun.
+            if index % 2 == 0 { m.sphere(0.017, at: xf(0, 0.215, -0.018), segments: 7, rings: 4) } else { m.box([0.05, 0.05, 0.016], at: xf(0, 0.168, -0.028), radius: 0.007) }
+        } else if index % 5 == 3, !child {
+            m.sphere(0.02, at: xf(0, 0.161, 0.019), scale: [1.1, 1, 0.7], segments: 7, rings: 4)
+        }
+        if !child {
+            switch index % 6 {
+            case 0:
+                m.paint(.thatch, 4)
+                m.cylinder(0.052, height: 0.006, at: xf(0, 0.2, 0), segments: 10)
+                m.dome(0.028, at: xf(0, 0.203, 0), segments: 8, rings: 2)
+            case 2:
+                m.paint(rng.pick([IslandSwatch.red, .seaBlue, .yellow]), 3)
+                m.dome(0.035, at: xf(0, 0.191, 0), scale: [1, 0.95, 1], segments: 9, rings: 3)
+                m.sphere(0.009, at: xf(0, 0.226, 0), segments: 5, rings: 3)
+            case 4:
+                m.paint(.ink, 3)
+                m.dome(0.035, at: xf(0, 0.192, -0.002), segments: 9, rings: 3)
+                m.box([0.04, 0.005, 0.03], at: xf(0, 0.194, 0.032))
+            default: break
+            }
         }
         let body = m.entity(name: "body")
+        for side: Float in [-1, 1] {
+            let end = side < 0 ? "l" : "r"
+            var l = IslandMesh()
+            l.paint(skirt ? skin : trousers, 3)
+            l.rod(from: [0, 0.004, 0], to: [0, -0.056, 0], radius: 0.013, topRadius: 0.011, segments: 6)
+            l.paint(.woodDark, 1)
+            l.box([0.021, 0.014, 0.034], at: xf(0, -0.061, 0.006), radius: 0.005)
+            let leg = l.entity(name: "leg-\(end)")
+            leg.position = [side * 0.017, hip, 0]
+            body.addChild(leg)
+
+            var r = IslandMesh()
+            r.paint(shirt, 2)
+            r.rod(from: .zero, to: [side * 0.006, -0.03, 0], radius: 0.0115, segments: 6)
+            r.paint(skin)
+            r.rod(from: [side * 0.006, -0.028, 0], to: [side * 0.008, -0.055, 0], radius: 0.008, segments: 5)
+            r.sphere(0.0105, at: xf(side * 0.008, -0.059, 0), segments: 6, rings: 4)
+            let arm = r.entity(name: "arm-\(end)")
+            arm.position = [side * 0.037, shoulder, 0]
+            body.addChild(arm)
+        }
         let root = Entity()
+        body.scale = SIMD3(repeating: child ? 0.85 : 1.25)
         root.addChild(body)
         return root
     }
 
-    /// An arm with a hammer that swings from the shoulder.
-    static func hammerArm() -> Entity {
+    /// Something held in the right hand. It hangs from the arm, so it moves with it.
+    private static func held(_ m: IslandMesh) -> Entity {
+        let tool = m.entity(name: "tool")
+        tool.position = [0.008, -0.059, 0]
+        return tool
+    }
+
+    static func hammer() -> Entity {
         var m = IslandMesh()
-        m.paint(.skin2)
-        m.rod(from: .zero, to: [0, -0.01, 0.05], radius: 0.01, segments: 5)
         m.paint(.woodDark, 2)
-        m.rod(from: [0, -0.03, 0.05], to: [0, 0.06, 0.055], radius: 0.006, segments: 5)
+        m.rod(from: [0, 0, -0.02], to: [0, 0, 0.07], radius: 0.006, segments: 5)
         m.paint(.ink, 3)
-        m.box([0.022, 0.022, 0.05], at: xf(0, 0.062, 0.055), radius: 0.003)
-        let arm = m.entity(name: "tool")
-        arm.position = [0.04, 0.128, 0.006]
-        return arm
+        m.box([0.024, 0.05, 0.026], at: xf(0, 0, 0.072), radius: 0.003)
+        return held(m)
+    }
+
+    static func hoe() -> Entity {
+        var m = IslandMesh()
+        m.paint(.woodLight, 2)
+        // Long, and nearly in line with the arm, so the blade reaches the ground.
+        m.rod(from: [0, 0.05, -0.012], to: [0, -0.1, 0.022], radius: 0.005, segments: 5)
+        m.paint(.iron, 3)
+        m.box([0.036, 0.008, 0.034], at: xf(0, -0.1, 0.03), radius: 0.002)
+        return held(m)
+    }
+
+    static func broom() -> Entity {
+        var m = IslandMesh()
+        m.paint(.woodLight, 2)
+        m.rod(from: [0, 0.05, 0.02], to: [0, -0.06, -0.008], radius: 0.005, segments: 5)
+        m.paint(.thatch, 3)
+        m.rod(from: [0, -0.05, -0.006], to: [0, -0.1, -0.02], radius: 0.01, topRadius: 0.024, segments: 7)
+        return held(m)
+    }
+
+    static func spyglass() -> Entity {
+        var m = IslandMesh()
+        m.paint(.brass, 4)
+        // Along the raised arm, so it comes up to the eye with the hand.
+        m.rod(from: [-0.03, 0.011, 0.032], to: [-0.03, -0.07, 0.032], radius: 0.008, topRadius: 0.012, segments: 7)
+        return held(m)
     }
 
     /// What someone carries in front of them.
-    static func cargo(_ cargo: HarborWorker.Cargo) -> Entity {
+    static func cargo(_ goods: HarborGoods) -> Entity {
         var rng = IslandRandom("cargo")
         var m = IslandMesh()
-        switch cargo {
-        case .fish:
-            m.crate([0, 0.07, 0.075], size: 0.085, rng: &rng, fish: true)
+        func basket(_ swatch: IslandSwatch, _ size: Float = 0.018) {
+            m.paint(.thatchDark, 3)
+            m.lathe([[0, 0], [0.036, 0], [0.05, 0.045], [0.042, 0.045], [0, 0.03]], segments: 10, at: xf(0, 0.075, 0.08))
+            m.paint(swatch, 3)
+            for k in 0..<7 {
+                let a = Float(k) * 1.05, r: Float = k == 6 ? 0 : 0.026
+                m.sphere(size, at: xf(cos(a) * r, 0.122 + (k == 6 ? 0.014 : 0), 0.08 + sin(a) * r), segments: 7, rings: 4)
+            }
+        }
+        switch goods {
+        case .fish: m.crate([0, 0.07, 0.075], size: 0.085, rng: &rng, fish: true)
         case .planks:
             for i in 0..<3 {
                 m.paint(.wood, rng.shade(2))
                 m.box([0.24, 0.014, 0.034], at: xf(rng.jitter(0.012), 0.09 + Float(i) * 0.015, 0.06), radius: 0.003)
             }
+        case .apples: basket(.red)
+        case .grapes: basket(.shirt5, 0.017)
+        case .lobsters: basket(.terracotta, 0.02)
+        case .bread: basket(.thatch, 0.021)
+        case .flowers: basket(.pink, 0.02)
+        case .honey, .jars:
+            for x: Float in [-0.024, 0.024] {
+                m.paint(goods == .honey ? .yellow : .terracotta, 3)
+                m.lathe([[0, 0], [0.02, 0], [0.025, 0.025], [0.016, 0.05], [0, 0.05]], segments: 9, at: xf(x, 0.08, 0.07), smoothAngle: 1)
+                m.paint(goods == .honey ? .woodLight : .canvas, 3)
+                m.cylinder(0.018, height: 0.01, at: xf(x, 0.13, 0.07), segments: 8)
+            }
+        case .milk:
+            m.paint(.silver, 4)
+            m.lathe([[0, 0], [0.03, 0], [0.032, 0.05], [0.018, 0.07], [0.022, 0.085], [0, 0.085]], segments: 10, at: xf(0, 0.072, 0.075), smoothAngle: 0.6)
+        case .wheat:
+            m.paint(.yellow, 3)
+            m.rod(from: [-0.07, 0.1, 0.07], to: [0, 0.1, 0.07], radius: 0.032, topRadius: 0.016, segments: 8)
+            m.rod(from: [0, 0.1, 0.07], to: [0.08, 0.1, 0.07], radius: 0.016, topRadius: 0.042, segments: 8)
+        case .hay:
+            m.paint(.yellow, 2)
+            m.box([0.11, 0.07, 0.07], at: xf(0, 0.11, 0.075), radius: 0.008)
+            m.paint(.woodDark, 2)
+            for x: Float in [-0.028, 0.028] { m.box([0.007, 0.074, 0.074], at: xf(x, 0.11, 0.075), radius: 0.008) }
+        case .cloth:
+            for (k, swatch) in [IslandSwatch.red, .white, .seaBlue].enumerated() {
+                m.paint(swatch, 3)
+                m.rod(from: [-0.06, 0.09 + Float(k % 2) * 0.03, 0.055 + Float(k) * 0.017], to: [0.06, 0.09 + Float(k % 2) * 0.03, 0.055 + Float(k) * 0.017], radius: 0.018, segments: 8)
+            }
+        case .barrel: m.barrel([0, 0.07, 0.085], size: 0.8, rng: &rng)
+        case .stone:
+            m.paint(.stone, 3)
+            m.box([0.085, 0.06, 0.06], at: xf(0, 0.105, 0.072), radius: 0.01)
         }
         return m.entity(name: "cargo")
     }
 
-    static func spyglass() -> Entity {
+    /// The stores on the square: a pallet, then crates, barrels and sacks until they're piled high.
+    /// Drawn big enough to read from across the square.
+    static func stockpile(level: Int) -> Entity {
+        let pile = stockpileModel(level: level)
+        pile.scale = SIMD3(repeating: 1.45)
+        return pile
+    }
+
+    /// The stores on the square: a pallet, then crates, barrels and sacks until they're piled high.
+    private static func stockpileModel(level: Int) -> Entity {
+        var rng = IslandRandom("stockpile")
         var m = IslandMesh()
-        m.paint(.yellow, 3)
-        m.rod(from: [0.012, 0.184, 0.03], to: [0.012, 0.19, 0.1], radius: 0.008, segments: 6)
-        return m.entity(name: "spyglass")
+        m.paint(.woodLight, 2)
+        m.box([0.36, 0.025, 0.34], at: xf(0, 0.0125, 0), radius: 0.005)
+        m.paint(.woodDark, 2)
+        for x: Float in [-0.17, 0.17] { for z: Float in [-0.16, 0.16] { m.box([0.024, 0.13, 0.024], at: xf(x, 0.06, z), radius: 0.004) } }
+        let y: Float = 0.025
+        if level >= 1 { m.crate([-0.09, y, 0.08], size: 0.13, rng: &rng, fish: true) }
+        if level >= 2 { m.barrel([0.08, y, 0.09], size: 1.35, rng: &rng) }
+        if level >= 3 {
+            m.crate([-0.09, y, -0.08], size: 0.13, rng: &rng, fish: false)
+            m.crate([0.07, y, -0.08], size: 0.13, rng: &rng, fish: true)
+        }
+        if level >= 4 {
+            m.crate([-0.09, y + 0.13, -0.07], size: 0.12, rng: &rng, fish: true)
+            m.paint(.canvas, 3)
+            m.sphere(0.055, at: xf(0.08, y + 0.17, -0.08), scale: [1, 0.9, 0.9], segments: 9, rings: 6)
+        }
+        if level >= 5 {
+            m.crate([-0.08, y + 0.13, 0.07], size: 0.11, rng: &rng, fish: true)
+            m.barrel([-0.08, y + 0.24, -0.06], size: 1.1, rng: &rng)
+        }
+        return finish(m, name: "stockpile")
     }
 
     static func sharkFin() -> Entity {

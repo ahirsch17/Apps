@@ -22,7 +22,7 @@ extension HarborModels {
                 if tier > 0 { gatePosts(&m, out: out, tier: tier) }
             }
         }
-        for x: Float in [-1, 1] { for z: Float in [-1, 1] { corner(&m, &rng, at: [x * out, z * out], tier: tier) } }
+        for x: Float in [-1, 1] { for z: Float in [-1, 1] { corner(&m, &rng, at: [x * out, z * out], ring: ring, tier: tier) } }
         // Flags at the front gate of the outermost walls.
         if tier >= 3 { for s: Float in [-1, 1] { markers.append(banner(&m, at: [s * (gateway + 0.02), wallHeight(tier) + 0.08, out], pole: 0.16, scale: 1.2)) } }
         return finish(m, markers, name: "wall")
@@ -114,7 +114,7 @@ extension HarborModels {
         }
     }
 
-    private static func corner(_ m: inout IslandMesh, _ rng: inout IslandRandom, at p: SIMD2<Float>, tier: Int) {
+    private static func corner(_ m: inout IslandMesh, _ rng: inout IslandRandom, at p: SIMD2<Float>, ring: Int, tier: Int) {
         let h = wallHeight(tier)
         switch tier {
         case ...0: m.rock([p.x, -0.02, p.y], size: 0.11, rng: &rng)
@@ -129,7 +129,7 @@ extension HarborModels {
             m.box([0.185, 0.03, 0.185], at: xf(p.x, h + 0.08, p.y), radius: 0.008)
         default:
             let look = masonry(tier)
-            tower(&m, &rng, x: p.x, z: p.y, radius: 0.105, height: h + 0.2, wall: look.wall, roof: look.roof, trim: look.trim, base: 0)
+            wallTower(&m, &rng, x: p.x, z: p.y, ring: ring, height: h + 0.2, wall: look.wall, roof: look.roof, trim: look.trim)
         }
     }
 

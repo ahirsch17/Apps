@@ -35,6 +35,12 @@ private struct GalleryScene: UIViewRepresentable {
             let page = HarborPicture.all.dropFirst((Int(name.dropFirst(6)) ?? 0) * 24).prefix(24)
             models = page.map { Self.model($0, site: site) }
             try? JSONEncoder().encode(page.map(\.name)).write(to: URL(fileURLWithPath: "/tmp/stoke-gallery.json"))
+        case "towers":
+            columns = 3; step = 1.15
+            models = HarborDefenses.Kind.allCases.map { HarborModels.defense($0, site: site) } + [HarborModels.stockpile(level: 5)]
+        case "people":
+            columns = 5; step = 0.24
+            models = (0..<15).map { HarborModels.villager($0, child: $0 >= 10) }
         case "features": models = HarborFeature.allCases.prefix(24).map { HarborModels.feature($0, site: site) }
         case "features2": models = HarborFeature.allCases.dropFirst(24).map { HarborModels.feature($0, site: site) }
         default:
@@ -68,7 +74,8 @@ private struct GalleryScene: UIViewRepresentable {
     private static func model(_ picture: HarborPicture, site: HarborModels.Site) -> Entity {
         let model = switch picture {
         case .feature(let feature): HarborModels.feature(feature, site: site)
-        case .home(let founder, let level, let roof): HarborModels.home(level: level, founder: founder, site: site, roof: roof)
+        case .home(let founder, let level): HarborModels.home(level: level, founder: founder, site: site)
+        case .placeHome(let roof, let level): HarborModels.placeHome(roof, level: level, site: site)
         case .boat(let kind): HarborModels.boat(kind)
         case .work(let founder, let kind): HarborModels.project(kind, founder: founder, site: site)
         }

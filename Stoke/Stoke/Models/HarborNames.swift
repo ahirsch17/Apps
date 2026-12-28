@@ -32,6 +32,8 @@ extension HarborState {
             return HarborLabel(title: kind.name, detail: kind.line)
         case .keepsake(let kind, let level, let look):
             return HarborLabel(title: look > 0 ? kind.name(look: look) : kind.name(level: level), detail: nil)
+        case .stockpile:
+            return HarborLabel(title: "The village stores", detail: foodLine)
         case .animal(let animal):
             return HarborLabel(title: animal.name.prefix(1).uppercased() + animal.name.dropFirst(), detail: number("animal-").map { $0 < animals.count } == true ? "Lives here now." : "Waiting to move in.")
         case .branch(let branch, let tier):
@@ -51,8 +53,9 @@ extension HarborState {
     private func whatItIs(_ project: HarborProject) -> String {
         switch project.kind {
         case .hut: "Home to 2 people."
-        case .feature: "Part of \(HarborChapter.all[project.chapter ?? 0].inline)."
-        default: benefit(of: project)
+        // What it does today, not what one more would add.
+        case .feature: project.feature.map { "\($0.line) \($0.work.gain($0.work.each))." } ?? ""
+        default: project.kind.work.map { "\($0.gain($0.each))." } ?? benefit(of: project)
         }
     }
 }

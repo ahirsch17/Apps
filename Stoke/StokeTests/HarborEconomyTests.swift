@@ -157,7 +157,8 @@ final class HarborEconomyTests: XCTestCase {
 
     func testHalfAGoalForMonthsRunsTheStoresDryWhateverTheGoal() {
         for goal in goals {
-            let slack = village(Array(repeating: 1.05, count: 12) + Array(repeating: 0.5, count: 16), goal: goal)
+            // Later towers and a few storehouses buy a few more weeks. They never make half a goal enough.
+            let slack = village(Array(repeating: 1.05, count: 12) + Array(repeating: 0.5, count: 24), goal: goal)
             XCTAssertGreaterThan(slack.economy.closed, 0, "\(goal)")
             XCTAssertEqual(slack.economy.momentum, 0)
         }

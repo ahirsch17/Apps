@@ -128,6 +128,15 @@ enum HarborPlan {
 
     private static let plotCounts: [Int] = (0...rings).map { ring in plots.filter { $0.ring == ring }.count }
 
+    /// Where the village's stores are stacked, just off the front avenue, in front of the houses, where the camera can see it.
+    static let stockpile: SIMD2<Float> = [-0.62, 1.02]
+
+    /// The big towers stand on the corners of the second wall.
+    static let wallTowers: [SIMD2<Float>] = {
+        let w = wall(ring: 2)
+        return [[w, w], [-w, w], [w, -w], [-w, -w]]
+    }()
+
     // MARK: Streets
 
     /// Paved, or open beach: places people can walk without going through a wall or a house.
@@ -141,10 +150,13 @@ enum HarborPlan {
     /// Corners and gates people stroll between.
     static func crossings(stage: Int) -> [SIMD2<Float>] {
         let q: Float = 0.86
-        var spots: [SIMD2<Float>] = [[q, q], [-q, q], [q, -q], [-q, -q], [0, q], [0, -q], [q, 0], [-q, 0]]
+        // The front left corner of the square is where the stores are stacked.
+        var spots: [SIMD2<Float>] = [[q, q], [q, -q], [-q, -q], [0, q], [0, -q], [q, 0], [-q, 0]]
         for ring in 1...walls(stage: stage) {
             let w = wall(ring: ring) + 0.2
             spots += [[0.06, w], [w, 0.06], [-w, -0.06], [-0.06, -w]]
+            // The front avenue is the main street, so it's twice as busy.
+            spots.append([-0.08, w - 0.7])
         }
         return spots
     }

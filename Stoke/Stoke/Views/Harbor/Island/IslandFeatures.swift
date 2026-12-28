@@ -1,7 +1,7 @@
 import RealityKit
 import simd
 
-private extension IslandMesh {
+extension IslandMesh {
     mutating func post(_ x: Float, _ z: Float, _ height: Float, radius: Float = 0.012, y: Float = 0, swatch: IslandSwatch = .woodDark) {
         paint(swatch)
         cylinder(radius, height: height, at: xf(x, y, z), segments: 7)

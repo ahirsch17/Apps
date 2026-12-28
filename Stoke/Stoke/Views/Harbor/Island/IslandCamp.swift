@@ -339,6 +339,11 @@ extension HarborModels {
         case .lookout: lookoutPost(site)
         case .nets: sharkNets(site)
         case .signalTower: signalTower(site)
+        case .harpoonTower: harpoonTower(site)
+        case .catapult: catapult(site)
+        case .cannonTower: cannonTower(site)
+        case .stormBell: stormBell(site)
+        case .seaDragon: seaDragon(site)
         }
     }
 

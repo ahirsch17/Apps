@@ -34,6 +34,10 @@ struct HarborEconomy: Equatable {
     /// Points to go until every boarded workshop is open again.
     var pointsToReopen = 0
 
+    /// What the buildings do between them, and the food they've brought in this week on top of the catch.
+    var works = HarborWorks()
+    var grown = 0.0
+
     /// The share of the weekly goal that keeps the stores level. Meeting the goal gets ahead; half a goal falls behind.
     /// It follows the player's own goal, so the village needs everyone about as much.
     static let holdShare = 0.7
@@ -232,6 +236,8 @@ struct IslandWorks {
     private var landmarks = 0
     private var weekShare = 0.0
     private var caught = 0.0
+    private var grown = 0.0
+    private var done = 0.0
     private var countFrom = 0.0
     var openDoors = false
     /// Weeks from before the stores had a limit. Their trade stays exactly as it was, so no plank is taken back.
@@ -280,7 +286,27 @@ struct IslandWorks {
         return HarborEconomy.holdShare * (stands(.windmill, founder: founder) ? 0.9 : 1) * goal * startRate
     }
 
-    private var homeCapacity: Double { max(Double(HarborEconomy.storeWeeks(fortress: fortress)) * need, HarborEconomy.smallestStores) }
+    private var homeCapacity: Double {
+        max(Double(HarborEconomy.storeWeeks(fortress: fortress)) * need, HarborEconomy.smallestStores) * (oldStores ? 1 : 1 + tally.works.share(.keeps))
+    }
+
+    /// How many workshops are boarded up after this much has come in. A village in good spirits keeps more of them open.
+    private func shut(caught: Double, toReopen: Double) -> Double {
+        guard leanWeeks > 0, caught < toReopen else { return 0 }
+        return HarborEconomy.share(leanWeeks: leanWeeks) * (1 - tally.works.share(.cheers)) * (1 - caught / max(toReopen, 1))
+    }
+
+    /// The trader's side of things never sees the newer towers, so the same effort still lays the same planks.
+    private static func plainDefenses(_ count: Int) -> Int { min(count, 3) }
+
+    private func ownFishRate(sharks: Int, defenses: Int) -> Double {
+        HarborState.fishRate(boats: HarborEconomy.crew(boats: tally.boats, people: home.people), sharks: sharks, founder: founder, defenses: defenses, guarded: tally.works.share(.guards))
+    }
+
+    /// What farms, gardens and better gear add to each point, once the week's need is met. They're how a good week gets
+    /// further ahead, never a way to live off half a goal.
+    private var growth: Double { oldStores || goal <= 0 || done < goal ? 0 : startRate * tally.works.share(.feeds) }
+
     /// One week's effort, a point at a time, so a boat finished on Tuesday fishes on Wednesday.
     mutating func play(points: Double, from start: Double, bonusPlanks: Int, landmarks: Int, sharks: Int, plainSharks: Int, defenses: Int, goal: Double = 0, trades: Bool = true) {
         self.landmarks = landmarks
@@ -289,20 +315,24 @@ struct IslandWorks {
         if goal > 0 { self.goal = goal }
         nextBuildAt = 0
         crewChanged = true
+        // Each week stands on its own catch. Carrying it over would let one good week feed every week after it.
+        caught = 0
+        grown = 0
         let ownAppetite = appetite(founder), plainAppetite = appetite(nil)
         let boost = oldStores ? 1 : 1 + HarborEconomy.momentumBonus * Double(momentum)
         // What the trader would take. While a week waits to close he takes nothing, but the village needs as much as ever.
         let usualShare = HarborEconomy.tradeShare(weeksOfFood: plain.larder / max(HarborEconomy.eaten(people: plain.people, appetite: plainAppetite), 1))
         weekShare = trades ? usualShare : 0
-        var done = 0.0, ownRate = 0.0, plainRate = 0.0
+        done = 0
+        var ownRate = 0.0, plainRate = 0.0
         build(laid: HarborState.planks(for: start + done) + bonusPlanks + tradePlanks, ownAppetite: ownAppetite, plainAppetite: plainAppetite)
         do {
             // Sharks aren't counted: they make a week harder, not the village hungrier.
             let own = HarborState.fishRate(boats: HarborEconomy.crew(boats: tally.boats, people: home.people), sharks: 0, founder: founder)
             let shared = HarborState.fishRate(boats: HarborEconomy.crew(boats: plainTally.boats, people: plain.people), sharks: 0)
             startRate = max(own - min(shared * usualShare, HarborEconomy.maxTradedPerPoint), 0)
-            let withSharks = HarborState.fishRate(boats: HarborEconomy.crew(boats: tally.boats, people: home.people), sharks: sharks, founder: founder, defenses: defenses)
-            let sharedWithSharks = HarborState.fishRate(boats: HarborEconomy.crew(boats: plainTally.boats, people: plain.people), sharks: plainSharks, defenses: defenses)
+            let withSharks = ownFishRate(sharks: sharks, defenses: defenses)
+            let sharedWithSharks = HarborState.fishRate(boats: HarborEconomy.crew(boats: plainTally.boats, people: plain.people), sharks: plainSharks, defenses: Self.plainDefenses(defenses))
             netRate = max(withSharks - min(sharedWithSharks * weekShare, HarborEconomy.maxTradedPerPoint), 0)
             // A week of food stays a week of food when boats, people or the goal change what a week takes.
             let now = need
@@ -315,18 +345,20 @@ struct IslandWorks {
             let step = min(1, points - done)
             if crewChanged {
                 crewChanged = false
-                ownRate = HarborState.fishRate(boats: HarborEconomy.crew(boats: tally.boats, people: home.people), sharks: sharks, founder: founder, defenses: defenses)
-                plainRate = HarborState.fishRate(boats: HarborEconomy.crew(boats: plainTally.boats, people: plain.people), sharks: plainSharks, defenses: defenses)
+                ownRate = ownFishRate(sharks: sharks, defenses: defenses)
+                plainRate = HarborState.fishRate(boats: HarborEconomy.crew(boats: plainTally.boats, people: plain.people), sharks: plainSharks, defenses: Self.plainDefenses(defenses))
             }
+            let extra = growth
             let sold = step * min(plainRate * weekShare, HarborEconomy.maxTradedPerPoint)
             caught += step * ownRate
             soldFish += sold
             tradedFish += sold * boost
             let before = home.larder
-            home.store(step * ownRate - sold, capacity: room)
+            grown += step * extra
+            home.store(step * (ownRate + extra) - sold, capacity: room)
             stored += home.larder - before
             plain.larder += step * plainRate - sold
-            netRate = ownRate - sold / step
+            netRate = ownRate + extra - sold / step
             done += step
             build(laid: HarborState.planks(for: start + done) + bonusPlanks + tradePlanks, ownAppetite: ownAppetite, plainAppetite: plainAppetite)
         }
@@ -363,8 +395,8 @@ struct IslandWorks {
     /// Sharks take from the larder. Smoked fish hangs out of reach, so racks halve it.
     mutating func raid(sharks: Int, plainSharks: Int, defenses: Int) {
         let smoked = tally.racks > 0 || stands(.smokehouse, founder: founder)
-        home.larder = max(home.larder - HarborState.raidLoss(sharks: sharks, founder: founder, defenses: defenses) * (smoked ? 0.5 : 1), 0)
-        plain.larder = max(plain.larder - HarborState.raidLoss(sharks: plainSharks, founder: nil, defenses: defenses) * (plainTally.racks > 0 ? 0.5 : 1), 0)
+        home.larder = max(home.larder - HarborState.raidLoss(sharks: sharks, founder: founder, defenses: defenses, guarded: tally.works.share(.guards)) * (smoked ? 0.5 : 1), 0)
+        plain.larder = max(plain.larder - HarborState.raidLoss(sharks: plainSharks, founder: nil, defenses: Self.plainDefenses(defenses)) * (plainTally.racks > 0 ? 0.5 : 1), 0)
     }
 
     /// The week closes: everyone eats, the stores keep what fits, and a miss with nothing left boards up workshops.
@@ -383,6 +415,7 @@ struct IslandWorks {
     /// From here on is "this week".
     mutating func startCounting() {
         caught = 0
+        grown = 0
         stored = 0
         countFrom = tradedFish
         soldBefore = soldFish
@@ -394,8 +427,8 @@ struct IslandWorks {
         fortress = max(fortress, HarborFortress.level(for: points))
         let need = need, toReopen = need * HarborEconomy.reopenShare
         let crew = HarborEconomy.crew(boats: boats(completed), people: home.people)
-        let rate = HarborState.fishRate(boats: crew, sharks: sharks, founder: founder, defenses: defenses)
-        let closed = met || caught >= toReopen ? 0 : HarborEconomy.share(leanWeeks: leanWeeks) * (1 - caught / max(toReopen, 1))
+        let rate = HarborState.fishRate(boats: crew, sharks: sharks, founder: founder, defenses: defenses, guarded: tally.works.share(.guards))
+        let closed = met ? 0 : shut(caught: caught, toReopen: toReopen)
         var economy = HarborEconomy(
             fishers: HarborEconomy.crew(boats: boats(completed), people: home.people),
             hasSmoker: tally.racks > 0 || stands(.smokehouse, founder: founder),
@@ -409,6 +442,8 @@ struct IslandWorks {
             appetite: appetite(founder)
         )
         economy.netCaught = stored
+        economy.works = tally.works
+        economy.grown = grown
         economy.capacity = Int(homeCapacity)
         economy.momentum = met ? HarborEconomy.momentum(momentum, met: true) : momentum
         economy.closed = closed

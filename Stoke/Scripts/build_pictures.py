@@ -24,7 +24,11 @@ def shot(page, *extra):
     names_file.unlink(missing_ok=True)
     run("terminate", sim, bundle)
     run("launch", sim, bundle, "-stokeDemo", "-demoGallery", f"builds{page}", "-demoSeason", "summer", *extra)
-    time.sleep(6)
+    # The first launch after an install is slow.
+    for _ in range(40):
+        if names_file.exists(): break
+        time.sleep(1)
+    time.sleep(4)
     run("io", sim, "screenshot", "/tmp/builds.png")
     return np.asarray(Image.open("/tmp/builds.png").convert("RGB")).astype(float) / 255
 

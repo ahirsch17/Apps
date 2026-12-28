@@ -630,6 +630,7 @@ struct IslandLifeRow: View {
                     .foregroundStyle(Logbook.seafoam)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if !harbor.economy.works.isEmpty { works }
             Text(harbor.jobs.map { $0.role.title($0.count) }.joined(separator: ", "))
                 .font(Logbook.text(14, .medium))
                 .foregroundStyle(Logbook.ink)
@@ -638,6 +639,34 @@ struct IslandLifeRow: View {
                 .font(Logbook.note(15))
                 .foregroundStyle(Logbook.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// What the buildings do between them, one line a job.
+    private var works: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("What your buildings do")
+                .font(Logbook.text(14, .semibold))
+                .foregroundStyle(Logbook.ink)
+            ForEach(HarborWork.allCases.filter { harbor.economy.works[$0] > 0 }, id: \.rawValue) { work in
+                let count = harbor.economy.works[work]
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    InkIconView(icon(work), size: 16, color: Logbook.sea, weight: 1.8)
+                    Text("\(work.title): \(count) \(count == 1 ? "building" : "buildings"). \(work.total(count)).")
+                        .font(Logbook.text(14))
+                        .foregroundStyle(Logbook.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private func icon(_ work: HarborWork) -> InkIcon {
+        switch work {
+        case .feeds: .fish
+        case .keeps: .chest
+        case .guards: .lookout
+        case .cheers: .heart
         }
     }
 

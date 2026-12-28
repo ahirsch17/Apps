@@ -39,6 +39,8 @@ struct HarborLayout: Equatable {
             /// The raft taking shape on the beach, before it launches.
             case raftFrame(fraction: Double)
             case defense(HarborDefenses.Kind)
+            /// The village's stores, piled on the square. More of them, the fuller they are.
+            case stockpile(level: Int)
             /// The fortress in the middle. Level 0 is the ruin it's built on.
             case fortress(level: Int)
             /// A small thing that turned up along the way.
@@ -71,7 +73,8 @@ struct HarborLayout: Equatable {
     /// Which chapter each place on the street plan is, in the order they're built. Decides the look of its ground.
     var places: [Int] = []
 
-    static let maxVillagersShown = 14
+    static let maxVillagersShown = 32
+    static let stockpileLevels = 5
     static let maxCratesShown = 16
 
     // MARK: Ground
@@ -169,6 +172,8 @@ struct HarborLayout: Equatable {
     static let lookoutSpot = HarborPlan.guards[0].spot
     static let signalTowerSpot = HarborPlan.guards[1].spot
     static let netsCenter: SIMD2<Float> = [-2.7, 5.15]
+    /// The dragon swims off the beach to the right, outside the boats' way.
+    static let dragonSpot: SIMD2<Float> = [3.3, 5.5]
 
     /// The pier carries the front avenue out to sea.
     static let pierRoot: SIMD3<Float> = [0, 0.12, 4.25]
@@ -249,8 +254,13 @@ struct HarborLayout: Equatable {
                 case .lookout: lookoutSpot
                 case .nets: shore(netsCenter)
                 case .signalTower: signalTowerSpot
+                case .harpoonTower: HarborPlan.wallTowers[0]
+                case .catapult: HarborPlan.wallTowers[1]
+                case .cannonTower: HarborPlan.wallTowers[2]
+                case .stormBell: HarborPlan.wallTowers[3]
+                case .seaDragon: shore(dragonSpot)
                 }
-                let position: SIMD3<Float> = kind == .nets ? [spot.x, 0, spot.y] : ground(spot.x, spot.y)
+                let position: SIMD3<Float> = kind == .nets || kind == .seaDragon ? [spot.x, 0, spot.y] : ground(spot.x, spot.y)
                 placements.append(Placement(id: "defense-\(kind.rawValue)", item: .defense(kind), position: position, yaw: 0))
             }
         }
@@ -375,6 +385,13 @@ struct HarborLayout: Equatable {
             placements.append(Placement(id: "crate-\(i)", item: .crate, position: spot, yaw: 0))
         }
 
+        // The same stores again up on the square, where the whole village walks past them.
+        if !campStage, state.economy.capacity > 0 {
+            let level = min(Int((state.storesFraction * Double(stockpileLevels)).rounded(.up)), stockpileLevels)
+            let spot = HarborPlan.stockpile
+            placements.append(Placement(id: "stockpile", item: .stockpile(level: level), position: ground(spot.x, spot.y), yaw: 0))
+        }
+
         for branch in HarborBranch.allCases {
             let builds = state.branchBuilds.filter { $0.branch == branch }
             guard !builds.isEmpty else { continue }
@@ -469,10 +486,10 @@ extension HarborLayout {
                 .map { center + SIMD2(sin(facing + turn + $0), cos(facing + turn + $0)) * reach }
                 .first(where: dry)
         }
-        func add(_ role: HarborEconomy.Role?, at stops: [SIMD2<Float>], facing: SIMD3<Float>? = nil, cargo: HarborWorker.Cargo? = nil) {
+        func add(_ role: HarborEconomy.Role?, at stops: [SIMD2<Float>], facing: SIMD3<Float>? = nil, cargo: HarborGoods? = nil, task: HarborWorker.Task? = nil) {
             guard workers.count < ashore else { return }
             workers.append(HarborWorker(role: role, stops: stops.map { onGround($0.x, $0.y, stage: stage) },
-                                        facing: facing.map { SIMD2($0.x, $0.z) }, cargo: cargo))
+                                        facing: facing.map { SIMD2($0.x, $0.z) }, cargo: cargo, task: task))
         }
 
         let jobs = Dictionary(uniqueKeysWithValues: state.jobs.map { ($0.role, $0.count) })
@@ -504,21 +521,71 @@ extension HarborLayout {
         if jobs[.lookout] != nil, let spot = beside(onGround(lookoutSpot.x, lookoutSpot.y), reach: 0.42) {
             add(.lookout, at: [spot], facing: [lookoutSpot.x, 0, lookoutSpot.y * 6])
         }
-        while workers.count < ashore { workers.append(HarborWorker(role: nil, stops: [], facing: nil, cargo: nil)) }
+        // Two thirds of the rest keep the workshops going, newest first: some carry what's made to the square, some
+        // see to the place itself. Nobody works at one that's boarded up.
+        let shops: [(at: SIMD3<Float>, goods: HarborGoods?, work: HarborWork)] = placements.reversed().compactMap { shop in
+            guard !shop.closed else { return nil }
+            switch shop.item {
+            case .feature(let feature): return (shop.position, feature.goods, feature.work)
+            case .project(let kind): return kind.work.map { (shop.position, kind.goods, $0) }
+            default: return nil
+            }
+        }
+        let spare = max(ashore - workers.count, 0)
+        let lanes: [Float] = [-0.17, 0.17, 0.04, -0.05, 0.15]
+        var carried: [HarborGoods] = [], upMainStreet = 0
+        func isOnMainStreet(_ p: SIMD3<Float>) -> Bool { abs(p.x) < p.z }
+        // Up to three come up the main street, the rest from the other sides.
+        for shop in shops.filter({ isOnMainStreet($0.at) }) + shops.filter({ !isOnMainStreet($0.at) }) {
+            guard carried.count < min(spare / 3, lanes.count) else { break }
+            guard let goods = shop.goods, !carried.contains(goods), !isOnMainStreet(shop.at) || upMainStreet < 3 else { continue }
+            // Out of the side street onto the avenue, then straight in through the gates.
+            let lane = lanes[carried.count], x = shop.at.x, z = shop.at.z, end = HarborPlan.plazaHalf - 0.08 - 0.03 * Float(carried.count)
+            let door: SIMD2<Float> = abs(x) < abs(z) ? [lane, z] : [x, lane]
+            let drop: SIMD2<Float> = abs(x) < abs(z) ? [lane, z < 0 ? -end : end] : [x < 0 ? -end : end, lane]
+            guard dryPath(door, drop) else { continue }
+            carried.append(goods)
+            if isOnMainStreet(shop.at) { upMainStreet += 1 }
+            add(nil, at: [door, drop], cargo: goods)
+        }
+        var tending = 0
+        for shop in shops where tending < min(spare / 3, 7) {
+            guard let spot = beside(shop.at, reach: 0.43) else { continue }
+            tending += 1
+            add(nil, at: [spot], facing: shop.at, task: HarborWorker.Task(shop.work))
+        }
+        var strolling = 0
+        while workers.count < ashore {
+            strolling += 1
+            workers.append(HarborWorker(role: nil, stops: [], facing: nil, cargo: nil, isChild: strolling % 3 == 2))
+        }
         return workers
     }
 }
 
 /// Someone ashore. No stops means they stroll; one means they stay at it; two means they haul between them.
 struct HarborWorker: Equatable {
-    enum Cargo: Equatable { case fish, planks }
+    /// What someone minding a workshop is doing there.
+    enum Task: Equatable {
+        case dig, sweep, watch, cheer
+        init(_ work: HarborWork) {
+            self = switch work {
+            case .feeds: .dig
+            case .keeps: .sweep
+            case .guards: .watch
+            case .cheers: .cheer
+            }
+        }
+    }
 
     let role: HarborEconomy.Role?
     let stops: [SIMD3<Float>]
     /// What they look at while they work.
     let facing: SIMD2<Float>?
     /// Carried from the first stop to the second.
-    let cargo: Cargo?
+    let cargo: HarborGoods?
+    var task: Task? = nil
+    var isChild = false
 }
 
 struct HarborBoat: Equatable {

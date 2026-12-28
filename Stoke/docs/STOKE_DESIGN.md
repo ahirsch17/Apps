@@ -250,6 +250,18 @@ Effort → crewed boats → fish → food first, spare traded for planks → hom
 - A week with no heart rate at all is paused, so illness or a flat Watch doesn't drain the stores.
 - The Stores row always says how many points the village needs this week.
 
+**What each building does (`HarborWork.swift`)**
+- Every workshop has one job, and says what it is wherever it's named. Growing food: once the week's goal is met, 2% more from every point after that, up to 24%. Storing it: 2% more room, up to 12%. Keeping watch: sharks take 3% less, up to 24%. Good times: 3% fewer workshops close, up to 45%.
+- These only touch the player's own stores, never planks. Whatever they pick, the same effort lays the same planks.
+- They make a week that met its goal go further. Half a goal for a few months still runs the stores dry.
+- Nobody works at a boarded-up building.
+- Eight defenses go up on their own as points come in: lookout, nets, signal tower, harpoon, catapult, cannon, storm bell, sea dragon. The trader's sums stop at three, so older islands keep their planks.
+
+### People (`Walker` in `HarborSceneView.swift`)
+- Legs and arms move with the ground covered, so feet never slide. People turn, slow down, look round and wave.
+- Everyone ashore is seen doing something the economy says is happening: building, trading, carrying what a workshop makes to the square, or minding it with the right tool. About a third stroll, and a third of those are children.
+- The stores are stacked on the square, in five steps, by how full they are.
+
 ### Choosing what to build (`HarborBuildOrder.swift`)
 - The player picks what goes up next: a building of the place they're in, a home, a boat or a house upgrade. At the start of a new place they pick which of three it is.
 - Never a chore. Someone who never picks gets the usual order, and nothing waits for a choice.
@@ -267,7 +279,8 @@ Effort → crewed boats → fish → food first, spare traded for planks → hom
 - A building never moves once it's up. Empty plots are pegged out, so what's coming is visible.
 - Walls go up with the fortress: timber, stone, then white and gold.
 - From the third ring, plots are handed out a place at a time. Each place has its own ground, roofs and buildings, so no two look alike.
-- Houses grow with their level: hut, tall timbered house, stone manor. The ranger's are treehouses.
+- The first homes are the founder's: hut, tall timbered house, stone manor, or treehouses for the ranger. After that every place has a house of its own shape (`IslandHomes.swift`): apples, barns, toy blocks, pagodas, mushrooms. Each level is taller on the same plot, and the third has gold and a flag.
+- Each ring's wall towers have their own kind of top. The four big defenses stand on the corners of the second wall.
 - Decorations only stand in set spots. Nothing is scattered.
 - Players with an older island see the move to the new plan once.
 

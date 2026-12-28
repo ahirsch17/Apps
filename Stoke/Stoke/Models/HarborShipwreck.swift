@@ -121,13 +121,18 @@ struct ShipwreckCamp: Equatable {
 /// so effort in a missed week still makes the next raid smaller.
 struct HarborDefenses: Equatable {
     enum Kind: Int, CaseIterable {
-        case lookout, nets, signalTower
+        case lookout, nets, signalTower, harpoonTower, catapult, cannonTower, stormBell, seaDragon
 
         var name: String {
             switch self {
             case .lookout: "Lookout post"
             case .nets: "Shark nets"
             case .signalTower: "Signal tower"
+            case .harpoonTower: "Harpoon tower"
+            case .catapult: "Catapult"
+            case .cannonTower: "Cannon tower"
+            case .stormBell: "Storm bell"
+            case .seaDragon: "Sea dragon"
             }
         }
 
@@ -136,14 +141,20 @@ struct HarborDefenses: Equatable {
             case .lookout: "Fins get spotted early."
             case .nets: "The bay stays half closed."
             case .signalTower: "The whole coast is watched."
+            case .harpoonTower: "One warning shot is usually enough."
+            case .catapult: "Makes a very big splash."
+            case .cannonTower: "Heard in the next bay."
+            case .stormBell: "Sharks can't stand the sound."
+            case .seaDragon: "She likes it here. Sharks don't."
             }
         }
     }
 
     /// Harbor points each defense needs, in order.
-    static let thresholds: [Double] = [40, 150, 350]
+    static let thresholds: [Double] = [40, 150, 350, 700, 1200, 1900, 2800, 4200]
     /// Share of a shark's take that still gets through, by how many defenses stand.
-    static let lossFactor: [Double] = [1, 0.7, 0.45, 0.25]
+    static let lossFactor: [Double] = [1, 0.7, 0.45, 0.25, 0.22, 0.19, 0.16, 0.13, 0.1]
+    static func loss(_ standing: Int) -> Double { lossFactor[min(max(standing, 0), lossFactor.count - 1)] }
 
     /// Harbor points that count toward defenses (a shipwreck's camp doesn't).
     let points: Double

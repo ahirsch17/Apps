@@ -169,6 +169,14 @@ struct HarborBuildOrder: Equatable {
         }
     }
 
+    /// What the build at a position does for the village. Nil for homes, boats and the pier.
+    func work(at index: Int) -> HarborWork? {
+        guard index >= repairs.count else { return HarborState.plan(for: founder)[repairs[index]].0.work }
+        let n = index - repairs.count, place = n / HarborChapter.buildsEach
+        guard case .feature(let k) = slots(place: place)[n % HarborChapter.buildsEach] else { return nil }
+        return chapter(place: place).features[k].work
+    }
+
     /// After the repairs the island grows one place at a time (see `HarborChapter`), forever.
     func project(at index: Int) -> HarborProject {
         let cost = HarborState.plankCost(at: index)
@@ -253,13 +261,20 @@ extension HarborState {
         case .rowboat, .fishingBoat, .sailboat: economy.fishers >= boats && villagers > boats + 1 ? "One more boat out, so every point catches more fish." : "Another boat, once someone's free to sail it."
         case .homeUpgrade: project.level >= Self.maxHomeLevel ? "As grand as a house gets." : "A bigger, taller house on the same plot."
         case .dryingRack: "Sharks can't reach smoked fish, so raids take half."
-        case .market: "A stall for the day's catch."
-        case .quarry: "Stone for walls and cottages."
-        case .lumberCamp: "Timber from the woods."
-        case .netRack: "Somewhere to mend the nets."
-        case .boardwalk: "Dry feet all the way to the water."
+        case .market: "A stall for the day's catch.\(gain(from: project.kind.work))"
+        case .quarry: "Stone for cool, dry cellars.\(gain(from: project.kind.work))"
+        case .lumberCamp: "Timber for bigger sheds.\(gain(from: project.kind.work))"
+        case .netRack: "Mended nets catch more.\(gain(from: project.kind.work))"
+        case .boardwalk: "The catch comes in faster.\(gain(from: project.kind.work))"
         case .pier: "Everything starts at the water."
-        case .feature: "Only found in \(HarborChapter.all[project.chapter ?? 0].inline)."
+        case .feature: project.feature.map { "\($0.line)\(gain(from: $0.work))" } ?? ""
         }
+    }
+
+    /// " +2% food.", or nothing once a job adds all it can.
+    private func gain(from work: HarborWork?) -> String {
+        guard let work else { return "" }
+        let more = work.percent(economy.works[work] + 1) - work.percent(economy.works[work])
+        return more > 0 ? " \(work.gain(more))." : ""
     }
 }

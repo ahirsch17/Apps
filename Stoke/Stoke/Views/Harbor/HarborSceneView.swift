@@ -116,6 +116,7 @@ struct HarborSceneView: UIViewRepresentable {
         private var placed: [String: Entity] = [:]
         private var placedItems: [String: HarborLayout.Placement.Item] = [:]
         private var placedClosed: Set<String> = []
+        private var animalIDs: [String] = []
         private var placedPositions: [String: SIMD3<Float>] = [:]
         private var animated: [String: Animated] = [:]
         private var boats: [Int: (entity: Entity, boat: HarborBoat, wake: Entity, flags: [Entity])] = [:]
@@ -320,6 +321,7 @@ struct HarborSceneView: UIViewRepresentable {
                 placedPositions[id] = nil
                 animated[id] = nil
             }
+            animalIDs = placed.keys.filter { $0.hasPrefix("animal-") }.sorted()
 
             if isAnimated, layout.boats.count > boats.count, let boat = layout.boats.last { fresh.append((.project(boat.kind), boat.mooring)) }
             celebrate(fresh)
@@ -342,6 +344,7 @@ struct HarborSceneView: UIViewRepresentable {
                 models += 1
                 vertices += model.mesh.contents.models.reduce(0) { $0 + $1.parts.reduce(0) { $0 + $1.positions.count } }
             }
+            print("[Harbor] people: \(state.villagers), at sea: \(state.economy.fishers), ashore: \(layout.workers.count), hauling: \(layout.workers.filter { $0.stops.count > 1 }.count), tending: \(layout.workers.filter { $0.task != nil }.count)")
             print("[Harbor] \(style) model entities: \(models), vertices: \(vertices)")
             #endif
         }
@@ -432,6 +435,7 @@ struct HarborSceneView: UIViewRepresentable {
                 case .raftFrame(let fraction): return HarborModels.raftFrame(site, fraction: fraction)
                 case .defense(let kind): return HarborModels.defense(kind, site: site)
                 case .fortress(let level): return HarborModels.fortress(level: level, site: site)
+                case .stockpile(let level): return HarborModels.stockpile(level: level)
                 case .keepsake(let kind, let level, let look): return HarborModels.keepsake(kind, level: level, look: look, founder: founder, site: site)
                 }
             }
@@ -785,6 +789,9 @@ struct HarborSceneView: UIViewRepresentable {
                     let fisher = HarborModels.villager(boat.index * 3 + 1)
                     fisher.name = "crew"
                     fisher.position = [0, 0.05, -0.12]
+                    fisher.scale = SIMD3(repeating: 0.8)
+                    // Both hands on the oars.
+                    for arm in ["arm-l", "arm-r"] { fisher.findEntity(named: arm)?.orientation = simd_quatf(angle: -1.1, axis: [1, 0, 0]) }
                     entry.entity.addChild(fisher)
                 } else if !boat.crewed {
                     aboard?.removeFromParent()
@@ -812,9 +819,17 @@ struct HarborSceneView: UIViewRepresentable {
             defer {
                 for i in walkers.indices where walkers[i].job != wanted[i] { walkers[i].take(wanted[i]) }
             }
+            // A grown-up can't take a child's place: whoever's turn it is comes in fresh.
+            for i in walkers.indices where i < count && walkers[i].job.isChild != wanted[i].isChild {
+                let old = walkers[i].entity, entity = HarborModels.villager(i, child: wanted[i].isChild)
+                entity.position = old.position
+                old.removeFromParent()
+                world.addChild(entity)
+                walkers[i] = Walker(entity: entity, seed: UInt64(i + 1), from: entity.position, to: entity.position, pause: Double(i) * 0.2)
+            }
             while walkers.count < count {
                 let index = walkers.count
-                let entity = HarborModels.villager(index)
+                let entity = HarborModels.villager(index, child: wanted[index].isChild)
                 let start = walkSpots[index % walkSpots.count]
                 entity.position = start
                 world.addChild(entity)
@@ -911,6 +926,13 @@ struct HarborSceneView: UIViewRepresentable {
                 let radius = shore + 0.25 * sin(t * 0.3 + Float(i))
                 fin.position = [cos(angle) * radius, 0, sin(angle) * radius]
                 fin.orientation = simd_quatf(angle: -angle, axis: [0, 1, 0])
+            }
+            // The animals look about, each in its own time.
+            for (n, id) in animalIDs.enumerated() {
+                placed[id]?.orientation = simd_quatf(angle: 0.5 * sin(t * 0.5 + Float(n) * 1.7), axis: [0, 1, 0])
+            }
+            if let dragon = placed["defense-\(HarborDefenses.Kind.seaDragon.rawValue)"] {
+                dragon.orientation = simd_quatf(angle: 0.35 * sin(t * 0.3), axis: [0, 1, 0]) * simd_quatf(angle: 0.04 * sin(t * 1.1), axis: [0, 0, 1])
             }
             for (i, gull) in gulls.enumerated() {
                 IslandEnvironment.animateGull(gull.entity, path: gull.path, time: t, index: i)
@@ -1213,12 +1235,25 @@ private struct Walker {
     var to: SIMD3<Float>
     var progress: Float = 1
     var pause: Double
-    var stride: Float = 0
     private(set) var job = HarborWorker(role: nil, stops: [], facing: nil, cargo: nil)
     private var tool: Entity?
     private var cargo: Entity?
     private var leg = 0
     private var clock: Float = 0
+    /// How far through a pair of steps, in radians. It goes by the ground covered, so feet don't slide.
+    private var stride: Float = 0
+    /// 1 at full pace, 0 standing: legs and arms ease in and out of the walk.
+    private var pace: Float = 0
+    private var heading: Float = 0
+    private let body: Entity
+    private let legs: [Entity]
+    private let arms: [Entity]
+    private let size: Float
+
+    /// A pair of steps covers this much ground for someone full grown.
+    private static let pairOfSteps: Float = 0.15
+    /// Meters per second. People amble; the old camp's sprinting looked wrong.
+    private static let speed: Float = 0.17
 
     init(entity: Entity, seed: UInt64, from: SIMD3<Float>, to: SIMD3<Float>, pause: Double) {
         self.entity = entity
@@ -1226,73 +1261,158 @@ private struct Walker {
         self.from = from
         self.to = to
         self.pause = pause
-        clock = Float(seed % 7)
+        body = entity.findEntity(named: "body") ?? entity
+        legs = ["leg-l", "leg-r"].compactMap { entity.findEntity(named: $0) }
+        arms = ["arm-l", "arm-r"].compactMap { entity.findEntity(named: $0) }
+        size = body.scale.x
+        clock = Float(seed % 7) * 1.3
+        stride = Float(seed % 5)
+        heading = Float(seed % 6)
     }
 
     mutating func take(_ job: HarborWorker) {
         // The same task somewhere new: walk there with the same tools.
-        let sameTools = self.job.role == job.role && self.job.cargo == job.cargo
+        let sameTools = self.job.role == job.role && self.job.cargo == job.cargo && self.job.task == job.task
         self.job = job
         guard !sameTools || tool == nil && cargo == nil else { return settle() }
         tool?.removeFromParent()
         cargo?.removeFromParent()
-        entity.findEntity(named: "body")?.orientation = simd_quatf(angle: 0, axis: [0, 1, 0])
-        tool = switch job.role {
-        case .builder: HarborModels.hammerArm()
-        case .lookout: HarborModels.spyglass()
+        tool = switch (job.role, job.task) {
+        case (.builder, _): HarborModels.hammer()
+        case (.lookout, _), (_, .watch): HarborModels.spyglass()
+        case (_, .dig): HarborModels.hoe()
+        case (_, .sweep): HarborModels.broom()
         default: nil
         }
         cargo = job.cargo.map { HarborModels.cargo($0) }
-        let body = entity.findEntity(named: "body") ?? entity
-        for prop in [tool, cargo] { if let prop { body.addChild(prop) } }
+        if let tool { (arms.last ?? body).addChild(tool) }
+        if let cargo { body.addChild(cargo) }
         cargo?.isEnabled = false
         settle()
     }
 
-    /// Workers start at their post, so the island is busy the moment it opens.
+    /// Workers start at their post, so the island is busy the moment it opens. Haulers start partway along.
     private mutating func settle() {
+        lean(0)
         guard let post = job.stops.first else { return }
-        entity.position = post
+        leg = 0
         from = post
         to = post
         progress = 1
-        leg = 0
-        pause = job.stops.count > 1 ? 0.6 + Double(next() % 20) / 10 : 0
-        face()
+        pause = 0
+        entity.position = post
+        if job.stops.count > 1 {
+            to = job.stops[1]
+            leg = 1
+            progress = Float(next() % 80) / 100
+            entity.position = from + (to - from) * progress
+            cargo?.isEnabled = true
+            heading = atan2(to.x - from.x, to.z - from.z)
+        } else if let facing = job.facing {
+            heading = atan2(facing.x - post.x, facing.y - post.z)
+        }
+        entity.orientation = simd_quatf(angle: heading, axis: [0, 1, 0])
     }
 
-    private func face() {
-        guard let facing = job.facing else { return }
-        entity.orientation = simd_quatf(angle: atan2(facing.x - entity.position.x, facing.y - entity.position.z), axis: [0, 1, 0])
+    // MARK: Limbs
+
+    private static func swing(_ angle: Float) -> simd_quatf { simd_quatf(angle: angle, axis: [1, 0, 0]) }
+
+    /// Negative swings an arm or a leg forward.
+    private func arm(_ side: Int, _ forward: Float, out: Float = 0) {
+        guard side < arms.count else { return }
+        arms[side].orientation = simd_quatf(angle: side == 0 ? -out : out, axis: [0, 0, 1]) * Self.swing(-forward)
     }
+
+    private func lean(_ angle: Float, turn: Float = 0) {
+        body.orientation = simd_quatf(angle: turn, axis: [0, 1, 0]) * Self.swing(angle)
+    }
+
+    private var isCarrying: Bool { cargo?.isEnabled == true }
+
+    /// Legs scissor and arms swing against them. With `pace` at 0 everyone just stands.
+    private func pose() {
+        let s = sin(stride) * pace
+        if legs.count == 2 {
+            legs[0].orientation = Self.swing(-0.62 * s)
+            legs[1].orientation = Self.swing(0.62 * s)
+        }
+        if isCarrying {
+            arm(0, 1.15)
+            arm(1, 1.15)
+        } else {
+            arm(0, -0.55 * s, out: 0.06)
+            arm(1, 0.55 * s, out: 0.06)
+        }
+        // Highest as the legs pass each other, lowest at full stretch.
+        body.position.y = size * (0.006 * abs(cos(stride)) - 0.006) * pace
+        lean((isCarrying ? -0.06 : 0.05) * pace, turn: 0.07 * s)
+    }
+
+    // MARK: Standing
 
     private mutating func work(dt: Double) {
         clock += Float(dt)
-        let body = entity.findEntity(named: "body")
-        switch job.role {
-        case .builder:
+        switch (job.role, job.task) {
+        case (.builder, _):
             // Four blows, then a look at the work.
             let beat = clock.truncatingRemainder(dividingBy: 3.4)
-            let swing = beat < 2.4 ? abs(sin(beat / 0.6 * .pi)) : 0
-            tool?.orientation = simd_quatf(angle: 0.5 - 1.5 * swing, axis: [1, 0, 0])
-            body?.orientation = simd_quatf(angle: 0.1 - 0.12 * swing, axis: [1, 0, 0])
-        case .lookout:
-            body?.orientation = simd_quatf(angle: 0.7 * sin(clock * 0.35), axis: [0, 1, 0])
+            let lift = beat < 2.4 ? abs(sin(beat / 0.6 * .pi)) : 0
+            arm(1, 0.7 + 1.7 * lift)
+            arm(0, 0.35)
+            lean(0.14 - 0.16 * lift)
+        case (.lookout, _), (_, .watch):
+            arm(1, 2.0)
+            arm(0, 0.1, out: 0.35)
+            lean(0, turn: 0.8 * sin(clock * 0.35))
+        case (_, .dig):
+            let lift = max(sin(clock * 2.6), 0)
+            arm(1, 0.6 + 1.3 * lift)
+            arm(0, 0.7 + 1.1 * lift)
+            lean(0.3 - 0.25 * lift)
+        case (_, .sweep):
+            let s = sin(clock * 2.8)
+            arm(1, 0.75 + 0.3 * s)
+            arm(0, 0.75 - 0.3 * s)
+            lean(0.14, turn: 0.35 * s)
+        case (_, .cheer):
+            // Hands up and a hop, then a rest.
+            let beat = clock.truncatingRemainder(dividingBy: 5)
+            let up: Float = beat < 2.2 ? min(beat * 4, 1) * min((2.2 - beat) * 4, 1) : 0
+            arm(0, 0.1 + 2.5 * up, out: 0.1 + 0.35 * up + 0.15 * sin(clock * 11) * up)
+            arm(1, 0.1 + 2.5 * up, out: 0.1 + 0.35 * up - 0.15 * sin(clock * 11) * up)
+            body.position.y = 0.022 * abs(sin(clock * 6)) * up
+            lean(0, turn: 0.1 * sin(clock * 0.8))
         default:
-            body?.orientation = simd_quatf(angle: 0.12 * max(sin(clock * 1.4), 0), axis: [1, 0, 0])
+            let reach = max(sin(clock * 1.4), 0)
+            arm(0, 0.5 + 0.7 * reach)
+            arm(1, 0.5 + 0.7 * reach)
+            lean(0.14 * reach)
         }
     }
 
-    /// Meters per second. People amble; the old camp's sprinting looked wrong.
-    static let speed: Float = 0.14
+    /// Between walks: a look round, and now and then a wave.
+    private mutating func rest(dt: Double) {
+        clock += Float(dt)
+        pace = max(pace - Float(dt) * 5, 0)
+        pose()
+        guard pace == 0, !isCarrying else { return }
+        lean(0.015 * sin(clock * 1.8), turn: 0.45 * sin(clock * 0.9))
+        let beat = clock.truncatingRemainder(dividingBy: 9)
+        if beat < 1.8 {
+            let up = min(beat * 4, 1) * min((1.8 - beat) * 4, 1)
+            arm(1, 2.7 * up, out: 0.1 + (0.25 + 0.3 * sin(clock * 10)) * up)
+        }
+    }
+
+    // MARK: Walking
 
     mutating func step(dt: Double, spots: [SIMD3<Float>], stage: Int) {
         if job.stops.count == 1 { return work(dt: dt) }
         guard !spots.isEmpty || !job.stops.isEmpty else { return }
         if pause > 0 {
             pause -= dt
-            entity.findEntity(named: "body")?.position.y = 0
-            return
+            return rest(dt: dt)
         }
         if progress >= 1 {
             from = entity.position
@@ -1316,22 +1436,33 @@ private struct Walker {
             to.y = HarborLayout.groundHeight(x: to.x, z: to.z, stage: stage)
             if !dry { to = from }
             progress = dry ? 0 : 1
-            pause = 1.5 + Double(next() % 40) / 10
+            // Children hardly stop.
+            pause = (job.isChild ? 0.3 : 1.5) + Double(next() % 40) / (job.isChild ? 25 : 10)
             return
         }
-        let length = max(simd_distance(from, to), 0.001)
-        progress = min(progress + Self.speed * Float(dt) / length, 1)
-        var position = from + (to - from) * progress
+        let direction = to - from, length = max(simd_length(direction), 0.001)
+        // Turn on the spot first if it's a long way round, then walk.
+        let wanted = atan2(direction.x, direction.z)
+        var turn = (wanted - heading).truncatingRemainder(dividingBy: 2 * .pi)
+        if turn > .pi { turn -= 2 * .pi } else if turn < -.pi { turn += 2 * .pi }
+        let most = Float(dt) * 6
+        heading += min(max(turn, -most), most)
+        entity.orientation = simd_quatf(angle: heading, axis: [0, 1, 0])
+        let going: Float = abs(turn) > 0.9 ? 0 : 1
+        pace += min(max(going - pace, -Float(dt) * 5), Float(dt) * 5)
+
+        let moved = Self.speed * (job.isChild ? 1.7 : isCarrying ? 0.85 : 1) * pace * Float(dt)
+        progress = min(progress + moved / length, 1)
+        var position = from + direction * progress
         position.y = HarborLayout.groundHeight(x: position.x, z: position.z, stage: stage)
         entity.position = position
+        stride += moved / (Self.pairOfSteps * size) * 2 * .pi
+        if stride > 200 * .pi { stride -= 200 * .pi }
+        pose()
         if progress >= 1, job.stops.count > 1 {
             cargo?.isEnabled = false
             pause = 1.2 + Double(next() % 20) / 10
         }
-        let direction = to - from
-        entity.orientation = simd_quatf(angle: atan2(direction.x, direction.z), axis: [0, 1, 0])
-        stride += Float(dt) * 7
-        entity.findEntity(named: "body")?.position.y = abs(sin(stride)) * 0.008
     }
 
     private mutating func next() -> UInt64 {

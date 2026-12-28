@@ -178,22 +178,22 @@ struct HarborState: Equatable {
     var planksFromEffort: Int { planksLaid - duplicatePlanks - economy.tradePlanks }
 
     /// Fish come in at a reduced rate while sharks circle.
-    var fishRate: Double { Self.fishRate(boats: economy.fishers, sharks: sharks, founder: founder, defenses: defenses.tier) }
+    var fishRate: Double { Self.fishRate(boats: economy.fishers, sharks: sharks, founder: founder, defenses: defenses.tier, guarded: economy.works.share(.guards)) }
 
     /// Sharks take half the catch (a quarter against the ranger); each defense standing cuts what they take.
-    static func fishRate(boats: Int, sharks: Int, founder: HarborFounder? = nil, defenses: Int = 0) -> Double {
+    static func fishRate(boats: Int, sharks: Int, founder: HarborFounder? = nil, defenses: Int = 0, guarded: Double = 0) -> Double {
         let near = Double(min(boats, fullCatchBoats)), far = Double(min(max(boats - fullCatchBoats, 0), busyBayBoats - fullCatchBoats))
         var base = fishPerPoint * (1 + fishPerBoatBonus * near + fishPerExtraBoatBonus * far)
         if founder == .fisher { base *= 1.2 }
         guard sharks > 0 else { return base }
-        let taken = (founder == .ranger ? 0.25 : 0.5) * HarborDefenses.lossFactor[min(max(defenses, 0), 3)]
+        let taken = (founder == .ranger ? 0.25 : 0.5) * HarborDefenses.loss(defenses) * (1 - guarded)
         return base * (1 - taken)
     }
 
     /// Fish one raid takes from the stockpile: each shark a villager's share twice over, less what defenses stop.
-    static func raidLoss(sharks: Int, founder: HarborFounder?, defenses: Int) -> Double {
+    static func raidLoss(sharks: Int, founder: HarborFounder?, defenses: Int, guarded: Double = 0) -> Double {
         let raidShare = founder == .builder ? 0.5 : 1.0
-        return Double(sharks) * fishEatenPerVillager * 2 * raidShare * HarborDefenses.lossFactor[min(max(defenses, 0), 3)]
+        return Double(sharks) * fishEatenPerVillager * 2 * raidShare * HarborDefenses.loss(defenses) * (1 - guarded)
     }
 
     static func maxSharks(for founder: HarborFounder?) -> Int {
@@ -477,16 +477,18 @@ struct HarborState: Equatable {
         private(set) var boats = 0
         private(set) var homes = 0
         private(set) var racks = 0
+        private(set) var works = HarborWorks()
 
         init(order: HarborBuildOrder) { self.order = order }
 
         mutating func advance(to target: Int) {
-            if target < count { count = 0; boats = 0; homes = 0; racks = 0 }
+            if target < count { count = 0; boats = 0; homes = 0; racks = 0; works = HarborWorks() }
             while count < target {
                 let kind = order.kind(at: count)
                 if kind == .rowboat || kind == .fishingBoat || kind == .sailboat { boats += 1 }
                 if kind == .hut { homes += 1 }
                 if kind == .dryingRack { racks += 1 }
+                if let work = order.work(at: count) { works.add(work) }
                 count += 1
             }
         }
