@@ -8,20 +8,29 @@
 
 /* Begin PBXBuildFile section */
 		011579C1BBB3892FB4C954CC /* MainMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77BAE6CEB5F84D7BA5E51003 /* MainMenuView.swift */; };
+		0A15A5D84EFDB6E7E6922D51 /* LoopbackTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B76102134D48A1B9747B93A /* LoopbackTransport.swift */; };
 		11D114DBF40F2206418AF508 /* PrimaryButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = D02945380C660947BD2C4382 /* PrimaryButton.swift */; };
+		18AB31D48146F5AE8CF46946 /* MultipeerTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA9660A230542302B83DC52 /* MultipeerTransport.swift */; };
 		1DE2B9E36BEC39692E7A4199 /* RoomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8822792C9B1F965808E668BD /* RoomTests.swift */; };
 		1ED6AE8938805FD954B6781A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C062F575DD1A0CA8AE1391AC /* PrivacyInfo.xcprivacy */; };
+		2657A11630DB64622A6734FB /* GameLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = E58CAC5C73E5BA65E91FE15F /* GameLink.swift */; };
+		2C29F15073800421A7F37D3F /* HostRoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 465578AD2B21E59405D774EC /* HostRoom.swift */; };
 		41734FF11BBC4A09BEC0C1DF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8CA3C8CB126E4ECEB54FE2A0 /* Assets.xcassets */; };
+		53813D3003B9981EEFF1CFB4 /* PracticeGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86F91B3F0AAAC484EF7F5297 /* PracticeGame.swift */; };
+		58AFD45460ACBA03F4924DDA /* MultipeerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A91E97F51079B68CF0689EB /* MultipeerTests.swift */; };
 		5E1F48AEE350AAECA38F8D02 /* PlayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27CB9739493E60B7C43E01EC /* PlayTests.swift */; };
+		65D9DB0F503FA572D157E86F /* NameRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA914A4E162E93ED9B522697 /* NameRules.swift */; };
+		6EDFCF64F13BD54440D51DA2 /* HostRoomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 897CC4F5C0042154DA102D30 /* HostRoomTests.swift */; };
 		73EDB839199F44545F16A702 /* ResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15B218C84FAB4B2CB615443 /* ResultView.swift */; };
 		77A142071688547C0A80065F /* LobbyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41EB5ACDE9A7FBFFC5E04B25 /* LobbyView.swift */; };
 		815AA54317F072ACBABD5265 /* HideoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49456114B7D323C80242C4E3 /* HideoutStore.swift */; };
 		9A2B7325D0E795D4759AB53A /* HideoutModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D338EC41526FB12FB6FF72D8 /* HideoutModels.swift */; };
-		A17F0E6E74C4154F552043CA /* HideoutSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03F5C06E5F90AF052CA484B3 /* HideoutSocket.swift */; };
+		B229F34F9F27870918B4DEA0 /* Demo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 667554086F2353DDE5A6B372 /* Demo.swift */; };
 		B43A3AC32718752FE09BB319 /* GameRoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5C6273CD3651E70017C0516 /* GameRoomView.swift */; };
 		D4F3CEF3CC50EC03EB118105 /* RulesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D5889485B1001237425F221 /* RulesView.swift */; };
 		D95101ED87A9EADE6B942D25 /* HideoutApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDB6E82A785697F86643FA03 /* HideoutApp.swift */; };
-		F903BB0AF91026C0028A89D6 /* SocketIO in Frameworks */ = {isa = PBXBuildFile; productRef = B174D2EDEC3D3602577D1444 /* SocketIO */; };
+		E7756CB5A429A1F3C000AA32 /* NearbyLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0B43B77F384A42502728670 /* NearbyLink.swift */; };
+		F09C4C4DF2106E893A72445F /* PrivacyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D799553202A4541E755991FF /* PrivacyView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -35,39 +44,39 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		03F5C06E5F90AF052CA484B3 /* HideoutSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HideoutSocket.swift; sourceTree = "<group>"; };
 		27CB9739493E60B7C43E01EC /* PlayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayTests.swift; sourceTree = "<group>"; };
 		41EB5ACDE9A7FBFFC5E04B25 /* LobbyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LobbyView.swift; sourceTree = "<group>"; };
+		465578AD2B21E59405D774EC /* HostRoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostRoom.swift; sourceTree = "<group>"; };
 		49456114B7D323C80242C4E3 /* HideoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HideoutStore.swift; sourceTree = "<group>"; };
+		4B76102134D48A1B9747B93A /* LoopbackTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopbackTransport.swift; sourceTree = "<group>"; };
+		667554086F2353DDE5A6B372 /* Demo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Demo.swift; sourceTree = "<group>"; };
+		6A91E97F51079B68CF0689EB /* MultipeerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultipeerTests.swift; sourceTree = "<group>"; };
 		77BAE6CEB5F84D7BA5E51003 /* MainMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMenuView.swift; sourceTree = "<group>"; };
+		86F91B3F0AAAC484EF7F5297 /* PracticeGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeGame.swift; sourceTree = "<group>"; };
 		8822792C9B1F965808E668BD /* RoomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomTests.swift; sourceTree = "<group>"; };
+		897CC4F5C0042154DA102D30 /* HostRoomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostRoomTests.swift; sourceTree = "<group>"; };
 		8CA3C8CB126E4ECEB54FE2A0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		9D5889485B1001237425F221 /* RulesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulesView.swift; sourceTree = "<group>"; };
 		A8BCC725A1D8E752A5E88562 /* HideoutTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HideoutTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA914A4E162E93ED9B522697 /* NameRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameRules.swift; sourceTree = "<group>"; };
+		BAA9660A230542302B83DC52 /* MultipeerTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultipeerTransport.swift; sourceTree = "<group>"; };
 		C062F575DD1A0CA8AE1391AC /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		CBA0AAF20D860C0A8BCD8930 /* Hideout.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Hideout.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D02945380C660947BD2C4382 /* PrimaryButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrimaryButton.swift; sourceTree = "<group>"; };
 		D15B218C84FAB4B2CB615443 /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
 		D338EC41526FB12FB6FF72D8 /* HideoutModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HideoutModels.swift; sourceTree = "<group>"; };
+		D799553202A4541E755991FF /* PrivacyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyView.swift; sourceTree = "<group>"; };
+		E0B43B77F384A42502728670 /* NearbyLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyLink.swift; sourceTree = "<group>"; };
+		E58CAC5C73E5BA65E91FE15F /* GameLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameLink.swift; sourceTree = "<group>"; };
 		E5C6273CD3651E70017C0516 /* GameRoomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameRoomView.swift; sourceTree = "<group>"; };
 		FDB6E82A785697F86643FA03 /* HideoutApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HideoutApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
-
-/* Begin PBXFrameworksBuildPhase section */
-		64689E6C5D1F1748870FEBFB /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				F903BB0AF91026C0028A89D6 /* SocketIO in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		03BDB5899D0057724426572F /* State */ = {
 			isa = PBXGroup;
 			children = (
+				667554086F2353DDE5A6B372 /* Demo.swift */,
 				49456114B7D323C80242C4E3 /* HideoutStore.swift */,
 			);
 			path = State;
@@ -77,6 +86,7 @@
 			isa = PBXGroup;
 			children = (
 				D338EC41526FB12FB6FF72D8 /* HideoutModels.swift */,
+				AA914A4E162E93ED9B522697 /* NameRules.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -96,6 +106,7 @@
 				E5C6273CD3651E70017C0516 /* GameRoomView.swift */,
 				41EB5ACDE9A7FBFFC5E04B25 /* LobbyView.swift */,
 				77BAE6CEB5F84D7BA5E51003 /* MainMenuView.swift */,
+				D799553202A4541E755991FF /* PrivacyView.swift */,
 				D15B218C84FAB4B2CB615443 /* ResultView.swift */,
 				9D5889485B1001237425F221 /* RulesView.swift */,
 				E3223DF5C533C70C2AB21BBE /* Components */,
@@ -115,6 +126,8 @@
 		A51D4FBEAD99FE05A459D386 /* HideoutTests */ = {
 			isa = PBXGroup;
 			children = (
+				897CC4F5C0042154DA102D30 /* HostRoomTests.swift */,
+				6A91E97F51079B68CF0689EB /* MultipeerTests.swift */,
 				27CB9739493E60B7C43E01EC /* PlayTests.swift */,
 				8822792C9B1F965808E668BD /* RoomTests.swift */,
 			);
@@ -146,7 +159,12 @@
 		FE4378C5059919EF64331E22 /* Networking */ = {
 			isa = PBXGroup;
 			children = (
-				03F5C06E5F90AF052CA484B3 /* HideoutSocket.swift */,
+				E58CAC5C73E5BA65E91FE15F /* GameLink.swift */,
+				465578AD2B21E59405D774EC /* HostRoom.swift */,
+				4B76102134D48A1B9747B93A /* LoopbackTransport.swift */,
+				BAA9660A230542302B83DC52 /* MultipeerTransport.swift */,
+				E0B43B77F384A42502728670 /* NearbyLink.swift */,
+				86F91B3F0AAAC484EF7F5297 /* PracticeGame.swift */,
 			);
 			path = Networking;
 			sourceTree = "<group>";
@@ -160,7 +178,6 @@
 			buildPhases = (
 				C68FC4D58166E18443CE6FAC /* Sources */,
 				4FE1D0A272E12D54AF92F976 /* Resources */,
-				64689E6C5D1F1748870FEBFB /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -168,7 +185,6 @@
 			);
 			name = Hideout;
 			packageProductDependencies = (
-				B174D2EDEC3D3602577D1444 /* SocketIO */,
 			);
 			productName = Hideout;
 			productReference = CBA0AAF20D860C0A8BCD8930 /* Hideout.app */;
@@ -203,6 +219,7 @@
 				TargetAttributes = {
 					A4DC83B97B547523287A9E11 = {
 						DevelopmentTeam = SPDTT4AL46;
+						ProvisioningStyle = Automatic;
 					};
 				};
 			};
@@ -215,9 +232,6 @@
 			);
 			mainGroup = 4E4C73E52BBE1798FE85EDAE;
 			minimizedProjectReferenceProxies = 1;
-			packageReferences = (
-				F036558E9C29E798EAE9B263 /* XCRemoteSwiftPackageReference "socket.io-client-swift" */,
-			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 386D83B1C562B61349A6F361 /* Products */;
 			projectDirPath = "";
@@ -246,6 +260,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6EDFCF64F13BD54440D51DA2 /* HostRoomTests.swift in Sources */,
+				58AFD45460ACBA03F4924DDA /* MultipeerTests.swift in Sources */,
 				5E1F48AEE350AAECA38F8D02 /* PlayTests.swift in Sources */,
 				1DE2B9E36BEC39692E7A4199 /* RoomTests.swift in Sources */,
 			);
@@ -255,14 +271,22 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B229F34F9F27870918B4DEA0 /* Demo.swift in Sources */,
+				2657A11630DB64622A6734FB /* GameLink.swift in Sources */,
 				B43A3AC32718752FE09BB319 /* GameRoomView.swift in Sources */,
 				D95101ED87A9EADE6B942D25 /* HideoutApp.swift in Sources */,
 				9A2B7325D0E795D4759AB53A /* HideoutModels.swift in Sources */,
-				A17F0E6E74C4154F552043CA /* HideoutSocket.swift in Sources */,
 				815AA54317F072ACBABD5265 /* HideoutStore.swift in Sources */,
+				2C29F15073800421A7F37D3F /* HostRoom.swift in Sources */,
 				77A142071688547C0A80065F /* LobbyView.swift in Sources */,
+				0A15A5D84EFDB6E7E6922D51 /* LoopbackTransport.swift in Sources */,
 				011579C1BBB3892FB4C954CC /* MainMenuView.swift in Sources */,
+				18AB31D48146F5AE8CF46946 /* MultipeerTransport.swift in Sources */,
+				65D9DB0F503FA572D157E86F /* NameRules.swift in Sources */,
+				E7756CB5A429A1F3C000AA32 /* NearbyLink.swift in Sources */,
+				53813D3003B9981EEFF1CFB4 /* PracticeGame.swift in Sources */,
 				11D114DBF40F2206418AF508 /* PrimaryButton.swift in Sources */,
+				F09C4C4DF2106E893A72445F /* PrivacyView.swift in Sources */,
 				73EDB839199F44545F16A702 /* ResultView.swift in Sources */,
 				D4F3CEF3CC50EC03EB118105 /* RulesView.swift in Sources */,
 			);
@@ -292,7 +316,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.hideout.tests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Hideout.app/Hideout";
 			};
 			name = Release;
@@ -358,15 +382,10 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Hideout;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				INFOPLIST_FILE = Hideout/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -375,8 +394,11 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.hideout;
 				PRODUCT_NAME = Hideout;
 				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -385,15 +407,10 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Hideout;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				INFOPLIST_FILE = Hideout/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -402,8 +419,11 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.hideout;
 				PRODUCT_NAME = Hideout;
 				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -483,7 +503,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.hideout.tests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Hideout.app/Hideout";
 			};
 			name = Debug;
@@ -519,25 +539,6 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
-
-/* Begin XCRemoteSwiftPackageReference section */
-		F036558E9C29E798EAE9B263 /* XCRemoteSwiftPackageReference "socket.io-client-swift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/socketio/socket.io-client-swift";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 16.1.1;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		B174D2EDEC3D3602577D1444 /* SocketIO */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = F036558E9C29E798EAE9B263 /* XCRemoteSwiftPackageReference "socket.io-client-swift" */;
-			productName = SocketIO;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 9B61FF227A02288280F298B2 /* Project object */;
 }

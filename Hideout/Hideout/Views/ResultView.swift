@@ -7,17 +7,23 @@ struct ResultView: View {
 
   private var won: Bool? { room.outcome?.spyWins.map { $0 == room.isSpy } }
 
+  @State private var confirmLeave = false
+  @State private var removing: String?
+
   var body: some View {
-    VStack(spacing: 18) {
+    FittingScreen(spacing: 16) {
       Text(headline)
         .font(Map.title(46))
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
         .foregroundStyle(won == true ? Map.ink : .white)
         .padding(.horizontal, 26)
         .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(won == true ? Map.sun : Map.ink))
         .rotationEffect(.degrees(landed ? -3 : 8))
         .scaleEffect(landed ? 1 : 1.6)
-        .padding(.top, 24)
+        .padding(.top, 16)
+        .accessibilityAddTraits(.isHeader)
 
       Text(detail)
         .font(Map.label(19))
@@ -28,7 +34,12 @@ struct ResultView: View {
         .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Map.paper))
 
-      if let place = room.location { PostcardView(name: place).frame(height: 210) }
+      if let place = room.location {
+        PostcardView(name: place)
+          .frame(height: 190)
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel("The place was \(place)")
+      }
 
       if let spy = room.spy {
         HStack(spacing: 14) {
@@ -36,6 +47,7 @@ struct ResultView: View {
           VStack(alignment: .leading, spacing: 0) {
             Text("The spy").font(Map.label(15)).foregroundStyle(Map.faded)
             Text(spy == room.me ? "You" : spy).font(Map.title(28)).foregroundStyle(Map.ink)
+              .lineLimit(1).minimumScaleFactor(0.6)
           }
           Spacer()
         }
@@ -43,10 +55,34 @@ struct ResultView: View {
         .accessibilityElement(children: .combine)
       }
 
-      Spacer(minLength: 0)
+      if !store.isPractice {
+        HStack {
+          Text("\(room.players.count) players · Code \(room.code.uppercased())")
+            .font(Map.label(14))
+            .foregroundStyle(Map.ink)
+          if room.isHost, room.players.count > 1 {
+            Menu {
+              ForEach(room.suspects, id: \.self) { name in
+                Button("Remove \(name)", role: .destructive) { removing = name }
+              }
+            } label: {
+              Image(systemName: "person.crop.circle.badge.minus")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(Map.ink)
+                .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Remove a player")
+          }
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 44)
+        .background(Capsule().fill(Map.paper))
+      }
 
+      Spacer(minLength: 0)
+    } footer: {
       if let message = store.message {
-        Text(message).font(Map.label(15)).foregroundStyle(Map.pinDark)
+        Notice(text: message, settings: store.suggestsSettings)
       }
       if room.isHost {
         Button(room.canStart ? "Play again" : "Need three players") { store.start() }
@@ -56,16 +92,22 @@ struct ResultView: View {
         Text("\(room.host ?? "The host") starts the next one")
           .font(Map.label(16))
           .foregroundStyle(Map.ink)
+          .multilineTextAlignment(.center)
           .padding(.horizontal, 16)
           .padding(.vertical, 8)
           .background(Capsule().fill(Map.paper))
       }
-      Button("Leave") { store.leave() }.buttonStyle(KeyStyle.paper)
+      Button("Leave") {
+        if room.isHost, room.players.count > 1, !store.isPractice { confirmLeave = true } else { store.leave() }
+      }
+      .buttonStyle(KeyStyle.paper)
     }
-    .padding(20)
-    .frame(maxWidth: 520)
     .onAppear { withAnimation(.spring(duration: 0.5, bounce: 0.45)) { landed = true } }
     .sensoryFeedback(won == false ? .error : .success, trigger: landed)
+    .removePlayerDialog($removing)
+    .confirmationDialog("End this game for everyone?", isPresented: $confirmLeave, titleVisibility: .visible) {
+      Button("End game", role: .destructive) { store.leave() }
+    }
   }
 
   private var headline: String {

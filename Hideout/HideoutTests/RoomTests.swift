@@ -137,6 +137,36 @@ final class RoomTests: XCTestCase {
     XCTAssertEqual(RoomCode.clean("d9e6101234"), "d9e610")
   }
 
+  func testHiddenSpyIsRevealedAtTheEnd() {
+    var room = Room(code: "db9b41", me: "Ana")
+    room.apply("game_started", [
+      "room": "db9b41", "host": "Ben", "round_id": 1, "is_spy": false, "location": "Beach",
+      "room_state": ["players": ["Ana", "Ben", "Cy"]],
+    ], now: now)
+    XCTAssertEqual(room.host, "Ben")
+    XCTAssertNil(room.spy)
+    XCTAssertEqual(room.votesNeeded, 2)
+    room.apply("vote_results", ["room": "db9b41", "voted_spy": "Cy", "spy": "Cy", "location": "Beach"])
+    XCTAssertEqual(room.outcome, .spyCaught)
+  }
+
+  func testNameRules() {
+    XCTAssertEqual(NameRules.clean("  Ana \u{200B}  Lee "), "Ana Lee")
+    XCTAssertNil(NameRules.problem("Cassie"))
+    XCTAssertNil(NameRules.problem("Dickens"))
+    XCTAssertNil(NameRules.problem("José"))
+    XCTAssertEqual(NameRules.problem("fuuuck"), .unkind)
+    XCTAssertEqual(NameRules.problem("a s s"), .unkind)
+    XCTAssertEqual(NameRules.problem(String(repeating: "x", count: 15)), .tooLong)
+  }
+
+  func testPlacesAreFamilyFriendlyAndHaveClues() {
+    let names = Set(Place.all.map(\.name))
+    XCTAssertFalse(names.contains("Casino"))
+    XCTAssertFalse(names.contains("Nightclub"))
+    XCTAssertEqual(Set(Clues.byPlace.keys), names)
+  }
+
   func testEveryPlaceHasItsOwnPicture() {
     XCTAssertEqual(Place.all.count, 30)
     XCTAssertEqual(Set(Place.all.map(\.symbol)).count, 30)

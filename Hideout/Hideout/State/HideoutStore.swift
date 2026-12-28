@@ -1,68 +1,138 @@
 import SwiftUI
 import UIKit
 
+struct PracticeClue: Identifiable, Equatable {
+  let id = UUID()
+  let name: String
+  let text: String
+}
+
 @MainActor
 final class HideoutStore: ObservableObject {
   @Published var room: Room?
   @Published var isConnected = false
-  /// True while waiting for the server to open or join a room.
+  /// True while opening or looking for a game.
   @Published var isEntering = false
   @Published var message: String?
+  /// True when the message is about nearby permissions and Settings may help.
+  @Published var suggestsSettings = false
+  @Published private(set) var isPractice = false
+  @Published private(set) var clues: [PracticeClue] = []
 
-  private static let server = URL(string: "https://websocketgames-exb2gqfbc8bdcng3.centralus-01.azurewebsites.net")!
-  private let socket: GameLink
+  private var link: GameLink
+  private let makeLink: () -> GameLink
+  private var practice: PracticeGame?
   private var name = ""
   private var joining: String?
   private var waiting: [(String, [String: Any])] = []
   private var entryTimeout: Task<Void, Never>?
   private var rejoining: Task<Void, Never>?
+  private var giveUp: Task<Void, Never>?
   private let retry: Duration
+  private let searchTime: Duration
+  private let patience: Duration
   private var backgroundTask = UIBackgroundTaskIdentifier.invalid
   private var wentAway: Date?
-  /// The last game this phone was in, so getting back is one tap.
+  private var askedToEnd: Int?
+  /// The last game this phone joined, so getting back is one tap.
   private(set) var lastCode = ""
 
-  init(link: GameLink? = nil, retry: Duration = .seconds(4)) {
-    socket = link ?? HideoutSocket(url: Self.server)
+  init(link: GameLink? = nil, retry: Duration = .seconds(3), searchTime: Duration = .seconds(25),
+       patience: Duration = .seconds(45)) {
+    let make: () -> GameLink = { link ?? NearbyLink() }
+    makeLink = make
+    self.link = make()
     self.retry = retry
-    socket.onConnected = { [weak self] in self?.connected() }
-    socket.onDisconnected = { [weak self] in self?.isConnected = false }
-    socket.onFailed = { [weak self] in self?.isConnected = false }
-    socket.onEvent = { [weak self] event, data in self?.receive(event, data) }
+    self.searchTime = searchTime
+    self.patience = patience
+    bind(self.link)
   }
 
-  func connect() { socket.connect() }
+  private func bind(_ link: GameLink) {
+    link.onConnected = { [weak self] in self?.connected() }
+    link.onDisconnected = { [weak self] in self?.disconnected() }
+    link.onFailed = { [weak self] in self?.disconnected() }
+    link.onEvent = { [weak self] event, data in self?.receive(event, data) }
+  }
+
+  private func use(_ next: GameLink) {
+    guard next !== link else { return }
+    link.onConnected = nil
+    link.onDisconnected = nil
+    link.onFailed = nil
+    link.onEvent = nil
+    link.disconnect()
+    link = next
+    bind(next)
+  }
 
   func create(name: String) {
-    enter(name: name)
+    guard enter(name: name) else { return }
+    joining = nil
     send("create_game", ["user": self.name, "time_limit_minutes": 8])
   }
 
   func join(code: String, name: String) {
-    enter(name: name)
     let code = RoomCode.clean(code)
+    guard code.count == RoomCode.length else {
+      return show("Type the six characters of the host's code.")
+    }
+    guard enter(name: name) else { return }
     joining = code
     send("join_game", ["room": code, "user": self.name])
   }
 
-  func leave() {
-    if let room, socket.isConnected { socket.send("leave_game", ["room": room.code, "user": room.me]) }
+  func startPractice(name: String, pace: Double = 1) {
+    let chosen = NameRules.clean(name).isEmpty ? "You" : name
+    guard enter(name: chosen) else { return }
+    let game = PracticeGame(pace: pace)
+    practice = game
+    isPractice = true
+    use(game.link)
+    joining = nil
+    send("create_game", ["user": self.name, "time_limit_minutes": 3])
+  }
+
+  func cancelEntry() {
+    guard isEntering else { return }
     close(nil)
   }
 
-  /// Leaving alone keeps the seat on the server, and it would wait for a vote that never comes.
-  /// Closing the connection is what frees it.
-  private func close(_ message: String?) {
+  func leave() {
+    if let room, link.isConnected { link.send("leave_game", ["room": room.code, "user": room.me]) }
+    close(nil)
+  }
+
+  func show(_ text: String?) {
+    message = text
+    suggestsSettings = false
+  }
+
+  private func close(_ message: String?, settings: Bool = false) {
     rejoining?.cancel()
+    rejoining = nil
+    giveUp?.cancel()
+    giveUp = nil
     entryTimeout?.cancel()
     isEntering = false
     waiting = []
+    joining = nil
     room = nil
+    clues = []
+    askedToEnd = nil
     self.message = message
-    socket.disconnect()
+    suggestsSettings = settings
+    link.disconnect()
+    isConnected = false
+    if let practice {
+      practice.stop()
+      self.practice = nil
+      isPractice = false
+      use(makeLink())
+    }
   }
 
-  /// Switching to Messages to send the code must not close the game, so the connection is held as long as iOS allows.
+  /// A quick switch to another app should not end the game, so it is held as long as iOS allows.
   func scene(_ phase: ScenePhase) {
     switch phase {
     case .background:
@@ -71,7 +141,10 @@ final class HideoutStore: ObservableObject {
       backgroundTask = UIApplication.shared.beginBackgroundTask { [weak self] in self?.endBackgroundTask() }
     case .active:
       endBackgroundTask()
-      if room != nil, let wentAway, Date().timeIntervalSince(wentAway) > 20 { socket.reconnect() }
+      if room != nil, let wentAway {
+        link.resume()
+        if Date().timeIntervalSince(wentAway) > 15, room?.isHost == false { link.reconnect() }
+      }
       wentAway = nil
     default:
       break
@@ -86,61 +159,78 @@ final class HideoutStore: ObservableObject {
 
   func start() {
     guard let room else { return }
-    send("start_game", ["room": room.code, "user": room.me, "time_limit_minutes": room.minutes])
+    show(nil)
+    send("start_game", ["room": room.code, "user": room.me])
   }
 
   func setMinutes(_ minutes: Int) {
-    guard let code = room?.code, let me = room?.me else { return }
-    room?.minutes = minutes
-    send("update_time_limit", ["room": code, "minutes": minutes, "user": me])
+    guard let room else { return }
+    let minutes = HostRoom.clamp(minutes)
+    self.room?.minutes = minutes
+    send("update_time_limit", ["room": room.code, "minutes": minutes, "user": room.me])
+  }
+
+  func remove(_ player: String) {
+    guard let room, room.isHost, player != room.me else { return }
+    send("kick_player", ["room": room.code, "user": room.me, "target": player])
   }
 
   func accuse(_ suspect: String) {
-    guard let code = room?.code, let me = room?.me else { return }
-    room?.myVote = suspect
-    send("vote_spy", ["room": code, "user": me, "vote_for": suspect, "tentative": false])
+    guard let room, room.stage == .playing, !room.isSpy, room.suspects.contains(suspect) else { return }
+    self.room?.myVote = suspect
+    if link.isConnected {
+      link.send("vote_spy", ["room": room.code, "user": room.me, "vote_for": suspect, "tentative": false])
+    }
   }
 
   func guess(_ place: String) {
-    guard let room else { return }
-    send("guess_location", ["room": room.code, "user": room.me, "location": place])
+    guard let room, room.stage == .playing, room.isSpy else { return }
+    guard link.isConnected else { return show("You're reconnecting. Try your guess again in a moment.") }
+    show(nil)
+    link.send("guess_location", ["room": room.code, "user": room.me, "location": place])
   }
 
-  func tick() {
-    guard let before = room, before.stage == .playing else { return }
-    var after = before
-    after.tick()
-    guard after != before else { return }
-    room = after
-    if after.isHost {
-      send("end_game", ["room": after.code, "user": after.me, "reason": "time"])
+  /// The host's phone ends the round. Others wait briefly for its word before ending on their own.
+  func tick(now: Date = Date()) {
+    guard let room, room.stage == .playing, let endsAt = room.endsAt, now >= endsAt else { return }
+    if room.isHost, askedToEnd != room.round ?? 0 {
+      askedToEnd = room.round ?? 0
+      link.send("end_game", ["room": room.code, "user": room.me, "reason": "time", "round_id": room.round ?? 0])
+    }
+    if now.timeIntervalSince(endsAt) > 5 {
+      self.room?.tick(now: now)
     }
   }
 
   // MARK: - Private
 
-  private func enter(name: String) {
-    self.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    message = nil
+  private func enter(name: String) -> Bool {
+    guard !isEntering, room == nil else { return false }
+    if let problem = NameRules.problem(name) {
+      show(problem.message)
+      return false
+    }
+    self.name = NameRules.clean(name)
+    show(nil)
     isEntering = true
     waiting = []
     entryTimeout?.cancel()
+    let limit = searchTime
     entryTimeout = Task { [weak self] in
-      try? await Task.sleep(for: .seconds(15))
+      try? await Task.sleep(for: limit)
       guard let self, !Task.isCancelled, self.isEntering else { return }
-      self.isEntering = false
-      self.waiting = []
-      self.message = "Can't reach the game. Check your connection and try again."
+      self.close("Couldn't find that game nearby. Check the code, stay close to the host, and make sure Wi-Fi and Local Network access are on.", settings: true)
     }
+    return true
   }
 
   /// Anything sent before the connection opens is kept and sent once it does.
   private func send(_ event: String, _ payload: [String: Any]) {
-    if socket.isConnected {
-      socket.send(event, payload)
+    if link.isConnected {
+      link.send(event, payload)
     } else {
       waiting.append((event, payload))
-      socket.connect()
+      link.connect()
     }
   }
 
@@ -148,110 +238,122 @@ final class HideoutStore: ObservableObject {
     if room == nil { isConnected = true } else { rejoin() }
     let queued = waiting
     waiting = []
-    for (event, payload) in queued { socket.send(event, payload) }
+    for (event, payload) in queued { link.send(event, payload) }
   }
 
-  /// Until the server notices the old connection is dead, a new one is let in but hears nothing.
-  /// Being announced to the room is the proof that we're really back, so keep asking until then.
+  private func disconnected() {
+    isConnected = false
+    guard room != nil, giveUp == nil else { return }
+    rejoining?.cancel()
+    let limit = patience
+    giveUp = Task { [weak self] in
+      try? await Task.sleep(for: limit)
+      guard let self, !Task.isCancelled, self.room != nil, !self.isConnected else { return }
+      self.close("Lost the connection to the host. Stay close and join again.")
+    }
+  }
+
+  /// Being welcomed back into the room is the proof that we're really back.
   private func rejoin() {
     rejoining?.cancel()
     rejoining = Task { [weak self] in
       while !Task.isCancelled {
-        guard let self, let room = self.room, self.socket.isConnected else { return }
-        self.socket.send("join_game", ["room": room.code, "user": room.me])
+        guard let self, let room = self.room, self.link.isConnected else { return }
+        self.link.send("join_game", ["room": room.code, "user": room.me])
         try? await Task.sleep(for: self.retry)
       }
     }
   }
 
-  private func sync(_ code: String) { socket.send("sync_state", ["room": code, "user": room?.me ?? name]) }
+  private func sync(_ code: String) { link.send("sync_state", ["room": code, "user": room?.me ?? name]) }
 
   private func open(_ code: String) {
     entryTimeout?.cancel()
     isEntering = false
     guard room?.code != code else { return }
     room = Room(code: code, me: name)
-    lastCode = code.uppercased()
     isConnected = true
   }
 
   private func receive(_ event: String, _ data: [String: Any]) {
     switch event {
     case "error":
-      let text = (data["message"] as? String ?? "").lowercased()
-      if let room, text.contains("already in room") {
-        // We came back after a dropped connection; the seat is still ours.
-        sync(room.code)
-        return
-      }
-      if let room, text.contains("not found") {
-        rejoining?.cancel()
-        // The server closes a game the moment it's empty. A host still waiting for friends just gets a new one.
-        if room.stage == .lobby, room.players == [room.me] {
-          socket.send("create_game", ["user": room.me, "time_limit_minutes": room.minutes])
-        } else {
-          close("That game has closed.")
-        }
-        return
-      }
-      entryTimeout?.cancel()
-      isEntering = false
-      if text.contains("not found") {
-        message = "No game with that code."
-      } else if text.contains("already in room") {
-        message = "Someone in that game is already called \(name)."
-      } else if text.contains("at least 3") {
-        message = "You need three players."
-      } else {
-        message = "That didn't work. Try again."
-      }
+      handleError(data)
     case "room_created":
-      guard let code = data["room"] as? String else { return }
-      let old = room
+      guard isEntering, let code = data["room"] as? String else { return }
       open(code)
-      room?.players = [name]
-      if let old, old.code != code {
-        room?.minutes = old.minutes
-        message = "The old code expired while you were away. Send this one."
-      }
-    case "player_joined", "joined_room":
-      // The player list can arrive just before the join is confirmed.
-      if isEntering, let code = data["room"] as? String, code == joining {
-        // Joining in the middle of a round: check first, because the vote would wait for us.
-        if data["role"] as? String == "observer" { return sync(code) }
+      room?.apply("player_joined", data)
+    case "joined_room":
+      guard let code = data["room"] as? String else { return }
+      if isEntering, code == joining {
         open(code)
-      }
-      room?.apply(event, data)
-      if event == "player_joined", let room, data["room"] as? String == room.code, data["user"] as? String == room.me, rejoining != nil {
+        lastCode = code.uppercased()
+        room?.apply(event, data)
+        sync(code)
+      } else if let room, room.code == code {
         rejoining?.cancel()
         rejoining = nil
+        giveUp?.cancel()
+        giveUp = nil
         isConnected = true
-        sync(room.code)
+        self.room?.apply(event, data)
+        sync(code)
       }
     case "state_sync":
-      if isEntering, let code = data["room"] as? String, code == joining {
-        if data["status"] as? String == "started" {
-          lastCode = code.uppercased()
-          return close("A round is on. Join when it ends.")
-        }
-        open(code)
-      }
       guard let current = room, data["room"] as? String == current.code else { return }
       if current.missedStart(data) { return close("They started without you. Join when this round ends.") }
       room?.apply(event, data)
-      // A vote sent just as the connection dropped never arrived.
+      // A vote made while the connection was down never arrived.
       if let room, room.stage == .playing, let vote = room.myVote, !room.voters.contains(room.me) { accuse(vote) }
-    case "player_left":
-      room?.apply(event, data)
-      // The server only counts when a vote comes in, so if the last person it waited for left, vote again.
-      if let room, room.shouldRepeatVote, let vote = room.myVote { accuse(vote) }
+    case "room_closed":
+      guard let room, data["room"] as? String == room.code else { return }
+      lastCode = ""
+      close("\(room.host ?? "The host") ended the game.")
+    case "kicked":
+      guard room != nil else { return }
+      lastCode = ""
+      close("The host removed you from the game.")
+    case "practice_clue":
+      guard isPractice, room?.stage == .playing, let who = data["user"] as? String, let text = data["text"] as? String else { return }
+      clues.append(PracticeClue(name: who, text: text))
     default:
+      guard room != nil else { return }
+      if event == "game_started" {
+        clues = []
+        show(nil)
+      }
       room?.apply(event, data)
+    }
+  }
+
+  private func handleError(_ data: [String: Any]) {
+    let code = data["code"] as? String ?? ""
+    let text = data["message"] as? String ?? "That didn't work. Try again."
+    if code == "nearby_failed" {
+      let help = "Hideout couldn't use nearby connections. Turn on Wi-Fi and allow Local Network for Hideout in Settings."
+      if isEntering { return close(help, settings: true) }
+      message = help
+      suggestsSettings = true
+      return
+    }
+    if isEntering {
+      if code == "in_progress", let joining { lastCode = joining.uppercased() }
+      return close(text)
+    }
+    guard room != nil else { return }
+    switch code {
+    case "not_found", "removed", "in_progress", "full", "name_taken", "not_member":
+      close(code == "in_progress" ? "They started without you. Join when this round ends." : text)
+    case "bad_vote":
+      room?.myVote = nil
+      show(text)
+    default:
+      show(text)
     }
   }
 
   #if DEBUG
   /// Loses the connection the way a dead signal does. For tests.
-  func drop() { socket.reconnect() }
+  func drop() { link.reconnect() }
   #endif
 }

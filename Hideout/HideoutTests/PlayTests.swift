@@ -1,221 +1,310 @@
 import XCTest
 @testable import Hideout
 
-/// Whole games between several copies of the app, first against a stand-in server that copies the real one's habits,
-/// then the same games on the real one when HIDEOUT_LIVE=1.
+/// Whole games between several copies of the app, each running the real link and host rules.
 @MainActor
 final class PlayTests: XCTestCase {
-  func testPlayOnTheStandInServer() async throws {
-    let server = StandInServer()
-    try await playEverything { HideoutStore(link: StandInLink(server), retry: .milliseconds(40)) }
+  private var network = LoopbackNetwork()
+  private var stores: [HideoutStore] = []
+  private var links: [NearbyLink] = []
+  private var transports: [LoopbackTransport] = []
+
+  override func setUp() async throws {
+    network = LoopbackNetwork()
   }
 
-  func testPlayOnTheLiveServer() async throws {
-    try XCTSkipUnless(ProcessInfo.processInfo.environment["HIDEOUT_LIVE"] == "1", "Set HIDEOUT_LIVE=1 to play on the real server")
-    try await playEverything { HideoutStore() }
+  override func tearDown() async throws {
+    stores.forEach { $0.leave() }
+    stores = []
+    links = []
+    transports = []
   }
 
-  private func playEverything(_ make: () -> HideoutStore) async throws {
-    let names = ["TAna", "TBen", "TCy", "TDi"]
-    let all = names.map { _ in make() }
+  private func phone(timing: HostRoom.Timing = .init(secondsPerMinute: 60, lobbyGrace: 0.6, spyGrace: 0.8),
+                     search: Duration = .milliseconds(400), patience: Duration = .seconds(3)) -> HideoutStore {
+    let network = network
+    let link = NearbyLink(transport: { [unowned self] in
+      let transport = network.transport()
+      self.transports.append(transport)
+      return transport
+    }, timing: timing, heartbeat: 0.1)
+    let store = HideoutStore(link: link, retry: .milliseconds(50), searchTime: search, patience: patience)
+    stores.append(store)
+    links.append(link)
+    return store
+  }
+
+  private func table(_ names: [String] = ["Ana", "Ben", "Cy", "Di"], spy: String = "Cy", place: String = "Beach",
+                     timing: HostRoom.Timing = .init(secondsPerMinute: 60, lobbyGrace: 0.6, spyGrace: 0.8),
+                     patience: Duration = .seconds(3)) async throws -> [HideoutStore] {
+    let all = names.map { _ in phone(timing: timing, patience: patience) }
+    links[0].configureRoom = { room in
+      room.chooseSpy = { players in players.contains(spy) ? spy : players[players.count - 1] }
+      room.choosePlace = { place }
+    }
     all[0].create(name: names[0])
-    try await until("room opens") { all[0].room?.players == ["TAna"] }
+    try await until("room opens") { all[0].room?.players == [names[0]] }
     let code = try XCTUnwrap(all[0].room?.code)
-
-    // Alone in the lobby, the connection drops: the host gets a working game back.
-    all[0].drop()
-    try await until("host gets a new code") { all[0].room != nil && all[0].room?.code != code && all[0].isConnected }
-    let game = try XCTUnwrap(all[0].room?.code)
-    let wrong = make()
-    wrong.join(code: code, name: "TX")
-    try await until("old code is refused") { wrong.message == "No game with that code." }
-
-    for i in 1..<4 {
-      all[i].join(code: game.uppercased(), name: names[i])
+    for i in 1..<names.count {
+      all[i].join(code: code.uppercased(), name: names[i])
       try await until("\(names[i]) is in") { all.prefix(i + 1).allSatisfy { $0.room?.players.count == i + 1 } }
     }
-    let copy = make()
-    copy.join(code: game, name: "TBen")
-    try await until("taken name is refused") { copy.message == "Someone in that game is already called TBen." }
-
-    // Round 1: caught by a vote.
-    var (spy, agents) = try await start(all)
-    XCTAssertNil(spy.room?.location)
-    XCTAssertEqual(Set(agents.map { $0.room?.location }).count, 1)
-    for agent in agents { agent.accuse(try XCTUnwrap(spy.room?.me)) }
-    try await until("spy caught") { all.allSatisfy { $0.room?.outcome == .spyCaught } }
-
-    // Round 2: the spy's phone drops, comes back, and guesses right.
-    (spy, agents) = try await start(all)
-    spy.drop()
-    try await until("others notice") { agents.allSatisfy { $0.room?.away.count == 1 } }
-    try await until("spy is back") { spy.isConnected && agents.allSatisfy { $0.room?.away.isEmpty == true } }
-    XCTAssertEqual(spy.room?.stage, .playing)
-    let place = try XCTUnwrap(agents[0].room?.location)
-    spy.guess(place)
-    try await until("spy wins") { all.allSatisfy { $0.room?.outcome == .spyGuessed(place) } }
-
-    // Round 3: someone new tries to join, then the last voter leaves for good.
-    (spy, agents) = try await start(all)
-    let late = make()
-    late.join(code: game, name: "TLate")
-    try await until("latecomer is told to wait") { late.message == "A round is on. Join when it ends." && late.room == nil }
-    let quitter = agents[2]
-    let rest = all.filter { $0 !== quitter }
-    for agent in agents.prefix(2) { agent.accuse(try XCTUnwrap(spy.room?.me)) }
-    try await until("two votes in") { rest.allSatisfy { $0.room?.voters.count == 2 } }
-    quitter.leave()
-    try await until("the vote still finishes") { rest.allSatisfy { $0.room?.outcome == .spyCaught } }
-
-    // Round 4: the latecomer is in, then the spy walks out.
-    late.join(code: game, name: "TLate")
-    let next = rest + [late]
-    try await until("latecomer is in") { next.allSatisfy { $0.room?.players.count == 4 } }
-    (spy, agents) = try await start(next)
-    spy.leave()
-    try await until("everyone hears the spy left") { agents.allSatisfy { $0.room?.outcome == .spyLeft } }
-
-    // Round 5: three are left, and that's still a game. Then everyone goes home.
-    try await until("the seat is free") { agents.allSatisfy { $0.room?.players.count == 3 } }
-    (spy, agents) = try await start(agents)
-    agents[0].accuse(try XCTUnwrap(agents[1].room?.me))
-    agents[1].accuse(try XCTUnwrap(agents[0].room?.me))
-    try await until("tie") { agents.allSatisfy { $0.room?.outcome == .tie } && spy.room?.outcome == .tie }
-    for store in agents + [spy] { store.leave() }
-    try await Task.sleep(for: .milliseconds(500))
-    wrong.join(code: game, name: "TX")
-    try await until("the empty game is closed") { !wrong.isEntering && wrong.message == "No game with that code." }
-    for store in all + [late, wrong, copy] { store.leave() }
+    return all
   }
 
-  /// The host starts. Returns the spy and everyone else.
-  private func start(_ stores: [HideoutStore]) async throws -> (HideoutStore, [HideoutStore]) {
-    let host = try XCTUnwrap(stores.first { $0.room?.isHost == true }, "someone must be able to start")
-    XCTAssertTrue(host.room?.canStart == true)
-    host.start()
-    try await until("round starts") { stores.allSatisfy { $0.room?.stage == .playing } }
-    // Roles follow a moment after the start.
-    try await Task.sleep(for: .milliseconds(200))
-    let spies = stores.filter { $0.room?.isSpy == true }
-    XCTAssertEqual(spies.count, 1)
-    return (spies[0], stores.filter { $0 !== spies[0] })
+  private func start(_ all: [HideoutStore]) async throws {
+    all[0].start()
+    try await until("round starts") { all.allSatisfy { $0.room?.stage == .playing } }
+  }
+
+  private func everyone(_ all: [HideoutStore], sees outcome: Outcome) async throws {
+    try await until("everyone sees \(outcome)") { all.allSatisfy { $0.room?.outcome == outcome } }
+    for store in all {
+      XCTAssertNotNil(store.room?.spy)
+      XCTAssertNotNil(store.room?.location)
+    }
   }
 
   private func until(_ what: String, _ done: () -> Bool) async throws {
-    for _ in 0..<400 {
+    for _ in 0..<300 {
       if done() { return }
-      try await Task.sleep(for: .milliseconds(25))
+      try await Task.sleep(for: .milliseconds(10))
     }
     XCTFail("Never happened: \(what)")
     throw CancellationError()
   }
-}
 
-/// Behaves like the live server, including its quirks, as seen on December 27, 2026.
-@MainActor
-private final class StandInServer {
-  final class Game {
-    var players: [(name: String, link: StandInLink)] = []
-    var status = "waiting", spy = "", place = "", votes: [String: String] = [:], started = Date()
-    var names: [String] { players.map(\.name) }
+  func testLobbyAndJoinErrors() async throws {
+    let all = try await table(["Ana", "Ben"])
+    let code = try XCTUnwrap(all[0].room?.code)
+    XCTAssertTrue(all[0].room?.isHost == true)
+    XCTAssertFalse(all[1].room?.isHost == true)
+    XCTAssertFalse(all[0].room?.canStart == true)
+
+    let copy = phone()
+    copy.join(code: code, name: "ben")
+    try await until("taken name") { copy.message == "Someone in that game is already called ben." }
+    XCTAssertNil(copy.room)
+
+    let lost = phone()
+    lost.join(code: "zzzzzz", name: "Zed")
+    try await until("unknown code") { !lost.isEntering && lost.message?.hasPrefix("Couldn't find that game") == true }
+    XCTAssertTrue(lost.suggestsSettings)
+
+    all[0].setMinutes(12)
+    try await until("minutes sync") { all[1].room?.minutes == 12 }
+    all[0].setMinutes(99)
+    try await until("minutes capped") { all[1].room?.minutes == 15 }
   }
-  private var games: [String: Game] = [:]
-  private var next = 0xa00000
 
-  func handle(_ event: String, _ data: [String: Any], from link: StandInLink) {
-    let user = data["user"] as? String ?? "", code = data["room"] as? String ?? ""
-    if event == "create_game" {
-      next += 1
-      let game = Game()
-      games[String(next, radix: 16)] = game
-      game.players = [(user, link)]
-      return link.hear("room_created", ["room": String(next, radix: 16)])
-    }
-    guard let game = games[code] else { return link.hear("error", ["message": "room '\(code)' not found"]) }
-    func tell(_ event: String, _ data: [String: Any]) {
-      for player in game.players { player.link.hear(event, data.merging(["room": code]) { $1 }) }
-    }
-    switch event {
-    case "join_game":
-      guard !game.names.contains(user) else { return link.hear("error", ["message": "user '\(user)' already in room"]) }
-      game.players.append((user, link))
-      let role = game.status == "started" ? "observer" : "player"
-      tell("player_joined", ["user": user, "players": game.names, "role": role])
-      link.hear("joined_room", ["room": code, "role": role])
-    case "start_game":
-      guard game.players.count >= 3 else { return link.hear("error", ["message": "need at least 3 players to start"]) }
-      game.status = "started"
-      game.votes = [:]
-      game.started = Date()
-      game.spy = game.names.randomElement()!
-      game.place = Place.all.randomElement()!.name
-      tell("game_started", ["spy": game.spy, "location": game.place, "starter": game.names[0], "time_limit_minutes": 8,
-                            "room_state": ["players": game.names]])
-    case "vote_spy":
-      game.votes[user] = data["vote_for"] as? String
-      tell("vote_recorded", ["votes": game.votes])
-      guard game.names.filter({ $0 != game.spy }).allSatisfy({ game.votes[$0] != nil }) else { return }
-      let tally = Dictionary(grouping: game.votes.values, by: { $0 }).mapValues(\.count)
-      let top = tally.filter { $0.value == tally.values.max() }.keys.sorted()
-      game.status = "ended"
-      tell("vote_results", ["voted_spy": top[0], "tie_breaker": top.count > 1])
-    case "guess_location":
-      game.status = "ended"
-      let guess = data["location"] as? String ?? ""
-      tell("spy_guess_result", ["guess": guess, "success": guess == game.place, "actual_location": game.place])
-    case "leave_game":
-      // Mid-round the seat is kept until the connection closes.
-      if game.status == "started" { return tell("player_left", ["user": user, "players": game.names, "in_game": true]) }
-      game.players.removeAll { $0.name == user }
-      tell("player_left", ["user": user, "players": game.names])
-      if game.players.isEmpty { games[code] = nil }
-    case "sync_state":
-      let left = Int(480 - Date().timeIntervalSince(game.started))
-      link.hear("state_sync", ["room": code, "status": game.status, "players": game.names, "votes": game.votes,
-                               "time_remaining_seconds": left, "location": game.status == "ended" ? game.place : NSNull()])
-    default:
-      break
+  func testStartKeepsSecrets() async throws {
+    let all = try await table()
+    try await start(all)
+    for store in all {
+      let room = try XCTUnwrap(store.room)
+      if room.me == "Cy" {
+        XCTAssertTrue(room.isSpy)
+        XCTAssertNil(room.location)
+      } else {
+        XCTAssertFalse(room.isSpy)
+        XCTAssertNil(room.spy, "agents don't know who the spy is")
+        XCTAssertEqual(room.location, "Beach")
+        XCTAssertEqual(room.votesNeeded, 3)
+      }
     }
   }
 
-  func lost(_ link: StandInLink) {
-    for (code, game) in games {
-      guard let user = game.players.first(where: { $0.link === link })?.name else { continue }
-      game.players.removeAll { $0.link === link }
-      for player in game.players { player.link.hear("player_left", ["room": code, "user": user]) }
-      if game.players.isEmpty { games[code] = nil }
+  func testVoteCatchesSpyAndPlayAgain() async throws {
+    let all = try await table()
+    try await start(all)
+    for i in [0, 1, 3] { all[i].accuse("Cy") }
+    try await everyone(all, sees: .spyCaught)
+    XCTAssertEqual(all[0].room?.spy, "Cy")
+
+    try await start(all)
+    for store in all {
+      XCTAssertNil(store.room?.myVote)
+      XCTAssertNil(store.room?.outcome)
+      XCTAssertTrue(store.room?.voters.isEmpty == true)
     }
   }
-}
 
-@MainActor
-private final class StandInLink: GameLink {
-  var onConnected: (() -> Void)?
-  var onDisconnected: (() -> Void)?
-  var onFailed: (() -> Void)?
-  var onEvent: ((String, [String: Any]) -> Void)?
-  private(set) var isConnected = false
-  private let server: StandInServer
+  func testWrongPersonAndTie() async throws {
+    let all = try await table()
+    try await start(all)
+    all[0].accuse("Ben")
+    all[1].accuse("Di")
+    all[3].accuse("Ben")
+    try await everyone(all, sees: .wrongPerson("Ben"))
 
-  init(_ server: StandInServer) { self.server = server }
-
-  func connect() {
-    guard !isConnected else { return }
-    Task { isConnected = true; onConnected?() }
+    try await start(all)
+    all[0].accuse("Ben")
+    all[1].accuse("Di")
+    all[3].accuse("Ana")
+    try await everyone(all, sees: .tie)
   }
 
-  func disconnect() {
-    guard isConnected else { return }
-    isConnected = false
-    onDisconnected?()
-    Task { server.lost(self) }
+  func testSpyGuesses() async throws {
+    let all = try await table()
+    try await start(all)
+    all[2].guess("Beach")
+    try await everyone(all, sees: .spyGuessed("Beach"))
+    XCTAssertEqual(all[2].room?.location, "Beach")
+
+    try await start(all)
+    all[2].guess("Zoo")
+    try await everyone(all, sees: .spyMissed("Zoo"))
   }
 
-  func reconnect() {
-    disconnect()
-    Task { try? await Task.sleep(for: .milliseconds(150)); connect() }
+  func testTimeoutAndStaleTimer() async throws {
+    let timing = HostRoom.Timing(secondsPerMinute: 0.1, lobbyGrace: 0.6, spyGrace: 0.8)
+    let all = try await table(timing: timing)
+    try await start(all)
+    try await Task.sleep(for: .milliseconds(500))
+    all[2].guess("Beach")
+    try await everyone(all, sees: .spyGuessed("Beach"))
+    try await start(all)
+    // The first round's timer would have fired by now.
+    try await Task.sleep(for: .milliseconds(450))
+    XCTAssertTrue(all.allSatisfy { $0.room?.stage == .playing })
+    try await everyone(all, sees: .timeUp)
+    XCTAssertEqual(all[2].room?.location, "Beach")
   }
 
-  func send(_ event: String, _ payload: [String: Any]) { Task { server.handle(event, payload, from: self) } }
-  func hear(_ event: String, _ data: [String: Any]) { Task { if isConnected { onEvent?(event, data) } } }
+  func testDisconnectAndRejoinMidRound() async throws {
+    let all = try await table()
+    try await start(all)
+    all[0].accuse("Cy")
+    network.delay = .milliseconds(150)
+    all[1].drop()
+    try await until("Ben is away") { all[0].room?.away == ["Ben"] && !all[1].isConnected }
+    all[1].accuse("Cy")
+    try await until("Ben is back") { all[1].isConnected && all[0].room?.away.isEmpty == true }
+    try await until("Ben's vote arrives") { all[0].room?.voters.contains("Ben") == true }
+    XCTAssertEqual(all[1].room?.stage, .playing)
+    all[3].accuse("Cy")
+    try await everyone(all, sees: .spyCaught)
+  }
+
+  func testRoundEndingWhileAwayIsRevealedOnReturn() async throws {
+    let all = try await table()
+    try await start(all)
+    network.delay = .milliseconds(250)
+    all[1].drop()
+    try await until("Ben is away") { all[0].room?.away == ["Ben"] }
+    all[2].guess("Zoo")
+    try await until("round over") { all[0].room?.outcome == .spyMissed("Zoo") }
+    try await until("Ben learns the result") { all[1].room?.outcome == .spyMissed("Zoo") }
+    XCTAssertEqual(all[1].room?.spy, "Cy")
+    try await until("Ben is listed again") { all.allSatisfy { $0.room?.players.count == 4 } }
+  }
+
+  func testSilentDisconnectIsNoticed() async throws {
+    let all = try await table()
+    transports[1].muted = true
+    try await until("Ben's seat is freed") { all[0].room?.players.contains("Ben") == false }
+  }
+
+  func testLobbyDisconnectRejoins() async throws {
+    let all = try await table()
+    network.delay = .milliseconds(100)
+    all[1].drop()
+    try await until("Ben reconnects") { !all[1].isConnected }
+    try await until("Ben is back") { all[1].isConnected }
+    try await Task.sleep(for: .milliseconds(800))
+    XCTAssertEqual(all[0].room?.players, ["Ana", "Ben", "Cy", "Di"])
+  }
+
+  func testLeavingMidRound() async throws {
+    let all = try await table()
+    try await start(all)
+    let code = try XCTUnwrap(all[0].room?.code)
+    let late = phone()
+    late.join(code: code, name: "Eve")
+    try await until("latecomer waits") { late.message == "A round is on. Join when it ends." }
+
+    all[0].accuse("Di")
+    all[1].accuse("Cy")
+    try await until("two votes") { all[0].room?.voters.count == 2 }
+    all[3].leave()
+    try await until("Ana may vote again") { all[0].room?.myVote == nil }
+    all[0].accuse("Cy")
+    try await everyone(Array(all.prefix(3)), sees: .spyCaught)
+
+    late.join(code: code, name: "Eve")
+    let next = Array(all.prefix(3)) + [late]
+    try await until("Eve joins") { next.allSatisfy { $0.room?.players.count == 4 } }
+    try await start(next)
+    all[2].leave()
+    try await everyone([all[0], all[1], late], sees: .spyLeft)
+  }
+
+  func testSpyWhoNeverReturnsEndsTheRound() async throws {
+    let all = try await table()
+    try await start(all)
+    transports[2].muted = true
+    network.delay = .seconds(10)
+    try await until("spy gone") { all[0].room?.outcome == .spyLeft }
+  }
+
+  func testHostLeaves() async throws {
+    let all = try await table()
+    try await start(all)
+    all[0].leave()
+    try await until("guests told") { all.dropFirst().allSatisfy { $0.room == nil && $0.message == "Ana ended the game." } }
+  }
+
+  func testHostVanishingEventuallyCloses() async throws {
+    let all = try await table(["Ana", "Ben", "Cy"], patience: .milliseconds(400))
+    transports[0].muted = true
+    network.delay = .seconds(10)
+    try await until("guest gives up") { all[1].room == nil && all[1].message?.hasPrefix("Lost the connection") == true }
+  }
+
+  func testHostRemovesPlayer() async throws {
+    let all = try await table()
+    let code = try XCTUnwrap(all[0].room?.code)
+    all[0].remove("Di")
+    try await until("Di removed") { all[3].room == nil && all[3].message == "The host removed you from the game." }
+    try await until("others see it") { all.prefix(3).allSatisfy { $0.room?.players == ["Ana", "Ben", "Cy"] } }
+    all[3].join(code: code, name: "Di")
+    try await until("Di stays out") { all[3].message == "The host removed you from this game." }
+  }
+
+  func testRoomIsCapped() async throws {
+    let all = try await table((1...8).map { "P\($0)" }, spy: "P2")
+    let extra = phone()
+    extra.join(code: try XCTUnwrap(all[0].room?.code), name: "P9")
+    try await until("full") { extra.message?.hasPrefix("That game is full") == true }
+  }
+
+  func testPracticeGame() async throws {
+    let store = phone()
+    store.startPractice(name: "", pace: 0.01)
+    try await until("bots seated") { store.room?.players.count == 4 }
+    XCTAssertTrue(store.isPractice)
+    store.start()
+    try await until("practice starts") { store.room?.stage == .playing }
+    XCTAssertEqual(store.room?.isSpy, false)
+    try await until("clues") { !store.clues.isEmpty }
+    store.accuse(try XCTUnwrap(store.room?.suspects.first))
+    try await until("practice ends") { store.room?.stage == .over }
+    store.start()
+    try await until("second practice") { store.room?.stage == .playing }
+    XCTAssertEqual(store.room?.isSpy, true)
+    store.leave()
+    XCTAssertFalse(store.isPractice)
+    XCTAssertNil(store.room)
+    store.create(name: "Ana")
+    try await until("real game after practice") { store.room?.players == ["Ana"] }
+  }
+
+  func testBadNamesAreRefused() {
+    let store = phone()
+    store.create(name: "   ")
+    XCTAssertEqual(store.message, NameRules.Problem.empty.message)
+    store.create(name: "sh1t")
+    XCTAssertEqual(store.message, NameRules.Problem.unkind.message)
+    XCTAssertFalse(store.isEntering)
+  }
 }

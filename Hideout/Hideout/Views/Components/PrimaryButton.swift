@@ -19,8 +19,9 @@ enum Map {
   static let pinDark = Color(hex: 0x96221A)
   static let sun = Color(hex: 0xFFC629)
 
-  static func title(_ size: CGFloat) -> Font { .system(size: grown(size, most: 1.25), weight: .black, design: .rounded) }
-  static func label(_ size: CGFloat) -> Font { .system(size: grown(size, most: 1.6), weight: .bold, design: .rounded) }
+  static func title(_ size: CGFloat) -> Font { .system(size: grown(size, most: 1.35), weight: .black, design: .rounded) }
+  static func label(_ size: CGFloat) -> Font { .system(size: grown(size, most: 1.8), weight: .bold, design: .rounded) }
+  static func body(_ size: CGFloat = 16) -> Font { .system(size: grown(size, most: 2), weight: .medium, design: .rounded) }
 
   /// Follows the reader's text size, up to what still fits on one game screen.
   private static func grown(_ size: CGFloat, most: CGFloat) -> CGFloat {
@@ -42,7 +43,10 @@ struct KeyStyle: ButtonStyle {
     let down = configuration.isPressed
     configuration.label
       .font(Map.title(20))
+      .multilineTextAlignment(.center)
       .foregroundStyle(isEnabled ? text : Map.faded)
+      .padding(.horizontal, 12)
+      .padding(.vertical, 8)
       .frame(maxWidth: .infinity, minHeight: 58)
       .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(isEnabled ? face : Color(hex: 0xDCD4BF)))
       .offset(y: down ? 5 : 0)
@@ -106,7 +110,7 @@ struct Marker: View {
       PinShape().fill(color)
       Circle().fill(.white).padding(size * 0.14).frame(width: size, height: size)
       Text(name.prefix(1).uppercased())
-        .font(Map.title(size * 0.42))
+        .font(.system(size: size * 0.42, weight: .black, design: .rounded))
         .foregroundStyle(color)
         .frame(width: size, height: size)
     }
@@ -132,5 +136,67 @@ extension View {
   func paperCard(_ padding: CGFloat = 18) -> some View {
     self.padding(padding)
       .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Map.paper).shadow(color: Map.ink.opacity(0.18), radius: 0, y: 4))
+  }
+}
+
+/// A readable notice for errors and hints.
+struct Notice: View {
+  let text: String
+  var settings = false
+
+  var body: some View {
+    VStack(spacing: 8) {
+      Text(text)
+        .font(Map.label(15))
+        .foregroundStyle(Map.pinDark)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+      if settings, let url = URL(string: UIApplication.openSettingsURLString) {
+        Link("Open Settings", destination: url)
+          .font(Map.label(15))
+          .foregroundStyle(Map.ink)
+          .underline()
+          .frame(minHeight: 44)
+      }
+    }
+    .frame(maxWidth: .infinity)
+    .paperCard(12)
+    .accessibilityElement(children: .contain)
+  }
+}
+
+/// A screen that fills the phone when it fits and scrolls when text is large or the phone is small.
+struct FittingScreen<Content: View, Footer: View>: View {
+  var spacing: CGFloat = 16
+  @ViewBuilder var content: Content
+  @ViewBuilder var footer: Footer
+
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let inline = typeSize.isAccessibilitySize
+    VStack(spacing: 0) {
+      GeometryReader { geo in
+        ScrollView {
+          VStack(spacing: spacing) {
+            content
+            if inline { VStack(spacing: 10) { footer } }
+          }
+          .padding(.horizontal, 20)
+          .padding(.vertical, 8)
+          .frame(maxWidth: 520, minHeight: geo.size.height)
+          .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+      }
+      if !inline {
+        VStack(spacing: 10) { footer }
+          .padding(.horizontal, 20)
+          .padding(.top, 8)
+          .padding(.bottom, 12)
+          .frame(maxWidth: 520)
+      }
+    }
+    .frame(maxWidth: .infinity)
   }
 }
