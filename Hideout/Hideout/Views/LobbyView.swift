@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct LobbyView: View {
-  @EnvironmentObject private var store: BluffLocationStore
+  @EnvironmentObject private var store: HideoutStore
   let room: Room
 
   var body: some View {
@@ -24,7 +24,7 @@ struct LobbyView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Game code \(room.code.uppercased().map(String.init).joined(separator: " "))")
 
-        ShareLink(item: "Join my BluffLocation game. The code is \(room.code.uppercased()).") {
+        ShareLink(item: "Join my Hideout game. The code is \(room.code.uppercased()).") {
           Label("Invite", systemImage: "square.and.arrow.up")
         }
         .buttonStyle(KeyStyle.paper)

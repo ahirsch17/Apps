@@ -1,8 +1,8 @@
 import SwiftUI
 
 @main
-struct BluffLocationApp: App {
-  @StateObject private var store = BluffLocationStore()
+struct HideoutApp: App {
+  @StateObject private var store = HideoutStore()
 
   var body: some Scene {
     WindowGroup {
@@ -15,7 +15,7 @@ struct BluffLocationApp: App {
 }
 
 struct RootView: View {
-  @EnvironmentObject private var store: BluffLocationStore
+  @EnvironmentObject private var store: HideoutStore
   @Environment(\.scenePhase) private var phase
 
   var body: some View {

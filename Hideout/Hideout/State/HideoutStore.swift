@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 @MainActor
-final class BluffLocationStore: ObservableObject {
+final class HideoutStore: ObservableObject {
   @Published var room: Room?
   @Published var isConnected = false
   /// True while waiting for the server to open or join a room.
@@ -23,7 +23,7 @@ final class BluffLocationStore: ObservableObject {
   private(set) var lastCode = ""
 
   init(link: GameLink? = nil, retry: Duration = .seconds(4)) {
-    socket = link ?? BluffLocationSocket(url: Self.server)
+    socket = link ?? HideoutSocket(url: Self.server)
     self.retry = retry
     socket.onConnected = { [weak self] in self?.connected() }
     socket.onDisconnected = { [weak self] in self?.isConnected = false }

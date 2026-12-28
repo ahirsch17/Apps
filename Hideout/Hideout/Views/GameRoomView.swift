@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The round itself: a face-down card, the clock, and one decision.
 struct RoundView: View {
-  @EnvironmentObject private var store: BluffLocationStore
+  @EnvironmentObject private var store: HideoutStore
   let room: Room
 
   @State private var cardUp = false

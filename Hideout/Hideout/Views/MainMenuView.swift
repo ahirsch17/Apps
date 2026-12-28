@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MainMenuView: View {
-  @EnvironmentObject private var store: BluffLocationStore
+  @EnvironmentObject private var store: HideoutStore
   @AppStorage("player.name") private var name = ""
   @State private var code = ""
   @State private var showRules = false
@@ -20,7 +20,7 @@ struct MainMenuView: View {
             .clipped()
             .overlay(alignment: .bottom) { title.offset(y: 22) }
             .accessibilityElement()
-            .accessibilityLabel("BluffLocation")
+            .accessibilityLabel("Hideout")
             .accessibilityAddTraits(.isHeader)
 
           VStack(spacing: 14) {

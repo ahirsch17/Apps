@@ -1,5 +1,5 @@
 import XCTest
-@testable import BluffLocation
+@testable import Hideout
 
 final class RoomTests: XCTestCase {
   private let now = Date(timeIntervalSince1970: 1_000_000)

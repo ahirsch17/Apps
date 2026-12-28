@@ -1,21 +1,21 @@
 import XCTest
-@testable import BluffLocation
+@testable import Hideout
 
 /// Whole games between several copies of the app, first against a stand-in server that copies the real one's habits,
-/// then the same games on the real one when BLUFF_LIVE=1.
+/// then the same games on the real one when HIDEOUT_LIVE=1.
 @MainActor
 final class PlayTests: XCTestCase {
   func testPlayOnTheStandInServer() async throws {
     let server = StandInServer()
-    try await playEverything { BluffLocationStore(link: StandInLink(server), retry: .milliseconds(40)) }
+    try await playEverything { HideoutStore(link: StandInLink(server), retry: .milliseconds(40)) }
   }
 
   func testPlayOnTheLiveServer() async throws {
-    try XCTSkipUnless(ProcessInfo.processInfo.environment["BLUFF_LIVE"] == "1", "Set BLUFF_LIVE=1 to play on the real server")
-    try await playEverything { BluffLocationStore() }
+    try XCTSkipUnless(ProcessInfo.processInfo.environment["HIDEOUT_LIVE"] == "1", "Set HIDEOUT_LIVE=1 to play on the real server")
+    try await playEverything { HideoutStore() }
   }
 
-  private func playEverything(_ make: () -> BluffLocationStore) async throws {
+  private func playEverything(_ make: () -> HideoutStore) async throws {
     let names = ["TAna", "TBen", "TCy", "TDi"]
     let all = names.map { _ in make() }
     all[0].create(name: names[0])
@@ -89,7 +89,7 @@ final class PlayTests: XCTestCase {
   }
 
   /// The host starts. Returns the spy and everyone else.
-  private func start(_ stores: [BluffLocationStore]) async throws -> (BluffLocationStore, [BluffLocationStore]) {
+  private func start(_ stores: [HideoutStore]) async throws -> (HideoutStore, [HideoutStore]) {
     let host = try XCTUnwrap(stores.first { $0.room?.isHost == true }, "someone must be able to start")
     XCTAssertTrue(host.room?.canStart == true)
     host.start()

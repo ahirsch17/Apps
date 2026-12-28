@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ResultView: View {
-  @EnvironmentObject private var store: BluffLocationStore
+  @EnvironmentObject private var store: HideoutStore
   let room: Room
   @State private var landed = false
 

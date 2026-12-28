@@ -17,7 +17,7 @@ protocol GameLink: AnyObject {
 
 /// Thin Socket.IO client: named events in, named events out.
 @MainActor
-final class BluffLocationSocket: GameLink {
+final class HideoutSocket: GameLink {
   var onConnected: (() -> Void)?
   var onDisconnected: (() -> Void)?
   var onFailed: (() -> Void)?
