@@ -371,8 +371,8 @@ struct HomeView: View {
                         .font(Logbook.text(16, .semibold))
                         .foregroundStyle(Logbook.seafoam)
                 }
-            } else if programStore.consecutiveWeeksMet >= 2 {
-                Text("\(programStore.consecutiveWeeksMet) weeks in a row")
+            } else if programStore.consecutiveWeeksMet >= 1 {
+                Text(programStore.consecutiveWeeksMet == 1 ? "1 week met" : "\(programStore.consecutiveWeeksMet) weeks in a row")
                     .font(Logbook.text(14, .semibold))
                     .foregroundStyle(Logbook.seafoam)
             }
@@ -506,7 +506,6 @@ struct HomeView: View {
                     .font(Logbook.text(14))
                     .foregroundStyle(Logbook.inkSoft)
             }
-            if !checkingLog { StreakLine(streak: programStore.dayStreak) }
         }
         .accessibilityElement(children: .combine)
     }

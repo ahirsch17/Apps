@@ -97,27 +97,3 @@ struct FolkFace: View {
     }
 }
 
-/// Active days in a row, on the week's tally.
-struct StreakLine: View {
-    var streak: DayStreak
-
-    var body: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 4) {
-                InkIconView(.campfire, size: 16, color: streak.days > 0 ? Logbook.paper : Logbook.inkSoft, weight: 2)
-                Text("\(streak.days)")
-                    .font(Logbook.figures(15, .bold))
-                    .foregroundStyle(streak.days > 0 ? Logbook.paper : Logbook.inkSoft)
-            }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .background(streak.days > 0 ? (streak.doneToday ? Logbook.seafoam : Logbook.ropeDeep) : Logbook.paperDeep, in: Capsule())
-            .overlay { Capsule().strokeBorder(Logbook.ink, lineWidth: 2) }
-            Text(streak.line)
-                .font(Logbook.text(14, .medium))
-                .foregroundStyle(streak.needsToday ? Logbook.ropeDeep : Logbook.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
