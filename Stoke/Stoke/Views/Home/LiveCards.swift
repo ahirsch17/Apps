@@ -135,7 +135,7 @@ struct LiveSessionCard: View {
 
             zoneScale
 
-            if let warmUp, !waiting {
+            if let warmUp, !waiting, summary.pointsPerMinute <= 0.05 {
                 meter("Warming up", "\(warmUp.bpmToGo) bpm to Easy", fraction: warmUp.fraction, tint: Logbook.seafoam)
             }
 
@@ -150,7 +150,7 @@ struct LiveSessionCard: View {
                             .font(Logbook.figures(15))
                             .foregroundStyle(Logbook.ink)
                     } else {
-                        Text(waiting ? "waiting for heart rate" : "starts at a brisk walk")
+                        Text(waiting ? "waiting for heart rate" : "starts once your heart rate rises")
                             .font(Logbook.note(15))
                             .foregroundStyle(Logbook.inkSoft)
                     }

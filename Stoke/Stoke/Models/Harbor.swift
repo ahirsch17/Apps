@@ -512,7 +512,9 @@ struct HarborState: Equatable {
     }
 
     /// Plank cost by position. Shared by every founder so the same effort finishes the same number of builds.
-    private static let planCosts = [12, 16, 20, 24, 28, 32, 40, 44, 48, 52, 60]
+    /// The first two repairs stay cheap, so the first workouts finish something. After that each repair asks more,
+    /// and mending the village lasts through the first several weeks instead of the first two.
+    private static let planCosts = [12, 16, 28, 40, 56, 72, 88, 104, 120, 136, 156]
     /// Each new place asks a little more than the last.
     private static let firstPlaceCost = 64
     private static let placeCostStep = 6
@@ -595,10 +597,11 @@ struct HarborState: Equatable {
 
     private static func landmarkOrder(for founder: HarborFounder?) -> [HarborLandmark.Kind] {
         switch founder {
-        case nil: [.lighthouse, .watchtower, .boatyard, .marketHall, .smokehouse, .harborWall, .windmill, .bellTower, .townSquare, .bridge]
-        case .fisher: [.lighthouse, .boatyard, .smokehouse, .marketHall, .watchtower, .harborWall, .windmill, .bellTower, .townSquare, .bridge]
-        case .builder: [.harborWall, .lighthouse, .bellTower, .townSquare, .bridge, .watchtower, .boatyard, .marketHall, .smokehouse, .windmill]
-        case .ranger: [.watchtower, .lighthouse, .windmill, .smokehouse, .boatyard, .marketHall, .harborWall, .bellTower, .townSquare, .bridge]
+        // The skyline pieces wait until the village has had a few weeks. Early goals still raise something to see.
+        case nil: [.watchtower, .boatyard, .marketHall, .smokehouse, .windmill, .lighthouse, .harborWall, .bellTower, .townSquare, .bridge]
+        case .fisher: [.boatyard, .smokehouse, .marketHall, .watchtower, .windmill, .lighthouse, .harborWall, .bellTower, .townSquare, .bridge]
+        case .builder: [.boatyard, .marketHall, .watchtower, .smokehouse, .harborWall, .lighthouse, .bellTower, .townSquare, .bridge, .windmill]
+        case .ranger: [.watchtower, .windmill, .smokehouse, .boatyard, .marketHall, .lighthouse, .harborWall, .bellTower, .townSquare, .bridge]
         }
     }
 

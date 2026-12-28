@@ -51,8 +51,8 @@ final class HarborTests: XCTestCase {
     }
 
     func testHutsBringVillagersAndBoatsAreCounted() {
-        // Through the rowboat: pier, net rack, first hut, rowboat = 72 planks.
-        let h = harbor([], current: 72)
+        // Through the rowboat: pier, net rack, first hut, rowboat = 96 planks.
+        let h = harbor([], current: 96)
         XCTAssertEqual(h.homes, 1)
         XCTAssertEqual(h.boats, 1)
         XCTAssertEqual(h.villagers, HarborState.villagersAtStart + 2)
@@ -70,9 +70,9 @@ final class HarborTests: XCTestCase {
     func testEachGoalWeekRaisesTheNextLandmark() {
         let weeks = [HarborWeek(points: 60, met: true), HarborWeek(points: 110, met: true)]
         let h = harbor(weeks, current: 120, met: true)
-        XCTAssertEqual(h.landmarks.map(\.name), ["Lighthouse", "Watchtower", "Boatyard"])
+        XCTAssertEqual(h.landmarks.map(\.name), ["Watchtower", "Boatyard", "Market hall"])
         XCTAssertTrue(h.thisWeekLandmarkBuilt)
-        XCTAssertEqual(h.nextLandmark.name, "Market hall")
+        XCTAssertEqual(h.nextLandmark.name, "Smokehouse")
     }
 
     func testLandmarksNeverRunOutAndAreAllNamed() {
@@ -195,7 +195,7 @@ final class HarborTests: XCTestCase {
             XCTAssertEqual(start.landStage, 0)
 
             let spots = Dictionary(uniqueKeysWithValues: ruins(start).map { ($0.id, $0.position) })
-            let done = HarborLayout.make(state(376))
+            let done = HarborLayout.make(state(828))
             XCTAssertEqual(done.repairs, HarborState.repairCount)
             XCTAssertFalse(done.placements.contains { if case .ruin = $0.item { return true }; return false }, "Nothing's left broken.")
             for index in 1..<HarborState.repairCount {
@@ -207,7 +207,7 @@ final class HarborTests: XCTestCase {
 
     func testRuinsOnlyEverGoAway() {
         var last = Int.max, stage = 0, repairs = 0
-        for points in stride(from: 0.0, through: 3000, by: 12) {
+        for points in stride(from: 0.0, through: 4500, by: 12) {
             let layout = HarborLayout.make(harbor([], current: points))
             XCTAssertLessThanOrEqual(ruins(layout).count, last)
             XCTAssertGreaterThanOrEqual(layout.landStage, stage)
@@ -240,12 +240,12 @@ final class HarborTests: XCTestCase {
     }
 
     func testTheFinishedLineSaysWhoItHelped() {
-        // Pier 12, net rack 16, first hut 20.
+        // Pier 12, net rack 16, first hut 28.
         XCTAssertNil(harbor([]).finishedLine)
         XCTAssertEqual(harbor([], current: 12).finishedLine, "Fishing pier repaired.")
-        XCTAssertEqual(harbor([], current: 48).finishedLine, "First hut repaired. 2 people moved in.")
-        XCTAssertEqual(harbor([], current: 132).finishedLine, "Second hut repaired. 2 people moved in. The island grew: room for gardens outside the wall.")
-        XCTAssertEqual(harbor([], current: 376).finishedLine, "Sailboat repaired. The whole village is mended. Next: the orchard. The island grew: a third ring of plots.")
+        XCTAssertEqual(harbor([], current: 56).finishedLine, "First hut repaired. 2 people moved in.")
+        XCTAssertEqual(harbor([], current: 224).finishedLine, "Second hut repaired. 2 people moved in. The island grew: room for gardens outside the wall.")
+        XCTAssertEqual(harbor([], current: 828).finishedLine, "Sailboat repaired. The whole village is mended. Next: the orchard. The island grew: a third ring of plots.")
     }
 
     func testAFriendsHarborIsDrawnFromCounts() {

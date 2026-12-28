@@ -20,7 +20,7 @@ Swift, SwiftUI, SwiftData, HealthKit, WatchConnectivity, Core Bluetooth, Reality
 
 | Area | Behavior |
 |---|---|
-| Points | Easy effort earns 1 point a minute, tempo 2, and brisk or harder 3. Zones use heart-rate reserve when a resting heart rate is available. |
+| Points | A walk earns 1 point a minute once heart rate rises. Easy effort also earns 1, tempo 2, and brisk or harder 3. Zones use heart-rate reserve when a resting heart rate is available. |
 | Workouts | Recorded strength and cardio workouts get a minimum credit when heart rate is low or missing. |
 | Weeks | Sunday to Saturday. A short first week is prorated, but never below half a full week. |
 | Goals | Goals rise gradually after met weeks and ease after missed ones, settling near 90% of a typical recent week. Weeks with no Health data are paused. |
@@ -65,7 +65,7 @@ xcodebuild test -project Stoke.xcodeproj -scheme Stoke \
   -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO
 ```
 
-The suite has 446 tests. `StokeTests/Support/SimulatedWorld.swift` runs the real `ProgramStore` and SwiftData code against a fake Apple Health and a controllable clock, so months of use take minutes to test. The suite covers scoring, goal changes, late syncs, persistence and recovery, live-session dropouts, Bluetooth band behavior, island growth, and a seeded chaos simulation.
+The suite has 448 tests. `StokeTests/Support/SimulatedWorld.swift` runs the real `ProgramStore` and SwiftData code against a fake Apple Health and a controllable clock, so months of use take minutes to test. The suite covers scoring, goal changes, late syncs, persistence and recovery, live-session dropouts, Bluetooth band behavior, island growth, and a seeded chaos simulation.
 
 ## Demo mode
 

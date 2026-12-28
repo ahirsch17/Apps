@@ -178,9 +178,9 @@ enum Effort {
     static let veryHard = 175.0
     /// Past the sensor ceiling (about 198 bpm for this profile): a glitch, worth nothing.
     static let glitch = 205.0
-    /// Resting-ish: below the warm-up band, worth nothing.
+    /// Resting-ish: below the walk band, worth nothing.
     static let resting = 80.0
-    /// What a lifting set between rests looks like: under the easy zone.
+    /// What a lifting set between rests looks like: heart rate up, still under the easy zone.
     static let lifting = 100.0
 }
 

@@ -16,12 +16,15 @@ struct HeartRateZones: Equatable {
     let zone2: ClosedRange<Double>
     let zone3: ClosedRange<Double>
     let zone4: ClosedRange<Double>
-    /// Where moderate effort starts, like a brisk walk (40% of reserve). Nil without a resting heart rate, when the
-    /// easy zone already starts about there.
+    /// Where a walk starts to count: heart rate clearly up from rest, before the easy zone.
+    /// With a resting heart rate that's 20% of reserve. Without one, about 52% of estimated max.
     var moderateFrom: Double? = nil
 
-    /// Clearly exercising, even if it's only the warm-up.
+    /// Clearly exercising, even if it's only a walk.
     var effortBpm: Double { moderateFrom ?? zone2.lowerBound - 8 }
+
+    /// The heart rate a reading needs before its minutes can count as effort.
+    var effortFloor: Double { moderateFrom ?? zone2.lowerBound }
 
     /// Display alias for settings / copy.
     var maxHR: Double { estimatedMaxHR }
@@ -61,11 +64,11 @@ struct HeartRateZones: Equatable {
                 zone2: bpm(forHRRFraction: 0.60)...bpm(forHRRFraction: 0.70),
                 zone3: bpm(forHRRFraction: 0.70)...bpm(forHRRFraction: 0.80),
                 zone4: bpm(forHRRFraction: 0.80)...bpm(forHRRFraction: 0.90),
-                moderateFrom: bpm(forHRRFraction: 0.40)
+                moderateFrom: bpm(forHRRFraction: 0.20)
             )
         }
 
-        return HeartRateZones(
+        var estimated = HeartRateZones(
             estimatedMaxHR: maxHR,
             restingHeartRate: nil,
             model: .maxHeartRatePercentEstimate,
@@ -73,6 +76,8 @@ struct HeartRateZones: Equatable {
             zone3: (maxHR * 0.70)...(maxHR * 0.80),
             zone4: (maxHR * 0.80)...(maxHR * 0.90)
         )
+        estimated.moderateFrom = maxHR * 0.52
+        return estimated
     }
 
     func pointsPerMinute(for bpm: Double) -> Double {
@@ -94,8 +99,10 @@ struct HeartRateZones: Equatable {
         let rTempo: Double = 2
         let rBrisk: Double = 3
         let rHard: Double = 3
-        // Health guidelines count two moderate minutes as one vigorous minute.
-        let rWarm: Double = moderateFrom == nil ? 0.2 : 0.5
+        // A walk that has raised heart rate earns a point a minute, the same as an easy minute.
+        // Ten minutes then brings the day's animal and nearly finishes the first repair.
+        // Tempo and brisk still pay more, so going harder keeps earning more.
+        let rWarm: Double = 1
 
         let warmUpper = z2L - bw
         let warmLower = warmUpper - HeartRateZonePolicy.warmupBandWidthBpm
@@ -169,7 +176,7 @@ struct HeartRateZones: Equatable {
 
         return [
             // Same names as the live screen.
-            ("Warm", warmRange, moderateFrom == nil ? "1 every 5 min" : "1 every 2 min"),
+            ("Warm", warmRange, "1 a minute"),
             ("Easy", "\(Int(zone2.lowerBound))-\(Int(zone2.upperBound))", "1 a minute"),
             ("Tempo", "\(Int(zone3.lowerBound))-\(Int(zone3.upperBound))", "2 a minute"),
             ("Brisk", "\(Int(zone4.lowerBound))-\(Int(zone4.upperBound))", "3 a minute"),

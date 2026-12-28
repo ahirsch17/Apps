@@ -131,7 +131,7 @@ struct LiveSessionView: View {
     @ViewBuilder private var progress: some View {
         if manager.bpm == nil {
             row("Finding your heart rate", "", fraction: 0, tint: .gray)
-        } else if let warmUp = manager.warmUp {
+        } else if let warmUp = manager.warmUp, (manager.summary?.pointsPerMinute ?? 0) <= 0.05 {
             row("Warming up", "\(warmUp.bpmToGo) to Easy", fraction: warmUp.fraction, tint: sea)
         } else if let summary = manager.summary {
             let done = summary.sessionPoints - summary.sessionPoints.rounded(.down)

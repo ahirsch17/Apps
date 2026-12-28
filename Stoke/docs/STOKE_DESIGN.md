@@ -91,7 +91,7 @@ Effort → crewed boats → fish → food first, spare traded for planks → hom
 
 ### The fortress (`HarborFortress.swift`)
 - It stands in the middle of the island and it's the player's own: one building, eight levels, wood to stone to towers to gold. Each level is a different building, taller than the last, never the old one with a new roof.
-- Every point the island earns raises it. 30 points for the first level, 5,000 for the last. Each climb is longer than the one before.
+- Every point the island earns raises it. 40 points for the first level, 8,000 for the last. Each climb is longer than the one before. At an ordinary week the stone walls come around week six, and the crown near a year.
 - A new level waits until the player is there. The camera flies in, the old one shakes apart, the new one slams down, then a card says what it is and what's next.
 - Only the last level watched is saved (`harbor.fortressRevealed`), and it's a floor: a correction to the points never takes a level back.
 - With Reduce Motion on, it changes in place.
@@ -102,7 +102,7 @@ Effort → crewed boats → fish → food first, spare traded for planks → hom
 - The weekly goal fits the person (`WeekProgression`). Raises stop at 90% of the middle of the last four full weeks. Two weeks in a row beaten by 30% raise it 15% a week until it catches up. After a miss it eases toward the same 90%, by at most 15% a week, once there are three full weeks to go by. Weeks with no points don't count as usual.
 - Misses never ease a goal below 75, the vigorous minutes health guidelines ask for, unless it started lower.
 - The starting goal leans on real Health data, rest days included (`OnboardingCalibrator`).
-- A brisk walk earns half a point a minute, from 40% of heart rate reserve, when the resting heart rate is known. Outside a workout each reading counts for a minute at most.
+- A walk earns a point a minute once heart rate is clearly up: from 20% of heart rate reserve when the resting heart rate is known, and from about 52% of estimated max when it is not. Ten minutes brings the day's animal. Outside a workout a lone reading counts for a minute at most; readings that stay up count the time between them. A recorded walk with thin heart rate is credited the same way.
 - A quarter, half and three quarters of the goal each get a small moment, on the phone and the Watch. No chests for these: a goal raised midweek would take them back.
 - The stretch goal is one and a half times the weekly goal. Past the weekly goal there's a bonus chest every half goal (`GoalMarks`), up to ten.
 - The first week's goal is never less than half a full week, however late in the week someone signs up.
@@ -112,6 +112,7 @@ Effort → crewed boats → fish → food first, spare traded for planks → hom
 
 ### Something new for months (`HarborChapters.swift`)
 - **Every day:** a new animal waits at the shore. Ten points or a lift that day and it moves in for good. A rest day costs nothing; it waits. 24 kinds, three coats, then six things to wear: 216 before one repeats.
+- **The first weeks:** the pier and the next repair stay cheap, so the first workouts finish something. The other repairs climb in cost, and mending the village lasts several weeks. The lighthouse and the harbor wall wait until then.
 - **Every few weeks:** after the 11 repairs, a new place with four buildings of its own and its own roofs. 12 places. At the usual goal that's about a year; at 300 points a week, about nine months.
 - **Every four weekly goals:** one part at a time, a wonder goes up. 12 of them, after the ordinary landmarks.
 - **Every season:** snow, blossom, high summer, turning leaves, by the date and the hemisphere.

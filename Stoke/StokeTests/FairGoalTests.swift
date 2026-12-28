@@ -99,20 +99,42 @@ final class FairGoalTests: XCTestCase {
 
     // MARK: Walking
 
-    func testABriskWalkCountsHalf() {
+    func testAWalkThatRaisesHeartRateEarnsAPointAMinute() {
         let zones = HeartRateZones.compute(age: 35, gender: .woman, restingHeartRate: 62)
-        XCTAssertEqual(zones.pointsPerMinute(for: 118), 0.5, accuracy: 0.001)
-        XCTAssertEqual(zones.pointsPerMinute(for: 95), 0)
+        XCTAssertEqual(zones.pointsPerMinute(for: 118), 1, accuracy: 0.001)
+        XCTAssertEqual(zones.pointsPerMinute(for: 95), 1, accuracy: 0.001, "Heart rate up a bit on a walk.")
+        XCTAssertEqual(zones.pointsPerMinute(for: 72), 0, accuracy: 0.001)
         let start = Cal.date(2026, 1, 5, hour: 9)
-        func walk(every seconds: Double) -> Double {
-            let readings = (0..<Int(3600 / seconds)).map { k in
+        func walk(bpm: Double, minutes: Int, every seconds: Double) -> Double {
+            let count = Int(Double(minutes) * 60 / seconds)
+            let readings = (0...count).map { k in
                 let at = start.addingTimeInterval(Double(k) * seconds)
-                return HeartRateReading(bpm: 118, start: at, end: at.addingTimeInterval(seconds))
+                return HeartRateReading(bpm: bpm, start: at, end: k == count ? at : at.addingTimeInterval(seconds))
             }
             return HeartRateScoring.score(readings, zones: zones).points
         }
-        XCTAssertEqual(walk(every: 5), 30, accuracy: 0.1, "An hour's walk in a workout.")
-        XCTAssertEqual(walk(every: 300), 6, accuracy: 0.1, "Background readings only vouch for a minute each.")
+        XCTAssertEqual(walk(bpm: 105, minutes: 10, every: 5), 10, accuracy: 0.1, "Ten minutes on the treadmill.")
+        XCTAssertGreaterThanOrEqual(walk(bpm: 105, minutes: 10, every: 5), HarborAnimal.pointsToStay)
+        XCTAssertGreaterThanOrEqual(walk(bpm: 105, minutes: 10, every: 5), ShipwreckCamp.thresholds[.campfire] ?? 3)
+        XCTAssertEqual(walk(bpm: 118, minutes: 60, every: 5), 60, accuracy: 0.1, "An hour's walk in a workout.")
+        XCTAssertEqual(walk(bpm: 118, minutes: 60, every: 300), 60, accuracy: 0.1, "Readings that stay up count the walk between them.")
+        let lone = HeartRateReading(bpm: 118, start: start, end: start.addingTimeInterval(5 * 60))
+        XCTAssertEqual(HeartRateScoring.score([lone], zones: zones).points, 1, accuracy: 0.01, "One reading still vouches for a minute.")
+    }
+
+    func testALessAthleticWalkStillShowsProgress() {
+        // Resting heart rate high, reserve small: a walk lifts the rate only into the 90s and 100s.
+        let zones = HeartRateZones.compute(age: 60, gender: .woman, restingHeartRate: 80)
+        XCTAssertEqual(zones.pointsPerMinute(for: 100), 1, accuracy: 0.001)
+        XCTAssertEqual(zones.pointsPerMinute(for: 88), 0, accuracy: 0.001)
+        let start = Cal.date(2026, 1, 5, hour: 9)
+        let readings = (0...120).map { k -> HeartRateReading in
+            let at = start.addingTimeInterval(Double(k) * 5)
+            return HeartRateReading(bpm: 100, start: at, end: at.addingTimeInterval(5))
+        }
+        let points = HeartRateScoring.score(readings, zones: zones).points
+        XCTAssertEqual(points, 10, accuracy: 0.1)
+        XCTAssertGreaterThanOrEqual(points, HarborAnimal.pointsToStay)
     }
 
     func testTheRateNeverDropsAsEffortRises() {

@@ -149,8 +149,9 @@ extension StrengthSession {
 enum CardioEffortCredit {
     static let minimumMinutes = 8.0
     static let creditedMinutesCap = 60.0
-    /// Slightly under easy-zone continuous HR so floors never outpace a real HR stream of the same length.
-    static let pointsPerMinute = 0.75
+    /// A recorded walk earns a point a minute when heart rate is thin, the same as the walk itself.
+    /// A real stream that earned more still wins.
+    static let pointsPerMinute = 1.0
 
     /// Garmin sends Apple Health only the highest and lowest heart rate of a recorded activity. That's still evidence of
     /// how hard it was, so it sets the rate, up to tempo, and for longer than a workout with nothing to go by.

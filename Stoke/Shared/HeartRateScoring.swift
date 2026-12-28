@@ -81,19 +81,27 @@ enum HeartRateScoring {
         guard index + 1 < samples.count else { return 0 }
         let gap = samples[index + 1].start.timeIntervalSince(samples[index].start) / 60
         guard gap > maxSampleMinutes, gap <= longestBridgeMinutes else { return 0 }
-        let effort = zones.zone2.lowerBound...max(zones.ceilingBpm, zones.zone2.lowerBound)
+        let effort = zones.effortFloor...max(zones.ceilingBpm, zones.effortFloor)
         guard effort.contains(samples[index].bpm), effort.contains(samples[index + 1].bpm) else { return 0 }
         return gap - maxSampleMinutes
     }
 
-    /// What sample `index` earned. Below the easy zone a sample speaks for one minute at most: away from a workout the
-    /// Watch only looks every few minutes, and one flight of stairs shouldn't score like a five-minute walk.
+    /// What sample `index` earned. Below the easy zone a lone reading speaks for one minute at most: away from a
+    /// workout the Watch only looks every few minutes, and one flight of stairs shouldn't score like a five-minute walk.
+    /// When the next reading is still up, the walk kept going, so the time between them counts.
     static func points(forSampleAt index: Int, in samples: [HeartRateReading], zones: HeartRateZones) -> Double {
         let bpm = samples[index].bpm, duration = minutes(forSampleAt: index, in: samples)
-        let own = zones.pointsPerMinute(for: bpm) * (bpm < zones.zone2.lowerBound ? min(duration, 1) : duration)
+        let own = zones.pointsPerMinute(for: bpm) * countedMinutes(forSampleAt: index, in: samples, zones: zones, duration: duration)
         let bridged = bridgedMinutes(after: index, in: samples, zones: zones)
         guard bridged > 0 else { return own }
         return own + bridged * zones.pointsPerMinute(for: min(bpm, samples[index + 1].bpm))
+    }
+
+    private static func countedMinutes(forSampleAt index: Int, in samples: [HeartRateReading], zones: HeartRateZones, duration: Double) -> Double {
+        let bpm = samples[index].bpm
+        if bpm >= zones.zone2.lowerBound { return duration }
+        let nextStillUp = index + 1 < samples.count && samples[index + 1].bpm >= zones.effortFloor
+        return nextStillUp && bpm >= zones.effortFloor ? duration : min(duration, 1)
     }
 
     static func median(_ values: [Double]) -> Double? {

@@ -26,8 +26,8 @@ final class HarborRewardsTests: XCTestCase {
 
     func testFounderBiasesMatchTheirPitch() {
         XCTAssertEqual(HarborState.project(at: 1, founder: .fisher).kind, .rowboat, "The fisher puts boats in the water first.")
-        XCTAssertEqual(HarborState.landmark(at: 0, founder: .builder).kind, .harborWall, "The builder raises walls early.")
-        XCTAssertEqual(HarborState.landmark(at: 1, founder: .builder).kind, .lighthouse)
+        XCTAssertEqual(HarborState.landmark(at: 0, founder: .builder).kind, .boatyard, "The builder's first landmark is a yard, not the skyline.")
+        XCTAssertEqual(HarborState.landmark(at: 4, founder: .builder).kind, .harborWall, "The walls come after a few goal weeks.")
         XCTAssertEqual(HarborState.landmark(at: 0, founder: .ranger).kind, .watchtower, "The ranger's first landmark watches for sharks.")
         XCTAssertEqual(HarborState.project(at: 2, founder: .ranger).name, "Treehouse")
 

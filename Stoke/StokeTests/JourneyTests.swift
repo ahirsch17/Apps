@@ -190,10 +190,10 @@ final class JourneyTests: XCTestCase {
         await world.playDay(.tempo(50))
         let harbor = world.store.harbor
         XCTAssertEqual(harbor.planksFromEffort, 160)
-        // Pier 12 + net rack 16 + hut 20 + rowboat 24 + drying racks 28 + hut 32 = 132; 28 into the fishing boat.
-        XCTAssertEqual(harbor.completedProjects.map(\.name), ["Fishing pier", "Net rack", "First hut", "Rowboat", "Drying racks", "Second hut"])
-        XCTAssertEqual(harbor.currentProject.name, "Fishing boat")
-        XCTAssertEqual(harbor.currentPlanks, 28 + harbor.duplicatePlanks, "Duplicates from chests add their planks on top.")
+        // Pier 12 + net rack 16 + hut 28 + rowboat 40 + drying racks 56 = 152; 8 into the second hut.
+        XCTAssertEqual(harbor.completedProjects.map(\.name), ["Fishing pier", "Net rack", "First hut", "Rowboat", "Drying racks"])
+        XCTAssertEqual(harbor.currentProject.name, "Second hut")
+        XCTAssertEqual(harbor.currentPlanks, 8 + harbor.duplicatePlanks, "Duplicates from chests add their planks on top.")
         XCTAssertEqual(harbor.boats, 1)
     }
 

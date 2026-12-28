@@ -140,6 +140,7 @@
 		C2E76ECCC42C7A4CA904BDA6 /* IslandCamp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 386ADA0E00FE70D6B348570D /* IslandCamp.swift */; };
 		C3F7F9D7E227AFBF85A11267 /* LilitaOne-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D73F230BD11D55923566194D /* LilitaOne-Regular.ttf */; };
 		C736191E0758765538B62BA3 /* HeartRateZones.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A15652A5240152AF73C9CD3 /* HeartRateZones.swift */; };
+		C9515076FBA3071D77BE57E8 /* PacingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27F5F2BBEBDA9CCC10630A01 /* PacingTests.swift */; };
 		CB7851AACE9621D45C788569 /* FamilyModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ABAD604B328EF3E618E6D0C /* FamilyModel.swift */; };
 		CBB5A2FE8183E979EE75CAF3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C1B0ACC4684F8A2376A84FFD /* PrivacyInfo.xcprivacy */; };
 		CC4AD3D69191BF56A169D727 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E8C25473C6822683DBBBC6B8 /* Assets.xcassets */; };
@@ -228,6 +229,7 @@
 		21CBA7879311447EE4910A94 /* WeekProgressionPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekProgressionPolicyTests.swift; sourceTree = "<group>"; };
 		25431B1DAB9E295BDA4AF568 /* HealthDevice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthDevice.swift; sourceTree = "<group>"; };
 		276FAD158B219F83E07C57CB /* HarborModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarborModels.swift; sourceTree = "<group>"; };
+		27F5F2BBEBDA9CCC10630A01 /* PacingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacingTests.swift; sourceTree = "<group>"; };
 		290CD6397B26318F2E52D563 /* HarborPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarborPicture.swift; sourceTree = "<group>"; };
 		2A15652A5240152AF73C9CD3 /* HeartRateZones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartRateZones.swift; sourceTree = "<group>"; };
 		2AB2E5452EE083537F14A9C5 /* GamificationViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamificationViews.swift; sourceTree = "<group>"; };
@@ -539,6 +541,7 @@
 				7B90EE53A8FB4E21B04C47E4 /* LivePerformanceTests.swift */,
 				DA79D613D119DF71DE2E9DE3 /* LiveSessionRobustnessTests.swift */,
 				68A232E28CA816C68D66ABCF /* LongGameTests.swift */,
+				27F5F2BBEBDA9CCC10630A01 /* PacingTests.swift */,
 				94995C3A04B48B90AF893C8C /* PersistenceTests.swift */,
 				CF3F31A456821D401081E80B /* ReleaseReadinessTests.swift */,
 				64A40B7D11608E359A6D3200 /* ResilienceTests.swift */,
@@ -1032,6 +1035,7 @@
 				0FEA6B5F51F06282CE40C797 /* LivePerformanceTests.swift in Sources */,
 				9166CD69583C41D1E933D2A4 /* LiveSessionRobustnessTests.swift in Sources */,
 				F8A4143BCDCDA1228FA22B6A /* LongGameTests.swift in Sources */,
+				C9515076FBA3071D77BE57E8 /* PacingTests.swift in Sources */,
 				2F13434C1574588702A0E1FA /* PersistenceTests.swift in Sources */,
 				6C5D87B58624FC7A2D088548 /* ReleaseReadinessTests.swift in Sources */,
 				7A4388199FE4F32A93A65403 /* ResilienceTests.swift in Sources */,
@@ -1100,7 +1104,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -1254,7 +1258,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

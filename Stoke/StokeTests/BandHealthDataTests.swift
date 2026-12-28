@@ -37,12 +37,12 @@ final class BandHealthDataTests: XCTestCase {
     func testAnEasyGarminWalkIsNotScoredLikeARun() {
         let walk = points([reading(80, 0), reading(112, 45)], cardio: [workout(0, 45)])
         let run = points([reading(95, 0), reading(160, 45)], cardio: [workout(0, 45)])
-        XCTAssertLessThan(walk, 45)
+        XCTAssertEqual(walk, 45, accuracy: 2, "An easy walk earns about a point a minute.")
         XCTAssertGreaterThan(run, walk * 1.8)
     }
 
     func testAGarminWorkoutWithNoHeartRateStillCounts() {
-        XCTAssertEqual(points([], cardio: [workout(0, 40)]), 30, accuracy: 0.01)
+        XCTAssertEqual(points([], cardio: [workout(0, 40)]), 40, accuracy: 0.01)
     }
 
     func testAnEstimateNeverBeatsRealHeartRate() {

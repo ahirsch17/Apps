@@ -172,11 +172,16 @@ final class HarborEconomyTests: XCTestCase {
             XCTAssertLessThan(dry.economy.pointsToReopen, Int(Double(goal) * 0.6), "\(goal)")
             func shut(_ state: HarborState) -> Int { HarborLayout.make(state).placements.filter(\.closed).count }
             XCTAssertGreaterThan(shut(dry), 0)
-            var last = shut(dry)
+            let dryLayout = HarborLayout.make(dry)
+            var standing = Set(dryLayout.placements.map(\.id))
+            var shutIDs = Set(dryLayout.placements.filter(\.closed).map(\.id))
             for points in stride(from: 1.0, through: Double(goal), by: 1) {
-                let now = shut(village(shares, goal: goal, now: points))
-                XCTAssertLessThanOrEqual(now, last, "\(goal) at \(points)")
-                last = now
+                let layout = HarborLayout.make(village(shares, goal: goal, now: points))
+                let now = Set(layout.placements.filter(\.closed).map(\.id))
+                // A workshop finished while the stores are dry may board on the day it lands. One already open stays open.
+                XCTAssertTrue(now.intersection(standing).isSubset(of: shutIDs), "\(goal) at \(points)")
+                standing.formUnion(layout.placements.map(\.id))
+                shutIDs = now
             }
             XCTAssertEqual(shut(village(shares, goal: goal, now: Double(dry.economy.pointsToReopen + 1))), 0, "\(goal): the number shown is the number it takes")
             XCTAssertEqual(shut(village(shares, goal: goal, now: 1, met: true)), 0)

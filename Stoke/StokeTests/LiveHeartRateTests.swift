@@ -112,8 +112,8 @@ final class LiveHeartRateTests: XCTestCase {
         XCTAssertNil(world.store.pendingLandmarkReveal)
         await world.streamLive(minutes: 52, bpm: Effort.tempo, everySeconds: 10, tickSeconds: 60)
         XCTAssertGreaterThanOrEqual(world.store.weekPoints, Double(world.store.periodTarget))
-        XCTAssertEqual(world.store.harbor.landmarks.map(\.name), ["Lighthouse"])
-        XCTAssertEqual(world.store.pendingLandmarkReveal?.name, "Lighthouse", "Home opens the reveal.")
+        XCTAssertEqual(world.store.harbor.landmarks.map(\.name), ["Watchtower"])
+        XCTAssertEqual(world.store.pendingLandmarkReveal?.name, "Watchtower", "Home opens the reveal.")
 
         world.store.markLandmarksRevealed()
         XCTAssertNil(world.store.pendingLandmarkReveal)

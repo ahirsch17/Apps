@@ -13,7 +13,7 @@ final class FortressTests: XCTestCase {
         let points = HarborFortress.levels.map(\.points)
         let climbs = zip(points, [0] + points).map { $0 - $1 }
         for (a, b) in zip(climbs, climbs.dropFirst()) { XCTAssertGreaterThan(b, a) }
-        XCTAssertEqual(HarborFortress.level(for: 29.9), 0)
+        XCTAssertEqual(HarborFortress.level(for: 39.9), 0)
         for (k, need) in points.enumerated() {
             XCTAssertEqual(HarborFortress.level(for: need), k + 1)
             XCTAssertEqual(HarborFortress.level(for: need - 0.1), k)
@@ -21,14 +21,14 @@ final class FortressTests: XCTestCase {
     }
 
     func testProgressAlwaysPointsAtTheNextLevel() {
-        for p in stride(from: 0.0, through: 6000, by: 7) {
+        for p in stride(from: 0.0, through: 9000, by: 11) {
             let fortress = HarborFortress(points: p)
             XCTAssertTrue((0...1).contains(fortress.fraction))
             if let next = fortress.next {
                 XCTAssertGreaterThan(fortress.pointsToGo, 0)
                 XCTAssertGreaterThanOrEqual(p + Double(fortress.pointsToGo), next.points)
             } else {
-                XCTAssertGreaterThanOrEqual(p, 5000)
+                XCTAssertGreaterThanOrEqual(p, 8000)
                 XCTAssertEqual(fortress.fraction, 1)
             }
         }
@@ -45,8 +45,8 @@ final class FortressTests: XCTestCase {
     func testTheWeekLogRaisesIt() {
         let harbor = HarborState.compute(closedWeeks: (0..<5).map { week(150, $0) }, currentWeekPoints: 60, currentWeekMet: false)
         XCTAssertEqual(harbor.fortress.points, 810, accuracy: 0.01)
-        XCTAssertEqual(harbor.fortress.current?.name, "Stone keep")
-        XCTAssertTrue(harbor.milestones(weekPoints: 60, target: 100, limit: 60).contains { $0.name == "Fortress: citadel" && abs($0.at - 650) < 0.01 })
+        XCTAssertEqual(harbor.fortress.current?.name, "Timber fort")
+        XCTAssertTrue(harbor.milestones(weekPoints: 60, target: 100, limit: 60).contains { $0.name == "Fortress: stone hall" && abs($0.at - 90) < 0.01 })
     }
 
     // MARK: Watching it land
@@ -75,7 +75,7 @@ final class FortressTests: XCTestCase {
         for _ in 0..<6 { await world.playWeek([.tempo(40), nil, .easy(30), nil, .tempo(40), nil, nil]) }
         await world.openApp()
         let level = world.store.harbor.fortress.level
-        XCTAssertGreaterThanOrEqual(level, 4)
+        XCTAssertGreaterThanOrEqual(level, 2)
         XCTAssertEqual(world.store.islandOnShow.fortress.shown, 0)
         world.store.markFortressRevealed()
         XCTAssertEqual(world.store.islandOnShow.fortress.shown, level)

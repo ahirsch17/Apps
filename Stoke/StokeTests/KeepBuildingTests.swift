@@ -35,7 +35,7 @@ final class KeepBuildingTests: XCTestCase {
         XCTAssertTrue(world.store.goalMetThisWeek)
         XCTAssertFalse(today.isCampStage)
         XCTAssertEqual(today.planksFromEffort, Int(points) - 12)
-        XCTAssertGreaterThanOrEqual(today.completedProjects.count, 5)
+        XCTAssertGreaterThanOrEqual(today.completedProjects.count, 4)
 
         // Sunday: first the week waits to close, then it closes. Nothing shown on Saturday may shrink either way.
         world.clock.now = Cal.date(2026, 12, 27, hour: 9)

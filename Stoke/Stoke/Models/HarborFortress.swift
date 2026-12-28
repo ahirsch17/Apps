@@ -9,17 +9,17 @@ struct HarborFortress: Equatable {
         let points: Double
     }
 
-    /// The first two come in week one. After that each is a longer climb than the last: at an ordinary 140 points a
-    /// week the citadel is about ten weeks in, and the last level most of a year.
+    /// The hall comes in the first week. After that each level is a longer climb than the last: at an ordinary
+    /// 140 points a week the stone walls arrive around week six, the citadel a few months in, and the crown near a year.
     static let levels: [Level] = [
-        Level(name: "Timber hall", line: "Four walls, a roof and a fire. It's a start.", points: 30),
-        Level(name: "Timber fort", line: "A second floor, and sharpened logs all the way round.", points: 150),
-        Level(name: "Stone hall", line: "Built to outlast every storm.", points: 400),
-        Level(name: "Stone keep", line: "High walls, two gate towers, and a view of the whole bay.", points: 800),
-        Level(name: "Citadel", line: "Five towers. Ships see it before they see the island.", points: 1400),
-        Level(name: "High citadel", line: "Taller towers and turrets, under blue roofs.", points: 2200),
-        Level(name: "Golden citadel", line: "Every roof is gold.", points: 3400),
-        Level(name: "Crowned citadel", line: "White walls, a crown of gold, and a light that never goes out.", points: 5000),
+        Level(name: "Timber hall", line: "Four walls, a roof and a fire. It's a start.", points: 40),
+        Level(name: "Timber fort", line: "A second floor, and sharpened logs all the way round.", points: 220),
+        Level(name: "Stone hall", line: "Built to outlast every storm.", points: 840),
+        Level(name: "Stone keep", line: "High walls, two gate towers, and a view of the whole bay.", points: 1500),
+        Level(name: "Citadel", line: "Five towers. Ships see it before they see the island.", points: 2600),
+        Level(name: "High citadel", line: "Taller towers and turrets, under blue roofs.", points: 4000),
+        Level(name: "Golden citadel", line: "Every roof is gold.", points: 5800),
+        Level(name: "Crowned citadel", line: "White walls, a crown of gold, and a light that never goes out.", points: 8000),
     ]
 
     var points = 0.0

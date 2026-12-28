@@ -43,7 +43,7 @@ final class LongGameTests: XCTestCase {
         }
     }
 
-    /// The first builds cost what they always did, so nobody already playing loses one.
+    /// Costs only ever rise. An update that changes them keeps whatever the island already showed.
     func testCostsAddUpAndNeverFall() {
         var total = 0
         for index in 0..<600 {

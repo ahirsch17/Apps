@@ -84,7 +84,8 @@ final class StrengthAndIntensityTests: XCTestCase {
     }
 
     func testCreditStopsAtFortyFiveMinutes() async {
-        world.health.addLift(start: lunch, minutes: 90, bpm: Effort.lifting)
+        // Heart rate stayed at rest, so only the lift floor counts, and that floor stops at 45 minutes.
+        world.health.addLift(start: lunch, minutes: 90, bpm: Effort.resting)
         await openInTheEvening()
         XCTAssertEqual(world.store.todayPoints, 45, accuracy: 0.01)
     }
@@ -92,7 +93,9 @@ final class StrengthAndIntensityTests: XCTestCase {
     func testASessionUnderTenMinutesGetsNoCredit() async {
         world.health.addLift(start: lunch, minutes: 8, bpm: Effort.lifting)
         await openInTheEvening()
-        XCTAssertEqual(world.store.todayPoints, 0, accuracy: 0.01)
+        // No lift floor under ten minutes. Heart rate that rose during the sets still counts.
+        XCTAssertEqual(world.store.todayPoints, 8, accuracy: 0.2)
+        XCTAssertNil(world.store.todayZoneMinutes["liftCredit"])
     }
 
     func testATenMinuteLiftStillCreditsTheWeek() async {
@@ -207,8 +210,8 @@ final class StrengthAndIntensityTests: XCTestCase {
             StrengthSession(start: start, end: start.addingTimeInterval(30 * 60))
         ]
         await openInTheEvening()
-        // 30 min × 0.75 floor = 22.5
-        XCTAssertEqual(world.store.todayPoints, 22.5, accuracy: 0.05)
+        // 30 min × 1 point floor = 30
+        XCTAssertEqual(world.store.todayPoints, 30, accuracy: 0.05)
     }
 
     func testCardioFloorDoesNotDoubleCountWhenHRAlreadyScored() {
