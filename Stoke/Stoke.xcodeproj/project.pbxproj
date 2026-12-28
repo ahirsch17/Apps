@@ -19,6 +19,7 @@
 		14A29B45087AE50B3728D2C3 /* IslandFortress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82ACC4AE06083AE5E1B5426F /* IslandFortress.swift */; };
 		14C4BB1FC3233B01C792E81D /* JourneyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94C23F23F57F3A88A7B11D82 /* JourneyTests.swift */; };
 		16DADBA802B863F287C64677 /* StokeRubik-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 78A55F3EBC34E51D6970539F /* StokeRubik-Regular.ttf */; };
+		181FB5CF46131AE9CE37E621 /* HarborNames.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ABCC032F8E3829F0A474BF1 /* HarborNames.swift */; };
 		190B3609B29D0EC1985189CC /* Harbor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78385797D2B7917A948E876C /* Harbor.swift */; };
 		19EA9429BA6BA88E5F2F04B7 /* UserGender.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD1970D1A2A63F1B4DC59EE5 /* UserGender.swift */; };
 		1D80B3271F09BA1E1D9A5775 /* IslandWalls.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0746E88ADD3DEE57E8C2779 /* IslandWalls.swift */; };
@@ -57,6 +58,7 @@
 		62AE81CF1E8A1B693BA49901 /* HarborCollection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87AE9470E54460C03D0B8B49 /* HarborCollection.swift */; };
 		6321B473F70D99473DADE1DC /* HarborFortress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40B3CEEA963269E7F7FEFF83 /* HarborFortress.swift */; };
 		64068030B1B4724E3F979FA7 /* HarborChapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50FD3E202EC134C6E50CADD8 /* HarborChapters.swift */; };
+		64151F9629999037E22866D1 /* HarborNamesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12F3E78D3CF2F402B0B32F7C /* HarborNamesTests.swift */; };
 		650C6D6CF19A6AC45CE3BBA4 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 407FC25F5E3B2AA524F2F68E /* Theme.swift */; };
 		67DC51404B5BC268EF4EEA58 /* IslandRuins.swift in Sources */ = {isa = PBXBuildFile; fileRef = 895390CE98AA1B01A2FD2B4E /* IslandRuins.swift */; };
 		6A27B59486C82888C876D589 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C704E32E98553B9B4283C0 /* HomeView.swift */; };
@@ -192,6 +194,7 @@
 		0A18E852F72D1D47728E646D /* CampVisitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampVisitView.swift; sourceTree = "<group>"; };
 		0E38E3A4EB78D6620AEF3E61 /* LateSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LateSyncTests.swift; sourceTree = "<group>"; };
 		0EA90787506C3887BCC622A4 /* PaceNudgeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaceNudgeService.swift; sourceTree = "<group>"; };
+		12F3E78D3CF2F402B0B32F7C /* HarborNamesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarborNamesTests.swift; sourceTree = "<group>"; };
 		1385584DCEEC93709B90FC8A /* StokeShareCertificate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StokeShareCertificate.swift; sourceTree = "<group>"; };
 		1675A8EB8299A7F72A6BBF0F /* DemoMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoMode.swift; sourceTree = "<group>"; };
 		1DAFB38760B72291DC49CEB6 /* HarborPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarborPlan.swift; sourceTree = "<group>"; };
@@ -212,6 +215,7 @@
 		33D2A681D1A85EC58BC0FBCD /* WatchLiveLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLiveLink.swift; sourceTree = "<group>"; };
 		3685D215A636508820F39289 /* HarborLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarborLayout.swift; sourceTree = "<group>"; };
 		386ADA0E00FE70D6B348570D /* IslandCamp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandCamp.swift; sourceTree = "<group>"; };
+		3ABCC032F8E3829F0A474BF1 /* HarborNames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarborNames.swift; sourceTree = "<group>"; };
 		3F1F9E32807E6BAA7A97191E /* HealthAccessHelpCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthAccessHelpCard.swift; sourceTree = "<group>"; };
 		3F469CCBC733DEF1691EE2CD /* HarborTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarborTests.swift; sourceTree = "<group>"; };
 		407FC25F5E3B2AA524F2F68E /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -481,6 +485,7 @@
 				A424DAB27C2C7799CD57634A /* FamilyTests.swift */,
 				A594D4446B063238140C07FA /* FortressTests.swift */,
 				43277F1DB4A23C3F561FE92D /* HarborEconomyTests.swift */,
+				12F3E78D3CF2F402B0B32F7C /* HarborNamesTests.swift */,
 				B5391575D8886C2E170474B5 /* HarborRewardsTests.swift */,
 				3F469CCBC733DEF1691EE2CD /* HarborTests.swift */,
 				7B83581248089B572DD02624 /* IconRenderTests.swift */,
@@ -595,6 +600,7 @@
 				8A1ACD3836DF309B751C3E0B /* HarborKeepsakes.swift */,
 				FB21DDDF8C1BFE7687F30747 /* HarborLand.swift */,
 				3685D215A636508820F39289 /* HarborLayout.swift */,
+				3ABCC032F8E3829F0A474BF1 /* HarborNames.swift */,
 				290CD6397B26318F2E52D563 /* HarborPicture.swift */,
 				1DAFB38760B72291DC49CEB6 /* HarborPlan.swift */,
 				2AEB0545634B6267FE3658DA /* HarborShipwreck.swift */,
@@ -828,6 +834,7 @@
 				2542B52F2BACACA2FBF4D62C /* HarborLand.swift in Sources */,
 				AEA03CFE51CC7584F4BB30FF /* HarborLayout.swift in Sources */,
 				F0F61A94E4D15C341F0C4F79 /* HarborModels.swift in Sources */,
+				181FB5CF46131AE9CE37E621 /* HarborNames.swift in Sources */,
 				7A2D8B04CE3F6210BDA65243 /* HarborPicture.swift in Sources */,
 				90D798D892D9F2C9E20E620B /* HarborPlan.swift in Sources */,
 				BACD8B439BF8C1FCF7CA3644 /* HarborSceneView.swift in Sources */,
@@ -930,6 +937,7 @@
 				3B7A4ED0848E2A5A267A28CB /* FamilyTests.swift in Sources */,
 				8E4064C1A5AE0D9E25294CE5 /* FortressTests.swift in Sources */,
 				A2CE5A573668C7232E813A2C /* HarborEconomyTests.swift in Sources */,
+				64151F9629999037E22866D1 /* HarborNamesTests.swift in Sources */,
 				BD3DDD50A3FF581453DCBBD1 /* HarborRewardsTests.swift in Sources */,
 				5FA15715017875F433E70094 /* HarborTests.swift in Sources */,
 				8F527941D6E441869677FC03 /* IconRenderTests.swift in Sources */,

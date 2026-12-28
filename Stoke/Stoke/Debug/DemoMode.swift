@@ -34,6 +34,11 @@ enum DemoMode {
     static var screen: String? { value(after: "-demoScreen") }
     static var yaw: Float? { value(after: "-demoYaw").flatMap(Float.init) }
     static var distance: Float? { value(after: "-demoDistance").flatMap(Float.init) }
+    /// Taps the island here, as fractions of the screen: "0.5,0.4".
+    static var tap: CGPoint? {
+        let parts = value(after: "-demoTap")?.split(separator: ",").compactMap { Double($0) } ?? []
+        return parts.count == 2 ? CGPoint(x: parts[0], y: parts[1]) : nil
+    }
     static var founder: HarborFounder? { value(after: "-demoFounder").flatMap(HarborFounder.init(rawValue:)) }
     static var weeks: Int { value(after: "-demoWeeks").flatMap(Int.init) ?? 5 }
     static var shipwreck: Shipwreck? { value(after: "-demoShipwreck").flatMap(Shipwreck.init(rawValue:)) }

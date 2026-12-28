@@ -258,6 +258,8 @@ Effort → crewed boats → fish → food first, spare traded for planks → hom
 - Every place still gets all twelve of its builds. A place that's passed over is offered again next time.
 - Only the picks are saved (`harbor.buildPicks`, `harbor.placePicks`). One that isn't possible is skipped. Never renumber the slot codes.
 - Each choice shows the real model. `Scripts/build_pictures.py` makes the pictures. Run it after changing a building.
+- Every building has one oversized thing that says what it is: an anvil, a teapot, an open book. A different roof isn't enough. Test a new one with its picture shrunk to 50 pixels, no name, shown to someone who hasn't seen it.
+- Tapping anything on the island says its name and what it's for.
 - A friend's visit still shows the usual order, because the link only carries counts.
 
 ### The street plan (`HarborPlan.swift`)

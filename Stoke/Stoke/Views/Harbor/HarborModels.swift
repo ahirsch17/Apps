@@ -433,15 +433,18 @@ enum HarborModels {
             m.paint(.stone, rng.shade(2) + 1)
             m.box([0.1, 0.07, 0.08], at: xf(0.08 + Float(col) * 0.105 + Float(row) * 0.05, 0.035 + Float(row) * 0.072, 0.12, yaw: rng.jitter(0.08)), radius: 0.008)
         }
-        // Wooden derrick with a block on the rope.
-        m.paint(.woodDark)
-        m.rod(from: [-0.28, 0, 0.18], to: [-0.22, 0.42, 0.14], radius: 0.014, segments: 5)
-        m.rod(from: [-0.16, 0, 0.1], to: [-0.22, 0.42, 0.14], radius: 0.014, segments: 5)
-        m.rod(from: [-0.22, 0.4, 0.14], to: [0.1, 0.36, 0.0], radius: 0.011, segments: 5)
-        m.paint(.rope, 2)
-        m.rod(from: [0.08, 0.36, 0.0], to: [0.08, 0.2, 0.0], radius: 0.003, segments: 3)
-        m.paint(.stone, 4)
-        m.box([0.07, 0.05, 0.06], at: xf(0.08, 0.17, 0), radius: 0.008)
+        // A pickaxe as tall as the rock face.
+        m.with(xf(-0.1, 0, 0.15, yaw: 0.15, pitch: -0.12, roll: -0.42)) { m in
+            m.paint(.woodLight, 2)
+            m.rod(from: [0, 0, 0], to: [0, 0.44, 0], radius: 0.017, topRadius: 0.02, segments: 8)
+            m.paint(.iron)
+            m.box([0.05, 0.055, 0.05], at: xf(0, 0.42, 0), radius: 0.008)
+            m.paint(.silver, 2)
+            for s: Float in [-1, 1] {
+                m.rod(from: [0, 0.425, 0], to: [s * 0.11, 0.405, 0], radius: 0.024, topRadius: 0.02, segments: 7)
+                m.rod(from: [s * 0.105, 0.407, 0], to: [s * 0.21, 0.335, 0], radius: 0.02, topRadius: 0.004, segments: 7)
+            }
+        }
         // Cart.
         m.paint(.wood)
         m.box([0.16, 0.05, 0.1], at: xf(0.18, 0.06, -0.12, yaw: 0.3), radius: 0.008)
@@ -470,20 +473,23 @@ enum HarborModels {
                 m.cylinder(0.034, height: 0.004, at: xf(p + SIMD3(0, 0, -0.004), pitch: .pi / 2), segments: 8)
             }
         }
-        // Stump with an axe.
-        m.paint(.wood, 2)
-        m.cylinder(0.06, 0.055, height: 0.07, at: xf(0.22, 0, -0.06), segments: 9)
-        m.paint(.woodLight, 5)
-        m.cylinder(0.052, height: 0.072, at: xf(0.22, 0, -0.06), segments: 9)
-        m.paint(.woodLight, 2)
-        m.rod(from: [0.22, 0.07, -0.06], to: [0.28, 0.18, -0.02], radius: 0.007, segments: 4)
-        m.paint(.iron)
-        m.box([0.05, 0.03, 0.01], at: xf(0.23, 0.08, -0.055, roll: 1.0))
-        // Canvas tent.
-        m.paint(.canvas, rng.shade(1))
-        m.prism([[-0.12, 0], [0.12, 0], [0, 0.17]], depth: 0.22, at: xf(-0.18, 0, 0.14, yaw: 0.4))
-        m.paint(.woodDark)
-        m.box([0.02, 0.18, 0.02], at: xf(-0.18 + 0.11 * sin(0.4), 0.09, 0.14 + 0.11 * cos(0.4)))
+        // A great axe, left in the stump.
+        m.with(xf(-0.13, 0, 0.13)) { m in
+            m.paint(.wood, 2)
+            m.cylinder(0.125, 0.11, height: 0.1, segments: 13)
+            m.paint(.woodLight, 5)
+            m.cylinder(0.104, height: 0.104, segments: 13)
+            m.paint(.wood, 3)
+            for r: Float in [0.035, 0.07] { m.torus(r, 0.003, at: xf(0, 0.104, 0), segments: 14, sides: 3) }
+            m.with(xf(-0.02, 0.1, 0, yaw: 0.2, roll: -0.75)) { m in
+                m.paint(.woodLight, 2)
+                m.rod(from: [0.03, 0.07, 0], to: [0.03, 0.46, 0], radius: 0.015, topRadius: 0.019, segments: 8)
+                m.paint(.red, 2)
+                m.box([0.08, 0.075, 0.04], at: xf(0.03, 0.075, 0), radius: 0.006)
+                m.paint(.silver, 3)
+                m.prism([[-0.01, 0.045], [-0.01, 0.108], [-0.105, 0.145], [-0.12, 0.075], [-0.105, 0.005]], depth: 0.024)
+            }
+        }
         // Campfire.
         let fire = SIMD3<Float>(0.12, site.groundY([0.12, 0.18]) ?? 0, 0.18)
         for k in 0..<7 {
@@ -666,33 +672,36 @@ enum HarborModels {
         m.paint(.wood)
         m.cylinder(0.012, height: 0.48, at: xf(-0.24, 0.31, 0, roll: -.pi / 2), segments: 6)
         // A sagging net of knotted strands, with floats along the bottom.
-        m.paint(.rope, rng.shade(1))
-        let columns = 9, rows = 5
+        m.paint(.canvas, 3 + rng.shade(1))
+        let columns = 8, rows = 5
         func netPoint(_ i: Int, _ j: Int) -> SIMD3<Float> {
             let u = Float(i) / Float(columns - 1), v = Float(j) / Float(rows - 1)
             let sag = 0.03 * sin(u * .pi) * v
             return [-0.19 + u * 0.38, 0.3 - v * 0.2 - sag, 0.004 + 0.01 * sin(u * 6)]
         }
         for i in 0..<columns {
-            for j in 0..<(rows - 1) { m.rod(from: netPoint(i, j), to: netPoint(i, j + 1), radius: 0.0025, segments: 3) }
+            for j in 0..<(rows - 1) { m.rod(from: netPoint(i, j), to: netPoint(i, j + 1), radius: 0.005, segments: 3) }
         }
         for j in 1..<rows {
-            for i in 0..<(columns - 1) { m.rod(from: netPoint(i, j), to: netPoint(i + 1, j), radius: 0.0025, segments: 3) }
+            for i in 0..<(columns - 1) { m.rod(from: netPoint(i, j), to: netPoint(i + 1, j), radius: 0.005, segments: 3) }
         }
         for i in stride(from: 1, to: columns, by: 2) {
             m.paint(i % 4 == 1 ? .red : .white)
-            m.sphere(0.014, at: xf(netPoint(i, rows - 1) - SIMD3(0, 0.012, 0)), segments: 6, rings: 4)
+            m.sphere(0.026, at: xf(netPoint(i, rows - 1) - SIMD3(0, 0.012, 0)), segments: 6, rings: 4)
         }
-        m.netPile([0.12, 0, 0.14], rng: &rng)
+        // Two big ones still tangled in it.
+        for (x, y, roll, swatch) in [(-0.07, 0.215, 1.2, IslandSwatch.seaBlue), (0.09, 0.16, -1.35, .silver)] as [(Float, Float, Float, IslandSwatch)] {
+            m.with(xf(x, y, 0.03, roll: roll)) { m in fish(&m, at: .zero, swatch: swatch, shade: 4, size: 3.4) }
+        }
         m.basket([-0.14, 0, 0.12], rng: &rng)
         yard(&m, &rng, site: site, style: yardStyle(founder), count: 1, radius: 0.28...0.32)
         return finish(m, name: "netRack")
     }
 
-    static func fish(_ m: inout IslandMesh, at p: SIMD3<Float>, swatch: IslandSwatch, shade: Int) {
+    static func fish(_ m: inout IslandMesh, at p: SIMD3<Float>, swatch: IslandSwatch, shade: Int, size: Float = 1) {
         m.paint(swatch, shade)
-        m.sphere(0.022, at: xf(p), scale: [0.45, 1.3, 0.25], segments: 7, rings: 4)
-        m.prism([[-0.014, 0], [0.014, 0], [0, 0.016]], depth: 0.005, at: xf(p - SIMD3(0, 0.04, 0), roll: .pi))
+        m.sphere(0.022 * size, at: xf(p), scale: [0.45, 1.3, 0.25], segments: 7, rings: 4)
+        m.prism([[-0.014 * size, 0], [0.014 * size, 0], [0, 0.016 * size]], depth: 0.005 * size, at: xf(p - SIMD3(0, 0.04 * size, 0), roll: .pi))
     }
 
     static func dryingRack(_ site: Site, founder: HarborFounder?) -> Entity {
@@ -703,16 +712,32 @@ enum HarborModels {
             m.rod(from: [x, 0, -0.07], to: [x, 0.3, 0], radius: 0.012, segments: 5)
             m.rod(from: [x, 0, 0.07], to: [x, 0.3, 0], radius: 0.012, segments: 5)
         }
-        for row in 0..<2 {
-            let y: Float = 0.29 - Float(row) * 0.11
-            m.paint(.wood)
-            m.cylinder(0.008, height: 0.46, at: xf(-0.23, y, 0, roll: -.pi / 2), segments: 5)
-            for i in 0..<6 {
-                let silver = rng.chance(0.35)
-                fish(&m, at: [-0.17 + Float(i) * 0.068, y - 0.04, 0], swatch: silver ? .silver : .fish, shade: rng.shade(2))
+        m.paint(.wood)
+        m.cylinder(0.013, height: 0.5, at: xf(-0.25, 0.3, 0, roll: -.pi / 2), segments: 6)
+        for i in 0..<4 {
+            let x = -0.15 + Float(i) * 0.1
+            m.paint(.rope)
+            m.rod(from: [x, 0.3, 0], to: [x, 0.25, 0], radius: 0.004, segments: 3)
+            // Hung by the tail, side on, and fat enough to know for a fish from across the bay.
+            m.with(xf(x, 0.15, 0.004, yaw: 0.3)) { m in
+                m.paint(i % 2 == 0 ? .fish : .seaBlue, 3)
+                m.sphere(0.04, scale: [0.95, 1.75, 0.55], segments: 12, rings: 8)
+                m.prism([[-0.042, 0.055], [0.042, 0.055], [0, -0.012]], depth: 0.012, at: xf(0, 0.07, 0))
+                m.paint(.canvas, 4)
+                m.sphere(0.033, at: xf(0.011, -0.006, 0), scale: [0.8, 1.6, 0.72], segments: 10, rings: 7)
+                for s: Float in [-1, 1] {
+                    m.paint(.white, 5)
+                    m.sphere(0.012, at: xf(-0.006, -0.04, s * 0.017), scale: [1, 1, 0.6], segments: 7, rings: 5)
+                    m.paint(.ink)
+                    m.sphere(0.0065, at: xf(-0.006, -0.041, s * 0.023), segments: 5, rings: 4)
+                }
             }
         }
-        m.basket([0.05, 0, 0.13], rng: &rng)
+        // The smoky fire that cures them.
+        for k in 0..<6 { let a = Float(k) / 6 * 2 * .pi; m.rock([cos(a) * 0.06, -0.008, sin(a) * 0.05], size: 0.026, rng: &rng) }
+        m.glow()
+        m.sphere(0.03, at: xf(0, 0.018, 0), scale: [1.1, 0.9, 1], segments: 7, rings: 5)
+        m.basket([0.12, 0, 0.13], rng: &rng)
         yard(&m, &rng, site: site, style: yardStyle(founder), count: 1, radius: 0.28...0.32)
         return finish(m, name: "dryingRack")
     }
@@ -735,7 +760,7 @@ enum HarborModels {
             m.dome(0.04, at: xf(-0.2 + Float(i) * 0.08, 0.355, 0.18, pitch: .pi), scale: [1, 0.55, 0.3], segments: 8, rings: 2)
         }
         // Wares: fish, oranges, greens.
-        let wares: [IslandSwatch] = [.silver, .orange, .leafLight, .fish]
+        let wares: [IslandSwatch] = [.silver, .red, .leafLight, .fish]
         for k in 0..<3 {
             let p = SIMD3<Float>(-0.13 + Float(k) * 0.13, 0.15, 0.04)
             m.paint(.woodLight, 2)
@@ -746,10 +771,22 @@ enum HarborModels {
                 m.sphere(0.019, at: xf(p + SIMD3(Float(n % 2) * 0.04 - 0.02, 0.042, Float(n / 2) * 0.04 - 0.02)), scale: ware == .silver || ware == .fish ? [0.7, 0.6, 1.5] : .one, segments: 6, rings: 4)
             }
         }
-        m.paint(.paper)
-        m.box([0.2, 0.06, 0.012], at: xf(0, 0.45, 0.19, pitch: 0.2), radius: 0.004)
-        m.paint(.ink)
-        m.box([0.12, 0.012, 0.004], at: xf(0, 0.455, 0.197, pitch: 0.2))
+        // The catch, over the door of the stall.
+        for x: Float in [-0.06, 0.06] { m.paint(.woodDark); m.rod(from: [x, 0.38, 0.03], to: [x, 0.5, 0.03], radius: 0.009, segments: 5) }
+        m.with(xf(0, 0.53, 0.03)) { m in
+            m.paint(.seaBlue, 4)
+            m.sphere(0.085, scale: [1.75, 0.82, 0.5], segments: 16, rings: 9)
+            m.prism([[-0.235, 0.085], [-0.235, -0.085], [-0.12, 0]], depth: 0.03)
+            m.prism([[-0.05, 0.05], [0.05, 0.055], [-0.03, 0.115]], depth: 0.022)
+            m.paint(.canvas, 4)
+            m.sphere(0.07, at: xf(0.02, -0.02, 0), scale: [1.65, 0.66, 0.62], segments: 14, rings: 8)
+            for s: Float in [-1, 1] {
+                m.paint(.white, 5)
+                m.sphere(0.02, at: xf(0.09, 0.02, s * 0.034), scale: [1, 1, 0.6], segments: 9, rings: 6)
+                m.paint(.ink)
+                m.sphere(0.01, at: xf(0.094, 0.02, s * 0.045), segments: 6, rings: 4)
+            }
+        }
         yard(&m, &rng, site: site, style: .market, count: 2)
         return finish(m, name: "market")
     }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The harbor, full screen. Drag to turn it, pinch to zoom. When a week's goal is met the new landmark
+/// The harbor, full screen. Drag to turn it, pinch to zoom, tap a building for its name. When a week's goal is met the new landmark
 /// rises out of the ground and gets its own reveal.
 struct HarborView: View {
     @Environment(ProgramStore.self) private var programStore

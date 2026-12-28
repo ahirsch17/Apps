@@ -7,7 +7,7 @@ import UIKit
 /// boats go out fishing, villagers stroll, gulls loop, chimneys smoke, sharks circle, and new builds drop in.
 struct HarborSceneView: UIViewRepresentable {
     enum Style {
-        /// Full screen: drag to turn, pinch to zoom.
+        /// Full screen: drag to turn, pinch to zoom, tap a building for its name.
         case full
         /// A preview card on Home: no gestures, a slow drift.
         case card
@@ -192,6 +192,7 @@ struct HarborSceneView: UIViewRepresentable {
             if style == .full {
                 view.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(pan(_:))))
                 view.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinch(_:))))
+                view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tap(_:))))
             }
 
             updates = view.scene.subscribe(to: SceneEvents.Update.self) { [weak self] event in
@@ -886,6 +887,13 @@ struct HarborSceneView: UIViewRepresentable {
             let dt = min(frame + skippedTime, 1.0 / 20)
             skippedTime = 0
             time += dt
+            moveTag()
+            #if DEBUG
+            if let demoTap = DemoMode.tap, style == .full, time > 9, !demoTapped, let view {
+                demoTapped = true
+                showName(at: CGPoint(x: demoTap.x * view.bounds.width, y: demoTap.y * view.bounds.height))
+            }
+            #endif
             let t = Float(time)
 
             for (_, entry) in boats {
@@ -1087,6 +1095,97 @@ struct HarborSceneView: UIViewRepresentable {
             distance = min(max(distance / Float(gesture.scale), 4.5), 30)
             gesture.scale = 1
         }
+
+        // MARK: Names
+
+        private var tag: (view: UIView, entity: Entity, top: SIMD3<Float>, until: Double)?
+        #if DEBUG
+        private var demoTapped = false
+        #endif
+
+        @objc private func tap(_ gesture: UITapGestureRecognizer) {
+            guard rising == nil, movedInAt == nil, !watchesFortress else { return }
+            showName(at: gesture.location(in: gesture.view))
+        }
+
+        /// The building under the finger gives a little hop and says what it is. A tap on open ground puts the name away.
+        private func showName(at point: CGPoint) {
+            tag?.view.removeFromSuperview()
+            tag = nil
+            guard let view, let state = lastState, let layout = lastLayout, let ray = view.ray(through: point) else { return }
+            var nearest: (label: HarborLabel, entity: Entity, box: BoundingBox, reach: Float)?
+            func consider(_ entity: Entity?, _ label: HarborLabel?) {
+                guard let entity, let label else { return }
+                // The model alone: smoke drifting off a chimney isn't part of the house.
+                let body = entity.children.first { $0.name.hasSuffix("-mesh") } ?? entity
+                let box = body.visualBounds(relativeTo: entity)
+                let from = entity.convert(position: ray.origin, from: nil), to = entity.convert(position: ray.origin + ray.direction, from: nil)
+                guard let reach = Self.reach(of: box, from: from, along: to - from), reach < nearest?.reach ?? .infinity else { return }
+                nearest = (label, entity, box, reach)
+            }
+            for placement in layout.placements { if let label = state.label(for: placement) { consider(placed[placement.id], label) } }
+            for (index, entry) in boats { consider(entry.entity, state.label(forBoat: index)) }
+            guard let hit = nearest else { return }
+            UISelectionFeedbackGenerator().selectionChanged()
+            settle(hit.entity, from: 0.93)
+            let host = UIHostingController(rootView: HarborNameTag(label: hit.label))
+            host.view.backgroundColor = .clear
+            host.view.isUserInteractionEnabled = false
+            host.view.frame.size = host.sizeThatFits(in: CGSize(width: min(view.bounds.width - 32, 300), height: 200))
+            view.addSubview(host.view)
+            UIAccessibility.post(notification: .announcement, argument: [hit.label.title, hit.label.detail].compactMap { $0 }.joined(separator: ". "))
+            tag = (host.view, hit.entity, [hit.box.center.x, hit.box.max.y, hit.box.center.z], time + 3.5)
+            moveTag()
+        }
+
+        /// Keeps the name over its building while the camera moves, and inside the screen.
+        private func moveTag() {
+            guard let tag, let view else { return }
+            guard time < tag.until, tag.entity.parent != nil, let point = view.project(tag.entity.convert(position: tag.top, to: nil)) else {
+                tag.view.removeFromSuperview()
+                self.tag = nil
+                return
+            }
+            let half = tag.view.bounds.size.width / 2 + 12, tall = tag.view.bounds.size.height
+            tag.view.center = CGPoint(
+                x: min(max(point.x, half), max(view.bounds.width - half, half)),
+                y: max(point.y - tall / 2 - 4, view.safeAreaInsets.top + 64 + tall / 2)
+            )
+            tag.view.alpha = CGFloat(min((tag.until - time) / 0.25, 1))
+        }
+
+        /// How far along the ray the box starts, in steps of the ray's own length. Nil when it misses.
+        nonisolated static func reach(of box: BoundingBox, from origin: SIMD3<Float>, along way: SIMD3<Float>) -> Float? {
+            var near: Float = 0, far = Float.infinity
+            for axis in 0..<3 {
+                guard abs(way[axis]) > 1e-6 else {
+                    if origin[axis] < box.min[axis] || origin[axis] > box.max[axis] { return nil }
+                    continue
+                }
+                let a = (box.min[axis] - origin[axis]) / way[axis], b = (box.max[axis] - origin[axis]) / way[axis]
+                near = max(near, min(a, b))
+                far = min(far, max(a, b))
+            }
+            return near <= far ? near : nil
+        }
+    }
+}
+
+private struct HarborNameTag: View {
+    let label: HarborLabel
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(label.title).font(Logbook.heading(17)).foregroundStyle(Logbook.ink)
+            if let detail = label.detail { Text(detail).font(Logbook.text(14)).foregroundStyle(Logbook.inkSoft) }
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .background(Logbook.paper, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+        .padding(10)
     }
 }
 
