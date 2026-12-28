@@ -14,8 +14,14 @@ struct TVSetupView: View {
             if tv.showing {
                 ReadyToDeal(title: "The TV is ready", text: "Each team picks a handler to give the clues. The two handlers share this phone and keep it hidden.") { store.startOnTV() }
             } else {
-                ScrollView { ConnectSteps(title: "Put the board on your TV") }.scrollBounceBehavior(.basedOnSize)
-                TeamSplit()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        ConnectSteps(title: "Put the board on your TV")
+                        TeamSplit()
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                Button("Play on this phone instead") { store.screen = .phoneSetup }.buttonStyle(LampButton.dark)
             }
         }
         .foregroundStyle(Theme.paper)
@@ -31,10 +37,10 @@ private struct ConnectSteps: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             Text(title).font(Theme.type(38)).fixedSize(horizontal: false, vertical: true)
-            step(1, "Swipe down from the top right corner of your phone.")
+            step(1, "Open Control Center on your phone.")
             step(2, "Tap Screen Mirroring and pick your TV.")
             step(3, "Come back here. The TV shows the board, and only this phone shows the colors.")
-            Text("Works with Apple TV and TVs with AirPlay, or a cable from the phone to the TV.")
+            Text("Works with Apple TV, TVs that support AirPlay, a Mac with AirPlay Receiver, or a cable from the phone to the TV.")
                 .font(Theme.type(16)).foregroundStyle(Theme.dim).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -59,7 +65,6 @@ struct TVKeyView: View {
     @State private var number = 2
     @State private var confirmLeave = false
     @FocusState private var typing: Bool
-    private let clock = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
         Group {
@@ -74,18 +79,18 @@ struct TVKeyView: View {
                 }
             }
         }
-        .onReceive(clock) { _ in store.tick() }
+        .task { await store.runClock() }
         .onChange(of: tv.keyIsSafe) { _, safe in store.tv(showing: safe); if !safe { typing = false } }
         .onAppear { store.tv(showing: tv.keyIsSafe) }
         .onDisappear { store.tv(showing: false) }
         .onChange(of: store.game?.clues.count) { _, _ in pick = nil }
         .onChange(of: store.game?.turn) { _, _ in pick = nil; clue = ""; number = 2; typing = false }
         .confirmationDialog("Leave the game? You can continue it later.", isPresented: $confirmLeave, titleVisibility: .visible) {
-            Button("Leave") { store.screen = .home }
+            Button("Leave") { store.leaveGame() }
         }
         .task(id: store.flash) {
             guard let flash = store.flash else { return }
-            try? await Task.sleep(for: .seconds(flash.type == .mole ? 4 : 2.9))
+            try? await Task.sleep(for: .seconds((flash.type == .mole ? 4 : 2.9) * Pace.reveal))
             if !Task.isCancelled { store.closeFlash(resume: tv.keyIsSafe); pick = nil }
         }
     }
@@ -112,8 +117,9 @@ struct TVKeyView: View {
             Text(clueTime ? "\(turn.name), give a clue out loud" : "Tap the word \(turn.name) calls out")
                 .font(Theme.type(24))
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.5)
                 .foregroundStyle(.white)
+                .padding(.horizontal, 8)
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .background(RoundedRectangle(cornerRadius: 6).fill(turn.color))
 
@@ -131,6 +137,7 @@ struct TVKeyView: View {
         .foregroundStyle(Theme.paper)
         .padding(16)
         .frame(maxWidth: 620)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .sensoryFeedback(.selection, trigger: pick)
     }
 
@@ -170,7 +177,7 @@ struct TVKeyView: View {
         let most = max(1, min(9, game.left(game.turn)))
         return VStack(spacing: 10) {
             HStack(spacing: 10) {
-                TextField("Clue", text: $clue, prompt: Text("Show it on the TV").foregroundStyle(Color(hex: 0x5D6B7C)))
+                TextField("Clue", text: $clue, prompt: Text("Clue (optional)").foregroundStyle(Color(hex: 0x5D6B7C)))
                     .font(Theme.type(19))
                     .foregroundStyle(Theme.ink)
                     .textInputAutocapitalization(.characters)
@@ -178,7 +185,7 @@ struct TVKeyView: View {
                     .focused($typing)
                     .submitLabel(.done)
                     .padding(.horizontal, 14)
-                    .frame(height: 54)
+                    .frame(minHeight: 54)
                     .background(RoundedRectangle(cornerRadius: 6).fill(Theme.paper))
                 NumberStepper(number: $number, most: most)
             }
@@ -202,12 +209,15 @@ struct TVKeyView: View {
     private func result(_ game: GameState) -> some View {
         let winner = game.winner ?? .green
         return VStack(spacing: 14) {
-            Spacer()
+            Spacer(minLength: 0)
             Text("\(winner.name) wins").font(Theme.fixed(72)).lineLimit(1).minimumScaleFactor(0.6)
-            Text("Hand the phone to the next two handlers.").font(Theme.type(20)).multilineTextAlignment(.center)
-            Spacer()
+            Text(game.ending == .mole ? "\(winner.opposite.name) opened the mole." : "Every \(winner.name) agent found.")
+                .font(Theme.type(22)).multilineTextAlignment(.center)
+            Text(tv.showing ? "Hand the phone to the next two handlers." : "Reconnect the TV to deal again.")
+                .font(Theme.type(18)).multilineTextAlignment(.center)
+            Spacer(minLength: 0)
             Button("Deal again") { store.startOnTV() }.buttonStyle(LampButton.paper).disabled(!tv.showing)
-            Button("Home") { store.screen = .home }.buttonStyle(LampButton(face: .black.opacity(0.25), text: .white))
+            Button("Home") { store.leaveGame() }.buttonStyle(LampButton(face: .black.opacity(0.25), text: .white))
         }
         .foregroundStyle(.white)
         .padding(24)

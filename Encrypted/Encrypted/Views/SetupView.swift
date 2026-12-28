@@ -20,35 +20,47 @@ struct PhoneSetupView: View {
 
 /// The last stop before a board, with or without a TV.
 struct ReadyToDeal: View {
+    @EnvironmentObject private var store: GameStore
+    @State private var confirmNew = false
     let title: String
     let text: String
     let deal: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Text(title).font(Theme.type(38))
-                Text(text).font(Theme.type(20)).foregroundStyle(Theme.dim)
+        GeometryReader { space in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(title).font(Theme.type(38)).fixedSize(horizontal: false, vertical: true)
+                    Text(text).font(Theme.type(20)).foregroundStyle(Theme.dim).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    TeamSplit()
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Time for each turn").font(Theme.type(18)).fixedSize(horizontal: false, vertical: true)
+                        TimerPicker()
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: space.size.height, alignment: .topLeading)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        TeamSplit()
-        Text("Time for each turn").font(Theme.type(18)).frame(maxWidth: .infinity, alignment: .leading)
-        TimerPicker()
-        Button("Deal the board", action: deal).buttonStyle(LampButton())
+        Button("Deal the board") { if store.canContinue { confirmNew = true } else { deal() } }
+            .buttonStyle(LampButton())
+            .confirmationDialog("Start a new game? The one in progress will be lost.", isPresented: $confirmNew, titleVisibility: .visible) {
+                Button("Start new game", role: .destructive, action: deal)
+            }
     }
 }
 
 /// Optional. Names here never enter the game.
 struct TeamSplit: View {
     @EnvironmentObject private var store: GameStore
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             if store.players.count >= 2 {
-                HStack(alignment: .top, spacing: 10) {
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+                layout {
                     ForEach(TeamColor.allCases, id: \.self) { team in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(team.name).font(Theme.type(16)).foregroundStyle(.white)
@@ -62,22 +74,22 @@ struct TeamSplit: View {
                 .accessibilityElement(children: .combine)
             }
             if store.players.count >= 2 {
-                HStack(spacing: 28) {
-                    Button("Shuffle again") { withAnimation(.spring) { Roster.shuffle(&store.players) } }
-                    Button("Change names") { openTeams() }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 28) { actions }
+                    VStack(spacing: 0) { actions }
                 }
-                .font(Theme.type(17))
-                .foregroundStyle(Theme.paper)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .frame(maxWidth: .infinity)
                 Text("Just for picking teams. The game doesn't use these names.")
-                    .font(Theme.type(15)).foregroundStyle(Theme.dim)
+                    .font(Theme.type(15)).foregroundStyle(Theme.dim).fixedSize(horizontal: false, vertical: true)
             } else {
-                Button("Split teams at random", action: openTeams)
-                    .font(Theme.type(17))
-                    .foregroundStyle(Theme.paper)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                QuietButton("Split teams at random", action: openTeams).frame(maxWidth: .infinity)
             }
         }
+    }
+
+    @ViewBuilder private var actions: some View {
+        QuietButton("Shuffle again") { withAnimation(.spring) { Roster.shuffle(&store.players) } }
+        QuietButton("Change names", action: openTeams)
     }
 
     private func openTeams() {
@@ -108,10 +120,11 @@ struct RoundIcon: View {
 
 struct TimerPicker: View {
     @EnvironmentObject private var store: GameStore
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let timers: [(String, Int?)] = [("No timer", nil), ("1 min", 60), ("2 min", 120), ("3 min", 180)]
 
     var body: some View {
-        HStack(spacing: 8) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: typeSize.isAccessibilitySize ? 2 : 4), spacing: 8) {
             ForEach(timers, id: \.0) { title, seconds in
                 let on = store.turnSeconds == seconds
                 Button { store.turnSeconds = seconds } label: {
@@ -120,6 +133,7 @@ struct TimerPicker: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                         .foregroundStyle(on ? Theme.ink : Theme.paper)
+                        .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(RoundedRectangle(cornerRadius: 6).fill(on ? Theme.paper : Theme.desk))
                 }

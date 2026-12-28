@@ -4,12 +4,21 @@ import SwiftUI
 struct PassView: View {
     @EnvironmentObject private var store: GameStore
     let game: GameState
+    var leave: () -> Void = {}
 
     var body: some View {
         let toEncoder = game.phase == .passToEncoder
         let receiver = toEncoder ? "\(game.turn.name)'s handler" : "\(game.turn.name) team"
-        VStack(spacing: 22) {
-            Spacer()
+        VStack(spacing: 16) {
+            HStack {
+                Button(action: leave) {
+                    Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 44, height: 44).background(Circle().fill(.black.opacity(0.2)))
+                }
+                .accessibilityLabel("Leave game")
+                Spacer()
+            }
+            Spacer(minLength: 0)
             Image("\(game.turn.rawValue)\(toEncoder ? 4 : 0)")
                 .resizable()
                 .scaledToFit()
@@ -19,19 +28,21 @@ struct PassView: View {
                 Text("Pass to").font(Theme.type(22)).foregroundStyle(.white)
                 Text(receiver)
                     .font(Theme.type(44))
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
                     .minimumScaleFactor(0.5)
                     .foregroundStyle(.white)
             }
-            if toEncoder {
-                Text("Everyone else, look away").font(Theme.type(17)).foregroundStyle(.white)
-            }
-            Spacer()
+            Text(toEncoder ? "Everyone else, look away" : "Your handler has given a clue")
+                .font(Theme.type(17)).foregroundStyle(.white).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
             Button(toEncoder ? "I'm \(receiver)" : "Ready") { store.openPhone() }
                 .buttonStyle(LampButton.paper)
         }
-        .padding(28)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 16)
         .frame(maxWidth: 480)
         .frame(maxWidth: .infinity)
         .background(game.turn.color.ignoresSafeArea())

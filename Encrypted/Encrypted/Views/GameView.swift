@@ -7,41 +7,32 @@ struct GameView: View {
     @State private var number = 2
     @State private var confirmLeave = false
     @FocusState private var typing: Bool
-    private let clock = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
-
     var body: some View {
         Group {
             if let game = store.game {
                 if store.flash == nil, game.phase == .passToEncoder || game.phase == .passToTeam {
-                    PassView(game: game).id(game.phase).transition(.move(edge: .bottom))
+                    PassView(game: game) { confirmLeave = true }.id(game.phase).transition(.move(edge: .bottom))
                 } else if store.flash == nil, game.phase == .over {
                     ResultView(game: game).transition(.opacity)
                 } else {
-                    GeometryReader { space in
-                        table(game, shape: cardShape(in: space.size)).frame(maxWidth: .infinity)
-                    }
+                    table(game).frame(maxWidth: .infinity)
+                        // The board needs the room; its words are sized by the cards anyway.
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 }
             }
         }
         .animation(.spring(duration: 0.45, bounce: 0.15), value: store.game?.phase)
         .animation(.spring(duration: 0.45, bounce: 0.15), value: store.flash)
-        .onReceive(clock) { _ in store.tick() }
+        .task { await store.runClock() }
         .onChange(of: store.game?.phase) { _, _ in pick = nil; clue = ""; number = 2; typing = false }
         .confirmationDialog("Leave the game? You can continue it later.", isPresented: $confirmLeave, titleVisibility: .visible) {
-            Button("Leave") { store.screen = .home }
+            Button("Leave") { store.leaveGame() }
         }
     }
 
-    /// Cards get shorter on small phones, so the buttons under the board stay on screen.
-    private func cardShape(in space: CGSize) -> CGFloat {
-        let width = (min(space.width, 620) - 28) / 5
-        let height = max(1, (space.height - 352) / 5)
-        return min(1.7, max(0.82, width / height))
-    }
-
-    private func table(_ game: GameState, shape: CGFloat) -> some View {
+    private func table(_ game: GameState) -> some View {
         let isEncoder = game.phase == .clue
-        return VStack(spacing: 14) {
+        return VStack(spacing: 12) {
             HStack(spacing: 10) {
                 RoundIcon(symbol: "xmark", label: "Leave game") { confirmLeave = true }
                 Spacer(minLength: 0)
@@ -65,17 +56,32 @@ struct GameView: View {
                 .padding(.vertical, 10)
                 .background(RoundedRectangle(cornerRadius: 6).fill(Theme.paper))
                 .accessibilityElement(children: .combine)
-                GuessMarks(clue: clue, right: game.rightGuesses(turningOver: store.flash != nil), size: 28)
+                GeometryReader { space in
+                    let count = CGFloat(clue.number + 1)
+                    GuessMarks(clue: clue, right: game.rightGuesses(turningOver: store.flash != nil), size: min(28, space.size.width / (count * 1.22)))
+                        .frame(width: space.size.width, height: space.size.height)
+                }
+                .frame(height: 28)
+            } else if isEncoder, !typing {
+                Text("\(game.turn.name) handler: give a one-word clue and how many cards it fits")
+                    .font(Theme.type(16)).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            BoardView(game: game, secret: isEncoder, pick: pick, flat: typing, shape: shape) { id in
-                guard !isEncoder, store.flash == nil else { return }
-                pick = pick == id ? nil : id
+            // Cards fill whatever height is left, so the buttons under the board stay on screen.
+            GeometryReader { space in
+                let width = (space.size.width + 20 - 16) / 5
+                let height = max(1, (space.size.height - 20) / 5)
+                BoardView(game: game, secret: isEncoder, pick: pick, flat: typing, shape: min(2.4, max(0.82, width / height))) { id in
+                    guard !isEncoder, store.flash == nil else { return }
+                    pick = pick == id ? nil : id
+                }
+                .frame(width: space.size.width, height: space.size.height, alignment: .top)
+                .overlay { if let flash = store.flash { FlashCard(card: flash, face: game.face(flash), turn: game.clue?.team ?? game.turn) } }
             }
-            .overlay { if let flash = store.flash { FlashCard(card: flash, face: game.face(flash), turn: game.clue?.team ?? game.turn) } }
+            .layoutPriority(-1)
 
-            Spacer(minLength: 0)
-            if isEncoder { clueForm(game) } else if store.flash == nil { guessForm(game) }
+            if isEncoder { clueForm(game) } else { guessForm(game).opacity(store.flash == nil ? 1 : 0).disabled(store.flash != nil) }
         }
         .padding(16)
         .frame(maxWidth: 620)
@@ -86,7 +92,7 @@ struct GameView: View {
         }
         .task(id: store.flash) {
             guard store.flash != nil else { return }
-            try? await Task.sleep(for: .seconds(1.3))
+            try? await Task.sleep(for: .seconds(1.3 * Pace.reveal))
             if !Task.isCancelled { store.flash = nil; pick = nil }
         }
     }
@@ -96,9 +102,11 @@ struct GameView: View {
             Text(team.name).font(Theme.type(15))
             Text("\(game.left(team))").font(Theme.type(22)).contentTransition(.numericText())
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
         .foregroundStyle(.white)
-        .padding(.horizontal, 12)
-        .frame(height: 40)
+        .padding(.horizontal, 10)
+        .frame(minHeight: 40)
         .background(RoundedRectangle(cornerRadius: 6).fill(team.color))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(team.name) has \(game.left(team)) left")
@@ -117,7 +125,7 @@ struct GameView: View {
                     .focused($typing)
                     .submitLabel(.done)
                     .padding(.horizontal, 14)
-                    .frame(height: 54)
+                    .frame(minHeight: 54)
                     .background(RoundedRectangle(cornerRadius: 6).fill(Theme.paper))
 
                 NumberStepper(number: $number, most: most)
@@ -133,7 +141,7 @@ struct GameView: View {
         let word = pick.flatMap { id in game.cards.first { $0.id == id }?.word.uppercased() }
         return HStack(spacing: 10) {
             if game.guessesMade > 0 {
-                Button("Stop") { store.endTurn() }.buttonStyle(LampButton.dark).frame(width: 110)
+                Button("End turn") { store.endTurn() }.buttonStyle(LampButton.dark).frame(width: 120)
             }
             Button(word.map { "Open \($0)" } ?? "Pick a card") {
                 if let pick { store.open(card: pick) }
@@ -179,9 +187,10 @@ struct NumberStepper: View {
     var body: some View {
         HStack(spacing: 0) {
             step("minus", "Fewer") { number = max(1, min(number, most) - 1) }
-            Text("\(min(number, most))").font(Theme.type(24)).foregroundStyle(Theme.paper).frame(width: 30)
+            Text("\(min(number, most))").font(Theme.fixed(28)).foregroundStyle(Theme.paper).frame(width: 30)
                 .contentTransition(.numericText())
-            step("plus", "More") { number = min(most, number + 1) }
+                .accessibilityLabel("\(min(number, most)) cards")
+            step("plus", "More") { number = min(most, min(number, most) + 1) }
         }
         .background(RoundedRectangle(cornerRadius: 6).fill(Theme.desk))
         .animation(.snappy, value: number)
@@ -258,9 +267,11 @@ struct WordCard: View {
         let colored = secret || card.revealed
         RoundedRectangle(cornerRadius: 4)
             .fill(colored ? card.type.color : (picked ? Theme.lamp : Theme.paper))
-            .aspectRatio(flat ? 1.7 : shape, contentMode: .fit)
+            .aspectRatio(flat ? max(1.7, shape) : shape, contentMode: .fit)
             .overlay {
-                if card.revealed, let face { Image(face).resizable().scaledToFill() }
+                if card.revealed, let face {
+                    Color.clear.overlay { Image(face).resizable().scaledToFill().accessibilityHidden(true) }.clipped()
+                }
             }
             .overlay {
                 if !card.revealed || face == nil {
@@ -269,7 +280,8 @@ struct WordCard: View {
             }
             .overlay(alignment: .top) {
                 if secret, !card.revealed, !flat, let label = card.type.label {
-                    Text(label).font(.custom(Theme.semibold, fixedSize: 13)).foregroundStyle(.white).padding(.top, 4)
+                    Text(label).font(.custom(Theme.semibold, fixedSize: shape > 1.4 ? 10 : 13)).foregroundStyle(.white)
+                        .padding(.top, shape > 1.4 ? 1 : 4)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 4))
@@ -293,7 +305,7 @@ struct FlashCard: View {
         Image(face)
             .resizable()
             .scaledToFill()
-            .frame(width: 310, height: 270)
+            .frame(width: 300, height: 260)
             .overlay(alignment: .bottom) {
                 VStack(spacing: 0) {
                     Text(card.word.uppercased()).font(Theme.fixed(26)).lineLimit(1).minimumScaleFactor(0.4)

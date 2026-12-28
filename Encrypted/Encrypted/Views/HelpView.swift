@@ -3,42 +3,44 @@ import SwiftUI
 /// The rules shown on real cards.
 struct HelpView: View {
     @Environment(\.dismiss) private var dismiss
+    @State private var showAbout = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 Text("How to play").font(Theme.type(32)).foregroundStyle(Theme.paper).frame(maxWidth: .infinity)
 
-                line("On a TV, both handlers share this phone and everyone else looks at the TV. Without one, you pass the phone.")
+                line("Split into two teams, Green and Purple. Each team picks one handler to give clues.")
 
-                step("One handler on each team sees the secret colors.", cards: [("ORBIT", .green), ("COMET", .green), ("TACO", .purple), ("SECRET", .mole)], secret: true)
+                line("On a TV, both handlers share this phone and everyone else watches the TV. Without a TV, pass the phone around.")
+
+                step("Only the handlers see the secret colors.", cards: [("ORBIT", .green), ("COMET", .green), ("TACO", .purple), ("SECRET", .mole)], secret: true)
 
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 12) {
                         Text("SPACE").font(Theme.type(28))
-                        Text("2").font(Theme.type(24)).foregroundStyle(.white).frame(width: 42, height: 42).background(RoundedRectangle(cornerRadius: 6).fill(Theme.green))
+                        Text("2").font(Theme.fixed(28)).foregroundStyle(.white).frame(width: 42, height: 42).background(RoundedRectangle(cornerRadius: 6).fill(Theme.green))
                     }
                     .foregroundStyle(Theme.ink)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 8)
                     .background(RoundedRectangle(cornerRadius: 6).fill(Theme.paper))
-                    line("They give one word, and how many cards it fits.")
+                    line("The handler gives a one-word clue and the number of cards it fits.")
                 }
 
-                step("Teammates open cards until they miss. They get one extra guess, good for a word they missed earlier.", cards: [("ORBIT", .neutral), ("COMET", .neutral), ("TACO", .neutral), ("SECRET", .neutral)], secret: false)
+                step("Teammates open cards one at a time. They get that many guesses plus one extra, which can be used on a clue from an earlier turn.", cards: [("ORBIT", .neutral), ("COMET", .neutral), ("TACO", .neutral), ("SECRET", .neutral)], secret: false)
 
                 VStack(alignment: .leading, spacing: 10) {
-                    outcome(.green, "Your color: keep going")
-                    outcome(.neutral, "Nobody's: turn over")
-                    outcome(.purple, "Theirs: turn over, and it counts for them")
-                    outcome(.mole, "The mole: you lose")
+                    outcome(.green, "Your agent: keep going")
+                    outcome(.neutral, "A civilian: your turn ends")
+                    outcome(.purple, "Their agent: your turn ends, and it counts for them")
+                    outcome(.mole, "The mole: your team loses")
                 }
 
-                line("Find all your words first to win.")
+                line("You can end your turn after at least one guess. The team that starts has nine agents and the other has eight. Find all of yours first to win.")
 
                 Button("Got it") { dismiss() }.buttonStyle(LampButton())
-                Text("Inspired by Codenames by Vlaada Chvátil. Not affiliated with Czech Games Edition.")
-                    .font(.footnote).foregroundStyle(Theme.dim)
+                QuietButton("About & Privacy") { showAbout = true }.frame(maxWidth: .infinity)
             }
             .padding(24)
             .frame(maxWidth: 520)
@@ -46,6 +48,7 @@ struct HelpView: View {
         }
         .background(Theme.night.ignoresSafeArea())
         .presentationDragIndicator(.visible)
+        .sheet(isPresented: $showAbout) { AboutView() }
     }
 
     private func line(_ text: String) -> some View {
@@ -70,6 +73,7 @@ struct HelpView: View {
             Image("\(type.rawValue)\(type == .neutral ? 4 : type == .green ? 7 : 0)").resizable().scaledToFill()
                 .frame(width: 76, height: 56)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
+                .accessibilityHidden(true)
             line(text)
         }
     }

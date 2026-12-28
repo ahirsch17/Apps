@@ -14,7 +14,7 @@ enum CardType: String, Codable, Hashable {
 }
 
 /// Someone in the random team picker. The game itself never needs to know who is playing.
-struct Player: Identifiable, Codable, Hashable {
+struct Player: Identifiable, Hashable {
     var id = UUID()
     var name: String
     var team: TeamColor

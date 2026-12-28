@@ -3,14 +3,22 @@ import SwiftUI
 @MainActor
 final class GameStore: ObservableObject {
     /// One game, drawn by both the phone and the TV.
-    static let shared = GameStore()
+    static let shared: GameStore = {
+        #if DEBUG
+        if TestHooks.has(TestHooks.fresh), let id = Bundle.main.bundleIdentifier {
+            UserDefaults.standard.removePersistentDomain(forName: id)
+        }
+        #endif
+        return GameStore()
+    }()
 
     enum Screen { case home, phoneSetup, tvSetup, teams, game }
 
     @Published var screen: Screen = .home
     /// Where the optional team split should return. The game itself never reads the names.
     var teamsReturn: Screen = .home
-    @Published var players: [Player] { didSet { save(players, "players") } }
+    /// Kept in memory only. Names are never written to disk.
+    @Published var players: [Player] = []
     @Published var turnSeconds: Int? { didSet { save(turnSeconds, "turnSeconds") } }
     @Published private(set) var game: GameState? { didSet { save(game, "game") } }
     /// The last card turned over, shown large for a moment.
@@ -24,17 +32,47 @@ final class GameStore: ObservableObject {
         func load<T: Decodable>(_ key: String) -> T? {
             defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
         }
-        players = load("players") ?? []
+        // Earlier builds saved names here.
+        defaults.removeObject(forKey: "players")
         turnSeconds = load("turnSeconds")
         usedWords = load("usedWords") ?? []
         game = load("game")
+        if let game, game.cards.count != GameLogic.boardSize { self.game = nil }
         // Reopening must not show the secret board to whoever picks the phone up.
         // On the TV the key stays covered until the board is up, so only the clock stops.
         if game?.onTV == true { game?.pause() }
-        else if game?.phase == .clue { game?.phase = .passToEncoder; game?.deadline = nil }
+        else { game?.hideSecret() }
     }
 
     var canContinue: Bool { game != nil && game?.phase != .over }
+
+    /// Back to the game in progress. A stopped phone clock starts again.
+    func resumeGame() {
+        guard canContinue else { return }
+        flash = nil
+        if game?.onTV == false, game?.phase == .guess { game?.resume() }
+        screen = .game
+    }
+
+    /// Leaving for Home covers the secret board and stops the clock.
+    func leaveGame() {
+        flash = nil
+        if game?.onTV == false { game?.hideSecret() }
+        game?.pause()
+        screen = .home
+    }
+
+    /// The app went to the background. The secret board is covered and the clock waits.
+    func backgrounded() {
+        guard screen == .game else { return }
+        if game?.onTV == false { game?.hideSecret() }
+        game?.pause()
+    }
+
+    func foregrounded() {
+        guard screen == .game, game?.onTV == false, game?.phase == .guess else { return }
+        game?.resume()
+    }
 
     func start() {
         flash = nil
@@ -60,10 +98,14 @@ final class GameStore: ObservableObject {
 
     func openPhone() { game?.open() }
     func give(_ word: String, _ number: Int) { game?.give(word, number) }
-    func endTurn() { game?.endTurn() }
+    /// A team may stop only after at least one guess.
+    func endTurn() {
+        guard flash == nil, let game, game.phase == .guess, game.guessesMade > 0 else { return }
+        self.game?.endTurn()
+    }
 
     func open(card id: Int) {
-        guard var next = game, next.open(card: id) != nil else { return }
+        guard flash == nil, var next = game, next.open(card: id) != nil else { return }
         flash = next.cards.first { $0.id == id }
         // The reveal on the TV takes a few seconds that nobody should lose.
         if next.onTV { next.pause() }
@@ -79,6 +121,14 @@ final class GameStore: ObservableObject {
         guard flash == nil, var next = game else { return }
         next.tick()
         if next != game { game = next }
+    }
+
+    /// Checks the turn clock until the screen showing it goes away.
+    func runClock() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(500))
+            if !Task.isCancelled { tick() }
+        }
     }
 
     private func save<T: Encodable>(_ value: T, _ key: String) {

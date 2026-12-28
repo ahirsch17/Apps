@@ -12,14 +12,16 @@ struct ResultView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     Text("\(winner.name) wins")
-                        .font(Theme.fixed(68))
+                        .font(Theme.fixed(64))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 24)
                         .padding(.vertical, 8)
                         .background(RoundedRectangle(cornerRadius: 6).fill(winner.color))
                         .scaleEffect(landed ? 1 : 1.6)
                         .padding(.top, 10)
-                    Text(game.ending == .mole ? "\(winner.opposite.name) opened the mole." : "Every \(winner.name.lowercased()) word found.")
+                    Text(game.ending == .mole ? "\(winner.opposite.name) opened the mole." : "Every \(winner.name) agent found.")
                         .font(Theme.type(18))
                         .foregroundStyle(Theme.paper)
                         .multilineTextAlignment(.center)
@@ -35,9 +37,10 @@ struct ResultView: View {
 
             VStack(spacing: 12) {
                 Button("Play again") { store.start() }.buttonStyle(LampButton())
-                Button("Home") { store.screen = .home }.buttonStyle(LampButton.dark)
+                Button("Home") { store.leaveGame() }.buttonStyle(LampButton.dark)
             }
             .padding(.horizontal, 20)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
         .padding(.bottom, 20)
         .frame(maxWidth: 560)

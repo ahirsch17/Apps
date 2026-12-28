@@ -2,6 +2,7 @@ import Foundation
 
 enum GameLogic {
     static let boardSize = 25
+    static let longestClue = 20
 
     /// Nine cards for the team that starts, eight for the other, seven civilians and one mole.
     static func newGame(turnSeconds: Int?, usedWords: inout Set<String>, first: TeamColor? = nil) -> GameState {
@@ -27,6 +28,7 @@ enum GameLogic {
     static func problem(with clue: String, board: [GameCard]) -> String? {
         let word = clue.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         if word.count < 2 { return "Type a clue" }
+        if word.count > longestClue { return "Use a shorter clue" }
         if word.contains(where: \.isWhitespace) { return "One word only" }
         if let clash = board.first(where: { !$0.revealed && (word.contains($0.word.uppercased()) || $0.word.uppercased().contains(word)) }) {
             return "Too close to \(clash.word.uppercased())"
@@ -43,11 +45,14 @@ extension GameState {
         case .passToTeam: phase = .guess
         default: return
         }
+        if pausedLeft != nil { resume(now: now); return }
         deadline = turnSeconds.map { now.addingTimeInterval(Double($0)) }
     }
 
     mutating func give(_ word: String, _ number: Int, now: Date = Date()) {
         guard phase == .clue else { return }
+        let number = max(1, min(9, number))
+        pausedLeft = nil
         clues.append(Clue(word: word.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(), number: number, team: turn))
         guessesLeft = number + 1
         guessesMade = 0
@@ -67,6 +72,13 @@ extension GameState {
         guard let pausedLeft else { return }
         deadline = now.addingTimeInterval(pausedLeft)
         self.pausedLeft = nil
+    }
+
+    /// Puts the secret board back behind the hand-over screen. The handler's clock keeps its time.
+    mutating func hideSecret(now: Date = Date()) {
+        guard !onTV, phase == .clue else { return }
+        pause(now: now)
+        phase = .passToEncoder
     }
 
     /// Turns a card over. Returns its type, or nil if it couldn't be opened.
@@ -108,6 +120,7 @@ extension GameState {
         self.winner = winner
         self.ending = ending
         deadline = nil
+        pausedLeft = nil
         phase = .over
     }
 }
@@ -115,11 +128,22 @@ extension GameState {
 /// The random team picker.
 enum Roster {
     static let maximum = 12
+    static let longestName = 14
 
-    static func add(_ name: String, to players: inout [Player]) {
-        guard players.count < maximum else { return }
+    @discardableResult
+    static func add(_ name: String, to players: inout [Player]) -> Bool {
+        let name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(longestName))
+        guard !name.isEmpty, players.count < maximum else { return false }
         let green = players.filter { $0.team == .green }.count
         players.append(Player(name: name, team: green <= players.count - green ? .green : .purple))
+        return true
+    }
+
+    static func remove(_ id: Player.ID, from players: inout [Player]) {
+        players.removeAll { $0.id == id }
+        // Taking people out shouldn't leave one team empty.
+        let green = players.filter { $0.team == .green }.count
+        if players.count >= 2, abs(green - (players.count - green)) > 1 { shuffle(&players) }
     }
 
     /// Even teams. With an odd number, chance decides who gets the extra person.

@@ -23,6 +23,17 @@ final class TVLink: ObservableObject {
                 MainActor.assumeIsolated { self?.inFront = value }
             }
         }
+        #if DEBUG
+        if TestHooks.has(TestHooks.fakeTV) {
+            tvAppeared(settle: .zero)
+            center.addObserver(forName: TestHooks.tvOff, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.tvLeft() }
+            }
+            center.addObserver(forName: TestHooks.tvOn, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.tvAppeared(settle: .zero) }
+            }
+        }
+        #endif
     }
 
     /// iOS keeps copying the phone for a moment after our window is up, so wait before trusting it.
@@ -45,7 +56,11 @@ final class TVLink: ObservableObject {
     private var arrival: Task<Void, Never>?
     private var current: AnyHashable?
 
-    private func log() { Logger(subsystem: "com.hirschengineering.encrypted", category: "tv").notice("key \(self.keyIsSafe ? "shown" : "hidden", privacy: .public)") }
+    private func log() {
+        #if DEBUG
+        Logger(subsystem: "com.hirschengineering.encrypted", category: "tv").notice("key \(self.keyIsSafe ? "shown" : "hidden", privacy: .public)")
+        #endif
+    }
 }
 
 /// The TV's own window. Info.plist names this class for any second screen.
