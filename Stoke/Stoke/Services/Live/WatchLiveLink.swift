@@ -105,6 +105,17 @@ final class WatchLiveLink: NSObject {
         }
     }
 
+    /// Ends any session and tells the Watch to forget the profile it was given.
+    func eraseProfile() {
+        if hub.sessionStartedAt != nil || mirroredSession != nil { stopWatchSession() }
+        lastProfile = nil
+        lastStartError = nil
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isWatchAppInstalled else { return }
+        try? session.updateApplicationContext(WatchProfile.erased)
+    }
+
     private func refreshPairing() {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         isPaired = WCSession.default.isPaired
@@ -154,7 +165,13 @@ extension WatchLiveLink: HKWorkoutSessionDelegate {
 
 extension WatchLiveLink: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        Task { @MainActor in self.refreshPairing() }
+        Task { @MainActor in
+            self.refreshPairing()
+            // Deleted before the link was up: finish telling the Watch.
+            if !UserDefaults.standard.bool(forKey: "onboardingComplete"), WatchProfile(dictionary: WCSession.default.applicationContext) != nil {
+                self.eraseProfile()
+            }
+        }
     }
 
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {

@@ -1,235 +1,41 @@
-# Stoke — Design & Criteria
+# Stoke Design
 
-**Status:** living product bible  
-**Last updated:** 2026-12-09  
-**Rule:** App updates must never wipe camp, week history, or Health-linked progress. Add keys; never rename or reset.
+Stoke turns heart-rate minutes from Apple Health into weekly points that rebuild an island village around a fortress. It is built for people starting from low activity or coming back after a break.
 
----
+## Principles
 
-## 1. Why this exists
+- **One clear goal.** Meet this week's points target. Rest days are fine.
+- **Visible progress.** Effort shows up on the island within minutes, and something small lands every 15 points.
+- **Encouraging, not punishing.** A missed week brings sharks that take fish. Buildings are never taken away.
+- **Honest Health data.** Points come from heart rate and recorded workouts. Steps never earn points.
+- **Explain missing data.** When heart rate stops arriving, Home says why and how to fix it.
+- **Permissions up front.** Every Health type Stoke reads is requested once during onboarding.
+- **Progress survives updates.** Saved keys are never renamed or reset.
 
-Progress is not always visible in the mirror. Stoke exists so people who are rebuilding strength, cutting body fat, or coming back from a slump can **see consistency land somewhere real** — a Mediterranean coastal cove that develops when they show up.
+## Health data
 
-**We reward consistency with anything that raises heart rate**, not a heroic one-day stunt and not vanity stats.
+Stoke reads heart rate, resting heart rate, workouts, and the time of the latest Apple Watch step sample. Steps are used only to tell whether the Watch is still syncing.
 
-The settlement develops **automatically**. No placing buildings, assigning workers, or managing inventories. Open the app, notice what changed, want to continue.
+| Situation | What Stoke does |
+|---|---|
+| Watch heart rate paused while steps still arrive | Explains the likely Watch setting and offers a live session |
+| Health returns nothing for a day already scored | Keeps the saved points |
+| A recorded workout has sparse heart rate | Estimates effort from the readings it has, or credits the workout's duration |
+| A strength workout has low heart rate between sets | Tops it up to at least 1 point a minute |
+| A band syncs after its week closed | Reopens weeks from the last 14 days; goals already shown stay |
+| Two apps log the same workout | Counts only the larger credit |
 
-If the week ring is slow while Health is broken, the person should still feel the village move. The week goal stays honest; the village can still thank them for walking and climbing.
+## Devices
 
-### Three progression speeds
-1. **Micro** — during/after workouts: smoke, sparks, plants, dock repairs, villagers.  
-2. **Weekly** — hitting the week goal upgrades a structure and dresses the cove.  
-3. **Long-term (~52 weeks)** — consecutive weeks unlock districts: Ruined Cove → Campfire Shore → Fishing Hamlet → Harbor Village → Seaside Town.
+| Source | How it reaches Stoke |
+|---|---|
+| Apple Watch | Live through the Stoke Watch app, or through Apple Health |
+| Bluetooth heart-rate bands and chest straps | Live over the standard Bluetooth heart-rate service |
+| Other wearables, such as Garmin, Whoop, and Hume | Through Apple Health once their own app syncs |
 
----
+Device names describe compatibility only. Stoke is not affiliated with their makers.
 
-## 2. North-star criteria (pass/fail)
-
-| Criterion | Pass looks like | Fail looks like |
-|-----------|-----------------|-----------------|
-| **One clear goal** | “Hit this week’s effort target.” | Competing meters, cryptic W2/Pool labels |
-| **Motivational, not punishing** | Missed week → Wilds take **stock**, buildings stay; goal can ease after silence | Streak shame, wiped camp, silent zero with no explanation |
-| **Progress you can see** | Opening camp shows what’s broken / next to fix | Pretty emptiness, floating props, no “job” |
-| **Mirror ≠ only scoreboard** | Shore + week ring move on consistent days | Only HR number; no world |
-| **Health trust** | Same data Health has (when allowed) within seconds of opening Home | “0 points” while Watch is working hard |
-| **Secondary tracks ≠ streak** | Steps / stairs fill **village** faster | Steps required to keep streak |
-| **No progress wipe on update** | Saves survive every ship | Reset on reinstall of same bundle / migration |
-| **Clash clarity, single-player stakes** | Open camp → obvious damage / next build / raid pressure | Busy HUD, no reason to care |
-| **Brand owns the screen** | STOKE + water village feel like one product | Generic cards, Inter-on-cream, white boxes on lake |
-| **Simple first screen** | Brand, shore preview, week score, next action, week strip | Spacer gaps, stacked alerts shoving the hero |
-| **First session win** | Short real movement → Shore Fire lights + people arrive | Empty camp, “come back tomorrow,” permissions mid-run |
-| **Permissions upfront** | One Health sheet: Turn On All for every type Stoke reads | Surprise Health prompts during a live workout |
-| **Missed live ≠ missed workout** | Health backfill awards points for recorded effort | Live HR gap permanently zeros a real session |
-
----
-
-## 3. Fitness psychology (research → product)
-
-Most people **do** abandon fitness apps. A 2024 scoping review across lifestyle/mHealth apps found a **median ~70% discontinuation within ~100 days**, with a sharp drop right after download ([PMC11694054](https://pmc.ncbi.nlm.nih.gov/articles/PMC11694054/)). Physical-activity apps last a bit longer than some domains — but early abandonment is still the default.
-
-### 3.1 Why they quit (map to Stoke)
-
-| Research reason | Stoke response |
-|-----------------|----------------|
-| Confusing / hard UX | One composition Home; one next quest; Clash-clear camp job |
-| Not engaging / feels ineffective | Visible shore change from real minutes — not badges alone |
-| Fading motivation / boredom | Variable shore events (fire, arrivals, Wilds pressure), not identical daily stamps |
-| Annoying notifications | Quiet by default; Health/Watch problems explained once, not nagged |
-| Data loss / technical issues | Never wipe saves; Health trust + backfill when live fails |
-| Negative feedback when goals miss | Wilds skim **stock**; buildings stay; comeback eases the week |
-| Download ≠ habit | First session must include **physical start + visible reward** |
-
-Continuance research keeps pointing at **satisfaction + attitude + habit** — habit especially ([Retail Consumer Services 2024](https://ideas.repec.org/a/eee/joreco/v81y2024ics0969698924003412.html); MFA SLR). Features that keep people engaged: **goal visualization, motivation, accountability, tracking** — and apps that punish missed goals lose people ([PMC11198044](https://pmc.ncbi.nlm.nih.gov/articles/PMC11198044/)).
-
-Self-Determination Theory (autonomy, competence, relatedness): long-term adherence tracks **autonomous** motivation more than guilt/control. Stoke’s shore is a **competence mirror** and a soft **relatedness** fantasy (people move in), not a shame streak.
-
-Immediate reinforcement beats delayed praise: adaptive goals + **immediate** reinforcement increased activity vs static goals in a factorial trial ([PMC8820277](https://pmc.ncbi.nlm.nih.gov/articles/PMC8820277/)). Dopamine tracks **prediction error** — unexpected “fire lit / people arrived” beats another identical progress bar tick.
-
-### 3.2 The 3 a.m. Instagram download
-
-**Scene:** Someone scrolls late, feels behind on their body or life, downloads a fitness app hoping **the install itself** will fix it. Morning comes; the app asks for a 45-minute plan, a paywall, or “set your goals.” Nothing moved. They never open it again.
-
-**Stoke’s contract for that moment:**
-1. Short onboarding (who you are + **Turn On All** Health once).
-2. One clear, tiny physical ask: walk, stairs, or start a Watch/Garmin/Whoop workout — **minutes, not heroics**.
-3. Within those first real minutes: **Shore Fire lights**, then **people arrive**. Competence + relatedness in one sitting.
-4. Leave with a reason to return tomorrow (cold roofs still unfinished; fire is lit; village noticed).
-
-Downloading is hope. **Moving once and seeing the shore answer** is the product.
-
-### 3.3 Simplicity vs complexity
-
-| Surface | Complexity allowed |
-|---------|-------------------|
-| First viewport (Home) | Low — brand, ring, one quest, week strip |
-| Camp map | Medium — readable stakes, one active project |
-| Health / Watch diagnosis | High detail **only when broken** — named cause + fix |
-| Economy math | Hidden — player sees timber/ore and roofs, not formulas |
-
-People notice **what got easier** (fire, roofs, neighbors) and abandon **what stayed opaque** (mystery meters, silent zeros, permission popups mid-run).
-
-### 3.4 Consistency psychology (without streak shame)
-
-- Consistency = showing up across days, scored honestly by effort.
-- Missed weeks hurt **stock**, not identity.
-- Comeback after silence: camp kept; goal can ease so the next week is winnable.
-- Village extras (steps/stairs) make quiet days still **feel** productive without faking the week ring.
-
----
-
-## 4. End-to-end user experience
-
-### 4.1 First open
-1. Short onboarding (age / goal / **full** Health permission — Turn On All).  
-2. Camp starts **broken** (dry bed / cracked dam / cold ash) — no free empire.  
-3. First real movement sparks the **Shore Fire**; neighbors walk in (ceremony — not a toast).  
-4. Home shows: **STOKE → shore in the week ring → one next quest → week strip**.
-
-### 4.2 Every return
-1. Home refreshes Health immediately (and keeps polling while open).  
-2. If Watch HR is paused but steps flow → say that clearly; don’t pretend Stoke “lost” Health.  
-3. Week ring = effort consistency.  
-4. Tap shore → full camp: **see what’s unfinished, what’s under threat, what’s ready**.
-
-### 4.3 Emotional contract
-- Bad day in the mirror ≠ failed week if they showed up.  
-- Quiet Watch / Low Power Mode is explained with **Watch fix steps**, not guilt.  
-- Comeback after silence: camp and streak protected; goal can ease so the week is winnable.  
-- Live sync failure ≠ discarded workout: Health backfill still awards effort.
-
----
-
-## 5. Dual progress model
-
-### A. Week goal (streak / consistency) — **primary**
-**Sources:** heart-rate effort zones + recorded strength / cardio floors when Health has the session.  
-**Pays:** week ring, mid-week unlocks, “you showed up” story.  
-**Does not:** require steps or stairs.
-
-### B. Village extras — **secondary, faster feedback**
-**Sources (examples):**
-| Signal | Village effect |
-|--------|----------------|
-| Steps | Driftwood / timber drip |
-| Flights climbed (stairs) | Stone / dam repair drip |
-| Exercise minutes | Small mixed haul |
-
-**Pays:** storehouse stock, visible roofs rising, repair jobs.  
-**Does not:** gate streak, replace HR week target, or inflate the ring into meaninglessness.
-
-Caps stay hard so walking all day can’t fake a hard week — it can only **feed the shore**.
-
----
-
-## 6. Health reliability & multi-device matrix
-
-Wearables reach Stoke two ways. **Live over Bluetooth:** any band that broadcasts the standard heart-rate service (Garmin's Broadcast Heart Rate, Whoop's HR Broadcast, Polar, chest straps) streams straight to the iPhone. **Through Apple Health:** everything else, once the brand's own app has synced and the user has granted Stoke read access. Our job: request every type we need **once**, observe broadly, score any source, and **never** require the Heart Rate app to be open for normal credit.
-
-### 6.1 Permission contract
-- Onboarding (and a one-shot catch-up for existing installs) requests **all** read types Stoke uses: heart rate, resting HR, HRV, walking HR average, steps, flights, exercise time, active energy, workouts, distance walking/running, cycling distance.  
-- Copy says **Turn On All** — not “just heart rate.”  
-- Never introduce a new Health type mid-session without that catch-up path (new types = new iOS sheet; that’s the surprise the user hates).  
-- Mid-run Health prompts are a **ship bug**.
-
-### 6.2 Live path
-1. Background delivery + observers on tracked types.  
-2. Home open → poll every few seconds so a live run moves the ring ~10s after samples land.  
-3. Refresh coalescing must not drop samples that arrive mid-pass.  
-4. Multi-device HR in the same second is **deduped** (~2s window) so Watch + Whoop don’t double-count.
-
-### 6.3 Fallback path (live failed — workout still happened)
-| Scenario | What Stoke does |
-|----------|-----------------|
-| Watch Low Power / wrist detection paused HR; steps still flow | Diagnose **Watch HR paused**; steps still feed village; lifts/cardio floors from workouts still count |
-| Live stream missed; Health later has HR for the window | Next refresh scores HR normally — never wipe a prior scored day |
-| Garmin wrote a workout with only its highest and lowest HR | Effort is **estimated** from the two (two thirds of the way up), at most 2 points a minute for 2 hours. With no HR at all, the duration floor |
-| A band synced after its week closed | Weeks from the last 14 days are closed again as if it had been on time. Goals already shown stay, streaks and builds only grow |
-| One workout logged by two apps, or as two types | Only the larger credit counts |
-| Lift with low between-set HR | Strength floor tops up only the gap (no double count) |
-| User deletes a workout later | Never lower an already-earned day’s haul/points |
-| Workouts permission off | Banner: turn on Workouts in Health → Apps → Stoke; HR-only path still works if allowed |
-
-### 6.4 Device matrix (via Apple Health)
-| Source | Expected in Health | Stoke behavior |
-|--------|--------------------|----------------|
-| Apple Watch | HR, workouts, steps, exercise | Full live + floor |
-| iPhone only | Steps, some workouts | Village + any logged workouts; explain missing continuous HR |
-| Garmin | Workouts with only the highest and lowest HR, all-day HR, steps. Syncs only while Garmin Connect is open, up to two weeks back | Live over Bluetooth, or an estimate from Health |
-| Whoop | Workouts, HR during workouts and sleep, resting HR | Live over Bluetooth, or full HR from Health |
-| Hume Band | HR and steps, no workouts. No broadcast | Health only. Readings up to 15 minutes apart are joined when both are at effort |
-| Huawei / other bands | Varies by Health bridge | Same rule: if Health has it, Stoke counts it |
-
-If a brand never writes to Health, Stoke cannot invent samples — copy should say “enable Health sync in that app,” not pretend.
-
-### 6.5 Health reliability criteria (engineering)
-1. Never wipe day scores when Health returns empty after a scored day.  
-2. Refresh coalescing must not drop Watch samples that arrive mid-pass.  
-3. While Home is open, poll often enough that a live run moves the ring within ~10s of samples landing.  
-4. Diagnose: steps fresh + HR stale ⇒ **Watch heart rate paused**, not “Stoke can’t read Health.”  
-5. Opening Heart Rate app must never be framed as the normal loop.  
-6. All Health types requested before first live session.  
-7. Recorded workouts backfill effort when live HR was missing.
-
----
-
-## 7. First-session reward (Shore Fire + people)
-
-**Trigger:** First real haul or effort minutes on a cold camp (`hearthLit` flips false → true).
-
-**Ceremony (full-screen, not a snackbar):**
-1. Cold ash / dark shore.  
-2. Flame catches — visible, animated, slightly surprising.  
-3. Copy: the Shore Fire is lit.  
-4. Silhouettes walk in from the edges — **people noticed**.  
-5. CTA opens camp so they see neighbors around the fire.
-
-**Art bar:** flame, glow, arrivals, and camp map villagers must look intentional — no placeholder circles or half-finished pads. Snapshot-reject anything that feels like a toast with SF Symbols.
-
-**Aftercare:** cold roofs remain as the next job; fire stays lit across launches.
-
----
-
-## 8. Camp / economy fantasy (Clash clarity, single player)
-
-**Fantasy:** A ruined water village. Effort fills the lake and funds roofs. Neglect invites the **Wilds** (bots / pressure), not other players.
-
-### Immediate “what’s broken?”
-On camp open the player should see within ~2 seconds:
-1. Shore stage (dry → trickle → filling → lake → harbor).  
-2. One **active project** bar (what’s rising now).  
-3. Raid / pressure if stock is exposed.  
-4. Next build or repair that unlocks from this week.
-
-### Stakes without PvP
-- Miss week → Wilds skim **timber/ore**; buildings remain.  
-- Boundary, wardens, storehouse reduce loss.  
-- Winning weeks ease pressure.  
-- Visual: damaged pier / low water / raid note — never a silent ledger.
-
-### Economy readability
-- Wood / stone / catch as three clear glyphs.  
-- Hauls from Health minutes + village extras.  
-- Auto-progress spends stock so spectator play still moves roofs (no Build/Train/Move chore UI).
+## The island
 
 ### The working economy (`HarborEconomy.swift`)
 Effort → crewed boats → fish → food first, spare traded for planks → homes and boats → people → crew.
@@ -272,7 +78,6 @@ Effort → crewed boats → fish → food first, spare traded for planks → hom
 - Each choice shows the real model. `Scripts/build_pictures.py` makes the pictures. Run it after changing a building.
 - Every building has one oversized thing that says what it is: an anvil, a teapot, an open book. A different roof isn't enough. Test a new one with its picture shrunk to 50 pixels, no name, shown to someone who hasn't seen it.
 - Tapping anything on the island says its name and what it's for.
-- A friend's visit still shows the usual order, because the link only carries counts.
 
 ### The street plan (`HarborPlan.swift`)
 - One island. The fortress is in the middle, two avenues cross at it, and square rings of plots go around it, each with a wall and gates. Everything lines up and faces the sea.
@@ -314,101 +119,21 @@ Effort → crewed boats → fish → food first, spare traded for planks → hom
 - Only `harbor.animalDays` is saved, and days are only ever added. The rest is worked out from week history.
 - The animals' pictures are drawn from the models by `Scripts/animal_pictures.py`. Run it after changing one.
 
-### Art bar (non-negotiable for “not slop”)
-- Pier = packed planks under buildings that belong on it.  
-- No free-floating pads for dock buildings.  
-- No mystery ellipses / gray tubes.  
-- Dam fully on-canvas.  
-- Walkers stay on wood/sand.  
-- Home porthole = same world, quieter (no badge clutter).  
-- First-spark ceremony and lit hearth must pass the same visual bar.
+### Story (`HarborStory.swift`)
+- Villagers have names, and the first castaway tells the island's story on Home.
+- The story is worked out from what stands on the island, so nothing extra is saved.
 
----
+## Voice and visuals
 
-## 9. Main screen (Home) composition
+- Short, concrete, respectful copy. No shame and no medical claims.
+- The interface is styled like the island: a warm sand page, cream panels with ink outlines and hard shadows, chunky pressable buttons, and outlined progress bars. Shared components live in `Stoke/Views/Logbook/Logbook.swift`.
+- Lilita One sets headings and big numbers, and Rubik sets body text. Both are used under the SIL Open Font License 1.1.
+- The 3D island is generated in code with RealityKit under `Stoke/Views/Harbor/Island`.
 
-**One composition, first viewport:**
-1. Thin chrome (stock + week score + You)  
-2. Optional single alert strip (Health / welcome back) — **only its own height**  
-3. **STOKE** (brand hero) + one short line  
-4. Week ring with shore porthole + white score on water  
-5. One next-quest chip  
-6. Week day strip  
-
-**Do not:** flexible Spacers above the hero; stacked white document cards; cryptic stage codes without words.
-
----
-
-## 10. Brand & visual kit (“mine,” not low-budget)
-
-### Voice
-Short, shore-concrete, respectful. No gym-bro shame. No fake science.
-
-### Type
-- Display: existing Stoke display face for **STOKE** and big numerals only.  
-- UI: Stoke UI fonts — never default to Inter/system for marketing surfaces.  
-- Avoid cream+terracotta “AI brochure” look on Home; Home is **lake**.
-
-### Color
-Lake deep → mid water → shore sand. Ember only for effort/week fire. Terracotta for alerts, not chrome.
-
-### Cards / chrome
-- On water: glass / dark translucent chips, light type.  
-- On parchment sheets (Profile, legal): cream + ink, restrained.  
-- Radius continuous, 1pt strokes, no multi-shadow stacks, no purple glow.
-
-### Icon / mark (direction)
-Simple shore mark: flame on water, or pier + spark. Must read at small size. Prefer one mark used as app icon, Home wordmark spacing, and empty-state glyph — not three unrelated logos.
-
-### Professional bar
-- Align columns; one accent per surface.  
-- Empty states explain the next human action.  
-- Health problems name the **Watch** cause when steps prove sync works.
-
----
-
-## 11. Snapshot / review checklist (before every ship)
-
-Capture Home + Camp + First Spark (if shipping ceremony) and reject the build if any fail:
-
-- [ ] No large empty band between chrome and STOKE  
-- [ ] Week score readable on water  
-- [ ] Porthole shows recognizable shore (not floating badges)  
-- [ ] Camp: pier continuous; Landing Dock on wood  
-- [ ] Camp: obvious next fix / project  
-- [ ] Stock numbers match pre-update save (spot-check wood/stone/buildings)  
-- [ ] Health banner absent ⇒ layout still tight  
-- [ ] Health banner present ⇒ one strip, not a layout earthquake  
-- [ ] First spark: fire reads as fire; people read as people; no SF-Symbol toast substitute  
-- [ ] Cold start: Health permission asked once for **all** types before live use  
-
-**Progress safety check:** wood, stone, built list, week points, hearthLit unchanged across the install.
-
----
-
-## 12. Near-term build order
-
-1. ~~Dual track: steps/stairs → village haul only~~  
-2. ~~Home live poll tightened for in-session runs~~  
-3. Full Health auth up front + existing-user catch-up  
-4. Workout Health backfill (cardio/strength floors when live HR missed)  
-5. First-spark ceremony (fire + people) — art bar green  
-6. Camp “broken checklist” HUD  
-7. Brand pass: icon mark + Home wordmark lockup  
-8. Art pass until snapshot checklist is green  
-
----
-
-## 13. What we will not do
-
-- Multiplayer theft / social pressure as the core loop  
-- Resetting camps to “fix” art  
-- Making steps the streak  
-- Hiding Health failures behind a quiet zero  
-- Shipping Home that only works when an alert fills the gap  
-- Treating a missed live HR stream as “that workout didn’t happen” when Health still has it  
-- Asking for new Health types mid-workout  
-
----
-
-*This document wins arguments. If a feature fights §2, §3, or §5, cut the feature.*
+## Save safety
+- `SaveVault` keeps copies of the whole save beside the database, plus the last one from before each update. An empty database is refilled from them.
+- `IslandAnchor` remembers what each build showed. If a new build would show less, the difference is kept as a credit (`IslandKeep`). Chest contents and standing builds from earlier builds stay as they were.
+- Every new `ProgramStore.Keys` entry goes in `Keys.all`, so the recovery copies carry it. Saved JSON types decode missing fields with defaults.
+- Traveling to another time zone moves saved days and weeks onto the same calendar dates.
+- Bump `CURRENT_PROJECT_VERSION` with every release: that's how an update is noticed.
+- Delete all Stoke data removes the recovery copies, live readings, and the Watch profile.

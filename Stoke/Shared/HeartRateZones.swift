@@ -157,8 +157,8 @@ struct HeartRateZones: Equatable {
         let bw = blendHalfWidthBpm()
         let warmUpper = zone2.lowerBound - bw
         let warmLower = warmUpper - HeartRateZonePolicy.warmupBandWidthBpm
-        let warmRange = "\(Int((moderateFrom ?? warmLower).rounded(.down)))-\(Int(warmUpper.rounded(.down)))"
-        let highLo = Int(zone4.upperBound.rounded(.up))
+        let warmRange = "\(Int((moderateFrom ?? warmLower).rounded(.down)))-\(Int(zone2.lowerBound))"
+        let highLo = Int(zone4.upperBound)
         let highHi = Int(highEffortUpperBpm.rounded(.down))
         let veryHardRange: String
         if highHi > highLo {

@@ -24,6 +24,11 @@ struct WatchProfile: Codable, Equatable {
     }
 
     private static let key = "profile"
+    private static let erasedKey = "profileErased"
+
+    /// Sent when everything is deleted on the iPhone, so the Watch forgets its copy too.
+    static var erased: [String: Any] { [erasedKey: true] }
+    static func isErased(_ dictionary: [String: Any]) -> Bool { dictionary[erasedKey] as? Bool == true }
 
     /// WatchConnectivity carries property lists.
     var dictionary: [String: Any] {

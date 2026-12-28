@@ -20,7 +20,7 @@ struct StokeShareCardView: View {
             }
 
             VStack(alignment: .leading, spacing: 0) {
-                Text("\(payload.displayName), week \(payload.weekNumber)")
+                Text(payload.displayName == "You" ? "My week \(payload.weekNumber)" : "\(payload.displayName), week \(payload.weekNumber)")
                     .font(Logbook.text(20, .semibold))
                     .foregroundStyle(StokeTheme.ink)
                     .lineLimit(1)

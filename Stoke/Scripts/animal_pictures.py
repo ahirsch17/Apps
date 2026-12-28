@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cuts the animals' pictures out of the model gallery. Build the app for the simulator first.
 
-    python3 scripts/animal_pictures.py <simulator id> <path to Stoke.app>
+    python3 Scripts/animal_pictures.py <simulator id> <path to Stoke.app>
 
 Each round of looks (three plain coats, six dressed) is photographed on black and on white, which gives exact transparency.
 """

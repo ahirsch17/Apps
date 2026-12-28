@@ -1,19 +1,20 @@
 # Apps
 
-Personal iOS and mobile projects. Each folder is its own Xcode project (unless noted).
+Personal iPhone projects, each in its own folder with its own Xcode project. Case studies with screenshots are on [my portfolio](https://alexis-hirsch.onrender.com).
 
-| App | Description |
-|---|---|
-| [Sparq](Sparq/) | Campus events iOS app (SwiftUI) with a pluggable Node backend |
-| [Parla](Parla/) | Learn a language by talking to people: they speak, you answer out loud. Nine languages. Formerly SpeakFlow |
-| [HyroxPace](HyroxPace/) | Plan a Hyrox race on iPhone, follow it on Apple Watch |
-| [SemesterSchedule](SemesterSchedule/) | Paste a course schedule into Calendar |
-| [Encrypted](Encrypted/) | Spy word game: the board on the TV, the secret key on one phone |
-| [Hideout](Hideout/) | Spy party game: everyone knows the secret place except the spy. Each phone joins with a code. |
-| [Stoke](Stoke/) | Weekly heart-rate goal from Apple Health. Points build an island harbor. Includes a Watch app for live sessions |
-| [Grade](Grade/) | Photo and video color grading for posting: LUT looks, auto light fix, tap-a-color edits with masks, crop to 4:5 / 9:16, copy an edit across a set, `.cube` import/export |
+| App | Description | Case study |
+|---|---|---|
+| [Stoke](Stoke/) | Heart-rate minutes from Apple Health rebuild a 3D island village. Includes an Apple Watch app for live workouts. | [Read](https://alexis-hirsch.onrender.com/projects/stoke.html) |
+| [Parla](Parla/) | Learn a language by talking to characters out loud. Eight languages, with on-device voices and grading. Formerly SpeakFlow. | [Read](https://alexis-hirsch.onrender.com/projects/parla.html) |
+| [Encrypted](Encrypted/) | Spy word game: the board on the TV, the secret key on one phone. | [Read](https://alexis-hirsch.onrender.com/projects/encrypted.html) |
+| [Hideout](Hideout/) | Spy party game for 3 to 8 players. Nearby iPhones connect directly, with no server. | [Read](https://alexis-hirsch.onrender.com/projects/hideout.html) |
+| [Sparq](Sparq/) | Campus events app in SwiftUI with a Node backend. | [Read](https://alexis-hirsch.onrender.com/projects/sparq.html) |
+| [Grade](Grade/) | Photo and video color grading: LUT looks, tap-a-color edits with masks, and `.cube` import and export. | [Read](https://alexis-hirsch.onrender.com/projects/grade.html) |
+| [HyroxPace](HyroxPace/) | Plan a Hyrox race on iPhone and follow it on Apple Watch. | [Read](https://alexis-hirsch.onrender.com/projects/hyroxpace.html) |
+| [SemesterSchedule](SemesterSchedule/) | Paste a class schedule and add it to your calendar for the whole term. | [Read](https://alexis-hirsch.onrender.com/projects/semesterschedule.html) |
 
-Open a folder, open the `.xcodeproj`, set your signing team, and run on a simulator or device.
+## Running an app
 
-The NFL / MLB / CFB betting models that used to live here (`nfl-edge`) moved to
-[sports-ev-system](https://github.com/ahirsch17/sports-ev-system).
+Open a folder's `.xcodeproj`, set your signing team, and run on a simulator or device. Each folder's README has its own setup and test steps.
+
+The football and baseball prediction models that used to live here moved to [sports-ev-system](https://github.com/ahirsch17/sports-ev-system).

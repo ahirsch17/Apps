@@ -159,6 +159,7 @@ struct HarborSceneView: UIViewRepresentable {
         /// When something heavy last hit the ground.
         private var struckAt = -10.0
         private var shake = SIMD3<Float>.zero
+        private var deliveries: [(root: Entity, from: SIMD3<Float>, start: Double)] = []
         private var bursts: [(root: Entity, bits: [(entity: ModelEntity, way: SIMD3<Float>)], start: Double)] = []
 
         /// Most chimneys that get animated smoke; past this the harbor is busy enough.
@@ -382,15 +383,15 @@ struct HarborSceneView: UIViewRepresentable {
         /// How wide a piece should stand on its plot. Nil for things that keep the size they were made.
         static func width(_ item: HarborLayout.Placement.Item) -> Float? {
             switch item {
-            case .project(let kind): kind == .pier ? nil : kind == .hut ? 0.68 : 0.76
-            // A better house is a bigger house.
-            case .home(let level, _): [0.68, 0.75, 0.82][min(max(level, 1), 3) - 1]
-            case .feature: 0.78
-            case .landmark(let kind): kind == .raft ? nil : 0.82
-            case .wonder: 0.98
+            case .project(let kind): kind == .pier ? nil : kind == .hut ? 0.58 : 0.64
+            // A better house is a bigger house, with grass left around it.
+            case .home(let level, _): [0.56, 0.61, 0.66][min(max(level, 1), 3) - 1]
+            case .feature: 0.64
+            case .landmark(let kind): kind == .raft ? nil : 0.7
+            case .wonder: 0.84
             case .branch: 0.5
-            case .ruin(let kind): [.pier, .rowboat, .fishingBoat, .sailboat].contains(kind) ? nil : 0.64
-            case .ruinedLandmark: 0.7
+            case .ruin(let kind): [.pier, .rowboat, .fishingBoat, .sailboat].contains(kind) ? nil : 0.54
+            case .ruinedLandmark: 0.58
             default: nil
             }
         }
@@ -750,6 +751,30 @@ struct HarborSceneView: UIViewRepresentable {
             bursts.append((root, bits, time + 0.3))
         }
 
+        /// What a hauler just set down pops up over the spot, so the village's trade can be seen arriving.
+        private func deliver(_ goods: HarborGoods, at position: SIMD3<Float>) {
+            guard !UIAccessibility.isReduceMotionEnabled, deliveries.count < 6 else { return }
+            let root = Entity()
+            root.position = position + [0, 0.3, 0]
+            let load = ModelCache.entity("cargo-\(goods)") { HarborModels.cargo(goods) }
+            load.position -= [0, 0.15, 0.1]
+            root.addChild(load)
+            root.scale = SIMD3(repeating: 0.001)
+            world.addChild(root)
+            deliveries.append((root, root.position, time))
+        }
+
+        private func animateDeliveries() {
+            for delivery in deliveries {
+                let t = Float(time - delivery.start) / 1.4
+                delivery.root.position = delivery.from + [0, 0.35 * t, 0]
+                delivery.root.orientation = simd_quatf(angle: t * 4, axis: [0, 1, 0])
+                delivery.root.scale = SIMD3(repeating: max(0.001, 1.6 * min(t * 6, 1) * min((1 - t) * 3, 1)))
+                if t >= 1 { delivery.root.removeFromParent() }
+            }
+            deliveries.removeAll { time - $0.start >= 1.4 }
+        }
+
         private func animateBursts() {
             for burst in bursts {
                 let t = Float(time - burst.start)
@@ -908,6 +933,11 @@ struct HarborSceneView: UIViewRepresentable {
                 demoTapped = true
                 showName(at: CGPoint(x: demoTap.x * view.bounds.width, y: demoTap.y * view.bounds.height))
             }
+            if DemoMode.tapsVillager, style == .full, time > 12, !demoTapped, let view, let walker = walkers.first(where: { $0.job.cargo != nil }) ?? walkers.first,
+               let at = view.project(walker.entity.position + [0, 0.15, 0]) {
+                demoTapped = true
+                showName(at: at)
+            }
             #endif
             let t = Float(time)
 
@@ -916,20 +946,39 @@ struct HarborSceneView: UIViewRepresentable {
             }
             for i in walkers.indices {
                 walkers[i].step(dt: dt, spots: walkSpots, stage: landStage)
+                if let goods = walkers[i].delivered {
+                    walkers[i].delivered = nil
+                    deliver(goods, at: walkers[i].entity.position)
+                }
             }
+            animateDeliveries()
             for (i, fin) in sharks.enumerated() {
-                let angle = t * 0.22 + Float(i) * 2.1
+                // Each shark prowls its own stretch of the front bay, where it can be seen.
+                let lane = Float(i), phase = t * 0.28 + lane * 2.1
+                let middle: Float = .pi / 2 + [-0.22, 0.22, 0][i % 3]
+                let angle = middle + 0.07 * sin(phase)
                 // The lane hugs the coast as the land grows, so a fin never cuts through it.
                 let bin = (angle / (2 * .pi)).truncatingRemainder(dividingBy: 1) * Float(sharkLane.count)
                 let k = Int(bin), n = max(sharkLane.count, 1)
                 let shore = sharkLane.isEmpty ? 5.2 : simd_mix(sharkLane[k % n], sharkLane[(k + 1) % n], bin - Float(k))
-                let radius = shore + 0.25 * sin(t * 0.3 + Float(i))
-                fin.position = [cos(angle) * radius, 0, sin(angle) * radius]
-                fin.orientation = simd_quatf(angle: -angle, axis: [0, 1, 0])
+                let base = shore + [-0.25, -0.25, -0.3][i % 3]
+                let radius = base + 0.18 * cos(phase)
+                let here = SIMD3<Float>(cos(angle) * radius, 0, sin(angle) * radius)
+                let ahead = angle + 0.07 * 0.05 * cos(phase), out = base + 0.18 * cos(phase + 0.05)
+                let way = SIMD3<Float>(cos(ahead) * out, 0, sin(ahead) * out) - here
+                fin.position = here + [0, 0.015 * sin(t * 1.6 + lane), 0]
+                if simd_length(way) > 1e-5 { fin.orientation = simd_quatf(angle: atan2(way.x, way.z), axis: [0, 1, 0]) }
             }
-            // The animals look about, each in its own time.
+            // The animals look about and hop in their own time.
             for (n, id) in animalIDs.enumerated() {
-                placed[id]?.orientation = simd_quatf(angle: 0.5 * sin(t * 0.5 + Float(n) * 1.7), axis: [0, 1, 0])
+                guard let animal = placed[id] else { continue }
+                let seed = Float(n) * 1.7
+                animal.orientation = simd_quatf(angle: 0.6 * sin(t * 0.5 + seed), axis: [0, 1, 0])
+                guard let body = animal.children.first else { continue }
+                let beat = (t + seed).truncatingRemainder(dividingBy: 4.5 + Float(n % 3))
+                let hop: Float = beat < 1 ? abs(sin(beat * 2 * .pi)) : 0
+                body.position.y = 0.05 * hop
+                body.orientation = simd_quatf(angle: 0.06 * sin(t * 2.2 + seed), axis: [0, 0, 1])
             }
             if let dragon = placed["defense-\(HarborDefenses.Kind.seaDragon.rawValue)"] {
                 dragon.orientation = simd_quatf(angle: 0.35 * sin(t * 0.3), axis: [0, 1, 0]) * simd_quatf(angle: 0.04 * sin(t * 1.1), axis: [0, 0, 1])
@@ -1056,8 +1105,9 @@ struct HarborSceneView: UIViewRepresentable {
             switch (camp, style) {
             case (true, .card): focus = [-1.3, 0.1, 3.3]; distance = 6.0
             case (true, .full): focus = [-0.8, 0.1, 3.3]; distance = 11.5
-            case (false, .card): focus = [0, 0.2, 0.5]; distance = 9.6 + growth * 1.0
-            case (false, .full): focus = [0, 0.2, 1.5 + growth * 0.1]; distance = 16.5 + growth * 1.45
+            case (false, .card): focus = [0, 0.2, 1.0 + growth * 0.08]; distance = 9.6 + growth * 1.0
+            // Leans toward the front beach, so the pier, the boats and the animals are in view.
+            case (false, .full): focus = [0, 0.2, 2.0 + growth * 0.22]; distance = 17.5 + growth * 1.55
             }
             #if DEBUG
             if let demoDistance = DemoMode.distance, style == .full { distance = demoDistance }
@@ -1147,9 +1197,21 @@ struct HarborSceneView: UIViewRepresentable {
             }
             for placement in layout.placements { if let label = state.label(for: placement) { consider(placed[placement.id], label) } }
             for (index, entry) in boats { consider(entry.entity, state.label(forBoat: index)) }
+            for fin in sharks { consider(fin, HarborLabel(title: "A shark", detail: "Meet this week's goal to drive it off.")) }
+            // People are small, so a finger near one finds them before the house behind.
+            let person = walkers.indices.compactMap { i -> (index: Int, gap: CGFloat)? in
+                let feet = walkers[i].entity.position
+                guard let at = view.project(feet + [0, 0.15, 0]) else { return nil }
+                let gap = hypot(at.x - point.x, at.y - point.y)
+                return gap < 18 ? (i, gap) : nil
+            }.min { $0.gap < $1.gap }
+            if let person {
+                let walker = walkers[person.index]
+                nearest = (state.label(forWorker: person.index, walker.job), walker.entity, walker.entity.visualBounds(relativeTo: walker.entity), 0)
+            }
             guard let hit = nearest else { return }
             UISelectionFeedbackGenerator().selectionChanged()
-            settle(hit.entity, from: 0.93)
+            if person == nil, !sharks.contains(where: { $0 === hit.entity }) { settle(hit.entity, from: 0.93) }
             let host = UIHostingController(rootView: HarborNameTag(label: hit.label))
             host.view.backgroundColor = .clear
             host.view.isUserInteractionEnabled = false
@@ -1205,7 +1267,7 @@ private struct HarborNameTag: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
-        .background(Logbook.paper, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .islandChip(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
         .padding(10)
     }
@@ -1238,6 +1300,8 @@ private struct Walker {
     private(set) var job = HarborWorker(role: nil, stops: [], facing: nil, cargo: nil)
     private var tool: Entity?
     private var cargo: Entity?
+    /// Set down this frame, for the scene to celebrate.
+    var delivered: HarborGoods?
     private var leg = 0
     private var clock: Float = 0
     /// How far through a pair of steps, in radians. It goes by the ground covered, so feet don't slide.
@@ -1460,6 +1524,7 @@ private struct Walker {
         if stride > 200 * .pi { stride -= 200 * .pi }
         pose()
         if progress >= 1, job.stops.count > 1 {
+            if isCarrying, leg == job.stops.count - 1 { delivered = job.cargo }
             cargo?.isEnabled = false
             pause = 1.2 + Double(next() % 20) / 10
         }

@@ -210,8 +210,9 @@ struct LiveSessionCard: View {
                 let active = summary.band == band
                 VStack(spacing: 5) {
                     Capsule()
-                        .fill(active ? Logbook.seafoam : Logbook.inkFaint)
-                        .frame(height: 6)
+                        .fill(active ? Logbook.grass : Logbook.paperDeep)
+                        .overlay { Capsule().strokeBorder(Logbook.ink, lineWidth: 1.5) }
+                        .frame(height: 11)
                     Text(band.title)
                         .font(Logbook.text(14, active ? .bold : .regular))
                         .foregroundStyle(active ? Logbook.seafoam : Logbook.inkSoft)
@@ -259,6 +260,7 @@ struct SessionRecapCard: View {
     var remaining: Int
     var nextLandmark: String
     var haul = SessionHaul()
+    var onSeeIsland: (() -> Void)? = nil
     let onDone: () -> Void
 
     var body: some View {
@@ -310,8 +312,27 @@ struct SessionRecapCard: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-                Button("Done", action: onDone)
-                    .buttonStyle(LogbookButtonStyle(kind: .text))
+                if !haul.newcomers.isEmpty {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        InkIconView(.villager, size: 18, color: Logbook.sea, weight: 1.8)
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
+                        Text(newcomers)
+                            .font(Logbook.text(15, .medium))
+                            .foregroundStyle(Logbook.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                HStack(spacing: 16) {
+                    if let onSeeIsland {
+                        Button(action: onSeeIsland) {
+                            Text("See your island").frame(maxWidth: .infinity, minHeight: 48)
+                        }
+                        .buttonStyle(LogbookButtonStyle(kind: .ink))
+                    }
+                    Button("Done", action: onDone)
+                        .buttonStyle(LogbookButtonStyle(kind: .text))
+                }
             }
         }
     }
@@ -326,9 +347,19 @@ struct SessionRecapCard: View {
         return haul.built.isEmpty ? list.prefix(1).uppercased() + list.dropFirst() + "." : "Plus \(list)."
     }
 
+    private var newcomers: String {
+        let names = haul.newcomers
+        switch names.count {
+        case 1: return "\(names[0]) moved in."
+        case 2: return "\(names[0]) and \(names[1]) moved in."
+        default: return "\(names[0]), \(names[1]) and \(names.count - 2) more moved in."
+        }
+    }
+
     private var line: String {
         if points == 0 { return "An easy one. It still counts as showing up." }
         let planks = points == 1 ? "1 plank laid" : "\(points) planks laid"
+        guard remaining > 0 else { return "\(planks). This week's goal is met." }
         return "\(planks). \(remaining) to go for the \(nextLandmark)."
     }
 }
@@ -381,7 +412,7 @@ struct HarborCard: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(Logbook.signal, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .islandChip(RoundedRectangle(cornerRadius: 14, style: .continuous), fill: Logbook.signal)
             .padding(14)
         }
     }
@@ -750,6 +781,10 @@ struct BandPickerSheet: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
+                    Text(StokeLegal.trademarkNote)
+                        .font(Logbook.text(12))
+                        .foregroundStyle(Logbook.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 14)

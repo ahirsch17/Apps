@@ -43,6 +43,7 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             List {
+              Group {
                 weekProgressSections
 
                 Section {
@@ -55,7 +56,7 @@ struct ProfileView: View {
                     }
                 } footer: {
                     Text("Sends a picture of your week. Nothing else leaves your phone.")
-                        .font(.footnote)
+                        .font(Logbook.text(13))
                         .foregroundStyle(StokeTheme.inkMuted)
                 }
                 .onAppear {
@@ -71,16 +72,17 @@ struct ProfileView: View {
                 achievementsSection
 
                 Section {
+                    ForEach(LegalDocument.allCases) { document in
+                        NavigationLink(document.title) { LegalDocumentView(document: document) }
+                    }
                     Text(MedicalDisclaimer.text)
-                        .font(.footnote)
+                        .font(Logbook.text(13))
                         .foregroundStyle(StokeTheme.inkMuted)
                 }
+              }
+              .islandRows()
             }
-            .scrollContentBackground(.hidden)
-            .tint(Logbook.sea)
-            .background(StokeTheme.cream)
-            .navigationTitle("Profile")
-            .navigationBarTitleDisplayMode(.inline)
+            .islandList("Profile")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Settings") { showSettings = true }
@@ -113,10 +115,10 @@ struct ProfileView: View {
             }
             .buttonStyle(.plain)
         } header: {
-            Text("This week")
+            ListHeading("This week")
         } footer: {
             Text("Only the weekly total counts. Rest days are fine.")
-                .font(.footnote)
+                .font(Logbook.text(13))
                 .foregroundStyle(StokeTheme.inkMuted)
         }
 
@@ -144,7 +146,7 @@ struct ProfileView: View {
                     Button("Show all \(history.count) weeks") { withAnimation { showAllWeeks = true } }
                 }
             } header: {
-                Text("Past weeks")
+                ListHeading("Past weeks")
             }
         }
     }
@@ -166,7 +168,7 @@ struct ProfileView: View {
 
             MilestoneBadgesRow(milestones: milestones)
         } header: {
-            Text("Achievements")
+            ListHeading("Achievements")
         }
     }
 
@@ -208,10 +210,10 @@ struct ProfileView: View {
 }
 
 enum MedicalDisclaimer {
-    static let short = "Not medical advice. Ask your doctor if you have heart concerns."
+    static let short = "Stoke is not medical advice. Check with a doctor before starting a new exercise program."
 
     static let text =
-        "Wellness app only. Heart-rate zones are estimates. Ask your doctor if you take heart medication or have a heart condition."
+        "Stoke is not medical advice. Check with a doctor before starting a new exercise program. Heart-rate zones are estimates. Stop and seek care if you feel unwell."
 }
 
 struct SettingsView: View {
@@ -229,22 +231,30 @@ struct SettingsView: View {
     @State private var name: String = ""
     @State private var reminderStatus: UNAuthorizationStatus = .notDetermined
 
+    private static var version: String {
+        let info = Bundle.main.infoDictionary
+        return "Stoke \(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
+    }
+
     var body: some View {
         NavigationStack {
             Form {
+              Group {
                 Section {
                     TextField("Your name", text: $name)
                         .textContentType(.name)
                     Picker("Age", selection: $age) {
-                        ForEach(18...99, id: \.self) { Text("\($0)").tag($0) }
+                        ForEach(StokeLegal.ages, id: \.self) { Text("\($0)").tag($0) }
                     }
                     Picker("Sex", selection: $gender) {
                         ForEach(UserGender.allCases) { Text($0.displayName).tag($0) }
                     }
                 } header: {
-                    Text("About you")
+                    ListHeading("About you")
                 } footer: {
-                    Text("Age and sex are only used to estimate your max heart rate.")
+                    Text("Age and sex estimate your max heart rate. \(StokeLegal.ageRequirement)")
+                        .font(Logbook.text(13))
+                        .foregroundStyle(Logbook.inkSoft)
                 }
 
                 Section {
@@ -254,14 +264,16 @@ struct SettingsView: View {
                         LabeledContent("Full week", value: "\(programStore.weeklyTarget) pts")
                     }
                 } header: {
-                    Text("Weekly goal")
+                    ListHeading("Weekly goal")
                 } footer: {
                     Text(programStore.goalMetThisWeek
                          ? "You've hit this week's goal, so a change starts next week."
                          : "Stoke keeps this just under your usual week, so an ordinary week makes it. Past it, there's a stretch goal.")
+                        .font(Logbook.text(13))
+                        .foregroundStyle(Logbook.inkSoft)
                 }
 
-                Section("Reminders") {
+                Section {
                     switch reminderStatus {
                     case .authorized, .provisional, .ephemeral:
                         Label("Reminders on", systemImage: "bell.fill")
@@ -280,24 +292,32 @@ struct SettingsView: View {
                             }
                         }
                     }
+                } header: {
+                    ListHeading("Reminders")
+                } footer: {
+                    Text("At most one a day, between 9 am and 8 pm, when you're behind pace. Turn them off in iPhone Settings.")
+                        .font(Logbook.text(13))
+                        .foregroundStyle(Logbook.inkSoft)
                 }
 
                 Section {
                     ForEach(programStore.zones.zoneDescriptions, id: \.name) { zone in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(zone.name).font(.body.weight(.medium))
-                                Text("\(zone.range) bpm").font(.subheadline).foregroundStyle(StokeTheme.inkMuted)
+                                Text(zone.name).font(Logbook.heading(18))
+                                Text("\(zone.range) bpm").font(Logbook.text(15)).foregroundStyle(StokeTheme.inkMuted)
                             }
                             Spacer()
-                            Text(zone.points).font(.subheadline).foregroundStyle(StokeTheme.inkMuted)
+                            Text(zone.points).font(Logbook.text(15)).foregroundStyle(StokeTheme.inkMuted)
                         }
                         .accessibilityElement(children: .combine)
                     }
                 } header: {
-                    Text("Points by heart rate")
+                    ListHeading("Points by heart rate")
                 } footer: {
                     Text(programStore.zones.intensityModelExplanation)
+                        .font(Logbook.text(13))
+                        .foregroundStyle(Logbook.inkSoft)
                 }
 
                 Section {
@@ -315,7 +335,33 @@ struct SettingsView: View {
                     }
                     #endif
                 } header: {
-                    Text("Apple Health")
+                    ListHeading("Apple Health")
+                } footer: {
+                    Text(StokeLegal.healthKitNote)
+                        .font(Logbook.text(13))
+                        .foregroundStyle(Logbook.inkSoft)
+                }
+
+                Section {
+                    Text(MedicalDisclaimer.text)
+                        .font(Logbook.text(13))
+                } header: {
+                    ListHeading("Health")
+                }
+
+                Section {
+                    ForEach(LegalDocument.allCases) { document in
+                        NavigationLink(document.title) { LegalDocumentView(document: document) }
+                    }
+                    NavigationLink("Credits") { CreditsView() }
+                    Link("Support", destination: StokeLegal.supportURL)
+                    Link("Privacy Policy online", destination: StokeLegal.privacyURL)
+                } header: {
+                    ListHeading("About Stoke")
+                } footer: {
+                    Text(Self.version)
+                        .font(Logbook.text(13))
+                        .foregroundStyle(Logbook.inkSoft)
                 }
 
                 Section {
@@ -323,15 +369,14 @@ struct SettingsView: View {
                         confirmDelete = true
                     }
                 } header: {
-                    Text("Your data")
+                    ListHeading("Your data")
                 } footer: {
-                    Text("Everything stays on this iPhone. Deleting clears Stoke's data; your heart rate stays in Apple Health.")
+                    Text("Everything stays on your device. Deleting clears Stoke's data and its recovery copies. Your heart rate stays in Apple Health.")
+                        .font(Logbook.text(13))
+                        .foregroundStyle(Logbook.inkSoft)
                 }
-
-                Section {
-                    Text(MedicalDisclaimer.text)
-                        .font(.footnote)
-                }
+              }
+              .islandRows()
             }
             .sheet(isPresented: $showSetupCheck) { SetupCheckView() }
             .confirmationDialog(
@@ -341,14 +386,15 @@ struct SettingsView: View {
             ) {
                 Button("Delete everything", role: .destructive) {
                     deleted = true
+                    WatchLiveLink.shared.eraseProfile()
+                    BluetoothHeartRateMonitor.shared.forget()
                     programStore.deleteAllLocalData(modelContext: modelContext)
                     dismiss()
                 }
             } message: {
                 Text("This can't be undone.")
             }
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
+            .islandList("Settings")
             .toolbar {
                 // Everything here saves as it changes.
                 ToolbarItem(placement: .confirmationAction) {

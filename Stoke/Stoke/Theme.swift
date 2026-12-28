@@ -218,7 +218,7 @@ struct StokeSurface: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(Logbook.paperDeep, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .floatingPanel(radius: cornerRadius)
     }
 }
 

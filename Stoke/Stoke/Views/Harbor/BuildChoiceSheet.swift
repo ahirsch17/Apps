@@ -36,7 +36,7 @@ struct BuildChoiceSheet: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     LogLabel(places.count > 1 ? "Starting with" : harbor.chapter?.chapter.name ?? "Mend next")
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 2), spacing: 10) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 2), spacing: 12) {
                         ForEach(options) { option in
                             buildCard(option, harbor: harbor)
                         }
@@ -131,13 +131,13 @@ struct BuildPicture: View {
 private extension View {
     func choiceCard(isPicked: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        return background(isPicked ? Logbook.paperDeep : Logbook.paper, in: shape)
-            .overlay { shape.strokeBorder(isPicked ? Logbook.seafoam : Logbook.inkFaint, lineWidth: isPicked ? 2.5 : 1.5) }
+        return floatingPanel(fill: isPicked ? Logbook.seafoamPale : Logbook.card, radius: 16, depth: isPicked ? 2 : 4)
             .overlay(alignment: .topTrailing) {
                 if isPicked {
                     InkIconView(.check, size: 14, color: .white, weight: 2.6)
                         .frame(width: 24, height: 24)
                         .background(Logbook.seafoam, in: Circle())
+                        .overlay { Circle().strokeBorder(Logbook.ink, lineWidth: 2) }
                         .offset(x: 6, y: -6)
                         .accessibilityHidden(true)
                 }

@@ -28,6 +28,7 @@ struct HomeView: View {
     @State private var scrollTarget: String?
     @State private var openingChests: [HarborChest] = []
     @State private var showCollection = false
+    @State private var showsStores = false
     /// Keeps pulling Health while Home is open, for samples that arrive through Health rather than a live stream.
     @State private var healthPollTask: Task<Void, Never>?
 
@@ -94,7 +95,7 @@ struct HomeView: View {
 
                     hero(harbor)
 
-                    VStack(alignment: .leading, spacing: 28) {
+                    VStack(alignment: .leading, spacing: 18) {
                         // First under the card: the one button you need mid-workout shouldn't take scrolling.
                         if isLive {
                             Button(action: endSession) {
@@ -111,6 +112,7 @@ struct HomeView: View {
                                     remaining: max(programStore.periodTarget - Int(programStore.weekPoints.rounded(.down)), 0),
                                     nextLandmark: harbor.nextLandmark.name.lowercased(),
                                     haul: programStore.haul(fromSession: sessionPoints(finished), activity: sessionActivity(finished)),
+                                    onSeeIsland: { revealing = nil; showHarbor = true },
                                     onDone: { withAnimation { hub.dismissFinished() } }
                                 )
                             }
@@ -124,27 +126,38 @@ struct HomeView: View {
                             )
                         }
 
-                        if !harbor.isCampStage {
-                            FortressRow(fortress: harbor.fortress)
-                                .opens { revealing = nil; showHarbor = true }
-                        }
-
                         BuildingNowRow(harbor: harbor, weekPoints: Int(programStore.weekPoints.rounded(.down)), weekGoal: programStore.periodTarget, isPicked: programStore.hasPickedBuild)
+                            .cardPanel()
                             .opens { revealing = nil; choosesBuild = harbor.canChooseBuild; showHarbor = true }
 
-                        // What the island needs from this week, before what's merely nice.
-                        if !harbor.isCampStage {
-                            IslandLifeRow(harbor: harbor)
+                        if !isLive {
+                            StoryCard(harbor: harbor)
                                 .opens { revealing = nil; showHarbor = true }
+                                .accessibilityHint("Opens your island")
+                                .id("story")
                         }
 
+                        // Today's small goal sits near the top, so there's always something within reach.
                         VisitorRow(harbor: harbor, todayPoints: programStore.todayPoints)
+                            .cardPanel()
                             .opens { showCollection = true }
                             .id("visitor")
                             .onChange(of: harbor.animals.count) { old, new in animalsArrived(from: old, to: new) }
 
+                        // What the island needs from this week, before what's merely nice.
+                        if !harbor.isCampStage {
+                            IslandLifeRow(harbor: harbor, isOpen: showsStores)
+                                .cardPanel()
+                                .opens { withAnimation(.easeOut(duration: 0.25)) { showsStores.toggle() } }
+                                .accessibilityHint(showsStores ? "Hides the details" : "Shows who does what")
+                            FortressRow(fortress: harbor.fortress)
+                                .cardPanel()
+                                .opens { revealing = nil; showHarbor = true }
+                        }
+
                         if !harbor.isCampStage, harbor.camp != nil || harbor.sharks > 0 || harbor.defenses.tier > 0 {
                             DefensesRow(defenses: harbor.defenses, sharks: harbor.sharks, founder: harbor.founder)
+                                .cardPanel()
                                 .opens { revealing = nil; showHarbor = true }
                         }
 
@@ -233,9 +246,15 @@ struct HomeView: View {
                     problem: problem,
                     device: programStore.healthDevice,
                     onStartWatch: watch.isPaired ? startWatch : nil,
-                    onFullCheck: { showSetupCheck = true }
+                    onFullCheck: {
+                        // Wait for this sheet to finish closing before opening the next.
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(450))
+                            showSetupCheck = true
+                        }
+                    }
                 )
-                .presentationDetents([.medium, .large])
+                .presentationDetents(problem == .nothingAtAll ? [.large] : [.medium, .large])
             }
         }
         .sheet(isPresented: $showBandPicker) {
@@ -341,7 +360,7 @@ struct HomeView: View {
                     .fixedSize()
                     .accessibilityAddTraits(.isHeader)
                 if !isLive {
-                    LogLabel(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                    LogLabel(Date.now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
                 }
             }
             Spacer(minLength: 0)
@@ -361,8 +380,17 @@ struct HomeView: View {
                 Text(initial)
                     .font(Logbook.heading(18))
                     .foregroundStyle(Logbook.ink)
-                    .frame(width: 44, height: 44)
-                    .background(Logbook.paperDeep, in: Circle())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, 4)
+                    .frame(width: 46, height: 46)
+                    .background {
+                        ZStack {
+                            Circle().fill(Logbook.ink).offset(y: 3)
+                            Circle().fill(Logbook.rope)
+                            Circle().strokeBorder(Logbook.ink, lineWidth: Logbook.outline)
+                        }
+                    }
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Profile")
@@ -401,12 +429,14 @@ struct HomeView: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Logbook.signal, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .islandChip(RoundedRectangle(cornerRadius: 14, style: .continuous), fill: Logbook.signal)
                     .padding(20)
                 }
             }
             .frame(height: isLive ? 250 : 320)
             .clipped()
+            .overlay(alignment: .top) { Rectangle().fill(Logbook.ink).frame(height: Logbook.outline) }
+            .overlay(alignment: .bottom) { Rectangle().fill(Logbook.ink).frame(height: Logbook.outline) }
             .contentShape(Rectangle())
             .onTapGesture { revealing = nil; showHarbor = true }
             .accessibilityElement()
@@ -427,6 +457,7 @@ struct HomeView: View {
             .floatingPanel()
             .padding(.horizontal, 14)
             .padding(.top, isLive ? -64 : -72)
+            .padding(.bottom, 4)
         }
     }
 
@@ -462,11 +493,20 @@ struct HomeView: View {
             Text(checkingLog ? "Reading your heart rate…" : paceLine(harbor))
                 .font(Logbook.note(16))
                 .foregroundStyle(checkingLog ? Logbook.inkSoft : Logbook.ink)
+            Label {
+                Text("Points from Apple Health")
+            } icon: {
+                Image(systemName: "heart.fill").accessibilityHidden(true)
+            }
+                .font(Logbook.text(12, .medium))
+                .foregroundStyle(Logbook.inkSoft)
+                .labelStyle(.titleAndIcon)
             if let caption = programStore.goalCaption, !checkingLog {
                 Text(caption)
                     .font(Logbook.text(14))
                     .foregroundStyle(Logbook.inkSoft)
             }
+            if !checkingLog { StreakLine(streak: programStore.dayStreak) }
         }
         .accessibilityElement(children: .combine)
     }
@@ -477,6 +517,9 @@ struct HomeView: View {
             return GoalMarks.reached(points: programStore.weekPoints, target: programStore.periodTarget) == 0
                 ? "Goal met. Stretch goal: \(mark), for a bonus chest."
                 : "Past your stretch goal. Next bonus chest at \(mark)."
+        }
+        if programStore.healthProblem == .nothingAtAll, programStore.weekPoints <= 0 {
+            return "Waiting for heart rate. Connect a Watch or band to start earning points."
         }
         let remaining = max(programStore.periodTarget - Int(programStore.weekPoints.rounded(.down)), 0)
         let expected = programStore.expectedPointsSoFar()
@@ -588,7 +631,9 @@ struct HomeView: View {
         let projects = programStore.harbor.completedProjects
         if projects.count > lastProjects, let line = programStore.harbor.finishedLine {
             lastProjects = projects.count
-            show(toast: line)
+            let harbor = programStore.harbor
+            let moved = projects.last.map { $0.isHome ? harbor.residents(of: $0).joined(separator: " and ") : "" } ?? ""
+            show(toast: moved.isEmpty ? line : line.replacingOccurrences(of: "2 people moved in.", with: "\(moved) moved in."))
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } else if isLive {
             LogHaptics.tick()
@@ -631,6 +676,7 @@ struct HomeView: View {
         switch DemoMode.screen {
         case "fortress", "move": revealing = nil; programStore.markLandmarksRevealed(); showHarbor = true
         case "home": programStore.markLandmarksRevealed()
+        case "homeStory": programStore.markLandmarksRevealed(); scrollTarget = "story"
         case "homeVisitor": programStore.markLandmarksRevealed(); scrollTarget = "visitor"
         case "homeQuests": programStore.markLandmarksRevealed(); scrollTarget = "quests"
         case "harbor": revealing = nil; programStore.markLandmarksRevealed(); showHarbor = true
@@ -638,6 +684,7 @@ struct HomeView: View {
         case "reveal": revealing = programStore.harbor.landmarks.last; showHarbor = true
         case "chest", "chestOpen": openingChests = Array(programStore.pendingChests.suffix(3))
         case "collection": programStore.markLandmarksRevealed(); showCollection = true
+        case "profile": programStore.markLandmarksRevealed(); showProfile = true
         case "healthHelp": programStore.markLandmarksRevealed(); showHealthHelp = programStore.healthProblem != nil
         default: break
         }

@@ -17,13 +17,8 @@ struct ReadableWheelPickerBackground: ViewModifier {
         content
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(StokeTheme.ink.opacity(0.14), lineWidth: 1)
-            )
-            .shadow(color: StokeTheme.ink.opacity(0.08), radius: 8, y: 2)
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .floatingPanel()
     }
 }
 

@@ -45,6 +45,15 @@ struct HarborActivity: Codable, Equatable {
 }
 
 extension HarborActivity {
+    /// Anything missing reads as nothing, so a field added in a later version never makes the saved ledger unreadable.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        zoneMinutes = try c.decodeIfPresent(Double.self, forKey: .zoneMinutes) ?? 0
+        intervalSessions = try c.decodeIfPresent(Int.self, forKey: .intervalSessions) ?? 0
+        longEasySessions = try c.decodeIfPresent(Int.self, forKey: .longEasySessions) ?? 0
+        strengthSessions = try c.decodeIfPresent(Int.self, forKey: .strengthSessions) ?? 0
+    }
+
     /// A gap longer than this between samples ends a session.
     static let sessionGapMinutes = 5.0
     static let longEasyMinutes = 45.0

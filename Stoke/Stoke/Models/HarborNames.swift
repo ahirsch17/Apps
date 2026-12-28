@@ -47,12 +47,12 @@ extension HarborState {
     func label(forBoat index: Int) -> HarborLabel? {
         let built = completedProjects.filter(\.isBoat)
         guard built.indices.contains(index) else { return nil }
-        return HarborLabel(title: built[index].name, detail: index < economy.fishers ? "Out fishing whenever you move." : "Needs someone to sail it.")
+        return HarborLabel(title: built[index].name, detail: index < economy.fishers ? "\(sailor(of: index)) sails it whenever you move." : "Needs someone to sail it.")
     }
 
     private func whatItIs(_ project: HarborProject) -> String {
         switch project.kind {
-        case .hut: "Home to 2 people."
+        case .hut: "Home to \(residents(of: project).joined(separator: " and "))."
         // What it does today, not what one more would add.
         case .feature: project.feature.map { "\($0.line) \($0.work.gain($0.work.each))." } ?? ""
         default: project.kind.work.map { "\($0.gain($0.each))." } ?? benefit(of: project)

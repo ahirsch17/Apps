@@ -30,8 +30,6 @@ final class HealthKitService: HealthDataSource {
             HKQuantityType(.heartRate),
             HKQuantityType(.restingHeartRate),
             HKQuantityType(.stepCount),
-            HKQuantityType(.flightsClimbed),
-            HKQuantityType(.appleExerciseTime),
             HKObjectType.workoutType(),
         ]
     }
@@ -64,8 +62,6 @@ final class HealthKitService: HealthDataSource {
         HKQuantityType(.heartRate),
         HKQuantityType(.restingHeartRate),
         HKQuantityType(.stepCount),
-        HKQuantityType(.flightsClimbed),
-        HKQuantityType(.appleExerciseTime),
         HKObjectType.workoutType(),
     ]
 
@@ -191,17 +187,11 @@ final class HealthKitService: HealthDataSource {
         )
     }
 
-    func stepCount(from start: Date, to end: Date) async throws -> Double {
-        try await sumQuantity(.stepCount, unit: .count(), from: start, to: end)
-    }
-
-    func flightsClimbed(from start: Date, to end: Date) async throws -> Double {
-        try await sumQuantity(.flightsClimbed, unit: .count(), from: start, to: end)
-    }
-
-    func exerciseMinutes(from start: Date, to end: Date) async throws -> Double {
-        try await sumQuantity(.appleExerciseTime, unit: .minute(), from: start, to: end)
-    }
+    // Daily movement totals aren't shown or scored, so Stoke doesn't read them. Steps are only checked for when
+    // they last arrived (`latestStepSampleDate`), and stairs and exercise minutes aren't requested at all.
+    func stepCount(from start: Date, to end: Date) async throws -> Double { 0 }
+    func flightsClimbed(from start: Date, to end: Date) async throws -> Double { 0 }
+    func exerciseMinutes(from start: Date, to end: Date) async throws -> Double { 0 }
 
     func latestStepSampleDate() async throws -> Date? {
         guard isAvailable else { throw HealthKitError.unavailable }
@@ -216,32 +206,6 @@ final class HealthKitService: HealthDataSource {
         guard isAvailable, let sample = await newestSample(type: HKQuantityType(.heartRate), start: nil) else { return nil }
         let revision = sample.sourceRevision
         return HealthDevice.identify(source: revision.source.name, bundleID: revision.source.bundleIdentifier, productType: revision.productType)
-    }
-
-    private func sumQuantity(
-        _ id: HKQuantityTypeIdentifier,
-        unit: HKUnit,
-        from start: Date,
-        to end: Date
-    ) async throws -> Double {
-        guard isAvailable else { throw HealthKitError.unavailable }
-        let type = HKQuantityType(id)
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: end.addingTimeInterval(1))
-        return try await withCheckedThrowingContinuation { continuation in
-            let query = HKStatisticsQuery(
-                quantityType: type,
-                quantitySamplePredicate: predicate,
-                options: .cumulativeSum
-            ) { _, stats, error in
-                if let error {
-                    continuation.resume(throwing: error)
-                    return
-                }
-                let value = stats?.sumQuantity()?.doubleValue(for: unit) ?? 0
-                continuation.resume(returning: value)
-            }
-            store.execute(query)
-        }
     }
 
     /// Gym / lift-adjacent Health workout types. Fetched as *all* workouts then filtered in-process —
@@ -373,7 +337,8 @@ final class HealthKitService: HealthDataSource {
         return samples.map { $0.quantity.doubleValue(for: unit) }
     }
 
-    /// What Health actually returns right now, for the "Check Apple Health" button and support.
+    #if DEBUG
+    /// What Health actually returns right now, for the debug "Apple Health report" button.
     /// Looks at all time (not just this week) so "no data" can be told apart from "no recent data".
     func diagnose() async -> String {
         guard isAvailable else { return "Health is not available on this device." }
@@ -397,13 +362,9 @@ final class HealthKitService: HealthDataSource {
         let df = DateFormatter(); df.dateFormat = "MMM d h:mm a"
         // Steps vs HR mismatch is the clearest "Watch sensor paused" signal.
         if let stepEnd = try? await latestStepSampleDate() {
-            let stepSum = (try? await stepCount(from: Calendar.current.startOfDay(for: now), to: now)) ?? 0
-            lines.append("Steps: latest \(df.string(from: stepEnd)) · \(Int(stepSum)) today")
+            lines.append("Steps: latest \(df.string(from: stepEnd))")
         } else {
             lines.append("Steps: none from an Apple Watch visible to Stoke")
-        }
-        if let ex = try? await exerciseMinutes(from: Calendar.current.startOfDay(for: now), to: now) {
-            lines.append("Exercise minutes today: \(Int(ex))")
         }
 
         for (name, id) in [("Heart rate", HKQuantityTypeIdentifier.heartRate), ("Resting HR", .restingHeartRate)] {
@@ -498,6 +459,8 @@ final class HealthKitService: HealthDataSource {
         default: return "type(\(type.rawValue))"
         }
     }
+
+    #endif
 
     func dailyPointsHistory(
         days: Int,

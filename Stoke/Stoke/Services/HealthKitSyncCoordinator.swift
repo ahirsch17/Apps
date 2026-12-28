@@ -33,8 +33,6 @@ final class HealthKitSyncCoordinator {
             HKQuantityType(.heartRate),
             HKQuantityType(.restingHeartRate),
             HKQuantityType(.stepCount),
-            HKQuantityType(.flightsClimbed),
-            HKQuantityType(.appleExerciseTime),
             HKObjectType.workoutType(),
         ]
         observerQueries = HealthKitService.shared.startObserverQueries(sampleTypes: types) { [weak self] in
@@ -130,11 +128,11 @@ final class HealthKitSyncCoordinator {
     func saveBeforeSuspending() {
         hub?.persist()
         guard let programStore, let modelContext else { return }
-        programStore.saveLiveProgress(modelContext: modelContext)
+        programStore.saveEverything(modelContext: modelContext)
     }
 
     private func runRefreshUsingBindContext() async {
-        guard let programStore else { return }
+        guard let programStore, programStore.onboardingComplete else { return }
         guard let modelContext else { return }
         await programStore.refresh(modelContext: modelContext)
         WatchLiveLink.shared.sendProfile(from: programStore)

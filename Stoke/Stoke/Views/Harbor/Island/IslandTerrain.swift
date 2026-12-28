@@ -99,8 +99,11 @@ enum IslandTerrain {
     /// Streets and plots over the grass. `soft` is the width of a pixel, for clean edges.
     private static func paved(_ p: SIMD2<Float>, over ground: SIMD3<Float>, stone: SIMD3<Float>, plots: [HarborPlan.Plot], places: [Int], health: Health, soft: Float) -> SIMD3<Float> {
         func cover(_ inside: Float) -> Float { min(max(inside / soft + 0.5, 0), 1) }
-        let a = simd_abs(p), far = max(a.x, a.y), near = min(a.x, a.y)
-        let street = max(cover(HarborPlan.avenueHalf - near), cover(HarborPlan.plazaHalf - far))
+        let far = max(abs(p.x), abs(p.y))
+        // One main street in from the sea, and the square the fortress stands on. The other ways stay grass,
+        // so the base doesn't read as a grid of crossings.
+        let front = p.y > -0.04 ? cover(HarborPlan.avenueHalf - abs(p.x)) : 0
+        let street = max(front, cover(HarborPlan.plazaHalf - far))
         // Until the village is mended the old paving is half lost under dirt.
         let kept = 0.45 + 0.55 * health.at(p)
         var c = ground
@@ -113,7 +116,7 @@ enum IslandTerrain {
             let line = max(inSlab.x, inSlab.y) > 0.46 ? Float(0.88) : 1
             let shade = 1 + 0.035 * sin(q.x.rounded(.down) * 12.9 + row * 78.2)
             c = simd_mix(c, stone * line * shade, SIMD3(repeating: street * kept))
-            let edge = min(abs(HarborPlan.avenueHalf - near) + (far < HarborPlan.plazaHalf ? 1 : 0), abs(HarborPlan.plazaHalf - far) + (near < HarborPlan.avenueHalf ? 1 : 0))
+            let edge = min(abs(HarborPlan.avenueHalf - abs(p.x)) + (far < HarborPlan.plazaHalf ? 1 : 0), abs(HarborPlan.plazaHalf - far) + (abs(p.x) < HarborPlan.avenueHalf ? 1 : 0))
             if edge < 0.022 { c = simd_mix(c, stone * 0.8, SIMD3(repeating: kept)) }
         }
         // A place's ground runs on between its plots, so each one reads as a block of its own.
@@ -121,15 +124,14 @@ enum IslandTerrain {
             guard let place = plot.place else { continue }
             let d = simd_abs(p - plot.spot), out = max(d.x, d.y), reach = HarborPlan.plotHalf + 0.09
             guard street < 0.5, out < reach + soft else { continue }
-            c = simd_mix(c, placeColor(places.indices.contains(place) ? places[place] : place, at: p), SIMD3(repeating: cover(reach - out) * 0.85))
-            return out > HarborPlan.plotHalf - 0.025 && out < HarborPlan.plotHalf ? c * 0.86 : c
+            c = simd_mix(c, placeColor(places.indices.contains(place) ? places[place] : place, at: p), SIMD3(repeating: cover(reach - out) * 0.45))
         }
+        // A soft worn patch under each building, with no hard square around the plot.
         for plot in plots {
-            let spot = plot.spot, half = HarborPlan.half(plot)
-            let d = simd_abs(p - spot), out = max(d.x, d.y)
+            let d = simd_abs(p - plot.spot), out = max(d.x, d.y), half = HarborPlan.half(plot) * 0.72
             guard out < half + soft else { continue }
-            let earth = SIMD3<Float>(0.80, 0.68, 0.49)
-            c = simd_mix(c, out > half - 0.03 ? stone * 0.84 : earth, SIMD3(repeating: cover(half - out) * (0.35 + 0.45 * health.at(p))))
+            let earth = SIMD3<Float>(0.72, 0.66, 0.48)
+            c = simd_mix(c, earth, SIMD3(repeating: cover(half - out) * 0.28 * health.at(p)))
         }
         return c
     }
@@ -253,24 +255,37 @@ enum IslandTerrain {
 enum IslandScatter {
     static func tree(_ mesh: inout IslandMesh, _ p: SIMD3<Float>, k: Int, founder: HarborFounder?, rng: inout IslandRandom) {
         switch founder {
-        case .ranger: mesh.pine(p, height: k % 2 == 0 ? 0.78 : 0.62, rng: &rng)
-        case .builder: mesh.cypress(p, height: k % 2 == 0 ? 0.58 : 0.48, rng: &rng)
-        default: mesh.palm(p, height: k % 2 == 0 ? 0.7 : 0.58, rng: &rng)
+        case .ranger: mesh.pine(p, height: rng.range(0.52, 0.86), rng: &rng)
+        case .builder: mesh.cypress(p, height: rng.range(0.42, 0.64), rng: &rng)
+        default: mesh.palm(p, height: rng.range(0.5, 0.78), rng: &rng)
         }
     }
 
-    /// Trees down both sides and along the back, and a clump at each corner. The front stays open to the sea.
+    /// Trees in clumps along the sides and the back, with open shore between them. The front stays open to the sea.
     static func treeSpots(stage: Int) -> [SIMD2<Float>] {
-        let g = HarborLand.half(stage: stage), row = g - 0.13
+        let g = HarborLand.half(stage: stage), row = g - 0.16
         var spots: [SIMD2<Float>] = []
-        let count = Int((g - 1.3) / 0.75)
-        for k in 0...max(count, 1) {
-            let o = 1.125 + Float(k) * 0.75
-            guard o < g - 0.7 else { break }
-            for s: Float in [1, -1] { spots += [[row, s * o], [-row, s * o], [s * o, -row]] }
+        // Each clump is three trees close together, then a gap of shore.
+        var o: Float = 1.2
+        var clump = 0
+        while o < g - 1.15 {
+            // A few trees together, then a clear stretch of shore. Every other clump stands further in.
+            let inward: Float = clump % 2 == 0 ? 0 : 0.28
+            let n = clump % 2 == 0 ? 3 : 2
+            for k in 0..<n {
+                let along = o + Float(k) * 0.18
+                let drift: Float = k == 1 ? 0.1 : -0.05
+                for s: Float in [1, -1] {
+                    spots += [[row - inward, s * along], [-row + inward, s * (along + drift)], [s * along, -row + inward]]
+                }
+            }
+            o += 2.15
+            clump += 1
         }
-        let c = g * 0.905
-        for x: Float in [1, -1] { for z: Float in [1, -1] { spots += [[x * c, z * c], [x * (c - 0.38), z * (c + 0.12)], [x * (c + 0.12), z * (c - 0.38)]] } }
+        let c = g * 0.9
+        for x: Float in [1, -1] { for z: Float in [1, -1] {
+            spots += [[x * c, z * c], [x * (c - 0.28), z * (c + 0.16)], [x * (c + 0.1), z * (c - 0.26)], [x * (c - 0.42), z * (c - 0.08)]]
+        } }
         return spots
     }
 

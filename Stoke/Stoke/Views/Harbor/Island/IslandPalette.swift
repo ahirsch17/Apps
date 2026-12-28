@@ -100,7 +100,7 @@ enum IslandSwatch: Int, CaseIterable {
         case .iron: [0.26, 0.27, 0.30]
         case .gull: [0.98, 0.97, 0.94]
         case .gullTip: [0.40, 0.44, 0.50]
-        case .shark: [0.38, 0.45, 0.52]
+        case .shark: [0.22, 0.29, 0.37]
         case .water: [0.30, 0.62, 0.66]
         case .shallows: [0.56, 0.82, 0.78]
         case .lime: [0.52, 0.71, 0.38]

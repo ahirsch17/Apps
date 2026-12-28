@@ -110,6 +110,8 @@ struct SessionHaul: Equatable {
     /// Small things that turned up along the way.
     var keepsakes: [String] = []
     var chests = 0
+    /// People who moved in because of it.
+    var newcomers: [String] = []
 
     /// One plain line for the recap, or nil when no boat went out.
     var line: String? {
@@ -240,6 +242,15 @@ struct IslandWorks {
     private var done = 0.0
     private var countFrom = 0.0
     var openDoors = false
+    /// Planks carried over from an earlier build of the app. See `IslandKeep`.
+    var keptPlanks = 0
+
+    mutating func keep(people: Int, completed: Int) {
+        guard people > home.people else { return }
+        tally.advance(to: completed)
+        home.people = people
+        home.waiting = max(startingPeople + landmarks + 2 * tally.homes - people, 0)
+    }
     /// Weeks from before the stores had a limit. Their trade stays exactly as it was, so no plank is taken back.
     var oldStores = false
     private(set) var momentum = 0
@@ -325,7 +336,7 @@ struct IslandWorks {
         weekShare = trades ? usualShare : 0
         done = 0
         var ownRate = 0.0, plainRate = 0.0
-        build(laid: HarborState.planks(for: start + done) + bonusPlanks + tradePlanks, ownAppetite: ownAppetite, plainAppetite: plainAppetite)
+        build(laid: HarborState.planks(for: start + done) + bonusPlanks + tradePlanks + keptPlanks, ownAppetite: ownAppetite, plainAppetite: plainAppetite)
         do {
             // Sharks aren't counted: they make a week harder, not the village hungrier.
             let own = HarborState.fishRate(boats: HarborEconomy.crew(boats: tally.boats, people: home.people), sharks: 0, founder: founder)
@@ -360,7 +371,7 @@ struct IslandWorks {
             plain.larder += step * plainRate - sold
             netRate = ownRate + extra - sold / step
             done += step
-            build(laid: HarborState.planks(for: start + done) + bonusPlanks + tradePlanks, ownAppetite: ownAppetite, plainAppetite: plainAppetite)
+            build(laid: HarborState.planks(for: start + done) + bonusPlanks + tradePlanks + keptPlanks, ownAppetite: ownAppetite, plainAppetite: plainAppetite)
         }
     }
 

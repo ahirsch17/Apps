@@ -69,14 +69,16 @@ struct OnboardingFlowView: View {
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Back")
+            .accessibilityHidden(page == 0)
             .opacity(page == 0 ? 0 : 1)
             .disabled(page == 0 || isCalibrating || isFinishingOnboarding)
 
             HStack(spacing: 4) {
                 ForEach(0..<pageCount, id: \.self) { index in
                     Capsule()
-                        .fill(index <= page ? Logbook.seafoam : Logbook.inkFaint)
-                        .frame(height: 6)
+                        .fill(index <= page ? Logbook.grass : Logbook.card)
+                        .overlay { Capsule().strokeBorder(Logbook.ink, lineWidth: 1.5) }
+                        .frame(height: 10)
                 }
             }
             .accessibilityElement()
@@ -100,11 +102,12 @@ struct OnboardingFlowView: View {
     private var ageStep: some View {
         onboardingPage(
             title: "Your age",
-            subtitle: nil
+            subtitle: "\(StokeLegal.ageRequirement) Your age helps estimate your heart-rate zones and starting goal."
         ) {
             Picker("Age", selection: $age) {
-                ForEach(18...99, id: \.self) { value in
+                ForEach(StokeLegal.ages, id: \.self) { value in
                     Text("\(value)")
+                        .font(Logbook.fixedDisplay(24))
                         .foregroundStyle(StokeTheme.ink)
                         .tag(value)
                 }
@@ -122,7 +125,7 @@ struct OnboardingFlowView: View {
             title: "Sex",
             subtitle: "Used only to estimate your max heart rate."
         ) {
-            VStack(spacing: 0) {
+            VStack(spacing: 10) {
                 ForEach(UserGender.allCases) { option in
                     selectionRow(option.displayName, selected: pickedGender && gender == option) {
                         gender = option
@@ -142,7 +145,7 @@ struct OnboardingFlowView: View {
             title: "What fits you lately?",
             subtitle: "Pick the closest. Stoke adjusts as you go."
         ) {
-            VStack(spacing: 0) {
+            VStack(spacing: 10) {
                 ForEach(ActivityLevel.allCases) { level in
                     selectionRow(level.displayName, detail: level.detail, selected: activity == level) {
                         activity = level
@@ -157,35 +160,43 @@ struct OnboardingFlowView: View {
     private var healthStep: some View {
         onboardingPage(
             title: "Apple Health",
-            subtitle: "Tap Turn On All when asked. Garmin, Whoop and other bands work too if they save to Health."
+            subtitle: "Stoke turns heart rate from Apple Health into points. Next, iOS asks what Stoke can read."
         ) {
             VStack(alignment: .leading, spacing: 6) {
-                Label { Text("Heart rate") } icon: { InkIconView(.heart, size: 18, color: Logbook.signal) }
+                Label { Text("Heart rate and resting heart rate") } icon: { InkIconView(.heart, size: 18, color: Logbook.signal) }
                 Label { Text("Workouts") } icon: { InkIconView(.intervals, size: 18, color: Logbook.ink) }
-                Label { Text("Steps and stairs") } icon: { InkIconView(.longEasy, size: 18, color: Logbook.ink) }
+                Label { Text("Steps, to check your Watch is syncing") } icon: { InkIconView(.longEasy, size: 18, color: Logbook.ink) }
             }
             .font(Logbook.text(15, .medium))
             .foregroundStyle(StokeTheme.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 12)
-            .overlay(alignment: .top) { InkRule() }
-            .overlay(alignment: .bottom) { InkRule() }
+            .cardPanel()
 
-            Text(MedicalDisclaimer.short)
-                .font(Logbook.text(14))
-                .foregroundStyle(StokeTheme.inkMuted)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 10) {
+                Label {
+                    Text(StokeLegal.healthKitNote)
+                } icon: {
+                    Image(systemName: "heart.text.square.fill").foregroundStyle(.pink)
+                }
+                Text("Works with Apple Watch, and with bands such as Garmin, Whoop and Hume that save heart rate to Apple Health. Stoke isn't affiliated with them.")
+                Text(MedicalDisclaimer.short)
+                    .font(Logbook.text(14, .medium))
+                    .foregroundStyle(StokeTheme.ink)
+            }
+            .font(Logbook.text(14))
+            .foregroundStyle(StokeTheme.inkMuted)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             if let healthProblem {
                 HealthAccessHelpCard(problem: healthProblem, onCheckAgain: {
                     Task { await connectHealth() }
                 })
-                Button("Continue without heart rate") {
-                    self.healthProblem = nil
-                    step = 5
-                }
-                .font(.subheadline)
-                .foregroundStyle(StokeTheme.inkMuted)
+                Text("No Watch or band yet? You can still set up your island. Points start once heart rate or a recorded workout arrives.")
+                    .font(Logbook.text(14))
+                    .foregroundStyle(StokeTheme.inkMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } else if let errorMessage {
                 Text(errorMessage)
                     .font(.subheadline)
@@ -200,11 +211,25 @@ struct OnboardingFlowView: View {
                 .padding(.top, 4)
             }
         } footer: {
-            if healthProblem == nil {
-                primaryButton(isCalibrating ? "Connecting…" : "Allow Apple Health") {
+            if healthProblem != nil {
+                primaryButton(isCalibrating ? "Checking…" : "Continue without heart rate") {
+                    self.healthProblem = nil
+                    step = 5
+                }
+                .disabled(isCalibrating)
+            } else {
+                primaryButton(isCalibrating ? "Connecting…" : "Continue") {
                     Task { await connectHealth() }
                 }
                 .disabled(isCalibrating)
+                if errorMessage != nil {
+                    Button("Continue without heart rate") {
+                        errorMessage = nil
+                        applyCalibration(history: [:], assessment: .analyze(dailyPoints: [:], daysQueried: 14))
+                        step = 5
+                    }
+                    .buttonStyle(LogbookButtonStyle(kind: .text))
+                }
             }
         }
     }
@@ -227,11 +252,13 @@ struct OnboardingFlowView: View {
                         .foregroundStyle(StokeTheme.inkMuted)
                 }
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity)
+            .floatingPanel(fill: Color(hex: 0xDDF1F2))
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Your first name")
-                    .font(.subheadline.weight(.medium))
+                    .font(Logbook.heading(18))
                     .foregroundStyle(StokeTheme.ink)
                 TextField("First name", text: $firstName)
                     .textContentType(.givenName)
@@ -250,6 +277,14 @@ struct OnboardingFlowView: View {
                 .multilineTextAlignment(.center)
 
         } footer: {
+            VStack(spacing: 0) {
+                Text("By tapping Start, you confirm you're 18 or older and agree to Stoke's terms.")
+                    .font(Logbook.text(13))
+                    .foregroundStyle(StokeTheme.inkMuted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                LegalLinks()
+            }
             primaryButton(isFinishingOnboarding ? "Opening…" : "Start") {
                 Task { await finishOnboarding() }
             }
@@ -333,7 +368,8 @@ struct OnboardingFlowView: View {
                 }
                 Spacer(minLength: 0)
                 ZStack {
-                    Circle().stroke(Logbook.ink.opacity(selected ? 1 : 0.35), lineWidth: 1.2)
+                    Circle().fill(selected ? Logbook.rope : Logbook.paper)
+                        Circle().strokeBorder(Logbook.ink, lineWidth: 2)
                     if selected {
                         InkIconView(.check, size: 16, color: Logbook.ink, weight: 1.8)
                     }
@@ -341,9 +377,8 @@ struct OnboardingFlowView: View {
                 .frame(width: 26, height: 26)
             }
             .padding(.vertical, 14)
-            .padding(.horizontal, 12)
-            .background(selected ? Logbook.paperDeep : Color.clear)
-            .overlay(alignment: .bottom) { InkRule() }
+            .padding(.horizontal, 14)
+            .floatingPanel(fill: selected ? Logbook.seafoamPale : Logbook.card, radius: 16, depth: selected ? 2 : 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -363,6 +398,7 @@ struct OnboardingFlowView: View {
         isFinishingOnboarding = true
         defer { isFinishingOnboarding = false }
 
+        guard StokeLegal.allows(age: age) else { step = 1; return }
         let trimmedName = firstName.trimmingCharacters(in: .whitespacesAndNewlines)
         programStore.completeOnboarding(
             age: age,

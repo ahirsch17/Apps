@@ -61,18 +61,6 @@ struct HarborProgressBar: View {
     var height: CGFloat = 6
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Logbook.inkFaint)
-                Capsule()
-                    .fill(tint)
-                    .frame(width: max(height, proxy.size.width * min(max(fraction, 0), 1)))
-                    .opacity(fraction > 0 ? 1 : 0)
-            }
-        }
-        .frame(height: height)
-        .animation(.easeOut(duration: 0.5), value: fraction)
-        .accessibilityElement()
-        .accessibilityValue("\(Int((min(max(fraction, 0), 1) * 100).rounded())) percent")
+        InkGauge(fraction: fraction, tint: tint, height: height)
     }
 }

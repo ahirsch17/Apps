@@ -213,7 +213,10 @@ final class LiveHeartRateHub {
         sessionStartedAt = nil
         lastEndedAt = nil
         finished = nil
-        persist()
+        bandExpected = false
+        lastPersist = clock()
+        guard let storeURL else { return }
+        saveQueue.sync { try? FileManager.default.removeItem(at: storeURL) }
     }
 
     // MARK: - Ordering

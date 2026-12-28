@@ -57,6 +57,13 @@ struct HealthAccessHelpCard: View {
                         }
                     }
 
+                    if problem == .nothingAtAll || band != nil {
+                        Text(StokeLegal.trademarkNote)
+                            .font(StokeTheme.ui(12))
+                            .foregroundStyle(.white.opacity(0.8))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
                     HStack(spacing: 10) {
                         Button(action: openHealth) {
                             Text("Open Health")
@@ -98,7 +105,7 @@ struct HealthAccessHelpCard: View {
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(.black.opacity(0.38))
+                .fill(Logbook.ink)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)

@@ -50,9 +50,7 @@ enum StokePersistence {
             )
         } catch {
             print("Stoke: could not open the store (\(error)). Keeping a copy and starting fresh.")
-            preserveBrokenStore(at: configuration.url, backupsRoot: backupsRoot)
-
-            if let fresh = try? ModelContainer(
+            if preserveBrokenStore(at: configuration.url, backupsRoot: backupsRoot), let fresh = try? ModelContainer(
                 for: schema,
                 migrationPlan: StokeMigrationPlan.self,
                 configurations: configuration
@@ -67,25 +65,32 @@ enum StokePersistence {
         }
     }
 
-    private static func preserveBrokenStore(at url: URL, backupsRoot: URL?) {
+    /// Moves the unreadable files aside. False, with nothing removed, if they couldn't all be copied first.
+    private static func preserveBrokenStore(at url: URL, backupsRoot: URL?) -> Bool {
         let fileManager = FileManager.default
         guard let support = backupsRoot ?? (try? fileManager.url(
             for: .applicationSupportDirectory,
             in: .userDomainMask,
             appropriateFor: nil,
             create: true
-        )) else { return }
+        )) else { return false }
 
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
         let backupDir = support.appendingPathComponent("StoreBackups/\(stamp)", isDirectory: true)
-        try? fileManager.createDirectory(at: backupDir, withIntermediateDirectories: true)
-
-        for suffix in ["", "-shm", "-wal"] {
-            let source = URL(fileURLWithPath: url.path + suffix)
-            guard fileManager.fileExists(atPath: source.path) else { continue }
-            let destination = backupDir.appendingPathComponent(source.lastPathComponent)
-            try? fileManager.copyItem(at: source, to: destination)
-            try? fileManager.removeItem(at: source)
+        let files = ["", "-shm", "-wal"].map { URL(fileURLWithPath: url.path + $0) }.filter { fileManager.fileExists(atPath: $0.path) }
+        do {
+            try fileManager.createDirectory(at: backupDir, withIntermediateDirectories: true)
+            for source in files { try fileManager.copyItem(at: source, to: backupDir.appendingPathComponent(source.lastPathComponent)) }
+        } catch {
+            return false
         }
+        for source in files { try? fileManager.removeItem(at: source) }
+        return true
+    }
+
+    /// Used by "Delete all Stoke data".
+    static func eraseBrokenStores(in backupsRoot: URL? = nil) {
+        guard let support = backupsRoot ?? (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: false)) else { return }
+        try? FileManager.default.removeItem(at: support.appendingPathComponent("StoreBackups", isDirectory: true))
     }
 }

@@ -90,7 +90,7 @@ struct StokeIntroView: View {
     var title: String {
         switch beat {
         case 0: return "This island needs you."
-        case 1: return "Any cardio rebuilds it."
+        case 1: return "Cardio rebuilds it."
         default: return "Then watch it grow."
         }
     }
@@ -98,7 +98,7 @@ struct StokeIntroView: View {
     var message: String {
         switch beat {
         case 0: return "A storm wrecked it and everyone left. Your workouts bring it back."
-        case 1: return "Stoke reads your heart rate. The harder you go, the more each minute repairs."
+        case 1: return "Stoke reads your heart rate from Apple Health. The harder you go, the more each minute repairs."
         default: return "People move back in. Meet your weekly goal and a landmark goes up. Miss it and sharks show up."
         }
     }
@@ -114,7 +114,7 @@ struct StokeIntroView: View {
             HStack(alignment: .bottom, spacing: 8) {
                 effortStack("Easy", points: 1)
                 effortStack("Tempo", points: 2)
-                effortStack("Hard", points: 3)
+                effortStack("Brisk", points: 3)
             }
             .padding(.horizontal, 20)
         default:
@@ -125,6 +125,9 @@ struct StokeIntroView: View {
     private func island(_ state: HarborState) -> some View {
         HarborSceneView(state: state, style: .card)
             .frame(height: 250)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .floatingPanel(radius: 24, depth: 5)
+            .padding(.horizontal, 20)
             .allowsHitTesting(false)
     }
 
@@ -148,7 +151,10 @@ struct StokeIntroView: View {
                 .foregroundStyle(Logbook.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.vertical, 12)
+        .padding(.horizontal, 4)
         .frame(maxWidth: .infinity)
+        .floatingPanel(radius: 16)
         .accessibilityElement(children: .combine)
     }
 }

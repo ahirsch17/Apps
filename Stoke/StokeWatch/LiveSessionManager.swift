@@ -298,12 +298,35 @@ final class LiveSessionManager: NSObject {
         if let data = try? JSONEncoder().encode(new) { UserDefaults.standard.set(data, forKey: Self.profileKey) }
     }
 
+    fileprivate func forgetProfile() {
+        profile = nil
+        finished = nil
+        justBuilt = nil
+        weekPointsAtStart = 0
+        UserDefaults.standard.removeObject(forKey: Self.profileKey)
+    }
+
     #if DEBUG
     /// `-demoLive`: a climbing heart rate without a sensor, for looking at the screen in the simulator.
     func runDemo() async {
         receive(WatchProfile(age: 34, gender: .woman, restingHeartRate: 60, weekPoints: 41, weekTarget: 90,
                              weekEnds: Date().addingTimeInterval(3 * 86_400),
-                             milestones: [.init(at: 41.6, name: "Lantern"), .init(at: 44, name: "Rowboat"), .init(at: 56, name: "Hen")]))
+                             milestones: [.init(at: 41.6, name: "Lantern"), .init(at: 44, name: "Rowboat"), .init(at: 56, name: "Hen"), .init(at: 72, name: "Fishing pier")]))
+        let args = CommandLine.arguments
+        if args.contains("-demoIdle") { return }
+        if args.contains("-demoMidway") {
+            let start = Date().addingTimeInterval(-12 * 60)
+            begin(at: start)
+            readings = stride(from: 0, to: 12 * 60, by: 5).map { HeartRateReading(bpm: 144, start: start.addingTimeInterval(Double($0)), end: start.addingTimeInterval(Double($0))) }
+            collected(bpm: 145, at: Date())
+            justBuilt = nil
+            while !Task.isCancelled, startedAt != nil {
+                try? await Task.sleep(for: .seconds(3))
+                collected(bpm: 146, at: Date())
+                justBuilt = nil
+            }
+            return
+        }
         begin(at: Date())
         var tick = 0.0
         while !Task.isCancelled, startedAt != nil {
@@ -354,9 +377,10 @@ extension LiveSessionManager: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         let reachable = session.isReachable
         let profile = WatchProfile(dictionary: session.receivedApplicationContext)
+        let erased = WatchProfile.isErased(session.receivedApplicationContext)
         Task { @MainActor in
             self.phoneConnected = reachable
-            if let profile { self.receive(profile) }
+            if erased { self.forgetProfile() } else if let profile { self.receive(profile) }
         }
     }
 
@@ -366,6 +390,10 @@ extension LiveSessionManager: WCSessionDelegate {
     }
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        if WatchProfile.isErased(applicationContext) {
+            Task { @MainActor in self.forgetProfile() }
+            return
+        }
         guard let profile = WatchProfile(dictionary: applicationContext) else { return }
         Task { @MainActor in self.receive(profile) }
     }

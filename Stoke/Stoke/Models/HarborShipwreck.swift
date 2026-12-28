@@ -158,12 +158,14 @@ struct HarborDefenses: Equatable {
 
     /// Harbor points that count toward defenses (a shipwreck's camp doesn't).
     let points: Double
+    /// Defenses an earlier build of the app already showed.
+    var kept = 0
 
     static func tier(for points: Double) -> Int {
         thresholds.filter { points + 1e-9 >= $0 }.count
     }
 
-    var tier: Int { Self.tier(for: points) }
+    var tier: Int { min(max(Self.tier(for: points), kept), Self.thresholds.count) }
     var built: [Kind] { Kind.allCases.filter { $0.rawValue < tier } }
     var next: Kind? { Kind(rawValue: tier) }
     var lossFactor: Double { Self.lossFactor[tier] }

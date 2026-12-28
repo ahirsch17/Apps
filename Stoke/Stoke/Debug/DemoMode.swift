@@ -18,6 +18,7 @@ import SwiftData
 ///                                   | move (watch an older village move onto the street plan)
 ///     -demoLean 4                   the last this many weeks were thin ones, so the stores have run dry
 ///     -demoFortress 6               a fortress of at least this level, or with `-demoScreen fortress` the one that comes down
+///     -demoThisWeek 30              adds this many tempo minutes earlier this week, for screenshots early in a week
 ///     -demoSeason spring            spring | summer | autumn | winter (default: today's)
 ///     -demoPick 2                   with -demoScreen choose: picks that build after a few seconds
 ///     -demoGallery animals          just the models: animals | features | features2 | wonders | wonders2
@@ -35,6 +36,7 @@ enum DemoMode {
     static var yaw: Float? { value(after: "-demoYaw").flatMap(Float.init) }
     static var distance: Float? { value(after: "-demoDistance").flatMap(Float.init) }
     /// Taps the island here, as fractions of the screen: "0.5,0.4".
+    static var tapsVillager: Bool { value(after: "-demoTap") == "villager" }
     static var tap: CGPoint? {
         let parts = value(after: "-demoTap")?.split(separator: ",").compactMap { Double($0) } ?? []
         return parts.count == 2 ? CGPoint(x: parts[0], y: parts[1]) : nil
@@ -97,7 +99,11 @@ enum DemoMode {
             defaults.set("Alex", forKey: "displayName")
             defaults.set("demo-player", forKey: "family.myId")
             // Four active days in each week of history.
-            defaults.set((shipwreck == nil ? 0..<max(weeks, 0) * 7 : 0..<0).filter { [1, 2, 4, 6].contains($0 % 7) }.compactMap {
+            let leanFrom = weeks - (value(after: "-demoLean").flatMap(Int.init) ?? 0)
+            defaults.set((shipwreck == nil ? 0..<max(weeks, 0) * 7 : 0..<0).filter {
+                let lean = $0 / 7 == 2 || $0 / 7 >= leanFrom
+                return lean ? $0 % 7 == 2 : [1, 2, 4, 6].contains($0 % 7)
+            }.compactMap {
                 calendar.date(byAdding: .day, value: $0, to: start).map { HarborWeek.key(for: $0) }
             }, forKey: "harbor.animalDays")
             if let founder { defaults.set(founder.rawValue, forKey: "harbor.founder") }
@@ -135,6 +141,9 @@ enum DemoMode {
         case .week3: DemoHealthSource(start: start, now: now, zones: zones, leanWeek: 1)
         case .repair: DemoHealthSource(sessions: [(start.addingTimeInterval(9 * 3600), tempo, 50), (sundayMorning, tempo, 20), (earlier, easy, 12)], now: now)
         case nil: DemoHealthSource(start: start, now: now, zones: zones, leanFrom: weeks - (value(after: "-demoLean").flatMap(Int.init) ?? 0))
+        }
+        if let minutes = value(after: "-demoThisWeek").flatMap(Int.init) {
+            health.add(bpm: tempo, from: sunday.addingTimeInterval(60), minutes: minutes)
         }
         let store = ProgramStore(
             defaults: defaults,
@@ -218,7 +227,7 @@ final class DemoHealthSource: HealthDataSource {
         lifts.removeAll { $0.start > now }
     }
 
-    private func add(bpm: Double, from start: Date, minutes: Int) {
+    func add(bpm: Double, from start: Date, minutes: Int) {
         for minute in 0...minutes {
             let t = start.addingTimeInterval(Double(minute) * 60)
             readings.append(HeartRateReading(bpm: bpm + Double(minute % 4) - 1.5, start: t, end: t))

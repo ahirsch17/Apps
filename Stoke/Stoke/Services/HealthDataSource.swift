@@ -15,6 +15,8 @@ protocol HealthDataSource: AnyObject {
     func heartRateReadings(from: Date, to: Date) async throws -> [HeartRateReading]
     /// Readings already in memory from a live stream. Never touches Health, so it's instant.
     func liveReadings(from: Date, to: Date) -> [HeartRateReading]
+    /// Forgets every live reading Stoke has kept.
+    func forgetLiveReadings()
     func restingHeartRateReadings(from: Date, to: Date) async throws -> [Double]
     func enableBackgroundDeliveryForTrackedTypesIfPossible() async
     /// When the newest heart-rate sample in Health was recorded, however long ago. Nil if Health has none.
@@ -42,8 +44,8 @@ protocol HealthDataSource: AnyObject {
     func latestHeartRateDevice() async -> HealthDevice?
 }
 
-/// Village extras from everyday movement. Feeds the shore (timber / stone) — never the week streak.
-/// Week goal stays heart-rate + lifts only (see docs/STOKE_DESIGN.md §4).
+/// Unused conversion kept for the scoring tests. The app doesn't read these totals, and the week goal stays
+/// heart rate and workouts only.
 enum MovementCredit {
     /// Steps → driftwood. Cap so a desk-to-fridge day doesn't bury a real workout week.
     static let woodPerThousandSteps = 2.5
@@ -257,6 +259,7 @@ struct DayScore {
 extension HealthDataSource {
     /// Nothing live unless the source has a stream (see `LiveMergedHealthSource`).
     func liveReadings(from start: Date, to end: Date) -> [HeartRateReading] { [] }
+    func forgetLiveReadings() {}
 
     func latestHeartRateDevice() async -> HealthDevice? { nil }
 

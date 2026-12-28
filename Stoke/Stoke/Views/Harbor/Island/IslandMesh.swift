@@ -1,4 +1,5 @@
 import RealityKit
+import UIKit
 import simd
 
 /// Builds one merged mesh out of many small primitives, so a detailed cottage is a single entity.
@@ -414,6 +415,58 @@ struct IslandMesh {
     /// One entity with the shared palette materials, or an empty entity when nothing was added.
     @MainActor func entity(name: String = "mesh") -> ModelEntity {
         entity(name: name, uvs: uvs, slots: faceSlots, materials: IslandPaint.materials)
+    }
+
+    /// The same piece with a dark line around it. Corners share a normal so the line stays joined.
+    @MainActor func outlined(name: String, width: Float? = nil) -> Entity {
+        let root = Entity()
+        root.name = name
+        var span: Float = 0.4
+        if let first = positions.first {
+            var lo = first, hi = first
+            for p in positions { lo = simd_min(lo, p); hi = simd_max(hi, p) }
+            let size = hi - lo
+            span = max(size.x, max(size.y, size.z))
+        }
+        // Thin enough that a close look still shows the building, and smaller on small props.
+        let line = width ?? min(0.0055, max(0.0024, span * 0.008))
+        if let hull = hull(name: name + "-ink", width: line) { root.addChild(hull) }
+        root.addChild(entity(name: name))
+        return root
+    }
+
+    @MainActor private func hull(name: String, width: Float) -> ModelEntity? {
+        guard !isEmpty else { return nil }
+        func key(_ p: SIMD3<Float>) -> SIMD3<Int> {
+            SIMD3(Int((p.x * 500).rounded()), Int((p.y * 500).rounded()), Int((p.z * 500).rounded()))
+        }
+        var joined: [SIMD3<Int>: SIMD3<Float>] = [:]
+        for i in positions.indices { joined[key(positions[i]), default: .zero] += normals[i] }
+        var grown = positions
+        for i in grown.indices {
+            var n = joined[key(positions[i])] ?? normals[i]
+            let length = simd_length(n)
+            n = length > 1e-4 ? n / length : normals[i]
+            grown[i] = positions[i] + n * width
+        }
+        // Turn each face around. With the usual back-face culling, only the far side of this bigger shell
+        // stays visible, and the building covers it except for a dark rim.
+        var flipped = indices
+        var t = 0
+        while t + 2 < flipped.count {
+            flipped.swapAt(t + 1, t + 2)
+            t += 3
+        }
+        var descriptor = MeshDescriptor(name: name)
+        descriptor.positions = MeshBuffers.Positions(grown)
+        descriptor.normals = MeshBuffers.Normals(normals.map { -$0 })
+        descriptor.textureCoordinates = MeshBuffers.TextureCoordinates(Array(repeating: .zero, count: grown.count))
+        descriptor.primitives = .triangles(flipped)
+        guard let mesh = try? MeshResource.generate(from: [descriptor]) else { return nil }
+        let ink = UnlitMaterial(color: UIColor(red: 0.11, green: 0.16, blue: 0.20, alpha: 1))
+        let entity = ModelEntity(mesh: mesh, materials: [ink])
+        entity.name = name
+        return entity
     }
 
     /// One entity with a material of its own, textured by position instead of from the palette.

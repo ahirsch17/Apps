@@ -230,7 +230,8 @@ struct HarborState: Equatable {
         currentWeekTarget: Double = 0,
         openDoorsThrough: Int = 0,
         oldStoresThrough: Int = 0,
-        order: HarborBuildOrder = .init()
+        order: HarborBuildOrder = .init(),
+        keep: IslandKeep = .init()
     ) -> HarborState {
         let order = order.with(founder: founder)
         // A shipwreck's first week is the earliest week known: closed, waiting to close, or this one.
@@ -259,7 +260,7 @@ struct HarborState: Equatable {
         var lifetime = 0.0
         // Points that build the harbor: everything but a shipwreck's camp.
         var harborLifetime = 0.0
-        var landmarkCount = 0
+        var landmarkCount = keep.landmarks
         var sharks = 0
         // What the sharks would be without a founder's perk, for the trade every founder shares.
         var plainSharks = 0
@@ -273,8 +274,16 @@ struct HarborState: Equatable {
         let startingVillagers = shipwreck ? castawaysAtStart : villagersAtStart
 
         var works = IslandWorks(order: order, people: startingVillagers, raftFirst: raftLaunched)
+        works.keptPlanks = keep.planks
+        for branch in HarborBranch.allCases {
+            for tier in 0..<max(keep.branches[branch.rawValue] ?? 0, 0) {
+                branchBuilds.append(HarborBranchBuild(branch: branch, tier: tier))
+                branchTiers[branch] = tier + 1
+            }
+        }
         func earn(week: HarborWeek, key: Int, goalMet: Bool, quests: Bool = true) {
-            let earned = HarborChest.earned(weekKey: key, activity: week.activity, goalMet: goalMet, marks: goalMet ? GoalMarks.reached(points: week.points, target: week.target) : 0, playerID: playerID)
+            var earned = HarborChest.earned(weekKey: key, activity: week.activity, goalMet: goalMet, marks: goalMet ? GoalMarks.reached(points: week.points, target: week.target) : 0, playerID: playerID)
+            if !keep.chests.isEmpty { earned = earned.map(keep.pinned) }
             chests += earned
             collection.add(earned)
             bonusPlanks = collection.duplicatePlanks
@@ -325,11 +334,18 @@ struct HarborState: Equatable {
         let current = HarborWeek(points: currentWeekPoints, met: currentWeekMet, closed: false, key: currentWeekKey, activity: currentActivity, target: Int(currentWeekTarget))
         earn(week: current, key: currentWeekKey != 0 ? currentWeekKey : 999_999, goalMet: currentWeekMet, quests: wreckWeek != .current || pastCamp > 0)
 
+        let kept = keep.missing(from: chests)
+        if !kept.isEmpty {
+            chests += kept
+            collection.add(kept)
+            bonusPlanks = collection.duplicatePlanks
+        }
+
         let waiting = max(unclosedPoints, 0) + unclosedWeeks.reduce(0) { $0 + max($1.points, 0) }
         let thisWeek = max(currentWeekPoints, 0) + waiting
         let thisWeekForHarbor = thisWeek - (wreckWeek == .waiting || wreckWeek == .current ? wreckPoints - pastCamp : 0)
         harborLifetime += thisWeekForHarbor
-        let defenses = HarborDefenses(points: harborLifetime)
+        let defenses = HarborDefenses(points: harborLifetime, kept: keep.defenses)
         // The first week still open starts from settled history, so its trade is final. Weeks after it might still
         // gain a shark or an empty larder when it closes, so theirs waits: planks shown must never be taken back.
         works.openDoors = openDoorsThrough > 0 && currentWeekKey <= openDoorsThrough
@@ -367,8 +383,9 @@ struct HarborState: Equatable {
         )
         let raftFirst = raftLaunched
 
-        let laid = planks(for: harborLifetime) + bonusPlanks + works.tradePlanks
+        let laid = planks(for: harborLifetime) + bonusPlanks + works.tradePlanks + keep.planks
         let completed = projectsCompleted(planks: laid)
+        works.keep(people: keep.people, completed: completed)
         let spent = (0..<completed).reduce(0) { $0 + plankCost(at: $1) }
 
         return HarborState(

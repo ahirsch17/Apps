@@ -130,7 +130,7 @@ struct CollectionView: View {
                             .font(Logbook.note(16))
                             .foregroundStyle(Logbook.inkSoft)
                     }
-                    .padding(.top, 44)
+                    .padding(.top, 56)
                     animalSection
                     ForEach(CollectibleSet.allCases) { set in
                         let items = CollectibleCatalog.items(in: set)
@@ -139,7 +139,7 @@ struct CollectionView: View {
                                 .font(Logbook.figures(13, .medium))
                                 .foregroundStyle(Logbook.inkSoft)
                         } content: {
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 98), spacing: 0)], spacing: 0) {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 4)], spacing: 0) {
                                 ForEach(items) { item in tile(item) }
                             }
                         }
@@ -151,7 +151,6 @@ struct CollectionView: View {
 
             Button { dismiss() } label: { Text("Done") }
                 .buttonStyle(LogbookButtonStyle(kind: .outline))
-                .background(Logbook.paper, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .padding(.top, 14)
                 .padding(.trailing, 20)
         }
@@ -173,10 +172,10 @@ struct CollectionView: View {
                     .foregroundStyle(Logbook.inkSoft)
                     .padding(.vertical, 12)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 98), spacing: 0)], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 4)], spacing: 12) {
                 ForEach(known, id: \.name) { animal in
                     VStack(spacing: 2) {
-                        AnimalPicture(animal: animal, size: 82)
+                        AnimalPicture(animal: animal, size: 72)
                         Text(animal.name)
                             .font(Logbook.text(14, .medium))
                             .foregroundStyle(Logbook.ink)
@@ -194,9 +193,9 @@ struct CollectionView: View {
         return VStack(spacing: 6) {
             ZStack {
                 if owned {
-                    Circle().fill(item.rarity.color.opacity(0.16)).frame(width: 60, height: 60)
+                    Circle().fill(item.rarity.color.opacity(0.22)).overlay { Circle().strokeBorder(Logbook.ink, lineWidth: 2) }.frame(width: 60, height: 60)
                 } else {
-                    Circle().fill(Logbook.ink.opacity(0.05)).frame(width: 60, height: 60)
+                    Circle().fill(Logbook.paper).overlay { Circle().strokeBorder(Logbook.ink.opacity(0.35), lineWidth: 1.5) }.frame(width: 60, height: 60)
                 }
                 InkIconView(item.set.inkIcon, size: 34, color: owned ? Logbook.ink : Logbook.inkFaint, weight: 1.5)
             }

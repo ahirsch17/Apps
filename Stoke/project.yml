@@ -6,8 +6,8 @@ options:
 # Shared by the iPhone and Watch apps: the Watch app's version has to match the app it comes in.
 settings:
   base:
-    MARKETING_VERSION: "1.1"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "3"
 targets:
   Stoke:
     type: application
@@ -15,6 +15,11 @@ targets:
     sources:
       - Stoke
       - Shared
+      # Bundled so the privacy policy and terms can be read offline.
+      - path: docs/PRIVACY_POLICY.md
+        buildPhase: resources
+      - path: docs/TERMS_OF_SERVICE.md
+        buildPhase: resources
     resources:
       - Stoke/Assets.xcassets
     dependencies:
@@ -35,7 +40,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_CFBundleDisplayName: Stoke
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.healthcare-fitness
-        INFOPLIST_KEY_NSHealthShareUsageDescription: Stoke reads heart rate, resting heart rate, workouts, steps, stairs and exercise minutes from Apple Health to score your effort, count lifting sessions, and set your weekly goal. Your Health data stays on your device and is never sold.
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Stoke reads heart rate, resting heart rate and workouts from Apple Health to turn your exercise into weekly points and set your weekly goal. It checks when steps last arrived to tell whether your Watch is syncing. Your Health data stays on your device.
         DEVELOPMENT_TEAM: SPDTT4AL46
     scheme:
       testTargets:
@@ -47,6 +52,8 @@ targets:
     sources:
       - StokeWatch
       - Shared
+      - path: Stoke/Resources/Fonts/LilitaOne-Regular.ttf
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hirschengineering.stoke.watchkitapp
@@ -59,8 +66,8 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Stoke
         INFOPLIST_KEY_WKApplication: YES
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: com.hirschengineering.stoke
-        INFOPLIST_KEY_NSHealthShareUsageDescription: Stoke reads your heart rate during a session so your points move live.
-        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Stoke saves your session as a workout in Apple Health.
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Stoke reads your heart rate during a workout session so your points update live on your Watch and iPhone.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Stoke saves each session you start on your Watch as a workout in Apple Health.
         DEVELOPMENT_TEAM: SPDTT4AL46
   StokeTests:
     type: bundle.unit-test
@@ -72,6 +79,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hirschengineering.stoke.tests
+        TARGETED_DEVICE_FAMILY: 1
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: 5.0
         DEVELOPMENT_TEAM: SPDTT4AL46

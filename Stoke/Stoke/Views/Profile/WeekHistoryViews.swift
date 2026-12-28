@@ -18,17 +18,17 @@ struct WeekHistoryRowView: View {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(dateRange)
-                        .font(.headline)
+                        .font(Logbook.heading(18))
                         .foregroundStyle(StokeTheme.ink)
 
                     HStack(spacing: 6) {
                         Text(weekTitle)
-                            .font(.subheadline)
+                            .font(Logbook.text(15))
                             .foregroundStyle(StokeTheme.inkMuted)
 
                         if isShortWeek {
                             Text("Short week")
-                                .font(.footnote.weight(.semibold))
+                                .font(Logbook.text(13, .semibold))
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .background(StokeTheme.parchment)
@@ -44,12 +44,12 @@ struct WeekHistoryRowView: View {
             }
 
             Text("\(earnedInt) of \(target) points")
-                .font(.subheadline)
+                .font(Logbook.text(15))
                 .monospacedDigit()
                 .foregroundStyle(StokeTheme.ink)
 
-            ProgressView(value: min(earned / Double(max(target, 1)), 1.0))
-                .tint(earned >= Double(target) ? StokeTheme.sage : StokeTheme.terracotta)
+            InkGauge(fraction: min(earned / Double(max(target, 1)), 1.0),
+                     tint: earned >= Double(target) ? Logbook.seafoam : Logbook.sea, height: 10)
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
@@ -69,7 +69,7 @@ struct WeekHistoryRowView: View {
                     .foregroundStyle(StokeTheme.inkMuted)
             }
         }
-        .font(.footnote.weight(.semibold))
+        .font(Logbook.text(13, .semibold))
     }
 }
 
@@ -86,7 +86,7 @@ struct WeekHistoryDetailSheet: View {
                     if let summary = item.summary {
                         detailSection(title: "Summary") {
                             Text(summary)
-                                .font(.subheadline)
+                                .font(Logbook.text(15))
                                 .foregroundStyle(StokeTheme.ink)
                         }
                     }
@@ -94,15 +94,15 @@ struct WeekHistoryDetailSheet: View {
                         detailSection(title: "Next week") {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("\(nextTarget) pts")
-                                    .font(.title3.weight(.semibold))
+                                    .font(Logbook.display(26, relativeTo: .title2))
                                     .foregroundStyle(StokeTheme.terracottaDeep)
                                 if item.wasRecalibrated {
                                     Text("Goal recalibrated based on how much you earned.")
-                                        .font(.caption)
+                                        .font(Logbook.text(12))
                                         .foregroundStyle(StokeTheme.inkMuted)
                                 } else {
-                                    Text("Small bump for hitting this week’s goal.")
-                                        .font(.caption)
+                                    Text("Set from how your recent weeks went.")
+                                        .font(Logbook.text(12))
                                         .foregroundStyle(StokeTheme.inkMuted)
                                 }
                             }
@@ -112,8 +112,7 @@ struct WeekHistoryDetailSheet: View {
                 .padding(20)
             }
             .background(StokeTheme.cream)
-            .navigationTitle("Week details")
-            .navigationBarTitleDisplayMode(.inline)
+            .islandTitle("Week details")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
@@ -126,16 +125,16 @@ struct WeekHistoryDetailSheet: View {
     private var headerBlock: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(item.dateRange)
-                .font(.system(.title2, weight: .semibold))
+                .font(Logbook.heading(24))
                 .foregroundStyle(StokeTheme.ink)
 
             HStack(spacing: 8) {
                 Text(item.weekTitle)
-                    .font(.subheadline)
+                    .font(Logbook.text(15))
                     .foregroundStyle(StokeTheme.inkMuted)
                 if item.isShortWeek {
                     Text("Short week")
-                        .font(.footnote.weight(.semibold))
+                        .font(Logbook.text(13, .semibold))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(StokeTheme.parchment)
@@ -145,7 +144,7 @@ struct WeekHistoryDetailSheet: View {
             }
 
             Text(item.statusText)
-                .font(.footnote.weight(.semibold))
+                .font(Logbook.text(13, .semibold))
                 .foregroundStyle(item.statusColor)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -164,8 +163,8 @@ struct WeekHistoryDetailSheet: View {
                     value: "\(item.percent)%"
                 )
             }
-            ProgressView(value: min(item.earned / Double(max(item.target, 1)), 1.0))
-                .tint(item.metTarget == true ? StokeTheme.sage : StokeTheme.terracotta)
+            InkGauge(fraction: min(item.earned / Double(max(item.target, 1)), 1.0),
+                     tint: item.metTarget == true ? Logbook.seafoam : Logbook.sea)
         }
         .stokeCard()
     }
@@ -173,10 +172,10 @@ struct WeekHistoryDetailSheet: View {
     private func statTile(title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.caption)
+                .font(Logbook.text(12))
                 .foregroundStyle(StokeTheme.inkMuted)
             Text(value)
-                .font(.title3.weight(.semibold))
+                .font(Logbook.display(26, relativeTo: .title2))
                 .monospacedDigit()
                 .foregroundStyle(StokeTheme.ink)
         }
@@ -186,7 +185,7 @@ struct WeekHistoryDetailSheet: View {
     private func detailSection<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .font(Logbook.heading(18))
                 .foregroundStyle(StokeTheme.ink)
             content()
         }

@@ -36,7 +36,13 @@ enum HarborModels {
     static func finish(_ mesh: IslandMesh, _ markers: [Entity] = [], name: String) -> Entity {
         let root = Entity()
         root.name = name
-        root.addChild(mesh.entity(name: name + "-mesh"))
+        // Flat ground pieces stay unlined. Buildings, walls and props get a drawn edge.
+        let plain: Set<String> = ["road", "plot", "boards", "shark", "crate", "scaffold", "branch", "upgrade-frame"]
+        if plain.contains(name) {
+            root.addChild(mesh.entity(name: name + "-mesh"))
+        } else {
+            root.addChild(mesh.outlined(name: name + "-mesh"))
+        }
         markers.forEach { root.addChild($0) }
         return root
     }
@@ -50,7 +56,15 @@ enum HarborModels {
     /// Walls standing on y0, with a triangular gable on top whose ridge runs along z (front faces +z).
     static func house(_ m: inout IslandMesh, w: Float, d: Float, h: Float, y0: Float, rise: Float, wall: IslandSwatch, shade: Int, gable: IslandSwatch? = nil) {
         m.paint(wall, shade)
-        m.box([w, h, d], at: xf(0, y0 + h / 2, 0), radius: 0.012)
+        m.box([w, h, d], at: xf(0, y0 + h / 2, 0), radius: 0.004)
+        // A darker course at the foot, posts at the corners, and a board under the eaves.
+        m.paint(wall, max(shade - 2, 0))
+        m.box([w + 0.012, 0.028, d + 0.012], at: xf(0, y0 + 0.014, 0), radius: 0.002)
+        m.paint(.woodDark, 2)
+        for x: Float in [-1, 1] { for z: Float in [-1, 1] {
+            m.box([0.022, h, 0.022], at: xf(x * (w / 2 - 0.004), y0 + h / 2, z * (d / 2 - 0.004)), radius: 0.002)
+        } }
+        m.box([w + 0.02, 0.016, d + 0.02], at: xf(0, y0 + h - 0.004, 0), radius: 0.002)
         m.paint(gable ?? wall, shade)
         let polygon: [SIMD2<Float>] = [[-w / 2 + 0.004, 0], [w / 2 - 0.004, 0], [0, rise]]
         m.prism(polygon, depth: d - 0.008, at: xf(0, y0 + h - 0.002, 0))
@@ -85,9 +99,9 @@ enum HarborModels {
                 )
             }
         }
-        m.paint(ridge ?? swatch, 2)
+        m.paint(ridge ?? .woodDark, 1)
         let cap = min(thick * 1.3, 0.045)
-        m.box([cap, cap * 0.8, depth + 0.01], at: xf(0, baseY + rise + thick * 0.75, 0), radius: cap * 0.4, bands: 2)
+        m.box([cap, cap * 0.8, depth + 0.01], at: xf(0, baseY + rise + thick * 0.75, 0), radius: 0.002)
     }
 
     /// A glowing window on a wall facing +z in `frame`.
@@ -1500,7 +1514,11 @@ enum HarborModels {
             m.paint(.stone, 3)
             m.box([0.085, 0.06, 0.06], at: xf(0, 0.105, 0.072), radius: 0.01)
         }
-        return m.entity(name: "cargo")
+        // Drawn larger than life so what's being carried reads from across the island.
+        let load = m.entity(name: "cargo")
+        load.scale = SIMD3(repeating: 1.45)
+        load.position = [0, -0.04, -0.02]
+        return load
     }
 
     /// The stores on the square: a pallet, then crates, barrels and sacks until they're piled high.
@@ -1540,10 +1558,14 @@ enum HarborModels {
 
     static func sharkFin() -> Entity {
         var m = IslandMesh()
+        // Big enough to spot from across the bay: a back breaking the water, a tall fin and a tail.
         m.paint(.shark)
-        m.prism([[-0.06, 0], [0.05, 0], [-0.03, 0.12]], depth: 0.018, at: xf(0, -0.01, 0, yaw: .pi / 2))
+        m.sphere(0.2, at: xf(0, -0.03, 0), scale: [0.55, 0.4, 2.1], segments: 14, rings: 8)
+        m.prism([[-0.18, 0], [0.16, 0], [-0.02, 0.26], [-0.12, 0.42]], depth: 0.05, at: xf(0, 0.02, 0, yaw: -.pi / 2))
+        m.prism([[-0.06, 0], [0.05, 0], [-0.08, 0.16]], depth: 0.03, at: xf(0, 0, -0.4, yaw: -.pi / 2))
         m.foam()
-        m.ring(inner: 0.0, outer: 0.06, segments: 12, at: xf(0, 0.006, 0.02, scale: [0.8, 1, 2.2]))
+        m.ring(inner: 0.12, outer: 0.17, segments: 18, at: xf(0, 0.012, -0.02, scale: [1, 1, 2.8]))
+        m.ring(inner: 0.0, outer: 0.07, segments: 10, at: xf(0, 0.012, -0.62, scale: [1.1, 1, 2.4]))
         return finish(m, name: "shark")
     }
 }

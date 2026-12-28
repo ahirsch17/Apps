@@ -1,89 +1,79 @@
 # Stoke
 
-Weekly heart-rate goal for building a cardio base. Stoke reads heart rate from Apple Health (usually an Apple Watch), turns minutes in each effort zone into points, and gives you one goal to meet per week. Every point also helps bring an abandoned island back to life. Built for people starting from low activity.
+Stoke is an iPhone and Apple Watch fitness app that turns heart-rate minutes from Apple Health into weekly points. Those points rebuild a 3D island village around a fortress. It is designed for people starting from low activity or returning after a break.
+
+<img src="docs/home.png" alt="Stoke home screen" width="320">
+
+## Highlights
+
+- **Adaptive weekly goals.** The starting goal comes from age, activity level, and up to 14 days of Health history. It then follows what the person actually does.
+- **Heart-rate scoring.** Minutes earn 1, 2, or 3 points depending on effort, with smoothed zone edges and credit for recorded workouts when readings are sparse.
+- **Live sessions.** The Watch app and Bluetooth heart-rate bands stream readings so points climb every second.
+- **A generated 3D island.** Buildings, villagers, animals, terrain, and seasons are built in code with RealityKit.
+- **On-device privacy.** No accounts, servers, analytics, or ads.
+
+## Tech stack
+
+Swift, SwiftUI, SwiftData, HealthKit, WatchConnectivity, Core Bluetooth, RealityKit, XCTest, and XcodeGen.
 
 ## How it works
 
-| Piece | Behavior |
-|-------|----------|
-| Points | Per-minute points from heart-rate zones: ~1 pt/min easy aerobic, ~2 pt/min tempo, ~3 pt/min brisk and very hard (readings above ~110% of estimated max are treated as sensor glitches and earn nothing). A recorded strength workout of 10+ minutes counts for at least 1 pt/min (up to 45 min), topping up whatever its heart rate earned, so lifting is never worth nothing. Zones use heart-rate reserve (Karvonen) when Apple Health has a resting heart rate, otherwise % of max. |
-| Weeks | Sunday to Saturday. The first week is prorated through Saturday. |
-| Goal | Set at onboarding from age, activity level, and up to 14 days of Health history. Rises 1.5–5% after a met week (once by about 12% if the first week's goal was clearly too low), and eases 8% after two missed weeks in a row. Weeks when Health sent nothing are paused, not missed. You can also set it by hand in Settings. |
-| Pace | A marker on the week's ruler shows where you'd be on pace, plus a one-line status ("About 6 pts to match today's pace"). |
-| Today | Points so far plus minutes by zone ("12 min easy · 8 min tempo"). |
-| Recap | When a week closes, Home shows last week's result and next week's goal for a few days. |
-| Rewards | Week streak, badge tiles for met weeks, milestones. |
-| Harbor | The island starts broken and abandoned. Points lay planks, and the first 11 builds each repair a ruin: the pier, boats, workshops and three homes. The ground greens around every repair, and two people move in with each home. After that, new homes go up on new land that joins the island, and older homes are upgraded in place. A met week raises a landmark. A missed week brings a shark that takes fish. Buildings are never taken away. |
-| Island life | Points send crewed boats out for fish. Everyone eats first; with a week of food stored, a trader swaps the spare for extra planks. Planks become homes and boats, homes bring people, and people crew the next boat. You can see them work. It runs itself. |
-| First week | A new player starts shipwrecked: campfire, salvage, lean-to, fishing spot, then a raft when the first goal is met. |
-| Chests | One for every 30 zone minutes (up to 12 a week). 44 collectibles. Duplicates become planks. Nothing is for sale. |
-| Side quests | Optional each week: intervals, one long easy session, two strength sessions. Each adds a building. |
-| Live | The Watch app, or a Bluetooth heart-rate band, sends heart rate during a session. A reading shows as it arrives and points climb every second. Warm-up shows how far heart rate is from the easy zone, and a recap shows what the session came to. |
-| Reminders | At most one gentle notification a day, 9am–8pm, only when you're behind pace. Asked for at the end of onboarding. |
+| Area | Behavior |
+|---|---|
+| Points | Easy effort earns 1 point a minute, tempo 2, and brisk or harder 3. Zones use heart-rate reserve when a resting heart rate is available. |
+| Workouts | Recorded strength and cardio workouts get a minimum credit when heart rate is low or missing. |
+| Weeks | Sunday to Saturday. A short first week is prorated, but never below half a full week. |
+| Goals | Goals rise gradually after met weeks and ease after missed ones, settling near 90% of a typical recent week. Weeks with no Health data are paused. |
+| Island | New players start shipwrecked. Points build a camp, repair 11 ruins, and then open 12 new districts. Each met week raises a landmark. |
+| Rewards | Chests for time in heart-rate zones, optional side quests, and an animal for each active day. Nothing is for sale. |
+| Reminders | At most one local notification a day, between 9 am and 8 pm, when behind pace. |
+
+See [docs/STOKE_DESIGN.md](docs/STOKE_DESIGN.md) for the island economy and design rules.
+
+## Architecture
+
+- `Shared/` holds scoring, zones, and Watch messages used by both apps.
+- `Stoke/Services/ProgramStore.swift` owns the week, scoring, persistence, and the island state.
+- `HealthDataSource` abstracts HealthKit, and the clock and storage are injectable, so the whole app can be simulated in tests.
+- `Stoke/Models/Harbor*.swift` derives the island from week history. Only player choices are stored.
+- `Stoke/Views/Harbor/Island/` builds the 3D scene procedurally.
+- `StokeWatch/` runs a workout session, scores it on the wrist, and streams readings to the iPhone.
 
 ## Reliability
 
-- Points are cached per day, so Home still shows numbers if Health is briefly unreadable.
-- Weeks are only closed when Health can be read (not while the phone is locked during a background update). If Health returns errors, closing waits for a good read (up to 30 days). If Health has nothing at all for the week, it waits 3 days in case a Watch is late to sync.
-- Health background delivery refreshes the week when new heart-rate samples arrive. Observers are registered at app launch, and iOS is told the work is done only after the refresh finishes.
-- A saved day is never overwritten with 0 when Health returns an empty result (revoked access, a mid-sync Watch, a read glitch).
-- Saved points show immediately on launch, before Health answers. Refreshes asked for mid-refresh run again instead of being dropped.
-- Live readings are scored in memory on top of the last Health read, so points never wait for Health. Today's number only goes up.
-- A session survives dropouts of up to 10 minutes and a force-quit. Watch messages are judged by when they were sent, so a late "ended" can't stop a newer session. The two copies of each Watch reading are kept once.
-- Live progress is written every 15 seconds and when the app leaves the screen.
-- Closing a week saves history, then profile, then the "closed" marker, and skips a week already in history, so an interrupted close can't double count a streak.
+- Saved points appear immediately on launch, and an empty Health read never overwrites a scored day.
+- Weeks close only when Health can be read. Closing saves history before marking the week done, so an interruption can't double count.
+- Workouts that sync late reopen weeks from the last 14 days.
+- Live sessions survive dropouts of up to 10 minutes and a force-quit.
+- `SaveVault` keeps recovery copies on the device, and `IslandAnchor` keeps anything an earlier build had already shown.
 
-## The harbor
+## Getting started
 
-- `HarborState` works the whole harbor out from week history each time. Only the founder, the start type, which landmarks were already shown, and a display cache are saved, so the harbor can't drift from the week log.
-- Founder (fisher, builder or ranger) changes what gets built and how raids behave. It never changes how fast effort lays planks.
-- Rules: `Harbor.swift`, `HarborShipwreck.swift` (first week), `HarborCollection.swift` (chests, founders), `HarborActivity.swift` (side quests). The 3D island is drawn in code under `Views/Harbor/Island`.
-- `HarborLand.swift` is the shape of the land: the ragged first island and the districts that join it. Buildings, walkers and the terrain all read ground height from it, so nothing floats. `HarborLayout` decides what stands where, including the ruins (`IslandRuins.swift`).
+Requires Xcode and an iPhone on iOS 17 or later. The Watch app requires watchOS 10 or later.
 
-## Watch app
-
-`StokeWatch` runs a workout session, sends heart rate to the phone, and saves the workout to Apple Health. It scores the session itself with the same code (`Shared/`), so zone, points and progress show on the wrist even away from the phone, with a tap for each point and each zone reached. Age, resting heart rate and the week's numbers come from the iPhone after Stoke has been opened there once. watchOS 10+. It is embedded in the iPhone app, so it installs with it.
-
-## Keeping data across updates
-
-- Profile, goal, streaks and badges live in UserDefaults (`ProgramStore.Keys`). Never rename a key. Add a step to `runDataMigrations()` and bump `currentDataVersion` when a value's meaning changes.
-- Week history, recaps and the per-day point cache live in SwiftData, versioned in `StokePersistence.swift` (`StokeSchemaV1` + `StokeMigrationPlan`). Before changing a model, freeze the old shape as a new schema version and add a migration stage. New properties need a default value.
-- If the store can't be opened, the files are copied to `Application Support/StoreBackups/<timestamp>` and the app starts on a fresh store instead of crashing. Day points rebuild from Health.
-
-## Install
-
-Requires an iPhone with Apple Health (iOS 17+). Heart-rate data normally comes from an Apple Watch.
-
-```bash
-cd Stoke && xcodegen generate   # optional, the .xcodeproj is checked in
+```sh
+xcodegen generate   # optional; Stoke.xcodeproj is checked in
+open Stoke.xcodeproj
 ```
 
-Open `Stoke.xcodeproj`, set your signing team (HealthKit capability + background delivery are in `Stoke.entitlements`), run on a device.
-
-Wellness app only, not medical advice. Heart-rate zones are estimates.
+Set your signing team and run the `Stoke` scheme on a device to use real Health data.
 
 ## Testing
 
-The suite simulates months of use in a few minutes, with no phone, Watch, or waiting.
-
 ```sh
-xcodegen generate
 xcodebuild test -project Stoke.xcodeproj -scheme Stoke \
   -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO
 ```
 
-How it works: the app reads heart rate through `HealthDataSource`, tells time through an injectable clock, and saves
-through an injectable `UserDefaults` and SwiftData store. Tests plug in a fake Apple Health (`FakeHealth`) and a controllable
-calendar, then run the real `ProgramStore` and SwiftData code against them (`StokeTests/Support/SimulatedWorld.swift`).
+The suite has 446 tests. `StokeTests/Support/SimulatedWorld.swift` runs the real `ProgramStore` and SwiftData code against a fake Apple Health and a controllable clock, so months of use take minutes to test. The suite covers scoring, goal changes, late syncs, persistence and recovery, live-session dropouts, Bluetooth band behavior, island growth, and a seeded chaos simulation.
 
-- `JourneyTests`: hand-calculated multi-week stories (first-week proration, goal changes, misses, streaks, weeks the app was never opened, New Year and daylight saving).
-- `ResilienceTests`: Health errors, empty reads, locked phone, permission failures, app killed mid-close, simultaneous refreshes.
-- `PersistenceTests`: force-quit and relaunch, an install from before versioning (pins every saved key name), corrupt history file, delete-all.
-- `ChaosSimulationTests`: a perfect user versus a chaotic one (skipped days and weeks, force-quits, locked phone, Health errors) living the same workouts. Both must end with identical history, streaks, goals, and harbor. A failure prints the seed to replay.
-- `HarborTests`, `HarborRewardsTests`, `ShipwreckTests`: ruins and repairs, new land, home upgrades, landmarks, sharks, chests, and the first week.
-- `ScoringTests`, `StrengthAndIntensityTests`, `CalendarTests`: the points math, lifting credit, and the calendar.
-- `LiveSessionRobustnessTests`: dropouts, late and repeated Watch messages, force-quits, midnight, and Health being slow mid-session.
-- `LivePerformanceTests`: a year of history and a week of dense readings must not slow down a live session.
-- `LiveHeartRateTests`, `WatchSyncTests`: live sessions, and warning when a Watch stops syncing without scaring anyone on a rest day.
+## Demo mode
 
-Before shipping an update that touches saved data, run the suite, and add a test that loads a store in the *previous* shape.
+Debug builds accept launch arguments for previewing the app without a Watch, such as `-stokeDemo -demoWeeks 8 -demoFounder fisher -demoScreen harbor`. See `Stoke/Debug/DemoMode.swift` for the full list.
+
+## Privacy and terms
+
+- [Privacy Policy](docs/PRIVACY_POLICY.md)
+- [Terms of Service](docs/TERMS_OF_SERVICE.md)
+
+Stoke is a fitness app and is not medical advice. Heart-rate zones are estimates. The Lilita One and Rubik typefaces are used under the SIL Open Font License 1.1 (`Stoke/Resources/Fonts/LilitaOne-OFL.txt` and `Stoke/Resources/Fonts/Rubik-OFL.txt`).

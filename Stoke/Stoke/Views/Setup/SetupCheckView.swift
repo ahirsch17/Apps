@@ -24,19 +24,19 @@ struct SetupCheckView: View {
                         Task { await model.runCheck() }
                     } label: {
                         Label(model.report == nil ? "Run check" : "Check again", systemImage: "arrow.clockwise")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
+                            .frame(maxWidth: .infinity, minHeight: 50)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(StokeTheme.buttonFill)
+                    .buttonStyle(LogbookButtonStyle(kind: .signal))
                     .disabled(model.isChecking)
+                    Text(StokeLegal.trademarkNote)
+                        .font(Logbook.text(12))
+                        .foregroundStyle(StokeTheme.inkMuted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(20)
             }
             .background(StokeTheme.cream.ignoresSafeArea())
-            .navigationTitle("Check my setup")
-            .navigationBarTitleDisplayMode(.inline)
+            .islandTitle("Check my setup")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { liveTask?.cancel(); dismiss() }.fontWeight(.semibold)
@@ -49,7 +49,7 @@ struct SetupCheckView: View {
 
     private var header: some View {
         Text("Run this before a workout, or right after one that didn't show up. It takes a few seconds.")
-            .font(.subheadline)
+            .font(Logbook.text(15))
             .foregroundStyle(StokeTheme.inkMuted)
     }
 
@@ -61,20 +61,20 @@ struct SetupCheckView: View {
     private func verdictCard(_ report: SetupCheckReport) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon(report.verdict)).font(.title2).foregroundStyle(color(report.verdict))
-            Text(report.summary).font(.headline).foregroundStyle(StokeTheme.ink)
+            Text(report.summary).font(Logbook.heading(18)).foregroundStyle(StokeTheme.ink)
             Spacer(minLength: 0)
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(color(report.verdict).opacity(0.12)))
+        .floatingPanel(fill: Logbook.paperDeep)
     }
 
     private func itemCard(_ item: SetupCheckItem) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Image(systemName: icon(item.status)).foregroundStyle(color(item.status))
-                Text(item.title).font(.subheadline.weight(.bold)).foregroundStyle(StokeTheme.ink)
+                Text(item.title).font(Logbook.heading(17)).foregroundStyle(StokeTheme.ink)
             }
-            Text(item.detail).font(.footnote).foregroundStyle(StokeTheme.inkMuted)
+            Text(item.detail).font(Logbook.text(13)).foregroundStyle(StokeTheme.inkMuted)
                 .fixedSize(horizontal: false, vertical: true)
             if !item.steps.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
@@ -83,7 +83,7 @@ struct SetupCheckView: View {
                             Text("\(index + 1)")
                                 .font(.caption2.weight(.bold)).foregroundStyle(.white)
                                 .frame(width: 18, height: 18).background(Circle().fill(color(item.status)))
-                            Text(step).font(.footnote).foregroundStyle(StokeTheme.ink)
+                            Text(step).font(Logbook.text(13)).foregroundStyle(StokeTheme.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -93,13 +93,13 @@ struct SetupCheckView: View {
                     Button {
                         if let url = URL(string: "x-apple-health://") { openURL(url) }
                     } label: { tapText("Open Health") }
-                    .font(.footnote.weight(.bold)).foregroundStyle(StokeTheme.terracottaDeep)
+                    .font(Logbook.text(13, .bold)).foregroundStyle(StokeTheme.terracottaDeep)
                 }
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white))
+        .floatingPanel()
         .shadow(color: StokeTheme.ink.opacity(0.05), radius: 8, y: 2)
     }
 
@@ -121,37 +121,37 @@ struct SetupCheckView: View {
     private var liveTestCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Live test", systemImage: band == nil ? "applewatch.watchface" : "heart.fill")
-                .font(.subheadline.weight(.bold)).foregroundStyle(StokeTheme.terracottaDeep)
+                .font(Logbook.text(15, .bold)).foregroundStyle(StokeTheme.terracottaDeep)
             switch model.liveTest {
             case .idle:
                 Text(liveTestIntro)
-                    .font(.footnote).foregroundStyle(StokeTheme.ink)
+                    .font(Logbook.text(13)).foregroundStyle(StokeTheme.ink)
                 Button { startLive() } label: { tapText("Start live test") }
-                    .font(.subheadline.weight(.bold)).foregroundStyle(StokeTheme.terracottaDeep)
+                    .font(Logbook.text(15, .bold)).foregroundStyle(StokeTheme.terracottaDeep)
             case .waiting(let left):
                 HStack(spacing: 10) {
                     ProgressView()
-                    Text("Waiting for a reading from your \(wornName)… \(left)s").font(.footnote).foregroundStyle(StokeTheme.ink)
+                    Text("Waiting for a reading from your \(wornName)… \(left)s").font(Logbook.text(13)).foregroundStyle(StokeTheme.ink)
                 }
                 Button { liveTask?.cancel(); model.cancelLiveTest() } label: { tapText("Cancel") }
-                    .font(.footnote).foregroundStyle(StokeTheme.inkMuted)
+                    .font(Logbook.text(13)).foregroundStyle(StokeTheme.inkMuted)
             case .success(let bpm, let age):
                 Label("Got it: \(bpm) bpm, \(age). Your \(wornName) is recording and Stoke can see it.", systemImage: "checkmark.circle.fill")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(StokeTheme.sageDeep)
+                    .font(Logbook.text(13, .semibold)).foregroundStyle(StokeTheme.sageDeep)
             case .failed:
                 Label("No reading arrived in 2 minutes. A workout wouldn't have counted right now.", systemImage: "xmark.octagon.fill")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(.red)
+                    .font(Logbook.text(13, .semibold)).foregroundStyle(.red)
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(liveTestFixes, id: \.self) { Text("• \($0)") }
                 }
-                .font(.footnote).foregroundStyle(StokeTheme.ink)
+                .font(Logbook.text(13)).foregroundStyle(StokeTheme.ink)
                 Button("Try again") { startLive() }
-                    .font(.subheadline.weight(.bold)).foregroundStyle(StokeTheme.terracottaDeep)
+                    .font(Logbook.text(15, .bold)).foregroundStyle(StokeTheme.terracottaDeep)
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white))
+        .floatingPanel()
         .shadow(color: StokeTheme.ink.opacity(0.05), radius: 8, y: 2)
     }
 

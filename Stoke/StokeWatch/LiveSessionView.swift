@@ -25,7 +25,7 @@ struct LiveSessionView: View {
             VStack(spacing: 10) {
                 if let done = manager.finished {
                     Text("+\(done.points)")
-                        .font(.system(size: 44, weight: .bold, design: .rounded))
+                        .font(.custom("LilitaOne", fixedSize: 46))
                         .foregroundStyle(ember)
                     Text("\(done.points == 1 ? "point" : "points") in \(done.minutes) min")
                         .font(.footnote)
@@ -44,10 +44,10 @@ struct LiveSessionView: View {
                     Task { await manager.start() }
                 } label: {
                     Label("Start", systemImage: "play.fill")
-                        .font(.system(.title3, design: .rounded, weight: .semibold))
-                        .frame(maxWidth: .infinity, minHeight: 36)
+                        .font(.custom("LilitaOne", size: 22, relativeTo: .title3))
+                        .frame(maxWidth: .infinity, minHeight: 40)
                 }
-                .tint(sea)
+                .buttonStyle(WatchChunkyButton(fill: Color(red: 0.13, green: 0.52, blue: 0.29), edge: Color(red: 0.05, green: 0.28, blue: 0.15)))
                 if case .failed(let message) = manager.phase {
                     Text("Couldn't start. \(message)")
                         .font(.footnote)
@@ -71,8 +71,7 @@ struct LiveSessionView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(manager.bpm.map(String.init) ?? "––")
-                            .font(.system(size: 40, weight: .bold, design: .rounded))
-                            .monospacedDigit()
+                            .font(.custom("LilitaOne", fixedSize: 42))
                             .contentTransition(.numericText())
                             // The timer beside it takes all the width it can get; the heart rate is never the one to give way.
                             .fixedSize()
@@ -84,7 +83,7 @@ struct LiveSessionView: View {
                         VStack(alignment: .trailing, spacing: 0) {
                             // Tenths matter while the first points come in; later there's no room for them.
                             Text(manager.sessionPoints < 10 ? LiveSessionSummary.pointsText(manager.sessionPoints) : "+\(Int(manager.sessionPoints))")
-                                .font(.system(.title2, design: .rounded, weight: .bold))
+                                .font(.custom("LilitaOne", size: 26, relativeTo: .title2))
                                 .foregroundStyle(ember)
                                 .contentTransition(.numericText())
                                 .lineLimit(1)
@@ -101,14 +100,14 @@ struct LiveSessionView: View {
                     progress
                     if let built = manager.justBuilt {
                         Label(built, systemImage: "checkmark.circle.fill")
-                            .font(.system(.headline, design: .rounded))
+                            .font(.custom("LilitaOne", size: 17, relativeTo: .headline))
                             .foregroundStyle(sea)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .transition(.scale.combined(with: .opacity))
                     } else if let next = manager.nextUp {
                         HStack {
-                            Text(next.name).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.7)
+                            Text(next.name).font(.custom("LilitaOne", size: 17, relativeTo: .headline)).lineLimit(1).minimumScaleFactor(0.7)
                             Spacer(minLength: 4)
                             if let minutes = next.minutes { Text("\(minutes) min").foregroundStyle(.secondary) }
                         }
@@ -120,9 +119,9 @@ struct LiveSessionView: View {
                     Button(role: .destructive) {
                         Task { await manager.stop() }
                     } label: {
-                        Text("End").frame(maxWidth: .infinity)
+                        Text("End").font(.custom("LilitaOne", size: 17, relativeTo: .headline)).frame(maxWidth: .infinity, minHeight: 30)
                     }
-                    .controlSize(.small)
+                    .buttonStyle(WatchChunkyButton(fill: Color(red: 0.62, green: 0.16, blue: 0.14), edge: Color(red: 0.34, green: 0.07, blue: 0.06)))
                     .disabled(manager.phase == .ending)
                 }
             }
@@ -143,14 +142,24 @@ struct LiveSessionView: View {
     private func row(_ title: String, _ detail: String, fraction: Double, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack {
-                Text(title).fontWeight(.semibold)
+                Text(title).font(.custom("LilitaOne", size: 16, relativeTo: .caption))
                 Spacer(minLength: 4)
                 Text(detail).foregroundStyle(tint)
             }
             .font(.caption)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-            ProgressView(value: min(max(fraction, 0), 1)).tint(tint)
+            let f = min(max(fraction, 0), 1)
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(tint.opacity(0.25))
+                    Capsule().fill(tint).frame(width: f > 0 ? max(proxy.size.width * f, 12) : 0)
+                    Capsule().strokeBorder(tint, lineWidth: 1.5)
+                }
+            }
+            .frame(height: 12)
+            .accessibilityElement()
+            .accessibilityValue("\(Int((f * 100).rounded())) percent")
         }
         .animation(.easeOut(duration: 0.4), value: fraction)
     }
@@ -160,5 +169,24 @@ struct LiveSessionView: View {
             .font(.footnote)
             .monospacedDigit()
             .foregroundStyle(week >= target ? sea : .secondary)
+    }
+}
+
+/// A chunky button whose bottom edge compresses when pressed.
+private struct WatchChunkyButton: ButtonStyle {
+    var fill: Color
+    var edge: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        configuration.label
+            .foregroundStyle(.white)
+            .padding(.horizontal, 8)
+            .background(shape.fill(fill))
+            .offset(y: configuration.isPressed ? 3 : 0)
+            .background(shape.fill(edge).offset(y: 4))
+            .padding(.bottom, 4)
+            .contentShape(Rectangle())
+            .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
     }
 }

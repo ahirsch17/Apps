@@ -36,13 +36,12 @@ struct FounderPickView: View {
                 .foregroundStyle(Logbook.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
 
-            VStack(spacing: 0) {
+            VStack(spacing: 12) {
                 ForEach(HarborFounder.allCases) { founder in
                     FounderEntry(founder: founder, selected: selected == founder) {
                         withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { selected = founder }
                         UISelectionFeedbackGenerator().selectionChanged()
                     }
-                    InkRule()
                 }
             }
 
@@ -73,9 +72,10 @@ private struct FounderEntry: View {
     var body: some View {
         Button(action: onTap) {
             HStack(alignment: .top, spacing: 16) {
-                InkIconView(icon, size: 46, color: selected ? Logbook.ink : Logbook.inkSoft, weight: 1.4)
+                InkIconView(icon, size: 34, color: Logbook.ink, weight: 1.6)
                     .frame(width: 52, height: 52)
-                    .background(Circle().fill(selected ? Logbook.paperDeep : Color.clear))
+                    .background(Circle().fill(selected ? Logbook.rope : Logbook.paper))
+                    .overlay { Circle().strokeBorder(Logbook.ink, lineWidth: 2) }
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(founder.name)
@@ -89,10 +89,9 @@ private struct FounderEntry: View {
                 Spacer(minLength: 0)
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                     .font(.title2)
-                    .foregroundStyle(selected ? Logbook.seafoam : Logbook.inkFaint)
+                    .foregroundStyle(selected ? Logbook.seafoam : Logbook.ink.opacity(0.4))
             }
-            .padding(.vertical, 16)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardPanel(fill: selected ? Logbook.seafoamPale : Logbook.card)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

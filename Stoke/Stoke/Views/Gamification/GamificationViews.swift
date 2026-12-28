@@ -11,14 +11,14 @@ struct BadgeCabinetView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(BadgeCycle.badgeTitle(earnedCount: badgesEarned))
-                        .font(.headline)
+                        .font(Logbook.heading(18))
                     Text("Hit \(tilesRequired) weekly goals")
-                        .font(.footnote)
+                        .font(Logbook.text(13))
                         .foregroundStyle(StokeTheme.inkMuted)
                 }
                 Spacer()
                 Text("\(tilesCompleted)/\(tilesRequired)")
-                    .font(.subheadline.weight(.semibold))
+                    .font(Logbook.heading(18))
                     .monospacedDigit()
                     .foregroundStyle(StokeTheme.terracottaDeep)
             }
@@ -34,7 +34,7 @@ struct BadgeCabinetView: View {
                     Image(systemName: "seal.fill")
                         .foregroundStyle(StokeTheme.sageDeep)
                     Text("\(badgesEarned) badge\(badgesEarned == 1 ? "" : "s") earned")
-                        .font(.caption)
+                        .font(Logbook.text(12))
                         .foregroundStyle(StokeTheme.inkMuted)
                 }
             }
@@ -45,7 +45,8 @@ struct BadgeCabinetView: View {
     private func tile(index: Int) -> some View {
         let filled = index < tilesCompleted
         RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(filled ? StokeTheme.terracotta.opacity(0.85) : StokeTheme.paceTrack.opacity(0.55))
+            .fill(filled ? Logbook.grass : Logbook.paperDeep)
+            .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Logbook.ink, lineWidth: 2) }
             .frame(maxWidth: .infinity)
             .frame(height: 44)
             .overlay {
@@ -55,7 +56,7 @@ struct BadgeCabinetView: View {
                         .foregroundStyle(.white)
                 } else {
                     Text("\(index + 1)")
-                        .font(.footnote.weight(.medium))
+                        .font(Logbook.text(13, .medium))
                         .foregroundStyle(StokeTheme.inkMuted)
                 }
             }
@@ -72,15 +73,16 @@ struct MilestoneBadgesRow: View {
                     VStack(spacing: 6) {
                         ZStack {
                             Circle()
-                                .fill(badge.earned ? StokeTheme.sage.opacity(0.25) : StokeTheme.paceTrack.opacity(0.6))
+                                .fill(badge.earned ? Logbook.rope : Logbook.paper)
+                                .overlay { Circle().strokeBorder(Logbook.ink.opacity(badge.earned ? 1 : 0.35), lineWidth: 2) }
                                 .frame(width: 44, height: 44)
                             Image(systemName: badge.systemImage)
                                 .accessibilityHidden(true)
                                 .font(.body)
-                                .foregroundStyle(badge.earned ? StokeTheme.sage : StokeTheme.inkMuted.opacity(0.7))
+                                .foregroundStyle(badge.earned ? Logbook.ink : StokeTheme.inkMuted.opacity(0.7))
                         }
                         Text(badge.title)
-                            .font(.footnote.weight(.medium))
+                            .font(Logbook.text(13, .medium))
                             .foregroundStyle(badge.earned ? StokeTheme.ink : StokeTheme.inkMuted)
                             .multilineTextAlignment(.center)
                             .frame(width: 84)
@@ -114,7 +116,7 @@ struct WeekRecapCardView: View {
             HStack(spacing: 16) {
                 Label("\(Int(recap.pointsEarned.rounded())) pts", systemImage: "circle.fill")
             }
-            .font(.caption)
+            .font(Logbook.text(12))
             .foregroundStyle(StokeTheme.inkMuted)
         }
         .padding(.vertical, 4)
@@ -142,11 +144,11 @@ struct StreakSummaryView: View {
                     .font(.caption2)
                     .foregroundStyle(StokeTheme.terracottaDeep)
                 Text(value)
-                    .font(.title3.weight(.semibold))
+                    .font(Logbook.display(28, relativeTo: .title2))
                     .monospacedDigit()
             }
             Text(label)
-                .font(.footnote)
+                .font(Logbook.text(13))
                 .foregroundStyle(StokeTheme.inkMuted)
         }
         .frame(maxWidth: .infinity)

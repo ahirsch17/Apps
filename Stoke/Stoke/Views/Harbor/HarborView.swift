@@ -16,6 +16,8 @@ struct HarborView: View {
     @State private var flyTo: Int?
     /// Folded to begin with: people open this screen to look at the island.
     @State private var showsLife = false
+    /// The panel starts as one slim strip, so the shore, the boats and the people are in view.
+    @State private var showsPanel = false
     /// The camera is on the fortress and a new level is about to land.
     @State private var watchesFortress = false
     @State private var landedLevel: Int?
@@ -38,8 +40,25 @@ struct HarborView: View {
                 }
                 Spacer()
                 if isMoving { moveNote.transition(.opacity) }
-                if !showingReveal, !watchesFortress, !isMoving {
+                if !showingReveal, !watchesFortress, !isMoving, !harbor.isCampStage, !showsPanel {
+                    strip(harbor)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                if !showingReveal, !watchesFortress, !isMoving, harbor.isCampStage || showsPanel {
                     VStack(alignment: .leading, spacing: 12) {
+                        if !harbor.isCampStage {
+                            Button { withAnimation(.easeOut(duration: 0.25)) { showsPanel = false; showsLife = false } } label: {
+                                HStack(spacing: 6) {
+                                    Text("Show more of the island")
+                                    Image(systemName: "chevron.down").font(.footnote.weight(.bold))
+                                }
+                                .font(Logbook.text(14, .semibold))
+                                .foregroundStyle(Logbook.sea)
+                                .frame(maxWidth: .infinity, minHeight: 32)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
                         if !harbor.isCampStage {
                             FortressRow(fortress: harbor.fortress, compact: true)
                             InkRule()
@@ -130,6 +149,52 @@ struct HarborView: View {
         }
     }
 
+    /// What's being built and how the stores stand, in one line each.
+    private func strip(_ harbor: HarborState) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                BuildPicture(picture: harbor.order.picture(of: harbor.currentProject), size: 44)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(harbor.currentProject.name)
+                            .font(Logbook.heading(18))
+                            .foregroundStyle(Logbook.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Spacer(minLength: 6)
+                        Text("\(harbor.currentPlanks)/\(harbor.currentProject.planks)")
+                            .font(Logbook.heading(17))
+                            .foregroundStyle(Logbook.ink)
+                    }
+                    InkGauge(fraction: harbor.projectFraction, tint: Logbook.rope, height: 9)
+                }
+            }
+            .opens { if harbor.canChooseBuild { showingChoice = true } else { siteVisits += 1 } }
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(harbor.canChooseBuild ? "Choose what's built" : "Shows where it's going up")
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(harbor.economy.closed > 0 ? harbor.needLine : "Stores: \(harbor.foodLine)")
+                        .font(Logbook.text(14, .medium))
+                        .foregroundStyle(harbor.economy.closed > 0 ? Logbook.signal : Logbook.inkSoft)
+                        .lineLimit(2)
+                    StoresGauge(harbor: harbor)
+                }
+                Image(systemName: "chevron.up")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(Logbook.ink)
+                    .frame(width: 36, height: 36)
+                    .background(Logbook.paperDeep, in: Circle())
+            }
+            .opens { withAnimation(.easeOut(duration: 0.25)) { showsPanel = true } }
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("Shows the fortress, the stores and who does what")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .floatingPanel()
+    }
+
     /// Everything they've built comes down in its new place, from the middle out.
     private func moveVillage() async {
         isMoving = true
@@ -180,45 +245,47 @@ struct HarborView: View {
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(Logbook.ink)
                     .frame(width: 44, height: 44)
-                    .background(Logbook.paper, in: Circle())
+                    .islandChip(Circle())
             }
             .accessibilityLabel("Close harbor")
             Spacer()
             HStack(spacing: 14) {
                 tally(.fish, "\(harbor.fish)", label: "fish")
-                tally(.villager, "\(harbor.villagers)", label: "villagers")
+                tally(.villager, "\(harbor.villagers)", label: harbor.villagers == 1 ? "villager" : "villagers")
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text("\(Int(programStore.weekPoints.rounded(.down)))").font(Logbook.figures(15, .bold)).foregroundStyle(Logbook.ink)
+                    Text("\(Int(programStore.weekPoints.rounded(.down)))").font(Logbook.heading(17)).foregroundStyle(Logbook.ink)
                     Text("/\(programStore.nextMark ?? programStore.periodTarget) pts").font(Logbook.text(13)).foregroundStyle(Logbook.inkSoft)
                 }
                 .accessibilityElement(children: .combine)
             }
             .padding(.horizontal, 14)
             .frame(height: 44)
-            .background(Logbook.paper, in: Capsule())
+            .islandChip(Capsule())
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
     }
 
     private func tally(_ icon: InkIcon, _ text: String, label: String) -> some View {
         HStack(spacing: 5) {
             InkIconView(icon, size: 16, weight: 1.8)
-            Text(text).font(Logbook.figures(15, .bold)).foregroundStyle(Logbook.ink)
+            Text(text).font(Logbook.heading(17)).foregroundStyle(Logbook.ink)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(text) \(label)")
     }
 
     private func sharkBanner(_ harbor: HarborState) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            InkIconView(.shark, size: 22, color: Logbook.paper, weight: 1.8)
+        HStack(alignment: .center, spacing: 10) {
+            InkIconView(.shark, size: 20, color: Logbook.paper, weight: 1.8)
             Text(Self.sharkLine(harbor.sharks, taking: Int((100 * (1 - harbor.fishRate / HarborState.fishRate(boats: harbor.economy.fishers, sharks: 0, founder: harbor.founder))).rounded())))
-                .font(Logbook.text(14, .medium))
+                .font(Logbook.text(13, .medium))
                 .foregroundStyle(Logbook.paper)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(12)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Logbook.signal, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .islandChip(RoundedRectangle(cornerRadius: 14, style: .continuous), fill: Logbook.signal)
     }
 
     static func sharkLine(_ sharks: Int, taking percent: Int = 50) -> String {
@@ -319,11 +386,12 @@ struct LandmarkRevealView: View {
                 VStack(spacing: 0) {
                     if isRaft {
                         rewardLine(.fish, "First catch: \(Int(ShipwreckCamp.firstCatch)) fish")
-                        rewardLine(.villager, "A second castaway aboard")
+                        rewardLine(.villager, "\(HarborFolk.name(1)) came back aboard")
                         rewardLine(.anchor, "The village is yours to mend")
                     } else {
                         rewardLine(.lighthouse, landmark.wonder != nil ? "Part \(landmark.part) of \(HarborWonder.parts) raised" : "Landmark \(landmark.index + 1) raised")
-                        rewardLine(.villager, "One more villager")
+                        rewardLine(.villager, "\(harbor.newestFolk.last ?? "One more villager") moved in")
+                        if let momentum = harbor.momentumLine { rewardLine(.plank, momentum) }
                         if harbor.sharks == 0 {
                             rewardLine(.shark, "No sharks in the bay")
                         }

@@ -135,7 +135,7 @@ struct ChestOpenView: View {
                     }
                 } else {
                     Button(action: next) {
-                        Text(index + 1 < chests.count ? "Next chest" : "Back to the harbor")
+                        Text(index + 1 < chests.count ? "Next chest" : "Done")
                             .frame(maxWidth: .infinity, minHeight: 54)
                     }
                     .buttonStyle(LogbookButtonStyle(kind: index + 1 < chests.count ? .ink : .outline))

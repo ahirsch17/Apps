@@ -289,13 +289,18 @@ final class World {
         store = makeStore()
     }
 
+    /// Which build of the app the next launch runs.
+    var appBuild = "1.0-1"
+
     private func makeStore() -> ProgramStore {
         ProgramStore(
             defaults: defaults,
             health: LiveMergedHealthSource(health: health, live: live),
             clock: { [clock] in clock.now },
             isProtectedDataAvailable: { [weak self] in self?.phoneUnlocked ?? true },
-            sendsPaceNudges: false
+            sendsPaceNudges: false,
+            vault: SaveVault(directory: directory.appendingPathComponent("Saves", isDirectory: true)),
+            appBuild: appBuild
         )
     }
 

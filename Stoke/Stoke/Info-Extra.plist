@@ -2,19 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleURLTypes</key>
+	<key>UIAppFonts</key>
 	<array>
-		<dict>
-			<key>CFBundleURLName</key>
-			<string>com.hirschengineering.stoke.family</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>stoke</string>
-			</array>
-		</dict>
+		<string>LilitaOne-Regular.ttf</string>
+		<string>StokeRubik-Regular.ttf</string>
+		<string>StokeRubik-Medium.ttf</string>
+		<string>StokeRubik-SemiBold.ttf</string>
+		<string>StokeRubik-Bold.ttf</string>
 	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Stoke connects to your heart-rate band (Garmin, Whoop, Polar, chest straps) so your points move live while you work out.</string>
+	<string>Stoke uses Bluetooth to connect to a heart-rate band or chest strap you choose, so your points update live during a workout.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>

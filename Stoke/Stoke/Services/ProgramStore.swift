@@ -51,6 +51,17 @@ final class ProgramStore {
         static let beforeCloses = "beforeCloses"
         static let reopening = "reopeningWeekEnd"
         static let goalSetByHandAt = "goalSetByHandAt"
+        static let timeZone = "stoke.timeZone"
+
+        /// Every setting a backup carries. Add new keys here too.
+        static let all = [
+            dataVersion, onboardingComplete, age, gender, activityLevel, onboardingDate, weekNumber, weeklyTarget, goalRules, metGoals,
+            restingHeartRateBpm, lastRolloverPeriodEnd, previousWeekEarned, previousWeekTarget, previousWeekMet, badgeTilesRequired,
+            badgeTilesCompleted, badgesEarned, unlockedTileActivities, displayName, consecutiveWeeksMet, bestWeekStreak, silentWeeksInARow,
+            comebackNoticeTarget, landmarksRevealed, fortressRevealed, villagePlan, harborCache, founder, shipwreckStart, openDoorsThrough,
+            oldStoresThrough, buildPicks, placePicks, activityLedger, chestsOpened, animalDays, beforeCloses, reopening, goalSetByHandAt,
+            timeZone, "family.myId", "family.members",
+        ]
     }
 
     /// The harbor's inputs as of the last refresh, so it's drawn right away at launch. A copy of the week log,
@@ -99,6 +110,14 @@ final class ProgramStore {
     /// Every day that earned ten points or a lift, each of which moved an animal in. Days are only ever added:
     /// an animal that lives here never leaves, whatever Health says later.
     private var animalDays: Set<Int> = []
+
+    /// Active days in a row, from the days that moved an animal in.
+    var dayStreak: DayStreak {
+        let now = clock()
+        var days = animalDays
+        if todayPoints >= HarborAnimal.pointsToStay { days.insert(HarborWeek.key(for: now)) }
+        return DayStreak.count(activeDays: days, today: now)
+    }
 
     private func welcomeAnimal(day: Date, points: Double) {
         let key = HarborWeek.key(for: day)
@@ -165,6 +184,7 @@ final class ProgramStore {
     var hasPickedBuild: Bool { buildOrder.builds[harbor.currentProject.index] != nil }
 
     private func saveBuildOrder(_ order: HarborBuildOrder) {
+        let order = anchor.unheld(order, chosen: buildOrder)
         buildOrder = order
         func text(_ picks: [Int: Int]) -> [String: Int] { Dictionary(uniqueKeysWithValues: picks.map { (String($0.key), $0.value) }) }
         defaults.set(text(order.builds), forKey: Keys.buildPicks)
@@ -353,6 +373,7 @@ final class ProgramStore {
         var animals: Int
         var visitorStays: Bool
         var fortressRevealed: Int
+        var keep = IslandKeep()
     }
 
     /// The last harbor and what it came from. Home asks for the harbor many times per redraw.
@@ -360,6 +381,14 @@ final class ProgramStore {
 
     /// The harbor game, always worked out from the week log and this week's points, and only when one of them changed.
     var harbor: HarborState {
+        let inputs = harborInputs(anchor)
+        if let harborMemo, harborMemo.inputs == inputs { return harborMemo.state }
+        let state = Self.island(from: inputs)
+        harborMemo = (inputs, state)
+        return state
+    }
+
+    private func harborInputs(_ anchor: IslandAnchor) -> HarborInputs {
         var waiting = unclosedWeeks
         var points = harborWeekPoints
         if weekPointsAreStale, let pointsPeriodEnd {
@@ -375,7 +404,7 @@ final class ProgramStore {
             ))
             points = 0
         }
-        let inputs = HarborInputs(
+        return HarborInputs(
             closedWeeks: closedWeeks,
             waiting: waiting,
             points: points,
@@ -388,15 +417,117 @@ final class ProgramStore {
             target: Double(periodTarget),
             openDoorsThrough: openDoorsThrough,
             oldStoresThrough: oldStoresThrough,
-            order: buildOrder.with(founder: founder),
+            order: anchor.holding(buildOrder.with(founder: founder)),
             animals: animalDays.count,
             visitorStays: animalDays.contains(HarborWeek.key(for: clock())),
-            fortressRevealed: fortressRevealed
+            fortressRevealed: fortressRevealed,
+            keep: anchor.keep
         )
-        if let harborMemo, harborMemo.inputs == inputs { return harborMemo.state }
-        let state = Self.island(from: inputs)
-        harborMemo = (inputs, state)
-        return state
+    }
+
+    // MARK: Keeping the save
+
+    private let vault: SaveVault?
+    private let appBuild: String
+    private var anchor = IslandAnchor()
+    @ObservationIgnored private var lastBackup: StokeBackup?
+
+    /// Remembers what the island shows, and keeps a copy of the whole save beside the database.
+    private func keepSave(modelContext: ModelContext) {
+        guard let vault, onboardingComplete, defaults.object(forKey: Keys.reopening) == nil,
+              !modelContext.container.configurations.contains(where: \.isStoredInMemoryOnly) else { return }
+        // Only a settled island is compared: a week waiting to close holds its landmark back.
+        if earlierWeeksAreClosed, unclosedWeeks.isEmpty, !weekPointsAreStale, isProtectedDataAvailable() {
+            var next = anchor
+            next.settle(build: appBuild, closedWeeks: closedWeeks) { $0 == anchor ? harbor : Self.island(from: harborInputs($0)) }
+            if next != anchor {
+                anchor = next
+                vault.save(next)
+            }
+        }
+        guard var backup = StokeBackup.capture(defaults: defaults, keys: Keys.all, context: modelContext, anchor: anchor, now: clock()) else { return }
+        backup.build = appBuild
+        if let lastBackup {
+            let now = backup.savedAt
+            backup.savedAt = lastBackup.savedAt
+            if backup == lastBackup { return }
+            backup.savedAt = now
+        }
+        vault.save(backup)
+        lastBackup = backup
+    }
+
+    /// If the database came up empty while a copy of the save is still here, the history goes back in.
+    private func recoverHistoryIfLost(modelContext: ModelContext) {
+        guard let vault, onboardingComplete, defaults.object(forKey: Keys.reopening) == nil else { return }
+        guard (try? modelContext.fetchCount(FetchDescriptor<WeekHistoryRecord>())) == 0,
+              (try? modelContext.fetchCount(FetchDescriptor<DayPointsRecord>())) == 0,
+              (try? modelContext.fetchCount(FetchDescriptor<WeekRecapRecord>())) == 0,
+              let backup = vault.latest, !(backup.weeks.isEmpty && backup.days.isEmpty),
+              backup.values["family.myId"] as? String == family.myID else { return }
+        do { try backup.restoreHistory(into: modelContext) } catch { modelContext.rollback() }
+    }
+
+    // MARK: Time zones
+
+    /// Days and weeks are saved as local midnights. After a trip to another time zone they're moved to the same
+    /// calendar day there, so a week keeps its key and a day keeps its points.
+    func followTimeZone(modelContext: ModelContext, to zone: TimeZone = Calendar.current.timeZone) {
+        guard onboardingComplete else { return }
+        guard let saved = defaults.string(forKey: Keys.timeZone), let old = TimeZone(identifier: saved) else {
+            defaults.set(zone.identifier, forKey: Keys.timeZone)
+            return
+        }
+        guard old.identifier != zone.identifier else { return }
+        var from = Calendar.current, to = Calendar.current
+        from.timeZone = old
+        to.timeZone = zone
+        func move(_ date: Date) -> Date {
+            let parts = from.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+            return to.date(from: parts) ?? date
+        }
+        // Only an old midnight moves, so being killed halfway and starting over never moves one twice.
+        func midnight(_ date: Date) -> Date {
+            guard from.startOfDay(for: date) == date, to.startOfDay(for: date) != date else { return date }
+            let parts = from.dateComponents([.year, .month, .day], from: date)
+            return to.date(from: parts).map(to.startOfDay(for:)) ?? date
+        }
+        guard let weeks = try? modelContext.fetch(FetchDescriptor<WeekHistoryRecord>()),
+              let days = try? modelContext.fetch(FetchDescriptor<DayPointsRecord>()),
+              let recaps = try? modelContext.fetch(FetchDescriptor<WeekRecapRecord>()) else { return }
+        for week in weeks { week.startDate = midnight(week.startDate); week.endDate = midnight(week.endDate) }
+        for recap in recaps { recap.endDate = midnight(recap.endDate) }
+        var kept: [Date: DayPointsRecord] = [:]
+        for day in days {
+            let start = midnight(day.dayStart)
+            if let same = kept[start] {
+                same.points = max(same.points, day.points)
+                modelContext.delete(day)
+                continue
+            }
+            day.dayStart = start
+            kept[start] = day
+        }
+        do { try modelContext.save() } catch { modelContext.rollback(); return }
+
+        if let last = defaults.object(forKey: Keys.lastRolloverPeriodEnd) as? Date { defaults.set(midnight(last), forKey: Keys.lastRolloverPeriodEnd) }
+        if defaults.object(forKey: Keys.beforeCloses) != nil {
+            beforeCloses = beforeCloses.map { var b = $0; b.weekEnd = midnight(b.weekEnd); b.lastRollover = b.lastRollover.map(midnight); return b }
+        }
+        if let data = defaults.data(forKey: Keys.reopening), var r = try? JSONDecoder().decode(Reopening.self, from: data) {
+            r.weekEnd = midnight(r.weekEnd)
+            if let again = try? JSONEncoder().encode(r) { defaults.set(again, forKey: Keys.reopening) }
+        }
+        defaults.set(zone.identifier, forKey: Keys.timeZone)
+        onboardingDate = move(onboardingDate)
+        defaults.set(onboardingDate, forKey: Keys.onboardingDate)
+        dayPointsInPeriod = [:]
+        weekPoints = 0
+        cachedWeekPoints = nil
+        pointsPeriodEnd = nil
+        todayInputs = nil
+        lastRefreshed = nil
+        liveChangesNeedSaving = false
     }
 
     /// What a finished session did for the island: this week with it, less this week without it.
@@ -425,7 +556,8 @@ final class ProgramStore {
             planks: max(now.economy.weekTradePlanks - before.economy.weekTradePlanks, 0),
             built: built,
             keepsakes: small.compactMap { HarborKeepsakes.name($0, stage: HarborLayout.landStage(of: now)) },
-            chests: max(now.chests.count - before.chests.count, 0)
+            chests: max(now.chests.count - before.chests.count, 0),
+            newcomers: (before.villagers..<max(now.villagers, before.villagers)).map(HarborFolk.name)
         )
     }
 
@@ -451,7 +583,8 @@ final class ProgramStore {
             currentWeekTarget: inputs.target,
             openDoorsThrough: inputs.openDoorsThrough,
             oldStoresThrough: inputs.oldStoresThrough,
-            order: inputs.order
+            order: inputs.order,
+            keep: inputs.keep
         )
         state.animals = (0..<inputs.animals).map { HarborAnimal.arrival($0, playerID: inputs.playerID) }
         state.visitor = inputs.visitorStays ? nil : HarborAnimal.arrival(inputs.animals, playerID: inputs.playerID)
@@ -537,9 +670,14 @@ final class ProgramStore {
         health: (any HealthDataSource)? = nil,
         clock: @escaping () -> Date = { Date() },
         isProtectedDataAvailable: @escaping @MainActor () -> Bool = { UIApplication.shared.isProtectedDataAvailable },
-        sendsPaceNudges: Bool = true
+        sendsPaceNudges: Bool = true,
+        vault: SaveVault? = nil,
+        appBuild: String = IslandAnchor.currentBuild
     ) {
         self.defaults = defaults
+        self.vault = vault
+        self.appBuild = appBuild
+        anchor = vault?.anchor ?? IslandAnchor()
         self.health = health ?? LiveMergedHealthSource(health: HealthKitService.shared, live: .shared)
         self.clock = clock
         self.isProtectedDataAvailable = isProtectedDataAvailable
@@ -603,9 +741,20 @@ final class ProgramStore {
         }
         oldStoresThrough = defaults.integer(forKey: Keys.oldStoresThrough)
         loadBuildOrder()
-        if let data = defaults.data(forKey: Keys.activityLedger),
-           let ledger = try? JSONDecoder().decode([String: HarborActivity].self, from: data) {
-            activityLedger = ledger
+        if let data = defaults.data(forKey: Keys.activityLedger) {
+            if let ledger = try? JSONDecoder().decode([String: HarborActivity].self, from: data) {
+                activityLedger = ledger
+            } else {
+                // Keep whatever can still be read, and set the original aside before anything overwrites it.
+                if defaults.object(forKey: Keys.activityLedger + ".unreadable") == nil { defaults.set(data, forKey: Keys.activityLedger + ".unreadable") }
+                if let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                    for (day, entry) in raw {
+                        guard JSONSerialization.isValidJSONObject(entry), let one = try? JSONSerialization.data(withJSONObject: entry),
+                              let activity = try? JSONDecoder().decode(HarborActivity.self, from: one) else { continue }
+                        activityLedger[day] = activity
+                    }
+                }
+            }
         }
         chestsOpened = Set(defaults.stringArray(forKey: Keys.chestsOpened) ?? [])
         animalDays = Set(defaults.array(forKey: Keys.animalDays) as? [Int] ?? [])
@@ -650,6 +799,7 @@ final class ProgramStore {
         weeklyTarget: Int,
         displayName: String? = nil
     ) {
+        guard StokeLegal.allows(age: age) else { return }
         self.age = age
         self.gender = gender
         if let displayName {
@@ -673,7 +823,11 @@ final class ProgramStore {
         defaults.set(0, forKey: Keys.openDoorsThrough)
         oldStoresThrough = 0
         defaults.set(0, forKey: Keys.oldStoresThrough)
+        anchor = IslandAnchor()
+        vault?.erase()
+        lastBackup = nil
         saveBuildOrder(HarborBuildOrder())
+        defaults.set(Calendar.current.timeZone.identifier, forKey: Keys.timeZone)
         defaults.removeObject(forKey: Keys.lastRolloverPeriodEnd)
         defaults.removeObject(forKey: Keys.previousWeekEarned)
         defaults.removeObject(forKey: Keys.previousWeekTarget)
@@ -694,6 +848,16 @@ final class ProgramStore {
 
     /// Erases everything Stoke saved on this device. Apple Health data isn't touched: Stoke only reads it.
     func deleteAllLocalData(modelContext: ModelContext) {
+        eraseGeneration += 1
+        refreshRerunRequested = false
+        // The copies go first, so nothing can bring the data back.
+        vault?.erase()
+        anchor = IslandAnchor()
+        lastBackup = nil
+        // Recovery copies live beside the database, so the unreadable-store copies next to them go too.
+        StokePersistence.eraseBrokenStores(in: vault?.directory.deletingLastPathComponent())
+        health.forgetLiveReadings()
+        liveChangesNeedSaving = false
         try? modelContext.delete(model: WeekHistoryRecord.self)
         try? modelContext.delete(model: DayPointsRecord.self)
         try? modelContext.delete(model: WeekRecapRecord.self)
@@ -754,6 +918,13 @@ final class ProgramStore {
         pointsPeriodEnd = nil
         lastRefreshed = nil
         refreshError = nil
+        healthProblem = nil
+        healthAuthorizationFailed = false
+        lastHeartRateSample = nil
+        lastRefreshHeartRateSampleCount = 0
+        earlierWeeksAreClosed = true
+        goalRules = Self.currentGoalRules
+        harborMemo = nil
     }
 
     func updateDisplayName(_ name: String) {
@@ -863,7 +1034,11 @@ final class ProgramStore {
     /// after that pass already read Health), so the running pass goes around once more.
     private var refreshRerunRequested = false
 
+    /// Changes whenever everything is deleted, so a refresh already under way can't write it back.
+    @ObservationIgnored private var eraseGeneration = 0
+
     func refresh(modelContext: ModelContext) async {
+        guard onboardingComplete else { return }
         // Always mark "need a pass." If a refresh is already running, join it — the in-flight loop
         // keeps going until this flag stays clear. Fixes a race where Watch samples landed after
         // the last Health read but before refreshInFlight was cleared, and the joiner returned
@@ -874,10 +1049,15 @@ final class ProgramStore {
             return
         }
         let flight = Task { @MainActor in
-            while self.refreshRerunRequested {
+            while self.refreshRerunRequested, self.onboardingComplete {
                 self.refreshRerunRequested = false
+                let generation = self.eraseGeneration
                 await self.executeRefreshPass(modelContext: modelContext)
+                if generation != self.eraseGeneration, !self.onboardingComplete {
+                    self.deleteAllLocalData(modelContext: modelContext)
+                }
             }
+            if !self.onboardingComplete { self.refreshRerunRequested = false }
             self.refreshInFlight = nil
             // Someone may have requested another pass in the gap after the while-check and before nil —
             // start a fresh flight rather than dropping those samples.
@@ -909,7 +1089,7 @@ final class ProgramStore {
 
     /// Scores today from memory. Today's number only ever goes up: a reading can add effort, never take it away.
     private func rescoreToday(modelContext: ModelContext) {
-        guard !weekPointsAreStale else { return }
+        guard onboardingComplete, !weekPointsAreStale else { return }
         let calendar = Calendar.current
         let now = clock()
         let todayStart = calendar.startOfDay(for: now)
@@ -957,7 +1137,7 @@ final class ProgramStore {
     /// Writes live progress to disk. Also call when a session ends or the app is about to be suspended.
     func saveLiveProgress(modelContext: ModelContext) {
         lastLiveSave = clock()
-        guard liveChangesNeedSaving else { return }
+        guard onboardingComplete, liveChangesNeedSaving else { return }
         liveChangesNeedSaving = false
         let todayStart = Calendar.current.startOfDay(for: clock())
         if let points = dayPointsInPeriod[todayStart] {
@@ -1022,6 +1202,8 @@ final class ProgramStore {
 
         // Show saved numbers immediately, so the ring is never empty while Health is still answering
         // (or if it never does).
+        recoverHistoryIfLost(modelContext: modelContext)
+        followTimeZone(modelContext: modelContext)
         hydrateFromCacheIfNeeded(modelContext: modelContext)
 
         // A failed permission call must not skip the rest: closing weeks and the cache fallback still work.
@@ -1232,7 +1414,15 @@ final class ProgramStore {
             // A read error alone may be transient, but a failed permission request is a setup problem worth showing.
             healthProblem = healthAuthorizationFailed && freshQuerySuccessCount == 0 ? .nothingAtAll : nil
         }
-        try? modelContext.save()
+        if (try? modelContext.save()) != nil { keepSave(modelContext: modelContext) }
+    }
+
+    /// Called as the app leaves the screen.
+    func saveEverything(modelContext: ModelContext) {
+        saveLiveProgress(modelContext: modelContext)
+        saveActivityLedgerIfNeeded()
+        guard lastRefreshed != nil, refreshInFlight == nil, (try? modelContext.save()) != nil else { return }
+        keepSave(modelContext: modelContext)
     }
 
     // MARK: Late data
@@ -1469,7 +1659,12 @@ final class ProgramStore {
                 archivePeriod(period, pointsByDay: pointsByDay, modelContext: modelContext)
                 // History first, then the profile it changed, then the "closed" marker. If the app is killed
                 // between steps, the next run re-checks and never double counts a week.
-                try? modelContext.save()
+                do { try modelContext.save() } catch {
+                    // Not on disk, so not closed. The next refresh tries again from the same place.
+                    modelContext.rollback()
+                    loadPersistedState()
+                    break
+                }
                 persistProfile()
             }
             defaults.set(period.end, forKey: Keys.lastRolloverPeriodEnd)

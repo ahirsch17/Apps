@@ -34,7 +34,7 @@ struct StokeApp: App {
         #endif
 
         let container = StokePersistence.makeContainer()
-        let store = ProgramStore()
+        let store = ProgramStore(vault: .standard)
         self.container = container
         _programStore = State(initialValue: store)
 
@@ -52,16 +52,13 @@ struct StokeApp: App {
             RootView()
                 .environment(programStore)
                 .preferredColorScheme(.light)
-                .onOpenURL { _ in
-                    // Family board / invite links are parked until we have a real backend.
-                }
                 .task {
                     #if DEBUG
                     DemoMode.startLiveStream()
-                    #endif
                     if CommandLine.arguments.contains("-stokeDiag") {
                         print("STOKE-DIAG\n" + (await HealthKitService.shared.diagnose()))
                     }
+                    #endif
                 }
         }
         .modelContainer(container)

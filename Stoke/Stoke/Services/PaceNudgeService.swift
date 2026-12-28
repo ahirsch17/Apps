@@ -88,7 +88,7 @@ final class PaceNudgeService {
 
     private func withinNudgeHours() -> Bool {
         let hour = Calendar.current.component(.hour, from: Date())
-        return (9...20).contains(hour)
+        return (9..<20).contains(hour)
     }
 
     private func alreadyNudgedToday() -> Bool {

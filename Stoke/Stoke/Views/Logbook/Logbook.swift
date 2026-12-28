@@ -2,42 +2,82 @@ import CoreText
 import SwiftUI
 import UIKit
 
-/// Colors come from the island itself: sea, grass, thatch. White page, deep-sea text,
+/// Colors come from the island itself: sand, sea, grass, thatch. A warm sand page with cream panels outlined in ink,
 /// green for the action that starts something, red only for warnings and the heart.
 enum Logbook {
     // MARK: Palette
 
-    static let paper = Color(hex: 0xFFFFFF)
+    /// The sand every page sits on.
+    static let paper = Color(hex: 0xF7E6C1)
+    /// Panels and cards laid on the sand.
+    static let card = Color(hex: 0xFFF8EA)
     /// Bands, selected rows and pressed states.
-    static let paperDeep = Color(hex: 0xE9F4F5)
-    static let paperEdge = Color(hex: 0xC9E0E3)
-    static let ink = Color(hex: 0x12303D)
-    /// Secondary text. 6.4:1 on white.
-    static let inkSoft = Color(hex: 0x4B626D)
-    static let inkFaint = Color(hex: 0x12303D, opacity: 0.13)
-    static let sea = Color(hex: 0x0B6E85)
+    static let paperDeep = Color(hex: 0xF0D6A2)
+    static let paperEdge = Color(hex: 0xD9B878)
+    static let ink = Color(hex: 0x1C2E38)
+    /// Secondary text. 5.8:1 on sand.
+    static let inkSoft = Color(hex: 0x4A5A60)
+    static let inkFaint = Color(hex: 0x1C2E38, opacity: 0.16)
+    static let sea = Color(hex: 0x0A6278)
     static let seaPale = Color(hex: 0xC5E5EA)
     static let rope = Color(hex: 0xF2B134)
-    /// Thatch dark enough for text. 5:1 on white.
-    static let ropeDeep = Color(hex: 0x8A5F00)
+    /// Thatch dark enough for text. 5.6:1 on sand.
+    static let ropeDeep = Color(hex: 0x7A5200)
     /// The heart, warnings, and ending things. Never the button that starts a workout.
-    static let signal = Color(hex: 0xC8372D)
-    /// Go, live and positive. 5.3:1 on white, both ways round.
-    static let seafoam = Color(hex: 0x1B7A43)
+    static let signal = Color(hex: 0xB52E25)
+    /// Go, live and positive. 5.3:1 on sand.
+    static let seafoam = Color(hex: 0x176B3A)
     static let seafoamPale = Color(hex: 0xD5EEDD)
+    /// The brighter green of buttons and bars.
+    static let grass = Color(hex: 0x2E9A52)
+    static let grassDeep = Color(hex: 0x1B6B37)
+
+    static let outline: CGFloat = 2.5
 
     // MARK: Type
 
-    /// Big numerals and hero headings.
+    static let displayFace = "LilitaOne"
+
+    /// Big numerals and hero headings, in Lilita One.
     static func display(_ size: CGFloat, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
-        registerFonts
-        return .custom("StokeRubik-Bold", size: size, relativeTo: style)
+        face(size, style)
     }
 
     /// Section and screen headings.
     static func heading(_ size: CGFloat) -> Font {
+        face(size, textStyle(for: size))
+    }
+
+    /// A fixed size for badges drawn to a set shape.
+    static func fixedDisplay(_ size: CGFloat) -> Font {
         registerFonts
-        return .custom("StokeRubik-SemiBold", size: size, relativeTo: textStyle(for: size))
+        return .custom(displayFace, fixedSize: size)
+    }
+
+    /// The display face grows with the reader's text size, like the rest of the type.
+    private static func face(_ size: CGFloat, _ style: Font.TextStyle) -> Font {
+        registerFonts
+        guard size >= 30, let base = UIFont(name: displayFace, size: size) else {
+            return .custom(displayFace, size: size, relativeTo: style)
+        }
+        // Hero numerals stay in bounds so they don't push everything else off the screen.
+        return Font(UIFontMetrics(forTextStyle: uiStyle(style)).scaledFont(for: base, maximumPointSize: size * 1.4))
+    }
+
+    private static func uiStyle(_ style: Font.TextStyle) -> UIFont.TextStyle {
+        switch style {
+        case .largeTitle: .largeTitle
+        case .title: .title1
+        case .title2: .title2
+        case .title3: .title3
+        case .headline: .headline
+        case .callout: .callout
+        case .subheadline: .subheadline
+        case .footnote: .footnote
+        case .caption: .caption1
+        case .caption2: .caption2
+        default: .body
+        }
     }
 
     /// Quiet captions.
@@ -61,7 +101,7 @@ enum Logbook {
 
     /// Ledger figures: tabular so columns and counters don't wobble.
     static func figures(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
-        text(size, weight).monospacedDigit()
+        size >= 17 ? heading(size + 1) : text(size, weight).monospacedDigit()
     }
 
     static func textStyle(for size: CGFloat) -> Font.TextStyle {
@@ -80,7 +120,7 @@ enum Logbook {
 
     private static let registerFonts: Void = {
         for url in Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? []
-        where url.lastPathComponent.hasPrefix("Stoke") {
+        where url.lastPathComponent.hasPrefix("Stoke") || url.lastPathComponent.hasPrefix("LilitaOne") {
             CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         }
     }()
@@ -107,7 +147,7 @@ struct InkRule: View {
     var color: Color = Logbook.inkFaint
 
     var body: some View {
-        Rectangle().fill(color).frame(height: 1)
+        Rectangle().fill(color).frame(height: 1.5)
             .accessibilityHidden(true)
     }
 }
@@ -129,7 +169,7 @@ struct LogLabel: View {
     }
 }
 
-/// A titled block of the page. Space separates blocks, not boxes or rules.
+/// A titled block of the page, on a panel of its own.
 struct LedgerSection<Content: View, Trailing: View>: View {
     let title: String
     @ViewBuilder var trailing: Trailing
@@ -153,6 +193,9 @@ struct LedgerSection<Content: View, Trailing: View>: View {
             }
             content
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .floatingPanel()
     }
 }
 
@@ -168,29 +211,41 @@ struct InkGauge: View {
     var ticks: [Double] = []
 
     var body: some View {
+        let tall = max(height + 4, 13)
+        let edge: CGFloat = tall >= 16 ? 2.5 : 2
         GeometryReader { proxy in
             let w = proxy.size.width
             let f = min(max(fraction, 0), 1)
             ZStack(alignment: .leading) {
-                Capsule().fill(Logbook.inkFaint)
-                Capsule()
-                    .fill(tint)
-                    .frame(width: f > 0 ? max(w * f, height) : 0)
+                Capsule().fill(Logbook.paperDeep)
+                if f > 0 {
+                    Capsule()
+                        .fill(tint == Logbook.seafoam ? Logbook.grass : tint)
+                        .overlay(alignment: .top) {
+                            Capsule().fill(.white.opacity(0.35))
+                                .frame(height: max(tall * 0.2, 2))
+                                .padding(.horizontal, tall * 0.4)
+                                .padding(.top, edge + 1.5)
+                        }
+                        .overlay { Capsule().strokeBorder(Logbook.ink, lineWidth: edge) }
+                        .frame(width: min(max(w * f, tall), w))
+                }
                 ForEach(ticks, id: \.self) { tick in
                     Circle()
-                        .fill(f > tick ? Logbook.paper : Logbook.inkSoft)
+                        .fill(f > tick ? Logbook.card : Logbook.ink.opacity(0.55))
                         .frame(width: 5, height: 5)
                         .offset(x: w * tick - 2.5)
                 }
                 if let pace, pace > 0.02, pace < 0.98 {
                     Capsule()
-                        .fill(f > pace ? Logbook.paper : Logbook.ink)
-                        .frame(width: 3, height: height - 4)
+                        .fill(f > pace ? Logbook.card : Logbook.ink)
+                        .frame(width: 3, height: tall - edge * 2 - 3)
                         .offset(x: w * pace - 1.5)
                 }
+                Capsule().strokeBorder(Logbook.ink, lineWidth: edge)
             }
         }
-        .frame(height: height)
+        .frame(height: tall)
         .animation(.easeOut(duration: 0.5), value: fraction)
         .accessibilityElement()
         .accessibilityValue("\(Int((min(max(fraction, 0), 1) * 100).rounded())) percent")
@@ -204,12 +259,12 @@ struct TallyMarks: View {
     var color: Color = Logbook.ink
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 4) {
             ForEach(0..<max(goal, 1), id: \.self) { i in
-                Capsule()
-                    .fill(i < count ? color : Logbook.ink.opacity(0.3))
-                    .frame(width: 2.2, height: 16)
-                    .rotationEffect(.degrees(Double((i * 37) % 9) - 4))
+                Circle()
+                    .fill(i < count ? color : Logbook.paperDeep)
+                    .overlay { Circle().strokeBorder(Logbook.ink, lineWidth: 2) }
+                    .frame(width: 14, height: 14)
             }
         }
         .accessibilityElement()
@@ -231,14 +286,15 @@ struct Stamp: View {
     var body: some View {
         ZStack {
             Circle().fill(color)
+            Circle().strokeBorder(Logbook.ink, lineWidth: 2.5)
             VStack(spacing: 0) {
-                Text(top).font(.custom("StokeRubik-Medium", size: size * 0.15))
+                Text(top).font(Logbook.fixedDisplay(size * 0.16))
                 Text(main)
-                    .font(.custom("StokeRubik-Bold", size: size * 0.28))
+                    .font(Logbook.fixedDisplay(size * 0.3))
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                 if let bottom {
-                    Text(bottom).font(.custom("StokeRubik-Medium", size: size * 0.12))
+                    Text(bottom).font(Logbook.fixedDisplay(size * 0.13))
                 }
             }
             .padding(.horizontal, size * 0.1)
@@ -254,28 +310,56 @@ struct Stamp: View {
 
 // MARK: - Floating panel
 
-/// A panel laid over the island. Square at the bottom when it meets the edge of the screen.
+/// A panel with an ink outline and a hard offset shadow. Square at the bottom when it meets the edge of the screen.
 struct FloatingPanel: ViewModifier {
     var meetsBottomEdge = false
+    var fill: Color = Logbook.card
+    var radius: CGFloat = 20
+    var depth: CGFloat = 4
 
     func body(content: Content) -> some View {
         let shape = UnevenRoundedRectangle(
-            topLeadingRadius: 22,
-            bottomLeadingRadius: meetsBottomEdge ? 0 : 22,
-            bottomTrailingRadius: meetsBottomEdge ? 0 : 22,
-            topTrailingRadius: 22,
+            topLeadingRadius: radius,
+            bottomLeadingRadius: meetsBottomEdge ? 0 : radius,
+            bottomTrailingRadius: meetsBottomEdge ? 0 : radius,
+            topTrailingRadius: radius,
             style: .continuous
         )
-        content.background {
-            shape.fill(Logbook.paper)
-                .shadow(color: Logbook.ink.opacity(0.16), radius: 14, x: 0, y: 4)
-        }
+        content
+            .background {
+                ZStack {
+                    if !meetsBottomEdge {
+                        shape.fill(Logbook.ink).offset(x: depth * 0.5, y: depth)
+                    }
+                    shape.fill(fill)
+                }
+            }
+            .overlay { shape.strokeBorder(Logbook.ink, lineWidth: Logbook.outline).allowsHitTesting(false) }
+            .padding(.bottom, meetsBottomEdge ? 0 : depth)
     }
 }
 
 extension View {
-    func floatingPanel(meetsBottomEdge: Bool = false) -> some View {
-        modifier(FloatingPanel(meetsBottomEdge: meetsBottomEdge))
+    func floatingPanel(meetsBottomEdge: Bool = false, fill: Color = Logbook.card, radius: CGFloat = 20, depth: CGFloat = 4) -> some View {
+        modifier(FloatingPanel(meetsBottomEdge: meetsBottomEdge, fill: fill, radius: radius, depth: depth))
+    }
+
+    /// A small outlined chip over the island.
+    func islandChip<S: InsettableShape>(_ shape: S, fill: Color = Logbook.card) -> some View {
+        background {
+            ZStack {
+                shape.fill(Logbook.ink).offset(y: 3)
+                shape.fill(fill)
+            }
+        }
+        .overlay { shape.strokeBorder(Logbook.ink, lineWidth: Logbook.outline).allowsHitTesting(false) }
+    }
+
+    /// A row of the page set on its own panel.
+    func cardPanel(fill: Color = Logbook.card) -> some View {
+        padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .floatingPanel(fill: fill)
     }
 }
 
@@ -312,21 +396,43 @@ struct LogbookButtonStyle: ButtonStyle {
     }
     var kind: Kind
 
+    private let depth: CGFloat = 5
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(Logbook.text(17, .semibold))
-            .foregroundStyle(foreground)
-            .padding(.horizontal, kind == .text ? 0 : 16)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-            .background(background(pressed: configuration.isPressed))
-            .overlay {
-                if kind == .outline {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Logbook.inkFaint, lineWidth: 1.5)
+        let pressed = configuration.isPressed
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        if kind == .text {
+            configuration.label
+                .font(Logbook.text(17, .semibold))
+                .foregroundStyle(Logbook.sea)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .opacity(pressed ? 0.6 : 1)
+        } else {
+            configuration.label
+                .font(Logbook.heading(19))
+                .foregroundStyle(foreground)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .background {
+                    shape.fill(fill)
+                        .overlay(alignment: .top) {
+                            if kind != .outline {
+                                Capsule().fill(.white.opacity(0.22))
+                                    .frame(height: 4)
+                                    .padding(.horizontal, 16)
+                                    .padding(.top, 7)
+                            }
+                        }
                 }
-            }
-            .scaleEffect(configuration.isPressed && kind != .text ? 0.98 : 1)
-            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+                .overlay { shape.strokeBorder(Logbook.ink, lineWidth: Logbook.outline) }
+                .offset(y: pressed ? depth - 1 : 0)
+                .background { shape.fill(Logbook.ink).offset(y: depth) }
+                .padding(.bottom, depth)
+                .contentShape(Rectangle())
+                .animation(.easeOut(duration: 0.08), value: pressed)
+        }
     }
 
     private var foreground: Color {
@@ -337,20 +443,61 @@ struct LogbookButtonStyle: ButtonStyle {
         }
     }
 
-    @ViewBuilder private func background(pressed: Bool) -> some View {
+    private var fill: Color {
         switch kind {
-        case .signal:
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Logbook.seafoam.opacity(pressed ? 0.85 : 1))
-        case .ink:
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Logbook.ink.opacity(pressed ? 0.85 : 1))
-        case .outline:
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(pressed ? Logbook.paperDeep : Color.clear)
-        case .text:
-            Color.clear
+        case .signal: Logbook.seafoam
+        case .ink: Color(hex: 0x34505E)
+        case .outline: Logbook.card
+        case .text: .clear
         }
+    }
+}
+
+// MARK: - Lists
+
+/// A section title in Profile and Settings.
+struct ListHeading: View {
+    let title: String
+    init(_ title: String) { self.title = title }
+
+    var body: some View {
+        Text(title)
+            .font(Logbook.heading(20))
+            .foregroundStyle(Logbook.ink)
+            .textCase(nil)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+extension View {
+    /// Native lists on sand, with cream rows and the island's type.
+    func islandList(_ title: String) -> some View {
+        scrollContentBackground(.hidden)
+            .background(PaperBackground())
+            .font(Logbook.text(17))
+            .tint(Logbook.sea)
+            .islandTitle(title)
+    }
+
+    func islandTitle(_ title: String) -> some View {
+        navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(title)
+                        .font(Logbook.heading(20))
+                        .foregroundStyle(Logbook.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
+    }
+
+    func islandRows() -> some View {
+        listRowBackground(Logbook.card)
+            .listRowSeparatorTint(Logbook.inkFaint)
     }
 }
 
@@ -362,13 +509,19 @@ struct TabularNumerals: View {
     var size: CGFloat
     var color: Color = Logbook.ink
 
+    /// Lilita One's widest digit, 0, is 0.639 em.
+    static let digitWidth: CGFloat = 0.62
+
     var body: some View {
+        let scaled = UIFontMetrics(forTextStyle: .largeTitle).scaledValue(for: size)
+        let cell = min(scaled, size * 1.4) * Self.digitWidth
         HStack(spacing: 0) {
             ForEach(Array(text.enumerated()), id: \.offset) { _, char in
                 Text(String(char))
                     .font(Logbook.display(size))
                     .foregroundStyle(color)
-                    .frame(width: char.isNumber ? size * 0.6 : nil)
+                    .fixedSize()
+                    .frame(width: char.isNumber ? cell : nil)
             }
         }
         .accessibilityElement()

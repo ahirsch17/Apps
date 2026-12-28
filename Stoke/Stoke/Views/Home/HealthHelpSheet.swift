@@ -114,6 +114,13 @@ struct HealthHelpSheet: View {
                         .buttonStyle(LogbookButtonStyle(kind: .outline))
                     }
                 }
+
+                if problem == .nothingAtAll || (device != nil && device != .appleWatch) {
+                    Text(StokeLegal.trademarkNote)
+                        .font(Logbook.text(12))
+                        .foregroundStyle(Logbook.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .padding(22)
             .padding(.top, 8)
@@ -143,7 +150,7 @@ struct HealthHelpSheet: View {
         case .stale(let last):
             return "Last reading in Health: \(last.formatted(.dateTime.month(.abbreviated).day().hour().minute())). Late readings still count when they land. Starting a workout skips the wait."
         case .nothingAtAll:
-            return "Health has no heart rate Stoke may read. Turn on Heart Rate for Stoke in Health, or start a workout with your Watch or a Bluetooth band."
+            return "Stoke earns points from heart rate and workouts in Apple Health, and none are visible yet. Turn on Heart Rate for Stoke in Health, or start a workout with an Apple Watch or a Bluetooth heart-rate band. Until then, your island waits and nothing counts against you."
         case .heartRateQuiet:
             return "The Watch syncs, but sends few heart rate readings. Workouts and lifts still move your week."
         }

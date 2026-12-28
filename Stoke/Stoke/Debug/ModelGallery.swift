@@ -26,7 +26,7 @@ private struct GalleryScene: UIViewRepresentable {
             columns = 6; step = 0.36
             for round in 0..<HarborAnimal.coats { models += HarborAnimal.Species.allCases.map { HarborModels.animal(.look($0, round: round)) } }
         case let name where name.hasPrefix("coat"):
-            // One round on its own, on black or white, for cutting out the pictures (scripts/animal_pictures.py).
+            // One round on its own, on black or white, for cutting out the pictures (Scripts/animal_pictures.py).
             step = 0.62
             models = HarborAnimal.Species.allCases.map { HarborModels.animal(.look($0, round: Int(name.suffix(1))!)) }
         case let name where name.hasPrefix("builds"):
