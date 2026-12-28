@@ -1,16 +1,16 @@
 import Foundation
 
 enum TeamColor: String, Codable, CaseIterable, Hashable {
-    case red, blue
+    case green, purple
 
-    var name: String { self == .red ? "Red" : "Blue" }
-    var opposite: TeamColor { self == .red ? .blue : .red }
+    var name: String { self == .green ? "Green" : "Purple" }
+    var opposite: TeamColor { self == .green ? .purple : .green }
 }
 
 enum CardType: String, Codable, Hashable {
-    case red, blue, neutral, assassin
+    case green, purple, neutral, mole
 
-    init(team: TeamColor) { self = team == .red ? .red : .blue }
+    init(team: TeamColor) { self = team == .green ? .green : .purple }
 }
 
 struct Player: Identifiable, Codable, Hashable {
@@ -42,7 +42,7 @@ struct GameState: Codable, Equatable {
 
     enum Ending: Codable, Equatable {
         case foundAll
-        case assassin
+        case mole
     }
 
     var players: [Player]

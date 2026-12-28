@@ -6,7 +6,7 @@ struct ResultView: View {
     @State private var landed = false
 
     var body: some View {
-        let winner = game.winner ?? .red
+        let winner = game.winner ?? .green
         VStack(spacing: 12) {
             // Scrolls only when large text makes it taller than the phone.
             ScrollView {
@@ -19,7 +19,7 @@ struct ResultView: View {
                         .background(RoundedRectangle(cornerRadius: 6).fill(winner.color))
                         .scaleEffect(landed ? 1 : 1.6)
                         .padding(.top, 10)
-                    Text(game.ending == .assassin ? "\(winner.opposite.name) opened the assassin." : "Every \(winner.name.lowercased()) word found.")
+                    Text(game.ending == .mole ? "\(winner.opposite.name) opened the mole." : "Every \(winner.name.lowercased()) word found.")
                         .font(Theme.type(18))
                         .foregroundStyle(Theme.paper)
                         .multilineTextAlignment(.center)

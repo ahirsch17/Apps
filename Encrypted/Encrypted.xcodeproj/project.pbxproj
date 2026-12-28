@@ -13,6 +13,7 @@
 		20B09816BF40DBCBCB30A0D3 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D3CF503DAEBA9FDE2AAA443 /* Theme.swift */; };
 		21DCDDED91179AA384FA14F9 /* BarlowCondensed-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DD33904F546EA4C58894C38C /* BarlowCondensed-SemiBold.ttf */; };
 		2BB18C88B7B61C8EB00375B1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 06680CB613CAFC927212EF71 /* Assets.xcassets */; };
+		33287313FC7DF369F177E9CF /* mole.wav in Resources */ = {isa = PBXBuildFile; fileRef = 38D39BCBC7E9C7CDA269652A /* mole.wav */; };
 		36B4C7A2956FCA4D0AD0E81A /* GameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F65F4027207C50D42B6810A5 /* GameStore.swift */; };
 		3A90F980D61CF2CDD3F753E3 /* TVKeyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C97ECFCA4123141DDAD789BD /* TVKeyView.swift */; };
 		3CD28EEF35B63FD044F6492B /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FA04AC459A0D513595681AB /* SetupView.swift */; };
@@ -20,7 +21,6 @@
 		41E6E03BCF141AE891A3D913 /* suspense.wav in Resources */ = {isa = PBXBuildFile; fileRef = F3FAD2F1498B441DBC9E0F06 /* suspense.wav */; };
 		4C8C43EFC88E3FCC18B5C4DF /* TVLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5256B1FB8F1C9FBF193DCCCD /* TVLink.swift */; };
 		4EA8A96310B0DCEBA8A19B60 /* PassView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04858F67957179EC2621F7FC /* PassView.swift */; };
-		562A320780BE7C77A39598CE /* assassin.wav in Resources */ = {isa = PBXBuildFile; fileRef = 2364F0A0393EC1B8A56F9D0E /* assassin.wav */; };
 		5C05AD3CBBAEAF73999A34C0 /* ResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B39D3205511C3F1322E443A /* ResultView.swift */; };
 		5F37C816540CBD18EB63EB0E /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08821DCA63CF9EC73F9109C /* HelpView.swift */; };
 		63D3BABBA645A22D03086B1C /* found.wav in Resources */ = {isa = PBXBuildFile; fileRef = 700F0F46FE4DC2E262EC740B /* found.wav */; };
@@ -61,8 +61,8 @@
 		0D3CF503DAEBA9FDE2AAA443 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		14EFAEC7EE3CFBFCA28DC5F2 /* miss.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = miss.wav; sourceTree = "<group>"; };
 		22E81BEF59EE0F87BDCEAE95 /* Sounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sounds.swift; sourceTree = "<group>"; };
-		2364F0A0393EC1B8A56F9D0E /* assassin.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = assassin.wav; sourceTree = "<group>"; };
 		264375BDAFB381F0EE62A102 /* BarlowCondensed-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BarlowCondensed-Bold.ttf"; sourceTree = "<group>"; };
+		38D39BCBC7E9C7CDA269652A /* mole.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = mole.wav; sourceTree = "<group>"; };
 		3C5CC66792ADD538FEB88038 /* Encrypted.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Encrypted.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3C6FDAF88F1DA1217C10353F /* EncryptedApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncryptedApp.swift; sourceTree = "<group>"; };
 		4B1029FEC569D89748C81487 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
@@ -187,9 +187,9 @@
 		B776BC7CB38898362C95FAB6 /* Audio */ = {
 			isa = PBXGroup;
 			children = (
-				2364F0A0393EC1B8A56F9D0E /* assassin.wav */,
 				700F0F46FE4DC2E262EC740B /* found.wav */,
 				14EFAEC7EE3CFBFCA28DC5F2 /* miss.wav */,
+				38D39BCBC7E9C7CDA269652A /* mole.wav */,
 				F3FAD2F1498B441DBC9E0F06 /* suspense.wav */,
 				77E938562A4BCF0C6DF82E9A /* win.wav */,
 			);
@@ -310,9 +310,9 @@
 				09E52CD02E6DC7065B1FBB9C /* BarlowCondensed-Bold.ttf in Resources */,
 				21DCDDED91179AA384FA14F9 /* BarlowCondensed-SemiBold.ttf in Resources */,
 				0138A721C7E3D859DA8ACCA6 /* OFL.txt in Resources */,
-				562A320780BE7C77A39598CE /* assassin.wav in Resources */,
 				63D3BABBA645A22D03086B1C /* found.wav in Resources */,
 				3CEBE7BF49FD478A1317E234 /* miss.wav in Resources */,
+				33287313FC7DF369F177E9CF /* mole.wav in Resources */,
 				41E6E03BCF141AE891A3D913 /* suspense.wav in Resources */,
 				C82BEB0E321E1848F33111CB /* win.wav in Resources */,
 			);

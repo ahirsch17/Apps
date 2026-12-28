@@ -14,7 +14,7 @@ struct TVSetupView: View {
             if tv.showing {
                 VStack(alignment: .leading, spacing: 18) {
                     Text("The TV is ready").font(Theme.type(38))
-                    Text("Both codemasters sit together with this phone. Keep it away from everyone else.").font(Theme.type(20)).foregroundStyle(Theme.dim)
+                    Text("Both handlers sit together with this phone. Keep it away from everyone else.").font(Theme.type(20)).foregroundStyle(Theme.dim)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer()
@@ -57,7 +57,7 @@ private struct ConnectSteps: View {
     }
 }
 
-/// The key both codemasters share. Drawn only while the TV is showing the board.
+/// The key both handlers share. Drawn only while the TV is showing the board.
 struct TVKeyView: View {
     @EnvironmentObject private var store: GameStore
     @EnvironmentObject private var tv: TVLink
@@ -92,7 +92,7 @@ struct TVKeyView: View {
         }
         .task(id: store.flash) {
             guard let flash = store.flash else { return }
-            try? await Task.sleep(for: .seconds(flash.type == .assassin ? 4 : 2.9))
+            try? await Task.sleep(for: .seconds(flash.type == .mole ? 4 : 2.9))
             if !Task.isCancelled { store.closeFlash(resume: tv.keyIsSafe); pick = nil }
         }
     }
@@ -161,13 +161,13 @@ struct TVKeyView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 4))
                 .overlay {
                     RoundedRectangle(cornerRadius: 4)
-                        .strokeBorder(picked ? Theme.lamp : card.type == .assassin && !card.revealed ? .white : .clear, lineWidth: picked ? 5 : 2)
+                        .strokeBorder(picked ? Theme.lamp : card.type == .mole && !card.revealed ? .white : .clear, lineWidth: picked ? 5 : 2)
                 }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(card.revealed)
-        .accessibilityLabel("\(card.word), \(card.type == .neutral ? "bystander" : card.type.rawValue)" + (card.revealed ? ", opened" : ""))
+        .accessibilityLabel("\(card.word), \(card.type == .neutral ? "civilian" : card.type.rawValue)" + (card.revealed ? ", opened" : ""))
         .accessibilityAddTraits(picked ? .isSelected : [])
     }
 
@@ -207,11 +207,11 @@ struct TVKeyView: View {
     }
 
     private func result(_ game: GameState) -> some View {
-        let winner = game.winner ?? .red
+        let winner = game.winner ?? .green
         return VStack(spacing: 14) {
             Spacer()
             Text("\(winner.name) wins").font(Theme.fixed(72)).lineLimit(1).minimumScaleFactor(0.6)
-            Text("Hand the phone to the next two codemasters.").font(Theme.type(20)).multilineTextAlignment(.center)
+            Text("Hand the phone to the next two handlers.").font(Theme.type(20)).multilineTextAlignment(.center)
             Spacer()
             Button("Deal again") { store.startOnTV() }.buttonStyle(LampButton.paper).disabled(!tv.showing)
             Button("Home") { store.screen = .home }.buttonStyle(LampButton(face: .black.opacity(0.25), text: .white))

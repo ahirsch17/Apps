@@ -4,16 +4,16 @@ import XCTest
 
 final class GameTests: XCTestCase {
     private let players = [
-        Player(name: "Ana", team: .red, isEncoder: true), Player(name: "Ben", team: .red, isEncoder: false),
-        Player(name: "Cy", team: .blue, isEncoder: true), Player(name: "Di", team: .blue, isEncoder: false),
+        Player(name: "Ana", team: .green, isEncoder: true), Player(name: "Ben", team: .green, isEncoder: false),
+        Player(name: "Cy", team: .purple, isEncoder: true), Player(name: "Di", team: .purple, isEncoder: false),
     ]
 
-    private func game(_ first: TeamColor = .red, seconds: Int? = nil) -> GameState {
+    private func game(_ first: TeamColor = .green, seconds: Int? = nil) -> GameState {
         var used: Set<String> = []
         return GameLogic.newGame(players: players, turnSeconds: seconds, usedWords: &used, first: first)
     }
 
-    private func guessing(_ number: Int = 2, first: TeamColor = .red) -> GameState {
+    private func guessing(_ number: Int = 2, first: TeamColor = .green) -> GameState {
         var state = game(first)
         state.open(); state.give("orbit", number); state.open()
         return state
@@ -29,7 +29,7 @@ final class GameTests: XCTestCase {
             XCTAssertEqual(state.cards.count, 25)
             XCTAssertEqual(state.left(team), 9)
             XCTAssertEqual(state.left(team.opposite), 8)
-            XCTAssertEqual(state.cards.filter { $0.type == .assassin }.count, 1)
+            XCTAssertEqual(state.cards.filter { $0.type == .mole }.count, 1)
             XCTAssertEqual(Set(state.cards.map(\.word)).count, 25)
         }
     }
@@ -42,30 +42,30 @@ final class GameTests: XCTestCase {
         state.open(); XCTAssertEqual(state.phase, .guess)
         state.open(card: card(.neutral, in: state))
         XCTAssertEqual(state.phase, .passToEncoder)
-        XCTAssertEqual(state.turn, .blue)
+        XCTAssertEqual(state.turn, .purple)
     }
 
     func testTheNumberPlusOneGuessesThenTheTurnPasses() {
         var state = guessing(2)
-        for _ in 0..<2 { state.open(card: card(.red, in: state)); XCTAssertEqual(state.turn, .red) }
-        state.open(card: card(.red, in: state))
-        XCTAssertEqual(state.turn, .blue)
+        for _ in 0..<2 { state.open(card: card(.green, in: state)); XCTAssertEqual(state.turn, .green) }
+        state.open(card: card(.green, in: state))
+        XCTAssertEqual(state.turn, .purple)
     }
 
-    func testAssassinLosesAtOnce() {
+    func testMoleLosesAtOnce() {
         var state = guessing()
-        state.open(card: card(.assassin, in: state))
-        XCTAssertEqual(state.winner, .blue)
-        XCTAssertEqual(state.ending, .assassin)
+        state.open(card: card(.mole, in: state))
+        XCTAssertEqual(state.winner, .purple)
+        XCTAssertEqual(state.ending, .mole)
     }
 
     func testFindingTheOtherTeamsLastCardWinsItForThem() {
         var state = guessing()
-        for index in state.cards.indices where state.cards[index].type == .blue { state.cards[index].revealed = true }
-        let last = state.cards.firstIndex { $0.type == .blue }!
+        for index in state.cards.indices where state.cards[index].type == .purple { state.cards[index].revealed = true }
+        let last = state.cards.firstIndex { $0.type == .purple }!
         state.cards[last].revealed = false
         state.open(card: state.cards[last].id)
-        XCTAssertEqual(state.winner, .blue)
+        XCTAssertEqual(state.winner, .purple)
         XCTAssertEqual(state.ending, .foundAll)
     }
 
@@ -79,9 +79,9 @@ final class GameTests: XCTestCase {
             turns += 1
             XCTAssertLessThan(turns, 10)
         }
-        // Four cards a turn: Red needs three turns for nine, Blue only two for eight.
-        XCTAssertEqual(state.winner, .blue)
-        XCTAssertEqual(state.left(.blue), 0)
+        // Four cards a turn: Green needs three turns for nine, Purple only two for eight.
+        XCTAssertEqual(state.winner, .purple)
+        XCTAssertEqual(state.left(.purple), 0)
     }
 
     func testTimerPassesTheTurn() {
@@ -90,12 +90,12 @@ final class GameTests: XCTestCase {
         XCTAssertNil(state.deadline)
         state.open(now: now)
         state.tick(now: now.addingTimeInterval(59)); XCTAssertEqual(state.phase, .clue)
-        state.tick(now: now.addingTimeInterval(60)); XCTAssertEqual(state.turn, .blue)
+        state.tick(now: now.addingTimeInterval(60)); XCTAssertEqual(state.turn, .purple)
         XCTAssertEqual(state.phase, .passToEncoder)
     }
 
     func testClueRules() {
-        let board = [GameCard(id: 0, word: "Moon", type: .red), GameCard(id: 1, word: "Fish", type: .blue, revealed: true)]
+        let board = [GameCard(id: 0, word: "Moon", type: .green), GameCard(id: 1, word: "Fish", type: .purple, revealed: true)]
         XCTAssertNil(GameLogic.problem(with: "orbit", board: board))
         XCTAssertNotNil(GameLogic.problem(with: "", board: board))
         XCTAssertNotNil(GameLogic.problem(with: "two words", board: board))
@@ -105,7 +105,7 @@ final class GameTests: XCTestCase {
 
     func testRosterAlwaysHasOneEncoderEach() {
         var people = players
-        people[0].team = .blue
+        people[0].team = .purple
         Roster.fix(&people)
         for team in TeamColor.allCases { XCTAssertEqual(people.filter { $0.team == team && $0.isEncoder }.count, 1) }
         XCTAssertFalse(Roster.isReady(people))
@@ -191,7 +191,7 @@ final class GameTests: XCTestCase {
 
     // MARK: On the TV
 
-    private func onTV(_ first: TeamColor = .red, seconds: Int? = nil, now: Date = Date()) -> GameState {
+    private func onTV(_ first: TeamColor = .green, seconds: Int? = nil, now: Date = Date()) -> GameState {
         var state = game(first, seconds: seconds)
         state.onTV = true
         state.open(now: now)
@@ -204,10 +204,10 @@ final class GameTests: XCTestCase {
         state.give("", 1); XCTAssertEqual(state.phase, .guess, "a clue can stay unwritten")
         state.open(card: card(.neutral, in: state))
         XCTAssertEqual(state.phase, .clue)
-        XCTAssertEqual(state.turn, .blue)
+        XCTAssertEqual(state.turn, .purple)
         state.give("orbit", 1); state.endTurn()
         XCTAssertEqual(state.phase, .clue)
-        XCTAssertEqual(state.turn, .red)
+        XCTAssertEqual(state.turn, .green)
     }
 
     func testTheClockStopsWhileTheTVIsAway() {
@@ -215,11 +215,11 @@ final class GameTests: XCTestCase {
         var state = onTV(seconds: 60, now: start)
         state.pause(now: start.addingTimeInterval(20))
         state.tick(now: start.addingTimeInterval(500))
-        XCTAssertEqual(state.turn, .red)
+        XCTAssertEqual(state.turn, .green)
         state.resume(now: start.addingTimeInterval(500))
         XCTAssertEqual(state.deadline, start.addingTimeInterval(540))
         state.tick(now: start.addingTimeInterval(540))
-        XCTAssertEqual(state.turn, .blue)
+        XCTAssertEqual(state.turn, .purple)
         XCTAssertEqual(state.deadline, start.addingTimeInterval(600))
     }
 
@@ -273,6 +273,18 @@ final class GameTests: XCTestCase {
         XCTAssertNil(again.game?.deadline, "the clock waits for the TV")
         again.tv(showing: true)
         XCTAssertNotNil(again.game?.deadline)
+    }
+
+    func testEitherTeamCanStart() {
+        var starts = Set<TeamColor>()
+        for _ in 0..<200 {
+            var used: Set<String> = []
+            let state = GameLogic.newGame(players: players, turnSeconds: nil, usedWords: &used)
+            XCTAssertEqual(state.left(state.turn), 9, "whoever starts has one more to find")
+            XCTAssertEqual(state.left(state.turn.opposite), 8)
+            starts.insert(state.turn)
+        }
+        XCTAssertEqual(starts.count, 2)
     }
 
     func testEveryWordFitsAtTheOneSharedSize() {

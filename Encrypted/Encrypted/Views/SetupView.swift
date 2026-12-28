@@ -110,8 +110,8 @@ struct SetupView: View {
     private func add() {
         let name = String(newName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(14))
         guard !name.isEmpty, store.players.count < Roster.maximum else { typing = false; return }
-        let red = store.players.filter { $0.team == .red }.count
-        let team: TeamColor = red <= store.players.count - red ? .red : .blue
+        let green = store.players.filter { $0.team == .green }.count
+        let team: TeamColor = green <= store.players.count - green ? .green : .purple
         withAnimation(.spring) {
             store.players.append(Player(name: name, team: team, isEncoder: false))
             Roster.fix(&store.players)

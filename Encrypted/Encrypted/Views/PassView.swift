@@ -7,7 +7,7 @@ struct PassView: View {
 
     var body: some View {
         let toEncoder = game.phase == .passToEncoder
-        let encoder = game.encoder(game.turn)?.name ?? "\(game.turn.name) encoder"
+        let encoder = game.encoder(game.turn)?.name ?? "\(game.turn.name) handler"
         VStack(spacing: 22) {
             Spacer()
             Image("\(game.turn.rawValue)\(toEncoder ? 4 : 0)")

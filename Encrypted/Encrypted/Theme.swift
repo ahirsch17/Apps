@@ -1,7 +1,7 @@
 import CoreText
 import SwiftUI
 
-/// Undercover agents: deep blue room, bright cards, and people hiding in plain sight.
+/// Undercover agents in terrible disguises: a deep blue room, bright cards, and people hiding in plain sight.
 enum Theme {
     static let night = Color(hex: 0x10253E)
     static let desk = Color(hex: 0x1E3B5C)
@@ -10,10 +10,10 @@ enum Theme {
     static let paper = Color(hex: 0xFBF5E9)
     static let ink = Color(hex: 0x0F1C2E)
     static let dim = Color(hex: 0xB4C6D9)
-    static let red = Color(hex: 0xD93A2B)
-    static let blue = Color(hex: 0x0A6FE0)
-    static let bystander = Color(hex: 0xE3C094)
-    static let assassin = Color(hex: 0x05070A)
+    static let green = Color(hex: 0x0B8A47)
+    static let purple = Color(hex: 0x7A35B8)
+    static let civilian = Color(hex: 0xC3CAD6)
+    static let mole = Color(hex: 0x05070A)
 
     static let bold = "BarlowCondensed-Bold"
     static let semibold = "BarlowCondensed-SemiBold"
@@ -31,26 +31,26 @@ enum Theme {
 }
 
 extension TeamColor {
-    var color: Color { self == .red ? Theme.red : Theme.blue }
+    var color: Color { self == .green ? Theme.green : Theme.purple }
 }
 
 extension CardType {
     var color: Color {
         switch self {
-        case .red: return Theme.red
-        case .blue: return Theme.blue
-        case .neutral: return Theme.bystander
-        case .assassin: return Theme.assassin
+        case .green: return Theme.green
+        case .purple: return Theme.purple
+        case .neutral: return Theme.civilian
+        case .mole: return Theme.mole
         }
     }
 
-    /// A word as well as a color, for anyone who can't tell red from blue.
+    /// A word as well as a color, for anyone who can't tell green from purple.
     var label: String? {
         switch self {
-        case .red: return "Red"
-        case .blue: return "Blue"
+        case .green: return "Green"
+        case .purple: return "Purple"
         case .neutral: return nil
-        case .assassin: return "Assassin"
+        case .mole: return "Mole"
         }
     }
 }
@@ -103,7 +103,7 @@ struct LampButton: ButtonStyle {
 
 /// The name on the game's own nine cards, three of them already turned over.
 struct Wordmark: View {
-    private let agents = [1: "red4", 5: "blue0", 6: "blue3"]
+    private let agents = [1: "green1", 5: "purple0", 6: "green0"]
 
     var body: some View {
         let letters = Array("ENCRYPTED")

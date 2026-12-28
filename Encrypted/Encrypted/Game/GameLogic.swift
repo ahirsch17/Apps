@@ -3,7 +3,7 @@ import Foundation
 enum GameLogic {
     static let boardSize = 25
 
-    /// Nine cards for the team that starts, eight for the other, seven bystanders and one assassin.
+    /// Nine cards for the team that starts, eight for the other, seven civilians and one mole.
     static func newGame(players: [Player], turnSeconds: Int?, usedWords: inout Set<String>, first: TeamColor? = nil) -> GameState {
         var pool = WordBank.words.filter { !usedWords.contains($0) }
         if pool.count < boardSize {
@@ -17,7 +17,7 @@ enum GameLogic {
         let types = (Array(repeating: CardType(team: first), count: 9)
             + Array(repeating: CardType(team: first.opposite), count: 8)
             + Array(repeating: .neutral, count: 7)
-            + [.assassin]).shuffled()
+            + [.mole]).shuffled()
 
         let cards = zip(words, types).enumerated().map { GameCard(id: $0.offset, word: $0.element.0, type: $0.element.1) }
         return GameState(players: players, cards: cards, turn: first, turnSeconds: turnSeconds)
@@ -78,8 +78,8 @@ extension GameState {
         guessesLeft -= 1
         let type = cards[index].type
 
-        if type == .assassin {
-            finish(winner: turn.opposite, .assassin)
+        if type == .mole {
+            finish(winner: turn.opposite, .mole)
         } else if let done = [turn, turn.opposite].first(where: { left($0) == 0 }) {
             finish(winner: done, .foundAll)
         } else if type != CardType(team: turn) || guessesLeft == 0 {
@@ -134,7 +134,7 @@ enum Roster {
     static func shuffle(_ players: inout [Player]) {
         players.shuffle()
         for index in players.indices {
-            players[index].team = index % 2 == 0 ? .red : .blue
+            players[index].team = index % 2 == 0 ? .green : .purple
             players[index].isEncoder = false
         }
         fix(&players)

@@ -42,12 +42,12 @@ private struct TVLobby: View {
             Wordmark().frame(width: 74 * u, height: 74 * u)
             VStack(alignment: .leading, spacing: 7 * u) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Two codemasters").font(Theme.fixed(10 * u)).foregroundStyle(Theme.lamp)
+                    Text("Two handlers").font(Theme.fixed(10 * u)).foregroundStyle(Theme.lamp)
                     Text("Sit together with the phone.").font(.custom(Theme.semibold, fixedSize: 6.4 * u))
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Everyone else").font(Theme.fixed(10 * u)).foregroundStyle(Theme.lamp)
-                    Text("Split into Red and Blue. Face the TV.").font(.custom(Theme.semibold, fixedSize: 6.4 * u))
+                    Text("Split into Green and Purple. Face the TV.").font(.custom(Theme.semibold, fixedSize: 6.4 * u))
                 }
             }
         }
@@ -63,7 +63,7 @@ struct TVBoard: View {
         // While a card is turning over, the score and the turn wait for it.
         let turn = flash == nil ? game.turn : (game.clue?.team ?? game.turn)
         HStack(spacing: 3 * u) {
-            score(.red, turn)
+            score(.green, turn)
             VStack(spacing: 2.4 * u) {
                 header(turn).frame(height: 13 * u)
                 Grid(horizontalSpacing: u, verticalSpacing: u) {
@@ -72,7 +72,7 @@ struct TVBoard: View {
                     }
                 }
             }
-            score(.blue, turn)
+            score(.purple, turn)
         }
         .padding(3.4 * u)
     }
@@ -139,12 +139,12 @@ private struct TVReveal: View {
     @State private var turned = false
 
     var body: some View {
-        let assassin = card.type == .assassin
+        let mole = card.type == .mole
         ZStack {
-            Color.black.opacity(assassin && turned ? 1 : 0.72)
-            if assassin, turned {
+            Color.black.opacity(mole && turned ? 1 : 0.72)
+            if mole, turned {
                 Image(face).resizable().scaledToFit().frame(height: 100 * u).transition(.opacity)
-                Text("Assassin").font(Theme.fixed(20 * u)).foregroundStyle(.white)
+                Text("The mole").font(Theme.fixed(20 * u)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                     .padding(6 * u)
             } else {
@@ -170,15 +170,15 @@ private struct TVReveal: View {
             Sounds.play(.suspense)
             try? await Task.sleep(for: .seconds(0.95))
             guard !Task.isCancelled else { return }
-            Sounds.play(assassin ? .assassin : card.type == CardType(team: team) ? .found : .miss)
-            withAnimation(assassin ? .easeIn(duration: 0.12) : .spring(duration: 0.5, bounce: 0.2)) { turned = true }
+            Sounds.play(mole ? .mole : card.type == CardType(team: team) ? .found : .miss)
+            withAnimation(mole ? .easeIn(duration: 0.12) : .spring(duration: 0.5, bounce: 0.2)) { turned = true }
         }
     }
 
     private var verdict: String {
         switch card.type {
-        case .neutral: return "Just a bystander"
-        case .assassin: return "Assassin"
+        case .neutral: return "Just a civilian"
+        case .mole: return "The mole"
         default: return card.type == CardType(team: team) ? "\(team.name) found an agent" : "That one works for \(team.opposite.name)"
         }
     }
@@ -190,14 +190,14 @@ private struct TVResult: View {
     @State private var shown = 0
 
     var body: some View {
-        let winner = game.winner ?? .red
+        let winner = game.winner ?? .green
         let agents = game.cards.filter { $0.type == CardType(team: winner) }
         ZStack {
             winner.color
             VStack(spacing: 4 * u) {
                 VStack(spacing: 0) {
                     Text("\(winner.name) wins").font(Theme.fixed(24 * u))
-                    Text(game.ending == .assassin ? "\(winner.opposite.name) woke the assassin." : "Every agent found.")
+                    Text(game.ending == .mole ? "\(winner.opposite.name) trusted the mole." : "Every agent found.")
                         .font(.custom(Theme.semibold, fixedSize: 7 * u))
                 }
                 .foregroundStyle(.white)

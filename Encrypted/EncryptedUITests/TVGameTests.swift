@@ -6,9 +6,9 @@ final class TVGameTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = false }
 
-    /// Everything the key gives away is a label like "MOON, red".
+    /// Everything the key gives away is a label like "MOON, green".
     private var secrets: XCUIElementQuery {
-        app.buttons.matching(NSPredicate(format: "label MATCHES %@", ".*, (red|blue|bystander|assassin)"))
+        app.buttons.matching(NSPredicate(format: "label MATCHES %@", ".*, (green|purple|civilian|mole)"))
     }
 
     private func cards(_ kind: String) -> XCUIElement {
@@ -21,7 +21,7 @@ final class TVGameTests: XCTestCase {
         photo("connect")
         guard app.staticTexts["The TV is ready"].waitForExistence(timeout: 10) else { throw XCTSkip("No TV attached") }
         app.buttons["Deal the board"].tap()
-        XCTAssertTrue(cards("assassin").waitForExistence(timeout: 5))
+        XCTAssertTrue(cards("mole").waitForExistence(timeout: 5))
         XCTAssertEqual(secrets.count, 25)
     }
 
@@ -53,7 +53,7 @@ final class TVGameTests: XCTestCase {
     }
 
     private var turn: String {
-        app.staticTexts["Red, give a clue out loud"].waitForExistence(timeout: 8) ? "red" : "blue"
+        app.staticTexts["Green, give a clue out loud"].waitForExistence(timeout: 8) ? "green" : "purple"
     }
 
     /// A few turns, leaving the app in the middle, then a win.
@@ -61,17 +61,17 @@ final class TVGameTests: XCTestCase {
         try deal()
         photo("dealt")
         give("ORBITAL")
-        let first = app.staticTexts["Tap the word Red calls out"].exists ? "red" : "blue"
-        let second = first == "red" ? "blue" : "red"
+        let first = app.staticTexts["Tap the word Green calls out"].exists ? "green" : "purple"
+        let second = first == "green" ? "purple" : "green"
         open(first)
         sleep(4)
-        open("bystander")
+        open("civilian")
 
         XCTAssertEqual(turn, second)
         XCUIDevice.shared.press(.home)
         sleep(2)
         app.activate()
-        XCTAssertTrue(cards("assassin").waitForExistence(timeout: 10), "the key comes back once the TV shows the board again")
+        XCTAssertTrue(cards("mole").waitForExistence(timeout: 10), "the key comes back once the TV shows the board again")
         give(nil)
         open(second)
         sleep(4)
@@ -82,7 +82,7 @@ final class TVGameTests: XCTestCase {
         let words = ["WINTERTIME", "ORCHESTRA", "VOLTAGE", "FOLKLORE", "MIDNIGHT"]
         while !app.buttons["Deal again"].exists, opened < 9 {
             if app.buttons["Start guessing"].exists { give(words[opened % words.count]) }
-            open(turnIsGuessing(first) ? first : "bystander", photos: "turn\(opened)")
+            open(turnIsGuessing(first) ? first : "civilian", photos: "turn\(opened)")
             if turnIsGuessing(first) { opened += 1 }
             sleep(4)
         }
@@ -91,7 +91,7 @@ final class TVGameTests: XCTestCase {
         photo("win")
         app.buttons["Deal again"].tap()
         give("SHADOW")
-        open("assassin", photos: "assassin")
+        open("mole", photos: "mole")
         XCTAssertTrue(app.buttons["Deal again"].waitForExistence(timeout: 10))
         sleep(3)
     }
@@ -107,7 +107,7 @@ final class TVGameTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["The colors are hidden until the TV is back"].waitForExistence(timeout: 30))
         XCTAssertEqual(secrets.count, 0)
         FileManager.default.createFile(atPath: folder + "/plug", contents: nil)
-        XCTAssertTrue(cards("assassin").waitForExistence(timeout: 30))
+        XCTAssertTrue(cards("mole").waitForExistence(timeout: 30))
         XCTAssertEqual(secrets.count, 25)
     }
 
@@ -118,7 +118,7 @@ final class TVGameTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         sleep(2)
         app.activate()
-        XCTAssertTrue(cards("assassin").waitForExistence(timeout: 10))
+        XCTAssertTrue(cards("mole").waitForExistence(timeout: 10))
         sleep(1)
         let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard").coordinate(withNormalizedOffset: .zero)
         let size = app.frame.size
@@ -150,9 +150,9 @@ final class TVGameTests: XCTestCase {
         XCTAssertTrue(me.waitForExistence(timeout: 5))
         sleep(1); photo("p5-pass")
         me.tap()
-        XCTAssertTrue(cards("assassin").waitForExistence(timeout: 5))
+        XCTAssertTrue(cards("mole").waitForExistence(timeout: 5))
         sleep(1); photo("p6-clue")
-        let word = app.buttons.matching(NSPredicate(format: "label ENDSWITH ', assassin'")).firstMatch.label.components(separatedBy: ",")[0]
+        let word = app.buttons.matching(NSPredicate(format: "label ENDSWITH ', mole'")).firstMatch.label.components(separatedBy: ",")[0]
         app.textFields.firstMatch.tap()
         app.textFields.firstMatch.typeText("ORBITAL\n")
         app.buttons["Send clue"].tap()

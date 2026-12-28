@@ -3,7 +3,7 @@ import AVFoundation
 /// Short sounds for the TV. They follow the phone's silent switch.
 @MainActor
 enum Sounds {
-    enum Name: String { case suspense, found, miss, assassin, win }
+    enum Name: String { case suspense, found, miss, mole, win }
 
     private static var players: [Name: AVAudioPlayer] = [:]
 

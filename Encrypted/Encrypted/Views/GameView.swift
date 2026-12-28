@@ -47,8 +47,8 @@ struct GameView: View {
                 Spacer(minLength: 0)
                 if let deadline = game.deadline { TimerPill(deadline: deadline) }
                 Spacer(minLength: 0)
-                score(.red, game)
-                score(.blue, game)
+                score(.green, game)
+                score(.purple, game)
             }
 
             if !isEncoder, let clue = game.clue {
@@ -210,7 +210,7 @@ struct BoardView: View {
 
     private func label(_ card: GameCard) -> String {
         guard secret || card.revealed else { return card.word }
-        let kind = card.type == .neutral ? "bystander" : card.type.rawValue
+        let kind = card.type == .neutral ? "civilian" : card.type.rawValue
         return "\(card.word), \(kind)" + (card.revealed ? ", opened" : "")
     }
 }
@@ -245,7 +245,7 @@ struct WordCard: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 4))
             .overlay {
-                if card.type == .assassin, colored { RoundedRectangle(cornerRadius: 4).strokeBorder(.white, lineWidth: 2) }
+                if card.type == .mole, colored { RoundedRectangle(cornerRadius: 4).strokeBorder(.white, lineWidth: 2) }
             }
             .opacity(secret && card.revealed ? 0.45 : 1)
             .offset(y: picked ? -4 : 0)
@@ -284,8 +284,8 @@ struct FlashCard: View {
 
     private var verdict: String {
         switch card.type {
-        case .assassin: return "Assassin"
-        case .neutral: return "Just a bystander"
+        case .mole: return "The mole"
+        case .neutral: return "Just a civilian"
         default: return card.type == CardType(team: turn) ? "\(turn.name) found an agent" : "Works for \(turn.opposite.name)"
         }
     }
