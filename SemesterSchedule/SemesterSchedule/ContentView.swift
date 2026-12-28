@@ -117,6 +117,19 @@ struct ContentView: View {
                     }
                 }
 
+                #if DEBUG
+                if SampleSchedule.isOn {
+                    GeometryReader { geo in
+                        AtmosphereBackground()
+                            .ignoresSafeArea()
+                            .mask(alignment: .top) {
+                                Rectangle().frame(height: geo.safeAreaInsets.top).offset(y: -geo.safeAreaInsets.top)
+                            }
+                    }
+                    .allowsHitTesting(false)
+                }
+                #endif
+
                 if isReadingInput {
                     readingOverlay
                 }
@@ -128,6 +141,13 @@ struct ContentView: View {
             parseFeedback.prepare()
             importFeedback.prepare()
             refreshCalendars()
+            #if DEBUG
+            if SampleSchedule.isOn, pastedText.isEmpty {
+                pastedText = SampleSchedule.text
+                inputSource = .paste
+                parse()
+            }
+            #endif
             withAnimation(.easeOut(duration: 0.45)) { appeared = true }
         }
         .onChange(of: pastedText) { _, new in
@@ -406,9 +426,9 @@ struct ContentView: View {
 
     private var eventCards: some View {
         VStack(spacing: 12) {
-            ForEach($events) { $ev in
+            ForEach(events) { ev in
                 EventEditorRow(
-                    event: $ev,
+                    event: binding(for: ev),
                     weekdaySymbols: weekdaySymbols,
                     onDelete: {
                         withAnimation {
@@ -419,6 +439,19 @@ struct ContentView: View {
                 )
             }
         }
+    }
+
+    /// Looks the class up by id. A card can still be read while it animates away
+    /// after the list is cleared, so it falls back to its last known value.
+    private func binding(for event: EditableScheduleEvent) -> Binding<EditableScheduleEvent> {
+        let id = event.id
+        return Binding(
+            get: { events.first { $0.id == id } ?? event },
+            set: { new in
+                guard let i = events.firstIndex(where: { $0.id == id }) else { return }
+                events[i] = new
+            }
+        )
     }
 
     private var stickyImportBar: some View {
@@ -1086,6 +1119,21 @@ private struct ActivityView: UIViewControllerRepresentable {
 
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
+
+#if DEBUG
+/// Launch with -SampleSchedule to open on a made-up week for screenshots.
+private enum SampleSchedule {
+    static let isOn = ProcessInfo.processInfo.arguments.contains("-SampleSchedule")
+    static let text = """
+    31021 BIO 2100 Biology 9:00 AM - 10:15 AM MWF HARB 104
+    31022 MATH 2200 Calculus 10:30 AM - 11:45 AM MWF CEDR 210
+    31023 ART 1500 Painting 9:00 AM - 10:30 AM TR PINE 012
+    31024 HIST 1300 History 12:00 PM - 1:15 PM MWF OAKH 305
+    31025 CS 2400 Robotics 11:00 AM - 12:30 PM TR LANT 118
+    31026 BIO 2101 Ecology 1:00 PM - 2:30 PM TR HARB 220
+    """
+}
+#endif
 
 #Preview {
     ContentView()

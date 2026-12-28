@@ -31,9 +31,9 @@ W
 T
 F
 S
-   11:15 AM - 12:05PM Type: Class Location: Main Campus Building: Artis Center Room: 310
+   11:15 AM - 12:05PM Type: Class Location: Main Campus Building: Maple Center Room: 204
 Instructor: Whitlock, Nora (Primary) 
-CRN: 11886
+CRN: 20011
 Pathophysiology | Nursing 321 Section 01 | Class Begin: 08/24/2026 | Class End: 12/11/2026
 Registered 
 08/24/2026 -- 12/11/2026   
@@ -45,9 +45,9 @@ W
 T
 F
 S
-   08:00 AM - 10:50AM Type: Class Location: Main Campus Building: Artis Center Room: 310
+   08:00 AM - 10:50AM Type: Class Location: Main Campus Building: Maple Center Room: 204
 Instructor: Merritt, Joan (Primary) 
-CRN: 11902
+CRN: 20012
 """#
 
     func testPlanner_nursingBanner_createsWeeklyBlueprints() {
@@ -55,8 +55,8 @@ CRN: 11902
         let plans = CalendarEventPlanner.blueprints(from: events, timeZone: Self.eastern)
         XCTAssertEqual(plans.count, 2)
 
-        let dosage = plans.first { $0.notes.contains("11886") }
-        let patho = plans.first { $0.notes.contains("11902") }
+        let dosage = plans.first { $0.notes.contains("20011") }
+        let patho = plans.first { $0.notes.contains("20012") }
         XCTAssertNotNil(dosage)
         XCTAssertNotNil(patho)
 

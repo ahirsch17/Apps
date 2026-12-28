@@ -21,11 +21,11 @@ CRN\tCourse\tModality\tTitle\tGrade Opt\tCredit Hrs\tTime\tDays\tLocation\tInstr
 
     func testVtTabular_exportMatchesExpectedJSONContract() throws {
         let rows = VTTabularScheduleParser.parse(Self.tabularFixture)!
-        let export = VTTabularExportBuilder.build(from: rows, student: "Hirsch, Alex")
+        let export = VTTabularExportBuilder.build(from: rows, student: "Sample, Reader")
 
         let expected = VTTabularExport(
             inputFormat: "vt_tabular",
-            student: "Hirsch, Alex",
+            student: "Sample, Reader",
             enrollments: [
                 VTTabularEnrollment(
                     crn: "10152",

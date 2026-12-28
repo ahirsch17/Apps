@@ -23,7 +23,7 @@ enum ScheduleTextParser {
         options: .caseInsensitive
     )
     private static let crnPattern = try! NSRegularExpression(pattern: #"CRN:\s*(\d+)"#, options: .caseInsensitive)
-    /// Matches `CRN 11886` (notes) or `CRN: 11966` (paste line).
+    /// Matches `CRN 20011` (notes) or `CRN: 20014` (paste line).
     private static let notesCrnPattern = try! NSRegularExpression(pattern: #"CRN\s*:?\s*(\d+)"#, options: .caseInsensitive)
     private static let courseTitlePattern = try! NSRegularExpression(
         pattern: #"^(.+\|\s*.+?\s+Section\s+[^|]+?)(?:\s*\|\s*(?:Class Begin:.*|Registered\s*))?$"#

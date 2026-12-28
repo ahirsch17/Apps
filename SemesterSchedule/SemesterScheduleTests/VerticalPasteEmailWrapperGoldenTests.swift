@@ -1,7 +1,7 @@
 import XCTest
 @testable import SemesterSchedule
 
-/// Golden export for a real email-wrapped Banner vertical paste. Campus name appears only in **fixture text**
+/// Golden export for an email-wrapped Banner vertical paste. Campus name appears only in **fixture text**
 /// (as in the registrar), not in product identifiers.
 final class VerticalPasteEmailWrapperGoldenTests: XCTestCase {
 
@@ -11,11 +11,11 @@ final class VerticalPasteEmailWrapperGoldenTests: XCTestCase {
     Summarize
     Sample Student<student@example.com>
 
-    Hirsch, Alex
+    Sample, Reader
 
     """
 
-    /// Registrar body copied from the user’s paste (including `Location: Radford` lines as printed).
+    /// Registrar body with made-up places and numbers.
     private static let registrarBody = #"""
 Dosage Calculations | Nursing 301 Section 01 | Class Begin: 08/24/2026 | Class End: 12/11/2026
 Registered
@@ -28,10 +28,10 @@ W
 T
 F
 S
-   11:15 AM - 12:05PM Type: Class Location: Radford Building: Artis Center Room: 310
+   11:15 AM - 12:05PM Type: Class Location: Lakeside Building: Maple Center Room: 204
 Instructor: Whitlock, Nora (Primary)
 Greene, Ellen
-CRN: 11886
+CRN: 20011
 Foundations of Nursing Practice | Nursing 345 Section 05 | Class Begin: 08/24/2026 | Class End: 12/11/2026
 Registered
 08/24/2026 -- 12/11/2026
@@ -53,13 +53,13 @@ W
 T
 F
 S
-   01:00 PM - 04:50PM Type: Class Location: Radford Building: Artis Center Room: 310
+   01:00 PM - 04:50PM Type: Class Location: Lakeside Building: Maple Center Room: 204
 Instructor: Parrish, Robin (Primary)
 Dalton, Paige
 Ellison, Carol
 Hargrove, Denise
 Lane, Beth
-CRN: 11966
+CRN: 20014
 Health Assessment Throughout the Lifespan | Nursing 340 Section 05 | Class Begin: 08/24/2026 | Class End: 12/11/2026
 Registered
 08/24/2026 -- 12/11/2026
@@ -71,7 +71,7 @@ W
 T
 F
 S
-   09:00 AM - 11:00 AM Type: Lab Location:Radford Building: Center for the Sciences Room: M73
+   09:00 AM - 11:00 AM Type: Lab Location:Lakeside Building: Center for the Arts Room: B12
 08/24/2026 -- 12/11/2026
 Monday
 S
@@ -81,12 +81,12 @@ W
 T
 F
 S
-   10:00 AM - 11:50AM Type: Class Location: Radford Building: Cook Hall Room: 107
+   10:00 AM - 11:50AM Type: Class Location: Lakeside Building: Birch Hall Room: 115
 Instructor: Marlowe, Quentin (Primary)
 Frost, Helen
 Lindqvist, Tara
 Boyd, Jenny
-CRN: 11929
+CRN: 20013
 Pathophysiology | Nursing 321 Section 01 | Class Begin: 08/24/2026 | Class End: 12/11/2026
 Registered
 08/24/2026 -- 12/11/2026
@@ -98,9 +98,9 @@ W
 T
 F
 S
-   08:00 AM - 10:50AM Type: Class Location: Radford Building: Artis Center Room: 310
+   08:00 AM - 10:50AM Type: Class Location: Lakeside Building: Maple Center Room: 204
 Instructor: Merritt, Joan (Primary)
-CRN: 11902
+CRN: 20012
 Pharmacology | Nursing 368 Section 01 | Class Begin: 08/24/2026 | Class End: 12/11/2026
 Registered
 08/24/2026 -- 12/11/2026
@@ -112,21 +112,21 @@ W
 T
 F
 S
-   11:15 AM - 12:05PM Type: Class Location: Radford Building: Artis Center Room: 310
+   11:15 AM - 12:05PM Type: Class Location: Lakeside Building: Maple Center Room: 204
 Instructor: Whitlock, Nora (Primary)
-CRN: 12154
+CRN: 20015
 """#
 
     private static let fullPaste = emailNoisePrefix + registrarBody
 
     private static let trickyCases: [StructuredParsingNote] = [
         .init(
-            crn: "11966",
+            crn: "20014",
             note: "Two meeting patterns. After the Thursday lab time block closes, the next date range line '08/24/2026 -- 12/11/2026' followed by 'Monday' opens a SECOND pattern within the same enrollment. Do not start a new enrollment here — there is no new course title/pipe/section header."
         ),
         .init(
-            crn: "11929",
-            note: "Same structure as 11966. Friday lab and Monday class are both under 'Health Assessment Throughout the Lifespan'. The second date range + day name mid-block is the signal, not a new enrollment."
+            crn: "20013",
+            note: "Same structure as 20014. Friday lab and Monday class are both under 'Health Assessment Throughout the Lifespan'. The second date range + day name mid-block is the signal, not a new enrollment."
         ),
         .init(
             field: "endTime normalization",
@@ -148,17 +148,17 @@ CRN: 12154
 
         let export = StructuredScheduleExportBuilder.build(
             events: events,
-            student: "Hirsch, Alex",
+            student: "Sample, Reader",
             inputFormat: "radford_vertical",
             trickyCases: Self.trickyCases
         )
 
         let expected = StructuredScheduleExport(
             inputFormat: "radford_vertical",
-            student: "Hirsch, Alex",
+            student: "Sample, Reader",
             enrollments: [
                 StructuredScheduleEnrollment(
-                    crn: "11886",
+                    crn: "20011",
                     courseName: "Dosage Calculations",
                     courseCode: "Nursing 301",
                     section: "01",
@@ -171,14 +171,14 @@ CRN: 12154
                             startTime: "11:15 AM",
                             endTime: "12:05 PM",
                             type: "Class",
-                            location: "Radford",
-                            building: "Artis Center",
-                            room: "310"
+                            location: "Lakeside",
+                            building: "Maple Center",
+                            room: "204"
                         ),
                     ]
                 ),
                 StructuredScheduleEnrollment(
-                    crn: "11966",
+                    crn: "20014",
                     courseName: "Foundations of Nursing Practice",
                     courseCode: "Nursing 345",
                     section: "05",
@@ -200,14 +200,14 @@ CRN: 12154
                             startTime: "01:00 PM",
                             endTime: "04:50 PM",
                             type: "Class",
-                            location: "Radford",
-                            building: "Artis Center",
-                            room: "310"
+                            location: "Lakeside",
+                            building: "Maple Center",
+                            room: "204"
                         ),
                     ]
                 ),
                 StructuredScheduleEnrollment(
-                    crn: "11929",
+                    crn: "20013",
                     courseName: "Health Assessment Throughout the Lifespan",
                     courseCode: "Nursing 340",
                     section: "05",
@@ -220,23 +220,23 @@ CRN: 12154
                             startTime: "09:00 AM",
                             endTime: "11:00 AM",
                             type: "Lab",
-                            location: "Radford",
-                            building: "Center for the Sciences",
-                            room: "M73"
+                            location: "Lakeside",
+                            building: "Center for the Arts",
+                            room: "B12"
                         ),
                         StructuredMeetingPattern(
                             days: ["Monday"],
                             startTime: "10:00 AM",
                             endTime: "11:50 AM",
                             type: "Class",
-                            location: "Radford",
-                            building: "Cook Hall",
-                            room: "107"
+                            location: "Lakeside",
+                            building: "Birch Hall",
+                            room: "115"
                         ),
                     ]
                 ),
                 StructuredScheduleEnrollment(
-                    crn: "11902",
+                    crn: "20012",
                     courseName: "Pathophysiology",
                     courseCode: "Nursing 321",
                     section: "01",
@@ -249,14 +249,14 @@ CRN: 12154
                             startTime: "08:00 AM",
                             endTime: "10:50 AM",
                             type: "Class",
-                            location: "Radford",
-                            building: "Artis Center",
-                            room: "310"
+                            location: "Lakeside",
+                            building: "Maple Center",
+                            room: "204"
                         ),
                     ]
                 ),
                 StructuredScheduleEnrollment(
-                    crn: "12154",
+                    crn: "20015",
                     courseName: "Pharmacology",
                     courseCode: "Nursing 368",
                     section: "01",
@@ -269,9 +269,9 @@ CRN: 12154
                             startTime: "11:15 AM",
                             endTime: "12:05 PM",
                             type: "Class",
-                            location: "Radford",
-                            building: "Artis Center",
-                            room: "310"
+                            location: "Lakeside",
+                            building: "Maple Center",
+                            room: "204"
                         ),
                     ]
                 ),

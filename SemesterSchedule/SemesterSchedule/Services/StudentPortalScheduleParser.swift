@@ -14,9 +14,9 @@ import Foundation
 ///    - full weekday name (`Tuesday`)
 ///    - ignored calendar widget (`S M T W T F S`, often with `•`)
 ///    - clock + details, together or on the next line:
-///      `11:15 AM - 12:05PM Type: Class Location: Campus Building: Hall Room: 310`
+///      `11:15 AM - 12:05PM Type: Class Location: Campus Building: Hall Room: 204`
 /// 4. `Instructor:` plus extra `Last, First` lines (mailto and `(Primary)` are noise)
-/// 5. `CRN: 11886` or `CRN 11886`
+/// 5. `CRN: 20011` or `CRN 20011`
 ///
 /// A second date range inside the same header is another meeting of the same class,
 /// not a new course.

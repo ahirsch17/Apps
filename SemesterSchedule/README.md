@@ -2,7 +2,7 @@
 
 Paste a class schedule from the student portal, review the meetings, then add them as weekly calendar events for the term.
 
-The main format is the **Student Schedule** page used across many US colleges (Ellucian Banner / self-service). That is not Virginia Tech-specific  -  Radford, VT, and a long list of other schools print the same layout: course title, section, date range, weekday, Type/Location, instructor, CRN.
+The main format is the **Student Schedule** page used across many US colleges (Ellucian Banner / self-service). Many schools print the same layout: course title, section, date range, weekday, Type/Location, instructor, CRN.
 
 Copy as text (Select All → Copy on the registrar page, or from a registration email). Screenshots are not supported.
 
@@ -12,16 +12,17 @@ If a paste is messy, you can still add or edit a class by hand before it goes on
 
 | Action | What it accepts |
 |---|---|
-| **Paste schedule** | Clipboard text from the student portal or a registration email |
-| **Text file** | `.txt`, `.csv`, `.rtf`, or a text PDF of that same paste |
+| **Paste my schedule** | Clipboard text from the student portal or a registration email |
+| **From a file** | `.txt`, `.csv`, `.rtf`, or a text PDF of that same paste |
+| **Add by hand** | A class you fill in yourself |
 
 ## Calendar targets
 
 | Choice in the app | What happens |
 |---|---|
-| **Apple** | Writes into a calendar on the iPhone via EventKit. Pick iCloud, a Google account already added in **Settings → Calendar**, or any other writable calendar. |
-| **Google** | Shares a `.ics` file. Open it in the Google Calendar app (or import at [calendar.google.com](https://calendar.google.com)). |
-| **Both** | Saves on the phone **and** shares the `.ics` for Google. |
+| **iPhone** | Writes into a calendar on the iPhone via EventKit. Pick iCloud, a Google account already added in **Settings → Calendar**, or any other writable calendar. |
+| **Share file** | Shares a `.ics` file. Open it in Google Calendar, Outlook or another calendar app (or import at [calendar.google.com](https://calendar.google.com)). |
+| **Both** | Saves on the phone **and** shares the `.ics` for another calendar. |
 
 No Google OAuth client is required  -  Google Calendar accepts the same ICS that Apple Calendar uses.
 
@@ -51,3 +52,5 @@ xcodebuild test -scheme SemesterSchedule -destination 'platform=iOS Simulator,na
 ```
 
 Paste goldens, a multi-school corpus, and `CalendarEventCreationTests` (blueprint + ICS RRULE) run before anything hits a real calendar.
+
+Debug builds accept the `-SampleSchedule` launch argument to open with made-up classes.

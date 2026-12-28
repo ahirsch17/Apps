@@ -57,13 +57,13 @@ final class ScheduleAuditTests: XCTestCase {
             days: [3],
             start: (11, 15),
             end: (12, 5),
-            notes: "Class\nCRN 11886\nWhitlock, Nora — instructor@example.edu",
+            notes: "Class\nCRN 20011\nWhitlock, Nora — instructor@example.edu",
             kind: "Class"
         )
         let notes = ScheduleNoteFormatting.calendarNotes(for: ev)
         XCTAssertEqual(notes.components(separatedBy: "Class").count - 1, 1)
         XCTAssertTrue(notes.contains("instructor@example.edu"))
-        XCTAssertTrue(notes.contains("11886"))
+        XCTAssertTrue(notes.contains("20011"))
     }
 
     func testPlanner_icsDescriptionIncludesInstructorEmail() {
@@ -71,9 +71,9 @@ final class ScheduleAuditTests: XCTestCase {
         Dosage Calculations | Nursing 301 Section 01 | Registered
         08/24/2026 -- 12/11/2026
         Tuesday
-        11:15 AM - 12:05 PM Type: Class Location: Campus Building: Artis Center Room: 310
+        11:15 AM - 12:05 PM Type: Class Location: Campus Building: Maple Center Room: 204
         Instructor: Whitlock, Nora (mailto:instructor@example.edu) (Primary)
-        CRN: 11886
+        CRN: 20011
         """
         let events = ScheduleTextParser.parse(paste, defaultSemesterEnd: nil)
         XCTAssertEqual(events.count, 1)
@@ -88,7 +88,7 @@ final class ScheduleAuditTests: XCTestCase {
         let ics = ICSCalendarExport.calendarString(from: plans, timeZone: Self.eastern)
         XCTAssertTrue(ics.contains("DESCRIPTION:"))
         XCTAssertTrue(ics.contains("instructor@example.edu"))
-        XCTAssertTrue(ics.contains("Artis Center") || ics.contains("LOCATION:"))
+        XCTAssertTrue(ics.contains("Maple Center") || ics.contains("LOCATION:"))
     }
 
     func testICS_foldsLongDescriptionAt75Octets() {

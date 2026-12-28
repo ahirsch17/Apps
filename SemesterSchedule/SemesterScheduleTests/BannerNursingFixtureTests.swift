@@ -22,10 +22,10 @@ W
 T
 F
 S
-   11:15 AM - 12:05PM Type: Class Location: Main Campus Building: Artis Center Room: 310
+   11:15 AM - 12:05PM Type: Class Location: Main Campus Building: Maple Center Room: 204
 Instructor: Whitlock, Nora (Primary) 
 Greene, Ellen
-CRN: 11886
+CRN: 20011
 Foundations of Nursing Practice | Nursing 345 Section 05 | Class Begin: 08/24/2026 | Class End: 12/11/2026
 Registered 
 08/24/2026 -- 12/11/2026   
@@ -47,13 +47,13 @@ W
 T
 F
 S
-   01:00 PM - 04:50PM Type: Class Location: Main Campus Building: Artis Center Room: 310
+   01:00 PM - 04:50PM Type: Class Location: Main Campus Building: Maple Center Room: 204
 Instructor: Parrish, Robin (Primary) 
 Dalton, Paige
 Ellison, Carol
 Hargrove, Denise
 Lane, Beth
-CRN: 11966
+CRN: 20014
 Health Assessment Throughout the Lifespan | Nursing 340 Section 05 | Class Begin: 08/24/2026 | Class End: 12/11/2026
 Registered 
 08/24/2026 -- 12/11/2026   
@@ -65,7 +65,7 @@ W
 T
 F
 S
-   09:00 AM - 11:00 AM Type: Lab Location:Main Campus Building: Center for the Sciences Room: M73
+   09:00 AM - 11:00 AM Type: Lab Location:Main Campus Building: Center for the Arts Room: B12
 08/24/2026 -- 12/11/2026   
 Monday
 S
@@ -75,12 +75,12 @@ W
 T
 F
 S
-   10:00 AM - 11:50AM Type: Class Location: Main Campus Building: Cook Hall Room: 107
+   10:00 AM - 11:50AM Type: Class Location: Main Campus Building: Birch Hall Room: 115
 Instructor: Marlowe, Quentin (Primary) 
 Frost, Helen
 Lindqvist, Tara
 Boyd, Jenny
-CRN: 11929
+CRN: 20013
 Pathophysiology | Nursing 321 Section 01 | Class Begin: 08/24/2026 | Class End: 12/11/2026
 Registered 
 08/24/2026 -- 12/11/2026   
@@ -92,9 +92,9 @@ W
 T
 F
 S
-   08:00 AM - 10:50AM Type: Class Location: Main Campus Building: Artis Center Room: 310
+   08:00 AM - 10:50AM Type: Class Location: Main Campus Building: Maple Center Room: 204
 Instructor: Merritt, Joan (Primary) 
-CRN: 11902
+CRN: 20012
 Pharmacology | Nursing 368 Section 01 | Class Begin: 08/24/2026 | Class End: 12/11/2026
 Registered 
 08/24/2026 -- 12/11/2026   
@@ -106,9 +106,9 @@ W
 T
 F
 S
-   11:15 AM - 12:05PM Type: Class Location: Main Campus Building: Artis Center Room: 310
+   11:15 AM - 12:05PM Type: Class Location: Main Campus Building: Maple Center Room: 204
 Instructor: Whitlock, Nora (Primary) 
-CRN: 12154.
+CRN: 20015.
 """#
 
     func testNursingBanner_meetingAndClassCounts() {
@@ -119,11 +119,11 @@ CRN: 12154.
 
     func testNursingBanner_firstBlock_dosageLeadOverridesClosingTitle() {
         let events = ScheduleTextParser.parse(Self.nursingBannerFixture, defaultSemesterEnd: nil)
-        let first = events.first { notes($0).contains("11886") && $0.weekdays == Set([WD.tue.rawValue]) }
+        let first = events.first { notes($0).contains("20011") && $0.weekdays == Set([WD.tue.rawValue]) }
         XCTAssertNotNil(first)
         XCTAssertTrue(
             first!.title.contains("Dosage"),
-            "Lead line before Registered must title the Tuesday 11:15 / CRN 11886 row; got: \(first!.title)"
+            "Lead line before Registered must title the Tuesday 11:15 / CRN 20011 row; got: \(first!.title)"
         )
         XCTAssertTrue(first!.title.contains("301"), first!.title)
         XCTAssertEqual(first!.startHour, 11)
@@ -134,7 +134,7 @@ CRN: 12154.
 
     func testNursingBanner_foundationsOfNursing_twoMeetingsSameCRN() {
         let events = ScheduleTextParser.parse(Self.nursingBannerFixture, defaultSemesterEnd: nil)
-        let rows = events.filter { notes($0).contains("11966") }
+        let rows = events.filter { notes($0).contains("20014") }
         XCTAssertEqual(rows.count, 2, "Foundations: Thursday lab + Monday lecture.")
         for r in rows {
             XCTAssertTrue(r.title.contains("Foundations of Nursing Practice"), r.title)
@@ -146,7 +146,7 @@ CRN: 12154.
 
     func testNursingBanner_healthAssessment_twoMeetingsSameCRN() {
         let events = ScheduleTextParser.parse(Self.nursingBannerFixture, defaultSemesterEnd: nil)
-        let rows = events.filter { notes($0).contains("11929") }
+        let rows = events.filter { notes($0).contains("20013") }
         XCTAssertEqual(rows.count, 2, "Health Assessment: Friday lab + Monday lecture.")
         XCTAssertEqual(
             Set(rows.map(\.title)),
@@ -159,7 +159,7 @@ CRN: 12154.
 
     func testNursingBanner_pathophysiology_singleMeeting() {
         let events = ScheduleTextParser.parse(Self.nursingBannerFixture, defaultSemesterEnd: nil)
-        let rows = events.filter { notes($0).contains("11902") }
+        let rows = events.filter { notes($0).contains("20012") }
         XCTAssertEqual(rows.count, 1)
         XCTAssertTrue(rows[0].title.contains("Pathophysiology"))
         XCTAssertTrue(rows[0].title.contains("321"), rows[0].title)
@@ -169,9 +169,9 @@ CRN: 12154.
         XCTAssertEqual(rows[0].endMinute, 50)
     }
 
-    func testNursingBanner_secondTuesdaySlot_crn12154_pharmacology() {
+    func testNursingBanner_secondTuesdaySlot_crn20015_pharmacology() {
         let events = ScheduleTextParser.parse(Self.nursingBannerFixture, defaultSemesterEnd: nil)
-        let last = events.filter { notes($0).contains("12154") }
+        let last = events.filter { notes($0).contains("20015") }
         XCTAssertEqual(last.count, 1, "Second Tuesday 11:15 block is its own CRN.")
         let row = last[0]
         XCTAssertEqual(row.weekdays, Set([WD.tue.rawValue]))
@@ -187,7 +187,7 @@ CRN: 12154.
         let events = ScheduleTextParser.parse(Self.nursingBannerFixture, defaultSemesterEnd: nil)
         let pathTitles = events.filter { $0.title.contains("Pathophysiology") }
         XCTAssertEqual(pathTitles.count, 1, "Single Pathophysiology row; title must not leak onto other CRNs.")
-        XCTAssertTrue(pathTitles.allSatisfy { notes($0).contains("11902") })
+        XCTAssertTrue(pathTitles.allSatisfy { notes($0).contains("20012") })
     }
 
     func testNursingBanner_structuredExport_matchesFixtureCRNs() throws {
@@ -197,19 +197,19 @@ CRN: 12154.
         XCTAssertEqual(export.parsingNotes?.enrollmentCount, 5)
         XCTAssertEqual(export.parsingNotes?.meetingPatternCount, 7)
         let byCRN = Dictionary(uniqueKeysWithValues: export.enrollments.map { ($0.crn, $0) })
-        XCTAssertTrue(byCRN["11886"]?.courseName.contains("Dosage") == true)
-        XCTAssertTrue(byCRN["11966"]?.courseName.contains("Foundations") == true)
-        XCTAssertTrue(byCRN["11929"]?.courseName.contains("Health Assessment") == true)
-        XCTAssertTrue(byCRN["11902"]?.courseName.contains("Pathophysiology") == true)
-        XCTAssertTrue(byCRN["12154"]?.courseName.contains("Pharmacology") == true)
-        XCTAssertEqual(byCRN["11966"]?.meetingPatterns.count, 2)
-        XCTAssertEqual(byCRN["11929"]?.meetingPatterns.count, 2)
-        XCTAssertEqual(byCRN["11902"]?.meetingPatterns.count, 1)
-        XCTAssertEqual(byCRN["12154"]?.meetingPatterns.count, 1)
-        let lab11966 = byCRN["11966"]?.meetingPatterns.first { $0.type == "Lab" }
-        XCTAssertEqual(lab11966?.location, nil)
-        XCTAssertEqual(lab11966?.building, nil)
-        XCTAssertEqual(lab11966?.room, nil)
+        XCTAssertTrue(byCRN["20011"]?.courseName.contains("Dosage") == true)
+        XCTAssertTrue(byCRN["20014"]?.courseName.contains("Foundations") == true)
+        XCTAssertTrue(byCRN["20013"]?.courseName.contains("Health Assessment") == true)
+        XCTAssertTrue(byCRN["20012"]?.courseName.contains("Pathophysiology") == true)
+        XCTAssertTrue(byCRN["20015"]?.courseName.contains("Pharmacology") == true)
+        XCTAssertEqual(byCRN["20014"]?.meetingPatterns.count, 2)
+        XCTAssertEqual(byCRN["20013"]?.meetingPatterns.count, 2)
+        XCTAssertEqual(byCRN["20012"]?.meetingPatterns.count, 1)
+        XCTAssertEqual(byCRN["20015"]?.meetingPatterns.count, 1)
+        let lab20014 = byCRN["20014"]?.meetingPatterns.first { $0.type == "Lab" }
+        XCTAssertEqual(lab20014?.location, nil)
+        XCTAssertEqual(lab20014?.building, nil)
+        XCTAssertEqual(lab20014?.room, nil)
         _ = try StructuredScheduleExportBuilder.jsonData(from: export, prettyPrinted: true)
     }
 

@@ -1,7 +1,7 @@
 import XCTest
 @testable import SemesterSchedule
 
-/// Golden test for a real student-portal copy-paste (Banner self-service layout).
+/// Golden test for a student-portal copy-paste (Banner self-service layout).
 /// Widget rows (`• S` … `• S`) are noise. Instructor `mailto:` wrappers are stripped,
 /// but the email itself is kept on the calendar notes.
 final class StudentPortalPasteGoldenTests: XCTestCase {
@@ -20,9 +20,9 @@ Tuesday
     •    T
     •    F
     •    S
-   11:15 AM - 12:05PM Type: Class Location: Radford Building: Artis Center Room: 310
+   11:15 AM - 12:05PM Type: Class Location: Lakeside Building: Maple Center Room: 204
 Instructor: Whitlock, Nora (mailto:instructor@example.edu) (Primary)
-CRN: 11886
+CRN: 20011
 Foundations of Nursing Practice | Nursing 345 Section 05 | Class Begin: 08/24/2026 | Class End: 12/11/2026
 Registered
 08/24/2026 -- 12/11/2026
@@ -44,13 +44,13 @@ Monday
     •    T
     •    F
     •    S
-   01:00 PM - 04:50PM Type: Class Location: Radford Building: Artis Center Room: 310
+   01:00 PM - 04:50PM Type: Class Location: Lakeside Building: Maple Center Room: 204
 Instructor: Parrish, Robin (Primary)
 Dalton, Paige
 Ellison, Carol (mailto:cellison@example.edu)
 Hargrove, Denise (mailto:dhargrove4@example.edu)
 Lane, Beth (mailto:blane@example.edu)
-CRN: 11966
+CRN: 20014
 Health Assessment Throughout the Lifespan | Nursing 340 Section 05 | Class Begin: 08/24/2026 | Class End: 12/11/2026
 Registered
 08/24/2026 -- 12/11/2026
@@ -62,7 +62,7 @@ Friday
     •    T
     •    F
     •    S
-   09:00 AM - 11:00 AM Type: Lab Location:Radford Building: Center for the Sciences Room: M73
+   09:00 AM - 11:00 AM Type: Lab Location:Lakeside Building: Center for the Arts Room: B12
 08/24/2026 -- 12/11/2026
 Monday
     •    S
@@ -72,12 +72,12 @@ Monday
     •    T
     •    F
     •    S
-   10:00 AM - 11:50AM Type: Class Location: Radford Building: Cook Hall Room: 107
+   10:00 AM - 11:50AM Type: Class Location: Lakeside Building: Birch Hall Room: 115
 Instructor: Marlowe, Quentin (mailto:qmarlowe@example.edu) (Primary)
 Frost, Helen (mailto:hfrost@example.edu)
 Lindqvist, Tara
 Boyd, Jenny (mailto:jlboyd@example.edu)
-CRN: 11929
+CRN: 20013
 Pathophysiology | Nursing 321 Section 01 | Class Begin: 08/24/2026 | Class End: 12/11/2026
 Registered
 08/24/2026 -- 12/11/2026
@@ -89,9 +89,9 @@ Tuesday
     •    T
     •    F
     •    S
-   08:00 AM - 10:50AM Type: Class Location: Radford Building: Artis Center Room: 310
+   08:00 AM - 10:50AM Type: Class Location: Lakeside Building: Maple Center Room: 204
 Instructor: Merritt, Joan (mailto:jmerritt@example.edu) (Primary)
-CRN: 11902
+CRN: 20012
 Pharmacology | Nursing 368 Section 01 | Class Begin: 08/24/2026 | Class End: 12/11/2026
 Registered
 08/24/2026 -- 12/11/2026
@@ -103,9 +103,9 @@ Tuesday
     •    T
     •    F
     •    S
-   01:00 PM - 03:50PM Type: Class Location: Radford Building: Artis Center Room: 310
+   01:00 PM - 03:50PM Type: Class Location: Lakeside Building: Maple Center Room: 204
 Instructor: Whitlock, Nora (mailto:instructor@example.edu) (Primary)
-CRN: 12154
+CRN: 20015
 """#
 
     func testPortalPaste_sevenMeetingsFiveCRNs() {
@@ -116,7 +116,7 @@ CRN: 12154
 
     func testPortalPaste_dosage_registeredOnSameHeaderLine() {
         let events = ScheduleTextParser.parse(Self.portalPaste, defaultSemesterEnd: nil)
-        let row = events.first { notes($0).contains("11886") }
+        let row = events.first { notes($0).contains("20011") }
         XCTAssertNotNil(row)
         XCTAssertTrue(row!.title.contains("Dosage Calculations"), row!.title)
         XCTAssertTrue(row!.title.contains("301"), row!.title)
@@ -126,8 +126,8 @@ CRN: 12154
         XCTAssertEqual(row!.endHour, 12)
         XCTAssertEqual(row!.endMinute, 5)
         XCTAssertEqual(row!.sessionKind, "Class")
-        XCTAssertTrue(row!.location.contains("Artis Center"), row!.location)
-        XCTAssertTrue(row!.location.contains("310"), row!.location)
+        XCTAssertTrue(row!.location.contains("Maple Center"), row!.location)
+        XCTAssertTrue(row!.location.contains("204"), row!.location)
         XCTAssertTrue(notes(row!).contains("Whitlock, Nora"))
         XCTAssertTrue(notes(row!).contains("instructor@example.edu"))
         XCTAssertFalse(notes(row!).localizedCaseInsensitiveContains("mailto"))
@@ -136,7 +136,7 @@ CRN: 12154
 
     func testPortalPaste_foundations_twoMeetingsSameCRN() {
         let events = ScheduleTextParser.parse(Self.portalPaste, defaultSemesterEnd: nil)
-        let rows = events.filter { notes($0).contains("11966") }
+        let rows = events.filter { notes($0).contains("20014") }
         XCTAssertEqual(rows.count, 2)
         XCTAssertTrue(rows.allSatisfy { $0.title.contains("Foundations of Nursing Practice") })
         XCTAssertTrue(rows.contains { $0.weekdays == Set([WD.thu.rawValue]) && $0.sessionKind == "Lab" && $0.startHour == 8 })
@@ -148,20 +148,20 @@ CRN: 12154
 
     func testPortalPaste_healthAssessment_labAndLecture() {
         let events = ScheduleTextParser.parse(Self.portalPaste, defaultSemesterEnd: nil)
-        let rows = events.filter { notes($0).contains("11929") }
+        let rows = events.filter { notes($0).contains("20013") }
         XCTAssertEqual(rows.count, 2)
         XCTAssertTrue(rows.contains {
-            $0.weekdays == Set([WD.fri.rawValue]) && $0.sessionKind == "Lab" && $0.location.contains("Center for the Sciences") && $0.location.contains("M73")
+            $0.weekdays == Set([WD.fri.rawValue]) && $0.sessionKind == "Lab" && $0.location.contains("Center for the Arts") && $0.location.contains("B12")
         })
         XCTAssertTrue(rows.contains {
-            $0.weekdays == Set([WD.mon.rawValue]) && $0.startHour == 10 && $0.endHour == 11 && $0.endMinute == 50 && $0.location.contains("Cook Hall")
+            $0.weekdays == Set([WD.mon.rawValue]) && $0.startHour == 10 && $0.endHour == 11 && $0.endMinute == 50 && $0.location.contains("Birch Hall")
         })
     }
 
     func testPortalPaste_pathophysiologyAndPharmacology_distinctTuesdayBlocks() {
         let events = ScheduleTextParser.parse(Self.portalPaste, defaultSemesterEnd: nil)
-        let patho = events.first { notes($0).contains("11902") }
-        let pharm = events.first { notes($0).contains("12154") }
+        let patho = events.first { notes($0).contains("20012") }
+        let pharm = events.first { notes($0).contains("20015") }
         XCTAssertEqual(patho?.weekdays, Set([WD.tue.rawValue]))
         XCTAssertEqual(patho?.startHour, 8)
         XCTAssertEqual(patho?.endHour, 10)
