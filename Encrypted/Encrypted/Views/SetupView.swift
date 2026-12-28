@@ -1,139 +1,42 @@
 import SwiftUI
 
-struct SetupView: View {
+/// One phone, passed around. Nobody types a name.
+struct PhoneSetupView: View {
     @EnvironmentObject private var store: GameStore
-    @State private var newName = ""
-    @FocusState private var typing: Bool
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 18) {
             HStack {
                 RoundIcon(symbol: "chevron.left", label: "Back") { store.screen = .home }
                 Spacer()
-                Text("Who's playing?").font(Theme.type(24)).foregroundStyle(Theme.paper)
-                Spacer()
-                RoundIcon(symbol: "shuffle", label: "Shuffle teams") { withAnimation(.spring) { Roster.shuffle(&store.players) } }
-                    .disabled(store.players.count < 2)
             }
-
-            HStack(spacing: 10) {
-                TextField("Name", text: $newName, prompt: Text("Add a name").foregroundStyle(Color(hex: 0x5D6B7C)))
-                    .font(Theme.type(19))
-                    .foregroundStyle(Theme.ink)
-                    .textInputAutocapitalization(.words)
-                    .autocorrectionDisabled()
-                    .focused($typing)
-                    .submitLabel(.next)
-                    .onSubmit(add)
-                    .padding(.horizontal, 14)
-                    .frame(height: 52)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(Theme.paper))
-                Button(action: add) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 20, weight: .black))
-                        .foregroundStyle(Theme.ink)
-                        .frame(width: 52, height: 52)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.lamp))
-                }
-                .accessibilityLabel("Add player")
-            }
-            .disabled(store.players.count >= Roster.maximum)
-            .opacity(store.players.count >= Roster.maximum ? 0.4 : 1)
-
-            ScrollView {
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(TeamColor.allCases, id: \.self) { folder($0) }
-                }
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .scrollBounceBehavior(.basedOnSize)
-
-            if !typing { TimerPicker() }
-            // Ready is ready, even with the keyboard still up.
-            if !typing || Roster.isReady(store.players) {
-                Button(Roster.isReady(store.players) ? "Start" : "Two on each team to start") { typing = false; store.start() }
-                    .buttonStyle(LampButton())
-                    .disabled(!Roster.isReady(store.players))
-            }
+            ReadyToDeal(title: "Pass this phone around", text: "Split into two teams. Each team picks a handler to give the clues.") { store.start() }
         }
+        .foregroundStyle(Theme.paper)
         .padding(20)
         .frame(maxWidth: 560)
     }
+}
 
-    private func folder(_ team: TeamColor) -> some View {
-        let members = store.players.filter { $0.team == team }
-        return VStack(alignment: .leading, spacing: 0) {
-            Text(team.name).font(Theme.type(19))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 14)
-            .frame(height: 38)
-            .background(UnevenRoundedRectangle(topLeadingRadius: 10, topTrailingRadius: 10).fill(team.color))
+/// The last stop before a board, with or without a TV.
+struct ReadyToDeal: View {
+    let title: String
+    let text: String
+    let deal: () -> Void
 
-            VStack(spacing: 8) {
-                ForEach(members) { row($0) }
-                if members.count < 2 {
-                    ForEach(members.count..<2, id: \.self) { _ in
-                        RoundedRectangle(cornerRadius: 4)
-                            .stroke(.white.opacity(0.45), style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
-                            .frame(height: 50)
-                            .accessibilityHidden(true)
-                    }
-                }
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text(title).font(Theme.type(38))
+                Text(text).font(Theme.type(20)).foregroundStyle(Theme.dim)
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, minHeight: 190, alignment: .top)
-            .background(UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10, topTrailingRadius: 10).fill(team.color))
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-    }
-
-    private func row(_ player: Player) -> some View {
-        Menu {
-            if !player.isEncoder {
-                Button("Give the clues", systemImage: "key.fill") { withAnimation { Roster.makeEncoder(player.id, in: &store.players) } }
-            }
-            Button("Move to \(player.team.opposite.name)", systemImage: "arrow.left.arrow.right") { move(player) }
-            Button("Remove", systemImage: "trash", role: .destructive) { remove(player) }
-        } label: {
-            HStack(spacing: 6) {
-                Text(player.name).font(Theme.type(17)).lineLimit(1).minimumScaleFactor(0.6)
-                Spacer(minLength: 2)
-                if player.isEncoder { Image(systemName: "key.fill").font(.system(size: 14)).foregroundStyle(player.team.color) }
-            }
-            .foregroundStyle(Theme.ink)
-            .padding(.horizontal, 10)
-            .frame(height: 50)
-            .background(RoundedRectangle(cornerRadius: 4).fill(Theme.paper))
-        }
-        .accessibilityLabel(player.name + (player.isEncoder ? ", gives the clues" : ""))
-    }
-
-    private func add() {
-        let name = String(newName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(14))
-        guard !name.isEmpty, store.players.count < Roster.maximum else { typing = false; return }
-        let green = store.players.filter { $0.team == .green }.count
-        let team: TeamColor = green <= store.players.count - green ? .green : .purple
-        withAnimation(.spring) {
-            store.players.append(Player(name: name, team: team, isEncoder: false))
-            Roster.fix(&store.players)
-        }
-        newName = ""
-        typing = store.players.count < Roster.maximum
-    }
-
-    private func move(_ player: Player) {
-        guard let index = store.players.firstIndex(where: { $0.id == player.id }) else { return }
-        withAnimation(.spring) {
-            store.players[index].team = player.team.opposite
-            store.players[index].isEncoder = false
-            Roster.fix(&store.players)
-        }
-    }
-
-    private func remove(_ player: Player) {
-        withAnimation(.spring) {
-            store.players.removeAll { $0.id == player.id }
-            Roster.fix(&store.players)
-        }
+        .scrollBounceBehavior(.basedOnSize)
+        Text("Time for each turn").font(Theme.type(18)).frame(maxWidth: .infinity, alignment: .leading)
+        TimerPicker()
+        Button("Deal the board", action: deal).buttonStyle(LampButton())
     }
 }
 

@@ -5,7 +5,7 @@ final class GameStore: ObservableObject {
     /// One game, drawn by both the phone and the TV.
     static let shared = GameStore()
 
-    enum Screen { case home, setup, tvSetup, game }
+    enum Screen { case home, phoneSetup, tvSetup, teams, game }
 
     @Published var screen: Screen = .home
     @Published var players: [Player] { didSet { save(players, "players") } }
@@ -36,14 +36,14 @@ final class GameStore: ObservableObject {
 
     func start() {
         flash = nil
-        game = GameLogic.newGame(players: players, turnSeconds: turnSeconds, usedWords: &usedWords)
+        game = GameLogic.newGame(turnSeconds: turnSeconds, usedWords: &usedWords)
         screen = .game
     }
 
-    /// No names and no passing: straight to a dealt board.
+    /// No passing: straight to a dealt board.
     func startOnTV() {
         flash = nil
-        var next = GameLogic.newGame(players: [], turnSeconds: turnSeconds, usedWords: &usedWords)
+        var next = GameLogic.newGame(turnSeconds: turnSeconds, usedWords: &usedWords)
         next.onTV = true
         next.open()
         game = next

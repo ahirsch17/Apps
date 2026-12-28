@@ -12,15 +12,7 @@ struct TVSetupView: View {
                 Spacer()
             }
             if tv.showing {
-                VStack(alignment: .leading, spacing: 18) {
-                    Text("The TV is ready").font(Theme.type(38))
-                    Text("Both handlers sit together with this phone. Keep it away from everyone else.").font(Theme.type(20)).foregroundStyle(Theme.dim)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Spacer()
-                Text("Time for each turn").font(Theme.type(18)).frame(maxWidth: .infinity, alignment: .leading)
-                TimerPicker()
-                Button("Deal the board") { store.startOnTV() }.buttonStyle(LampButton())
+                ReadyToDeal(title: "The TV is ready", text: "Each team picks a handler to give the clues. The two handlers share this phone and keep it hidden.") { store.startOnTV() }
             } else {
                 ScrollView { ConnectSteps(title: "Put the board on your TV") }.scrollBounceBehavior(.basedOnSize)
             }

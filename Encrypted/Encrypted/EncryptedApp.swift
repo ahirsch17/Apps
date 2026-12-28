@@ -13,7 +13,8 @@ struct EncryptedApp: App {
                 Theme.night.ignoresSafeArea()
                 switch store.screen {
                 case .home: HomeView().transition(.opacity)
-                case .setup: SetupView().transition(.move(edge: .trailing))
+                case .phoneSetup: PhoneSetupView().transition(.move(edge: .trailing))
+                case .teams: TeamsView().transition(.move(edge: .trailing))
                 case .tvSetup: TVSetupView().transition(.move(edge: .trailing))
                 case .game:
                     if store.game?.onTV == true { TVKeyView().transition(.opacity) } else { GameView().transition(.opacity) }

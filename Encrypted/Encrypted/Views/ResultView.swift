@@ -35,10 +35,7 @@ struct ResultView: View {
 
             VStack(spacing: 12) {
                 Button("Play again") { store.start() }.buttonStyle(LampButton())
-                HStack(spacing: 10) {
-                    Button("Change teams") { store.screen = .setup }.buttonStyle(LampButton.dark)
-                    Button("Home") { store.screen = .home }.buttonStyle(LampButton.dark)
-                }
+                Button("Home") { store.screen = .home }.buttonStyle(LampButton.dark)
             }
             .padding(.horizontal, 20)
         }

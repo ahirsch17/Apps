@@ -4,7 +4,7 @@ enum GameLogic {
     static let boardSize = 25
 
     /// Nine cards for the team that starts, eight for the other, seven civilians and one mole.
-    static func newGame(players: [Player], turnSeconds: Int?, usedWords: inout Set<String>, first: TeamColor? = nil) -> GameState {
+    static func newGame(turnSeconds: Int?, usedWords: inout Set<String>, first: TeamColor? = nil) -> GameState {
         var pool = WordBank.words.filter { !usedWords.contains($0) }
         if pool.count < boardSize {
             usedWords = []
@@ -20,7 +20,7 @@ enum GameLogic {
             + [.mole]).shuffled()
 
         let cards = zip(words, types).enumerated().map { GameCard(id: $0.offset, word: $0.element.0, type: $0.element.1) }
-        return GameState(players: players, cards: cards, turn: first, turnSeconds: turnSeconds)
+        return GameState(cards: cards, turn: first, turnSeconds: turnSeconds)
     }
 
     /// nil when the clue is allowed, otherwise a short reason.
@@ -112,35 +112,20 @@ extension GameState {
     }
 }
 
-/// Team changes on the setup screen, keeping exactly one encoder per team.
+/// The random team picker.
 enum Roster {
-    static let maximum = 8
+    static let maximum = 12
 
-    static func fix(_ players: inout [Player]) {
-        for team in TeamColor.allCases {
-            let members = players.indices.filter { players[$0].team == team }
-            let encoder = members.first { players[$0].isEncoder } ?? members.first
-            for index in members { players[index].isEncoder = index == encoder }
-        }
+    static func add(_ name: String, to players: inout [Player]) {
+        guard players.count < maximum else { return }
+        let green = players.filter { $0.team == .green }.count
+        players.append(Player(name: name, team: green <= players.count - green ? .green : .purple))
     }
 
-    static func makeEncoder(_ id: Player.ID, in players: inout [Player]) {
-        guard let team = players.first(where: { $0.id == id })?.team else { return }
-        for index in players.indices where players[index].team == team {
-            players[index].isEncoder = players[index].id == id
-        }
-    }
-
+    /// Even teams. With an odd number, chance decides who gets the extra person.
     static func shuffle(_ players: inout [Player]) {
         players.shuffle()
-        for index in players.indices {
-            players[index].team = index % 2 == 0 ? .green : .purple
-            players[index].isEncoder = false
-        }
-        fix(&players)
-    }
-
-    static func isReady(_ players: [Player]) -> Bool {
-        TeamColor.allCases.allSatisfy { team in players.filter { $0.team == team }.count >= 2 }
+        let first = TeamColor.allCases.randomElement()!
+        for index in players.indices { players[index].team = index % 2 == 0 ? first : first.opposite }
     }
 }

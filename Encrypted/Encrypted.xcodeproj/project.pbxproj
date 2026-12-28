@@ -33,6 +33,7 @@
 		D646E3424F099A102BB5CE13 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E21D952C66CF4BA1C5043277 /* HomeView.swift */; };
 		DE085A2580B419CC5BF0D762 /* GameModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C468D801EF5FF91EB284C861 /* GameModels.swift */; };
 		F276777C324D2534803EACC1 /* GameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FA08AFB27368AECF5ADB50C /* GameTests.swift */; };
+		FB02737755DFA939AD1495E8 /* TeamsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45D42DCB865AF53ED745BA1A /* TeamsView.swift */; };
 		FB8315196E5E60762103528E /* TVView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91DF41F7FEDF31E3C2BB7C34 /* TVView.swift */; };
 		FC8D5D15D0E2E479F8786A60 /* GameLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = E53BD82F576CCDAAE63C9EF8 /* GameLogic.swift */; };
 /* End PBXBuildFile section */
@@ -65,6 +66,7 @@
 		38D39BCBC7E9C7CDA269652A /* mole.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = mole.wav; sourceTree = "<group>"; };
 		3C5CC66792ADD538FEB88038 /* Encrypted.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Encrypted.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3C6FDAF88F1DA1217C10353F /* EncryptedApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncryptedApp.swift; sourceTree = "<group>"; };
+		45D42DCB865AF53ED745BA1A /* TeamsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamsView.swift; sourceTree = "<group>"; };
 		4B1029FEC569D89748C81487 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		51D7B8DF47F3FC7FA0885C97 /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameView.swift; sourceTree = "<group>"; };
 		5256B1FB8F1C9FBF193DCCCD /* TVLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVLink.swift; sourceTree = "<group>"; };
@@ -140,6 +142,7 @@
 				04858F67957179EC2621F7FC /* PassView.swift */,
 				6B39D3205511C3F1322E443A /* ResultView.swift */,
 				7FA04AC459A0D513595681AB /* SetupView.swift */,
+				45D42DCB865AF53ED745BA1A /* TeamsView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -340,6 +343,7 @@
 				3A90F980D61CF2CDD3F753E3 /* TVKeyView.swift in Sources */,
 				4C8C43EFC88E3FCC18B5C4DF /* TVLink.swift in Sources */,
 				FB8315196E5E60762103528E /* TVView.swift in Sources */,
+				FB02737755DFA939AD1495E8 /* TeamsView.swift in Sources */,
 				20B09816BF40DBCBCB30A0D3 /* Theme.swift in Sources */,
 				784FB224E1344836A0CFAC15 /* WordBank.swift in Sources */,
 			);

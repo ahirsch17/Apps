@@ -7,7 +7,7 @@ struct PassView: View {
 
     var body: some View {
         let toEncoder = game.phase == .passToEncoder
-        let encoder = game.encoder(game.turn)?.name ?? "\(game.turn.name) handler"
+        let receiver = toEncoder ? "\(game.turn.name)'s handler" : "\(game.turn.name) team"
         VStack(spacing: 22) {
             Spacer()
             Image("\(game.turn.rawValue)\(toEncoder ? 4 : 0)")
@@ -17,7 +17,7 @@ struct PassView: View {
                 .accessibilityHidden(true)
             VStack(spacing: 6) {
                 Text("Pass to").font(Theme.type(22)).foregroundStyle(.white)
-                Text(toEncoder ? encoder : names)
+                Text(receiver)
                     .font(Theme.type(44))
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
@@ -28,17 +28,12 @@ struct PassView: View {
                 Text("Everyone else, look away").font(Theme.type(17)).foregroundStyle(.white)
             }
             Spacer()
-            Button(toEncoder ? "I'm \(encoder)" : "Ready") { store.openPhone() }
+            Button(toEncoder ? "I'm \(receiver)" : "Ready") { store.openPhone() }
                 .buttonStyle(LampButton.paper)
         }
         .padding(28)
         .frame(maxWidth: 480)
         .frame(maxWidth: .infinity)
         .background(game.turn.color.ignoresSafeArea())
-    }
-
-    private var names: String {
-        let names = game.guessers(game.turn).map(\.name)
-        return names.isEmpty ? "\(game.turn.name) team" : names.formatted(.list(type: .and))
     }
 }

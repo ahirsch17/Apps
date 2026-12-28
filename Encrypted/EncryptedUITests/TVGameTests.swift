@@ -127,7 +127,7 @@ final class TVGameTests: XCTestCase {
         sleep(2)
     }
 
-    /// Without a TV: names, then the phone goes from encoder to team and back.
+    /// Without a TV: straight to a board, then the phone goes from encoder to team and back.
     func testATurnOnOnePhone() {
         app.launch()
         photo("p1-home")
@@ -137,17 +137,13 @@ final class TVGameTests: XCTestCase {
         app.swipeUp(); sleep(1); photo("p3-help")
         app.buttons["Got it"].tap()
         app.buttons["Play on this phone"].tap()
-        let name = app.textFields.firstMatch
-        XCTAssertTrue(name.waitForExistence(timeout: 5))
-        if !app.buttons["Start"].exists {
-            name.tap()
-            for person in ["Alexis", "Tyler", "Maya", "Sam"] { name.typeText(person + "\n") }
-        }
-        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 5))
-        photo("p4-setup")
-        app.buttons["Start"].tap()
+        XCTAssertTrue(app.buttons["Deal the board"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields.count, 0, "nobody types a name to play")
+        sleep(1); photo("p4-setup")
+        app.buttons["Deal the board"].tap()
         let me = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "I'm ")).firstMatch
         XCTAssertTrue(me.waitForExistence(timeout: 5))
+        XCTAssertTrue(["I'm Green's handler", "I'm Purple's handler"].contains(me.label))
         sleep(1); photo("p5-pass")
         me.tap()
         XCTAssertTrue(cards("mole").waitForExistence(timeout: 5))
@@ -167,5 +163,25 @@ final class TVGameTests: XCTestCase {
         usleep(500_000); photo("p8-flash")
         XCTAssertTrue(app.buttons["Play again"].waitForExistence(timeout: 8))
         sleep(1); photo("p9-result")
+    }
+
+    func testRandomTeams() {
+        app.launch()
+        app.buttons["Random teams"].tap()
+        let name = app.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        let left = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove '"))
+        while left.count > 0 { left.firstMatch.tap() }
+        XCTAssertFalse(app.buttons["Shuffle"].isEnabled)
+        name.tap()
+        for person in ["Mom", "Dad", "Alexis", "Tyler", "Grandma"] { name.typeText(person + "\n") }
+        photo("p10-typing")
+        app.buttons["Shuffle"].tap()
+        sleep(1); photo("p11-teams")
+        XCTAssertEqual(left.count, 5)
+        app.buttons["Remove Dad"].tap()
+        XCTAssertFalse(app.staticTexts["Dad"].exists)
+        app.buttons["Back"].tap()
+        XCTAssertTrue(app.buttons["Play on TV"].waitForExistence(timeout: 5))
     }
 }

@@ -13,12 +13,11 @@ enum CardType: String, Codable, Hashable {
     init(team: TeamColor) { self = team == .green ? .green : .purple }
 }
 
+/// Someone in the random team picker. The game itself never needs to know who is playing.
 struct Player: Identifiable, Codable, Hashable {
     var id = UUID()
     var name: String
     var team: TeamColor
-    /// The encoder sees the secret board and gives the clues. One per team.
-    var isEncoder: Bool
 }
 
 struct GameCard: Identifiable, Codable, Hashable {
@@ -45,7 +44,6 @@ struct GameState: Codable, Equatable {
         case mole
     }
 
-    var players: [Player]
     var cards: [GameCard]
     var turn: TeamColor
     var phase: Phase = .passToEncoder
@@ -71,13 +69,5 @@ struct GameState: Codable, Equatable {
 
     func left(_ team: TeamColor) -> Int {
         cards.filter { $0.type == CardType(team: team) && !$0.revealed }.count
-    }
-
-    func encoder(_ team: TeamColor) -> Player? {
-        players.first { $0.team == team && $0.isEncoder }
-    }
-
-    func guessers(_ team: TeamColor) -> [Player] {
-        players.filter { $0.team == team && !$0.isEncoder }
     }
 }

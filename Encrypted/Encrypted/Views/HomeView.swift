@@ -11,8 +11,12 @@ struct HomeView: View {
             Spacer()
             if store.canContinue { Button("Continue") { store.screen = .game }.buttonStyle(LampButton.paper) }
             Button("Play on TV") { store.screen = .tvSetup }.buttonStyle(LampButton())
-            Button("Play on this phone") { store.screen = .setup }.buttonStyle(LampButton.dark)
-            Button("How to play") { showHelp = true }.font(Theme.type(19)).foregroundStyle(Theme.paper).frame(minHeight: 44)
+            Button("Play on this phone") { store.screen = .phoneSetup }.buttonStyle(LampButton.dark)
+            HStack {
+                Button("Random teams") { store.screen = .teams }.frame(maxWidth: .infinity, minHeight: 44)
+                Button("How to play") { showHelp = true }.frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .font(Theme.type(19)).foregroundStyle(Theme.paper)
         }
         .padding(24)
         .frame(maxWidth: 480)

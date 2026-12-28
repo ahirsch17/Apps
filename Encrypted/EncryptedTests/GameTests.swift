@@ -3,14 +3,9 @@ import XCTest
 @testable import Encrypted
 
 final class GameTests: XCTestCase {
-    private let players = [
-        Player(name: "Ana", team: .green, isEncoder: true), Player(name: "Ben", team: .green, isEncoder: false),
-        Player(name: "Cy", team: .purple, isEncoder: true), Player(name: "Di", team: .purple, isEncoder: false),
-    ]
-
     private func game(_ first: TeamColor = .green, seconds: Int? = nil) -> GameState {
         var used: Set<String> = []
-        return GameLogic.newGame(players: players, turnSeconds: seconds, usedWords: &used, first: first)
+        return GameLogic.newGame(turnSeconds: seconds, usedWords: &used, first: first)
     }
 
     private func guessing(_ number: Int = 2, first: TeamColor = .green) -> GameState {
@@ -103,22 +98,26 @@ final class GameTests: XCTestCase {
         XCTAssertNil(GameLogic.problem(with: "fishing", board: board), "opened words are fair game")
     }
 
-    func testRosterAlwaysHasOneEncoderEach() {
-        var people = players
-        people[0].team = .purple
-        Roster.fix(&people)
-        for team in TeamColor.allCases { XCTAssertEqual(people.filter { $0.team == team && $0.isEncoder }.count, 1) }
-        XCTAssertFalse(Roster.isReady(people))
-        Roster.shuffle(&people)
-        XCTAssertTrue(Roster.isReady(people))
-        for team in TeamColor.allCases { XCTAssertEqual(people.filter { $0.team == team && $0.isEncoder }.count, 1) }
+    func testRandomTeamsAreEven() {
+        for count in 2...Roster.maximum {
+            var people: [Player] = []
+            for number in 0..<count { Roster.add("P\(number)", to: &people) }
+            for _ in 0..<20 {
+                Roster.shuffle(&people)
+                let green = people.filter { $0.team == .green }.count
+                XCTAssertLessThanOrEqual(abs(green - (count - green)), 1)
+                XCTAssertEqual(Set(people.map(\.name)).count, count)
+            }
+        }
+        var full = (0..<Roster.maximum).map { Player(name: "\($0)", team: .green) }
+        Roster.add("One more", to: &full)
+        XCTAssertEqual(full.count, Roster.maximum)
     }
 
     @MainActor func testAGameSurvivesClosingTheAppWithoutShowingTheSecretBoard() {
         let defaults = UserDefaults(suiteName: "encrypted.tests")!
         defaults.removePersistentDomain(forName: "encrypted.tests")
         let store = GameStore(defaults: defaults)
-        store.players = players
         store.start()
         store.openPhone()
         let again = GameStore(defaults: defaults)
@@ -132,7 +131,6 @@ final class GameTests: XCTestCase {
         let defaults = UserDefaults(suiteName: "encrypted.play")!
         defaults.removePersistentDomain(forName: "encrypted.play")
         var store = GameStore(defaults: defaults)
-        store.players = players
         var endings = Set<String>()
         for round in 0..<300 {
             store.turnSeconds = round % 3 == 0 ? 60 : nil
@@ -171,15 +169,12 @@ final class GameTests: XCTestCase {
             endings.insert("\(end.ending!)")
         }
         XCTAssertEqual(endings.count, 2)
-        store.players = Array(players.prefix(3))
-        XCTAssertFalse(Roster.isReady(store.players))
     }
 
     @MainActor func testATurnThatRanOutWhileTheAppWasClosedPasses() {
         let defaults = UserDefaults(suiteName: "encrypted.timer")!
         defaults.removePersistentDomain(forName: "encrypted.timer")
         let store = GameStore(defaults: defaults)
-        store.players = players
         store.turnSeconds = 0
         store.start(); store.openPhone(); store.give("orbit", 2); store.openPhone()
         let team = store.game?.turn
@@ -279,7 +274,7 @@ final class GameTests: XCTestCase {
         var starts = Set<TeamColor>()
         for _ in 0..<200 {
             var used: Set<String> = []
-            let state = GameLogic.newGame(players: players, turnSeconds: nil, usedWords: &used)
+            let state = GameLogic.newGame(turnSeconds: nil, usedWords: &used)
             XCTAssertEqual(state.left(state.turn), 9, "whoever starts has one more to find")
             XCTAssertEqual(state.left(state.turn.opposite), 8)
             starts.insert(state.turn)
