@@ -143,7 +143,11 @@ private struct TVReveal: View {
         ZStack {
             Color.black.opacity(mole && turned ? 1 : 0.72)
             if mole, turned {
-                Image(face).resizable().scaledToFit().frame(height: 100 * u).transition(.opacity)
+                Image(face).resizable().scaledToFit().frame(height: 100 * u)
+                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.2),
+                                                 .init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
+                                         startPoint: .leading, endPoint: .trailing))
+                    .transition(.opacity)
                 Text("The mole").font(Theme.fixed(20 * u)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                     .padding(6 * u)
