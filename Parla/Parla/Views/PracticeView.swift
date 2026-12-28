@@ -107,9 +107,9 @@ struct PracticeHomeView: View {
                 Text("Off the map")
                     .font(Parla.display(32))
                     .foregroundStyle(.white)
-                Text(settings.hasAPIKey
+                Text(settings.canUseAI
                      ? "Every chapter in \(settings.language.displayName) is done. Open Talk from the menu when you want \(settings.character.name) to talk freely."
-                     : "Every chapter in \(settings.language.displayName) is done. Set up Free talk in Settings to keep talking with \(settings.character.name), or start a new language and a new town from the menu.")
+                     : "Every chapter in \(settings.language.displayName) is done. Review old conversations, start a new language from the menu, or set up optional AI conversations in Settings.")
                     .font(Parla.ui(16))
                     .foregroundStyle(.white.opacity(0.9))
                     .lineSpacing(3)
@@ -272,23 +272,7 @@ private struct PracticeSessionView: View {
     /// English for the reply. Coaches can offer two answers ("X, or Y") or open with a yes or no, so each part is matched on its words.
     private var replyEnglishOptions: [String] {
         guard let beat = sceneBeat else { return [] }
-        if !beat.coachEnglish.isEmpty {
-            return SpeechGrade.coachOptions(beat.coachEnglish)
-        }
-        if let exact = topic.phrases.first(where: { $0.line == beat.coach }) { return [exact.english] }
-        let key = { (text: String) in SpeechGrade.words(text, language: lang).joined(separator: " ") }
-        let phrases = topic.phrases.map { (key($0.line), $0.english) }
-        let found: [String] = SpeechGrade.coachOptions(beat.coach).compactMap { option in
-            let words = SpeechGrade.words(option, language: lang)
-            let full = words.joined(separator: " ")
-            let rest = words.dropFirst().joined(separator: " ")
-            return phrases.first { $0.0 == full || (!rest.isEmpty && $0.0 == rest) }?.1
-        }
-        if !found.isEmpty { return found }
-        if lang == .spanish, let mapped = SpanishAP.coachEnglish[beat.id] {
-            return SpeechGrade.coachOptions(mapped)
-        }
-        return []
+        return topic.replyEnglish(for: beat, language: lang)
     }
 
     /// One English prompt on screen. Extra accepted answers stay off-screen until they miss.
@@ -377,7 +361,9 @@ private struct PracticeSessionView: View {
 
     private var stageLine: ConversationStage.Line? {
         if beatMoment != nil { return nil }
-        if listening {
+        // The question stays up until you start answering it.
+        let waitingToAnswer = phase == .scene && attempt.isEmpty && stageSpeaker == .guide && !stageText.isEmpty
+        if listening && !waitingToAnswer {
             return .init(speaker: .you, label: "You", text: attempt.isEmpty ? "…" : attempt)
         }
         guard !stageText.isEmpty else { return nil }
@@ -510,6 +496,9 @@ private struct PracticeSessionView: View {
         .task {
             isReplay = settings.passedScenes.contains(topic.id)
             scenes.configure(chapter: chapter)
+            #if DEBUG
+            debugPhase()
+            #endif
         }
         .sheet(isPresented: $showCloudSetup) {
             CloudSpeechSetupSheet(
@@ -932,9 +921,9 @@ private struct PracticeSessionView: View {
         case .full:
             return "Listen, then answer."
         case .hearFirst:
-            return "No English under her line. Answer from what you hear."
+            return "Now without the translation. Listen and answer."
         case .independent:
-            return "No English script. Hear her, then answer."
+            return "No English this time. Listen, then answer."
         }
     }
 
@@ -1155,8 +1144,8 @@ private struct PracticeSessionView: View {
                 Text(modelSummary)
                     .font(Parla.ui(15))
                     .foregroundStyle(.white)
-            } else if settings.hasAPIKey && turns.contains(where: { !$0.ok }) {
-                Button(reviewing ? "Listening…" : "Ask \(settings.character.name)") {
+            } else if settings.canUseAI && turns.contains(where: { !$0.ok }) {
+                Button(reviewing ? "Thinking…" : "Get an AI tip") {
                     Task { await askModel() }
                 }
                 .buttonStyle(PrimaryButton(filled: false, tint: .white))
@@ -1338,6 +1327,32 @@ private struct PracticeSessionView: View {
     }
 
     // MARK: Flow
+
+    #if DEBUG
+    /// Jumps to one lesson phase for screenshots.
+    private func debugPhase() {
+        guard let wanted = DebugLaunch.phase else { return }
+        started = true
+        switch wanted {
+        case "cards":
+            startCards()
+        case "scene":
+            startScene()
+            if beatMoment != nil { beginBeatDialogue() }
+        case "result":
+            sceneBeats = topic.beats
+            turns = []
+            for index in sceneBeats.indices {
+                beatIndex = index
+                let line = SpeechGrade.coachOptions(replyLine).first ?? replyLine
+                recordTurn(line, ok: true, note: "")
+            }
+            phase = .lockIn
+            finishScene()
+        default: break
+        }
+    }
+    #endif
 
     /// The mic is only needed once the flashcards start, so study never asks for it.
     private func startCards() {
@@ -1735,8 +1750,8 @@ private struct PracticeSessionView: View {
             feedback = offStory
                 ? "Answer the question, don't repeat it."
                 : replyEnglish.isEmpty
-                ? "Close. Try again in \(lang.displayName)."
-                : "Close. Try again: say “\(replyEnglish)” in \(lang.displayName)."
+                ? "Not quite. Try again in \(lang.displayName)."
+                : "Not quite. Try again: say “\(replyEnglish)” in \(lang.displayName)."
             schedule(0.4) { listen() }
         } else {
             recordTurn(text, ok: false, note: "")
@@ -1977,6 +1992,13 @@ private struct PracticeSessionView: View {
 
     private func listen() {
         guard !listening else { return }
+        #if DEBUG
+        if DebugLaunch.phase != nil {
+            listening = true
+            listenError = nil
+            return
+        }
+        #endif
         let id = loop
         guard speech.isAuthorized else {
             // Re-check, so turning the mic on in Settings and coming back works without leaving the lesson.
@@ -2080,7 +2102,7 @@ private struct PracticeSessionView: View {
                 modelSummary = parsed.summary
                 settings.rememberCoach(parsed.summary)
             } else {
-                reviewError = "\(tutor) answered, but not in a shape I could show."
+                reviewError = "That tip didn't come through. Please try again."
             }
         } catch {
             reviewError = error.localizedDescription

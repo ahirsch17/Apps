@@ -1,6 +1,6 @@
 import Foundation
 
-/// Advanced lessons for Tagalog, the same 39 lessons the Spanish AP path has, written in Tagalog.
+/// Advanced lessons for Tagalog, the same 39 advanced lessons as Spanish, written in Tagalog.
 /// Each lesson is one area: fam, gram, lang, art, sci, cont, glob or skill. The area decides its unit and stage.
 enum TagalogAdvanced {
     static let topics: [PathTopic] = [

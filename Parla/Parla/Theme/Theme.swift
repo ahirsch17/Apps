@@ -67,8 +67,6 @@ enum Parla {
     static let rounded = ui(16)
 }
 
-/// Temporary bridge while call sites migrate.
-typealias SF = Parla
 
 // MARK: - Buttons
 

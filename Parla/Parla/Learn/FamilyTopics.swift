@@ -1,6 +1,6 @@
 import Foundation
 
-/// "Meet the family": what you need to get through a first visit to your partner's family.
+/// "Meet the family": what you need to get through a first visit to a friend's family.
 /// Seven short lessons, then a dinner where anyone can ask anything they covered.
 ///
 /// The outline (who asks what, and which line answers it) is shared. Each language only supplies its own wording,
@@ -90,8 +90,8 @@ enum FamilyTopics {
 
     private static let english: [String: String] = [
         "meet": "Nice to meet you all", "thanks": "Thank you for having me", "gift": "This is for you", "home": "Your home is lovely",
-        "together": "We're together", "name": "What's your name?", "call": "What should I call you?", "sibs": "I have a brother and a sister",
-        "met": "We met through friends", "years": "We've been together two years", "happy": "We're very happy", "learning": "I'm learning so I can talk with you",
+        "together": "Yes, we're friends", "name": "What's your name?", "call": "What should I call you?", "sibs": "I have a brother and a sister",
+        "met": "We met through friends", "years": "For two years", "happy": "We get along really well", "learning": "I'm learning so I can talk with you",
         "good": "It's delicious", "more": "A little more, please", "full": "I'm full, thank you", "cheers": "Cheers!", "nomeat": "I don't eat meat",
         "help": "Can I help?", "where": "Where does this go?", "dishes": "I'll wash the dishes", "bath": "Where's the bathroom?",
         "lost": "Sorry, I didn't understand", "again": "Can you say that again?", "slow": "Slower, please", "still": "I'm still learning", "mean": "What does that mean?",
@@ -99,7 +99,7 @@ enum FamilyTopics {
     ]
 
     private static let outline: [Lesson] = [
-        Lesson(key: "door", title: "At the door", emoji: "🚪", situation: "Your partner's family opens the door",
+        Lesson(key: "door", title: "At the door", emoji: "🚪", situation: "A friend's family opens the door",
                scene: "scene_family_door", lines: ["meet", "thanks", "gift", "home"], asks: [
                 Ask(key: "in", english: "Come in, come in!", who: .carmen, answers: ["thanks", "meet"]),
                 Ask(key: "glad", english: "We finally get to meet you!", who: .pilar, answers: ["meet"], confirms: true),
@@ -113,11 +113,11 @@ enum FamilyTopics {
                 Ask(key: "granny", english: "This is Grandma.", who: .lucia, answers: ["call", "meet"]),
                 Ask(key: "sibs", english: "Do you have brothers or sisters?", who: .pilar, answers: ["sibs"])
                ]),
-        Lesson(key: "two", title: "The two of you", emoji: "❤️", situation: "They ask how you met",
+        Lesson(key: "two", title: "Good friends", emoji: "🤝", situation: "They ask how you know each other",
                scene: "scene_family_room", lines: ["met", "years", "happy", "learning"], asks: [
                 Ask(key: "how", english: "How did you two meet?", who: .carmen, answers: ["met"]),
-                Ask(key: "long", english: "How long have you been together?", who: .mateo, answers: ["years"]),
-                Ask(key: "content", english: "Are you two happy?", who: .pilar, answers: ["happy"]),
+                Ask(key: "long", english: "How long have you known each other?", who: .mateo, answers: ["years"]),
+                Ask(key: "content", english: "Do you two get along?", who: .pilar, answers: ["happy"]),
                 Ask(key: "speak", english: "You speak our language!", who: .paco, answers: ["learning", "still"])
                ]),
         Lesson(key: "table", title: "At the table", emoji: "🍽️", situation: "Dinner is served, and there is a lot of it",

@@ -21,9 +21,9 @@ enum ConversationLevel: String, CaseIterable, Identifiable, Codable {
     }
     var guidance: String {
         switch self {
-        case .warmup: return "Very simple questions, 1, 5 word answers, present only. Celebrate tries."
+        case .warmup: return "Very simple questions, 1 to 5 word answers, present only. Celebrate tries."
         case .beginner: return "Everyday questions, mostly present. Help with because/but/also."
-        case .intermediate: return "Past/present/future. 2, 4 sentence answers. Follow-ups."
+        case .intermediate: return "Past/present/future. 2 to 4 sentence answers. Follow-ups."
         case .advanced: return "Natural conversation, idioms, hypotheticals."
         }
     }
@@ -34,7 +34,7 @@ enum ConversationTopic: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .freeform: return "Whatever"
+        case .freeform: return "Anything"
         case .dailyLife: return "Daily life"
         case .food: return "Food"
         case .travel: return "Travel"

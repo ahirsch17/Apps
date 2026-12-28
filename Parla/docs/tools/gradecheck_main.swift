@@ -70,14 +70,14 @@ for (language, transcript, line) in [
     }
 }
 // The learner's name is in Latin letters, but a recognizer writes it in its own script. It must still credit.
-SpeakPath.playerName = "Alex"
+SpeakPath.playerName = "Maya"
 SpeakPath.playerHometown = "Boston"
 for (language, transcript, line, want) in [
-    (Language.russian, "Меня зовут Алекс", "Меня зовут Alex", true),
-    (.korean, "제 이름은 알렉스예요", "제 이름은 Alex이에요", true),
-    (.mandarin, "我叫亚历克斯", "我叫Alex", true),
-    (.hindi, "मेरा नाम एलेक्स है", "मेरा नाम Alex है", true),
-    (.russian, "Меня зовут", "Меня зовут Alex", false)
+    (Language.russian, "Меня зовут Майя", "Меня зовут Maya", true),
+    (.korean, "제 이름은 마야예요", "제 이름은 Maya이에요", true),
+    (.mandarin, "我叫玛雅", "我叫Maya", true),
+    (.hindi, "मेरा नाम माया है", "मेरा नाम Maya है", true),
+    (.russian, "Меня зовут", "Меня зовут Maya", false)
 ] {
     checked += 1
     if SpeechGrade.credits(transcript, line: line, language: language) != want {
@@ -115,7 +115,7 @@ for (language, line, want) in [
 }
 SpeechGrade.speakerFeminine = false
 // Korean picks 이에요 or 예요 from how the name ends.
-for (name, want) in [("Alex", "제 이름은 Alex예요"), ("Jack", "제 이름은 Jack이에요"), ("지연", "제 이름은 지연이에요")] {
+for (name, want) in [("Maya", "제 이름은 Maya예요"), ("Jack", "제 이름은 Jack이에요"), ("지연", "제 이름은 지연이에요")] {
     checked += 1
     let line = PathTopic.koreanCopula("제 이름은 \(name)이에요", name: name, language: .korean)
     if line != want { print("COPULA wrong: \(line)"); failures += 1 }

@@ -1,14 +1,9 @@
 # Parla design notes
 
-The first storyboards and the audit behind them (November 2026). The current screens are in Figma, linked in [LINKS.md](LINKS.md).
+Early storyboards and screen concepts (November 2026). The current screens are in Figma, linked in [LINKS.md](LINKS.md).
 
-Open [`index.html`](index.html) in a browser to click through.
+Open [`index.html`](index.html) in a browser to look through them.
 
-```
-design/
-  index.html     start here
-  storyboards/   five boards
-  wireframes/    phone mockups
-  assets/        styles and pictures
-  AUDIT.md
-```
+- `storyboards/`: ad, App Store and in-app storyboards
+- `wireframes/`: phone screen concepts
+- `assets/`: styles and pictures

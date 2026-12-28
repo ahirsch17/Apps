@@ -16,7 +16,7 @@ final class SettingsStore: ObservableObject {
         // Only a town you've actually started. Onboarding switches away from the default language, which doesn't count.
         let started = { (lang: Language) in lang != self.language && self.placedLanguages.contains(lang.rawValue) }
         if let previousLanguage, started(previousLanguage) { return previousLanguage }
-        return Language.allCases.first(where: started)
+        return Language.offered.first(where: started)
     }
 
     /// The language the learner already speaks. Guide explanations use it. Saved apart from the per-language books.
@@ -33,6 +33,8 @@ final class SettingsStore: ObservableObject {
             keychainError = nil
             if apiKey.isEmpty {
                 KeychainService.delete()
+                // A new key starts without consent, so sharing with OpenAI is always a fresh choice.
+                AIDataConsent.set(false, in: d)
             } else {
                 do { try KeychainService.save(apiKey) }
                 catch { keychainError = error.localizedDescription }
@@ -53,7 +55,7 @@ final class SettingsStore: ObservableObject {
     @Published var model: String { didSet { save() } }
     @Published var autoSpeak: Bool { didSet { save() } }
     @Published var hasSeenWelcome: Bool { didSet { save() } }
-    /// The learner's first name. The lessons say it out loud ("Me llamo Alex").
+    /// The learner's first name. The lessons say it out loud ("Me llamo Maya").
     @Published var playerName: String {
         didSet {
             SpeakPath.playerName = playerName
@@ -80,8 +82,21 @@ final class SettingsStore: ObservableObject {
     var needsPlayerDetails: Bool {
         editingDetails
             || playerName.trimmingCharacters(in: .whitespaces).isEmpty
-            || playerAge < 1
+            || !AgeGate.allows(playerAge)
             || playerHometown.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    /// Saves who the learner is. Refuses and saves nothing when the age is outside the allowed range.
+    @discardableResult
+    func savePlayerDetails(name: String, age: Int, hometown: String) -> Bool {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let town = hometown.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard AgeGate.allows(age), !name.isEmpty, !town.isEmpty else { return false }
+        playerName = String(name.prefix(20))
+        playerHometown = String(town.prefix(30))
+        playerAge = age
+        editingDetails = false
+        return true
     }
 
     /// The player's drawn character. Saved as JSON.
@@ -114,6 +129,7 @@ final class SettingsStore: ObservableObject {
     @Published var lastPracticeDay: String { didSet { if !applyingBook { save() } } }
 
     private let d: UserDefaults
+    private let domain: String?
     private var books: [String: LanguageProgress] = [:]
     private var applyingBook = false
     static let dayFormatter: DateFormatter = {
@@ -126,10 +142,12 @@ final class SettingsStore: ObservableObject {
         return f
     }()
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, domain: String? = Bundle.main.bundleIdentifier) {
         self.d = defaults
+        self.domain = domain
         let d = defaults
-        let storedLanguage = Language(rawValue: d.string(forKey: "lang") ?? "") ?? .spanish
+        let savedLanguage = Language(rawValue: d.string(forKey: "lang") ?? "") ?? .spanish
+        let storedLanguage = savedLanguage.isOffered ? savedLanguage : .spanish
         let storedLevel = ConversationLevel(rawValue: d.string(forKey: "level") ?? "") ?? .warmup
         let loaded = Self.loadBooks(from: d, language: storedLanguage, fallbackLevel: storedLevel)
         let active = loaded[storedLanguage.rawValue] ?? LanguageProgress()
@@ -326,7 +344,7 @@ final class SettingsStore: ObservableObject {
         return min(1, Double(passedScenes.count) / Double(topics.count))
     }
 
-    /// Adventure-Capitalist style number: always climbs with clean practice.
+    /// A running score that climbs with clean practice.
     var confidence: Int {
         let phraseXP = phraseReps.values.reduce(0, +) * 2
         let sceneXP = passedScenes.count * 18
@@ -565,6 +583,8 @@ final class SettingsStore: ObservableObject {
     }
 
     var hasAPIKey: Bool { !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    /// OpenAI is only used with a key and the learner's explicit consent.
+    var canUseAI: Bool { hasAPIKey && AIDataConsent.isGranted(in: d) }
     var character: TutorCharacter { .forLanguage(language) }
 
     func completeLesson(_ id: String) {
@@ -573,8 +593,7 @@ final class SettingsStore: ObservableObject {
         xp += 20
     }
 
-    /// Writes every saved field to disk now. Called when the app leaves the foreground so a force-quit can't lose progress.
-    struct LanguageSummary {
+        struct LanguageSummary {
         var started: Bool
         var placesDone: Int
         var money: Int
@@ -595,6 +614,7 @@ final class SettingsStore: ObservableObject {
         return LanguageSummary(started: true, placesDone: book.passedScenes.count, money: world.money, home: world.homeTier)
     }
 
+    /// Writes every saved field to disk now. Called when the app leaves the foreground so a force-quit can't lose progress.
     func flushProgress() {
         save()
     }
@@ -603,11 +623,20 @@ final class SettingsStore: ObservableObject {
     /// Nothing is sent anywhere. The app shows a restart screen afterward, so no old state can be saved back.
     func eraseEverything() {
         erasing = true
-        if let id = Bundle.main.bundleIdentifier {
-            d.removePersistentDomain(forName: id)
+        if let domain {
+            d.removePersistentDomain(forName: domain)
         }
         KeychainService.delete()
-        try? FileManager.default.removeItem(at: VoiceLibrary.root)
+        VoiceLibrary.shared.eraseAll()
+        let fm = FileManager.default
+        let leftovers = [fm.temporaryDirectory] + fm.urls(for: .cachesDirectory, in: .userDomainMask)
+        for folder in leftovers {
+            for item in (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] {
+                try? fm.removeItem(at: item)
+            }
+        }
+        URLCache.shared.removeAllCachedResponses()
+        HTTPCookieStorage.shared.removeCookies(since: .distantPast)
         erased = true
     }
 

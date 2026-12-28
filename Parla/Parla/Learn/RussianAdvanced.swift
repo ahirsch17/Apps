@@ -1,6 +1,6 @@
 import Foundation
 
-/// Advanced lessons for Russian, the same 39 lessons the Spanish AP path has, written in Russian.
+/// Advanced lessons for Russian, the same 39 advanced lessons as Spanish, written in Russian.
 /// Each lesson is one area: fam, gram, lang, art, sci, cont, glob or skill. The area decides its unit and stage.
 enum RussianAdvanced {
     static let topics: [PathTopic] = [

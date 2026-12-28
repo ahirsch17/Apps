@@ -1,6 +1,6 @@
 import Foundation
 
-/// Russian curriculum: 22 scenes across 5 college stages (101–401) and all 7 AP thematic units.
+/// Russian curriculum: 22 scenes across 5 college stages (101–401) and all 7 thematic units.
 /// Guide: Katya (Катя). Preserves "й" vs "е/ё" in normalization and adapts speaker gender agreement.
 enum RussianPath {
     private static func p(
@@ -70,7 +70,7 @@ enum RussianPath {
             p("ru-you-name", "My name is…", "Меня зовут…", ["меня", "зовут"],
               tip: "Меня = me (object). зовут = they call. Literally: me they call… + your name.",
               cue: "Как вас зовут?", cueEnglish: "What is your name?",
-              nudge: "Literally: they call me…", example: "Меня зовут Алекс"),
+              nudge: "Literally: they call me…", example: "Меня зовут Майя"),
             p("ru-you-from", "I'm from another country", "Я из другой страны", ["другой", "страны"],
               tip: "Я = I. из = from. другой страны = another country (genitive after из).",
               cue: "Откуда вы?", cueEnglish: "Where are you from?",

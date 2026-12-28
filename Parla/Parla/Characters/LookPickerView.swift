@@ -55,7 +55,7 @@ struct LookPickerView: View {
             Text(onboarding ? "Pick your look" : "Your look")
                 .font(Parla.display(28))
                 .foregroundStyle(Parla.ink)
-            Text("This is you in every scene. Tap to see them react.")
+            Text("This is you in every scene. Tap your character to see them react.")
                 .font(Parla.ui(15))
                 .foregroundStyle(Parla.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -87,7 +87,7 @@ struct LookPickerView: View {
     private var picker: some View {
         VStack(spacing: 16) {
             header
-            if onboarding { genderToggle }
+            genderToggle
             HStack(spacing: 12) {
                 ForEach(Array(looks.enumerated()), id: \.element) { number, look in
                     let on = look == selected
@@ -150,7 +150,7 @@ struct LookPickerView: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            Text("Your lines match who you pick.")
+            Text("Some languages change words with the speaker. Your lines will match this.")
                 .font(Parla.ui(13))
                 .foregroundStyle(Parla.muted)
         }

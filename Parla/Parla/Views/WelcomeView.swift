@@ -156,11 +156,11 @@ struct WelcomeView: View {
                 .frame(height: 44)
                 .padding(.bottom, 6)
                 .accessibilityLabel("Parla")
-            Text("Learn a language by talking to people")
+            Text("Learn a language by talking")
                 .font(Parla.display(30))
                 .foregroundStyle(Parla.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("They talk to you. You answer out loud. Start with one word.")
+            Text("Characters talk to you. You answer out loud. Start with one word.")
                 .font(Parla.ui(17))
                 .foregroundStyle(Parla.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -171,14 +171,10 @@ struct WelcomeView: View {
 
     @ViewBuilder
     private var languagePanel: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("I want to speak")
-                .font(Parla.display(24))
-                .foregroundStyle(Parla.ink)
-            Spacer(minLength: 8)
-            nativeMenu
-        }
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+        Text("I want to speak")
+            .font(Parla.display(24))
+            .foregroundStyle(Parla.ink)
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 2), spacing: 10) {
             ForEach(targets) { option in languageTile(option) }
         }
         if language.needsCloudSpeech {
@@ -233,7 +229,7 @@ struct WelcomeView: View {
         switch sayState {
         case .done: return "That's how every lesson works: listen, then answer."
         case .missed(let why): return why
-        case .blocked: return "The microphone is off. You can turn it on for Parla in iOS Settings, or type your answers."
+        case .blocked: return "Microphone or speech recognition is off. You can turn it on for Parla in iPhone Settings, or type your answers."
         case .ready, .starting, .listening:
             return hello?.english ?? "Hello"
         }
@@ -247,7 +243,9 @@ struct WelcomeView: View {
     private func load() {
         native = settings.nativeLanguage
         language = settings.language
-        if language == native.learnable { language = targets.first ?? .spanish }
+        if !language.isOffered || (language == native.learnable && !settings.hasSeenWelcome) {
+            language = targets.first { $0 != native.learnable } ?? .spanish
+        }
         readLines()
         #if DEBUG
         switch ProcessInfo.processInfo.environment["PARLA_STEP"] {
@@ -267,7 +265,7 @@ struct WelcomeView: View {
 
     private func chooseLanguage() {
         if language != settings.language { settings.language = language }
-        // Start fetching this language's voice now, so it's ready by the first lesson.
+        // On Wi-Fi, start fetching this language's voice now so it's ready by the first lesson.
         VoiceLibrary.shared.prepare(language)
         sayState = .ready
         withAnimation(.easeInOut(duration: 0.3)) { step = .say }
@@ -339,33 +337,7 @@ struct WelcomeView: View {
 
     // MARK: - Pieces
 
-    /// Everything you can learn except the language you already speak.
-    private var targets: [Language] {
-        Language.allCases.filter { $0 != native.learnable }
-    }
-
-    /// Defaults to the phone's language, so most people never touch it.
-    private var nativeMenu: some View {
-        Menu {
-            ForEach(NativeLanguage.allCases) { option in
-                Button("\(option.flag) \(option.name)") {
-                    native = option
-                    if language == option.learnable { language = targets.first ?? .spanish }
-                }
-            }
-        } label: {
-            HStack(spacing: 4) {
-                Text("I speak \(native.name)")
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 11, weight: .bold))
-            }
-            .font(Parla.uiBold(14))
-            .foregroundStyle(Parla.accent)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .accessibilityLabel("The language you speak: \(native.name)")
-    }
+    private var targets: [Language] { Language.offered }
 
     private func languageTile(_ option: Language) -> some View {
         let on = language == option
@@ -373,25 +345,27 @@ struct WelcomeView: View {
         return Button {
             withAnimation(.easeOut(duration: 0.2)) { language = option }
         } label: {
-            VStack(spacing: 4) {
+            HStack(spacing: 10) {
                 Text(option.flag)
-                    .font(.system(size: 26))
-                Text(option.displayName)
-                    .font(Parla.uiBold(15))
-                    .foregroundStyle(Parla.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                if !open {
-                    Text("Coming soon")
-                        .font(Parla.ui(12))
-                        .foregroundStyle(Parla.muted)
+                    .font(.system(size: 24))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(option.displayName)
+                        .font(Parla.uiBold(16))
+                        .foregroundStyle(Parla.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
+                    if !open {
+                        Text("Unavailable")
+                            .font(Parla.ui(12))
+                            .foregroundStyle(Parla.muted)
+                            .lineLimit(1)
+                    }
                 }
+                Spacer(minLength: 0)
             }
             .opacity(open ? 1 : 0.5)
-            .padding(.horizontal, 6)
-            .frame(maxWidth: .infinity, minHeight: 72)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 56)
             .background(on ? Parla.accentSoft : Parla.canvas, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)

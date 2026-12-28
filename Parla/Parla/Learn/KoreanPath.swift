@@ -1,6 +1,6 @@
 import Foundation
 
-/// Korean curriculum: 22 scenes across 5 college stages (101–401) and all 7 AP thematic units.
+/// Korean curriculum: 22 scenes across 5 college stages (101–401) and all 7 thematic units.
 /// Guide: Jiyeon (지연).
 enum KoreanPath {
     private static func p(
@@ -70,7 +70,7 @@ enum KoreanPath {
             p("ko-you-name", "My name is…", "제 이름은…이에요", ["이름"],
               tip: "제 = my (formal). 이름 = name. Put your name right before 이에요 or 예요.",
               cue: "이름이 뭐예요?", cueEnglish: "What is your name?",
-              nudge: "Start with 제 이름은…", example: "제 이름은 알렉스예요"),
+              nudge: "Start with 제 이름은…", example: "제 이름은 마야예요"),
             p("ko-you-from", "I came from abroad", "저는 외국에서 왔어요", ["외국", "왔어요"],
               tip: "외국 = abroad. 에서 = from. 왔어요 = came. 저는 외국에서 왔어요.",
               cue: "어디에서 왔어요?", cueEnglish: "Where did you come from?",

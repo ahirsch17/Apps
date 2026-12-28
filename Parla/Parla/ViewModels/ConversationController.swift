@@ -101,7 +101,7 @@ final class ConversationController: ObservableObject {
 
     func startText() async {
         guard !isCallBlockingText else {
-            error = "Finish or end your call first, then Text is free to use."
+            error = "Finish your other conversation first, then come back to Chat."
             return
         }
         clearDeep()
@@ -169,11 +169,23 @@ final class ConversationController: ObservableObject {
 
     /// "Skip / I blanked", send a minimal attempt so learning-by-failing still happens.
     func skipTrySomething() async {
-        guard phase == .listening || phase == .tutorSpeaking else { return }
+        guard phase == .listening || phase == .tutorSpeaking || (mode == .text && phase == .idle && !messages.isEmpty) else { return }
         sessionEpoch += 1
         tts.stop(invokeFinish: true)
         speech.stopListening(cancel: true)
         await handleUserSpeech("[BLANK] I froze, please give me a simple starter and keep going.")
+    }
+
+    /// The most recent AI reply, for reporting.
+    var lastReply: String? { messages.last(where: { $0.role == .tutor })?.text }
+
+    /// Ends the conversation without a recap after the learner reports a reply.
+    func discardSession() {
+        sessionEpoch += 1
+        speech.stopListening(cancel: true)
+        tts.stop(invokeFinish: true)
+        error = nil
+        if deepTopic != nil { leaveDeep() } else { dismissReport() }
     }
 
     func dismissReport() {
@@ -220,8 +232,8 @@ final class ConversationController: ObservableObject {
     }
 
     private func beginSession(opening: Bool) async {
-        guard let settings, settings.hasAPIKey else {
-            error = "Turn on Free talk in Settings to start."
+        guard let settings, settings.canUseAI else {
+            error = (self.settings?.hasAPIKey == true ? OpenAIError.consentRequired : OpenAIError.missingKey).localizedDescription
             return
         }
         messages = []
@@ -238,7 +250,7 @@ final class ConversationController: ObservableObject {
         if mode == .call {
             if !speech.isAuthorized { await speech.requestPermissions(for: settings.language) }
             guard speech.isAuthorized else {
-                self.error = "Turn on Microphone and Speech Recognition in Settings to start Talk."
+                self.error = "Turn on Microphone and Speech Recognition for Parla in iPhone Settings to start Talk, or use Chat to type instead."
                 phase = .idle
                 return
             }
@@ -260,11 +272,12 @@ final class ConversationController: ObservableObject {
     }
 
     private func handleUserSpeech(_ text: String) async {
-        guard let settings, settings.hasAPIKey else { return }
+        guard let settings, settings.canUseAI else { return }
         guard !handlingSpeech else { return }
         let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleaned.isEmpty else {
             if mode == .call { await resumeListening(epoch: sessionEpoch) }
+            else { phase = .idle; liveTranscript = "" }
             return
         }
 
@@ -275,6 +288,7 @@ final class ConversationController: ObservableObject {
         phase = .thinking
         liveTranscript = ""
         latestCorrections = []
+        error = nil
 
         let blank = cleaned.hasPrefix("[BLANK]")
         messages.append(ChatMessage(role: .user, text: blank ? "…" : cleaned))
@@ -344,13 +358,13 @@ final class ConversationController: ObservableObject {
             turnCount = textTurnCount
         }
         guard phase == .idle else { return }
-        guard settings?.hasAPIKey == true else { return }
+        guard settings?.canUseAI == true else { return }
         if !speech.isAuthorized {
             await speech.requestPermissions(for: settings?.language ?? .spanish)
             speech.prepare(for: settings?.language ?? .spanish)
         }
         guard speech.isAuthorized else {
-            error = "The mic is off for Parla. Turn it on in Settings, then try again."
+            error = "The microphone is off for Parla. Type your reply, or turn it on in iPhone Settings."
             return
         }
         phase = .listening
@@ -447,7 +461,7 @@ final class ConversationController: ObservableObject {
         let story = chapter.map {
             "Story chapter: \($0.title). Beat: \($0.storyBeat). World: \($0.worldUnlockTitle). Relationship stage: \(settings.relationshipStage.label)."
         } ?? "Story: free practice."
-        var learner = settings.playerAvatar.storyPrompt(for: settings.language) + " Vibe: \(settings.playerAvatar.blurb)."
+        var learner = settings.playerAvatar.storyPrompt(for: settings.language)
         if let backstory = settings.life.backstory {
             learner += " \(backstory.aiLine)"
             learner += " Lives in \(settings.life.homeTier.title.lowercased())."
@@ -461,7 +475,7 @@ final class ConversationController: ObservableObject {
         let phraseBudget = (older + recent).joined(separator: "; ")
 
         let system = """
-        You are \(character.name), a real person the learner is \(channel) with to practice \(settings.language.langLabel).
+        You play \(character.name), a friendly fictional character the learner is \(channel) with to practice \(settings.language.langLabel).
         Vibe: \(character.vibe)
         \(learner)
         \(story)
@@ -473,7 +487,7 @@ final class ConversationController: ObservableObject {
         \(pacing)
         - This is speaking practice. Do not ask them to read, write, spell, or fill a grammar table.
         - Prefer getting them talking over perfect accuracy. Never shame.
-        - Keep replies short (1, 2 sentences in \(settings.language.langLabel) only). End with one clear question unless this is the goodbye.
+        - Keep replies short (1 or 2 sentences in \(settings.language.langLabel) only). End with one clear question unless this is the goodbye.
         - If they mix in their own language, the correction is the \(settings.language.displayName) line they could have said.
         - If they send [BLANK] or "…", give a short model answer they can shadow, then ask something easier.
         - Stay in the story setting when possible (place, relationship), without narrating stage directions.
@@ -496,7 +510,7 @@ final class ConversationController: ObservableObject {
             model: settings.model,
             system: system,
             messages: history,
-            maxTokens: 160
+            maxTokens: 320
         )
         return try api.decodeTurn(content)
     }
@@ -515,6 +529,12 @@ final class ConversationController: ObservableObject {
         }
 
         if mode == .call, let deepTopic { await assessDeep(deepTopic); return }
+
+        // Nothing was said, so there is nothing to recap.
+        guard messages.contains(where: { $0.role == .user }) else {
+            dismissReport()
+            return
+        }
 
         let transcript = messages.map { "\($0.role == .user ? "Learner" : character.name): \($0.text)" }.joined(separator: "\n")
         let correctionNotes = messages.flatMap(\.corrections).prefix(6).map {
@@ -542,7 +562,7 @@ final class ConversationController: ObservableObject {
                 system: system,
                 messages: [("user", transcript.isEmpty ? "(No dialogue captured)" : transcript)],
                 temperature: 0.5,
-                maxTokens: 280
+                maxTokens: 500
             )
             report = try api.decodeReport(content)
             phase = .report

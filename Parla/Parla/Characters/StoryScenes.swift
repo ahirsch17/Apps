@@ -173,6 +173,7 @@ struct StoryFramePlayer: View {
 
                 stage(size: geo.size)
                     .allowsHitTesting(false)
+                    .accessibilityHidden(true)
 
                 bubbleLayer(size: geo.size)
 
@@ -265,6 +266,7 @@ struct StoryFramePlayer: View {
         }
         .id(key)
         .transition(.opacity)
+        .accessibilityHidden(true)
     }
 
     private func stage(size: CGSize) -> some View {
@@ -287,6 +289,13 @@ struct StoryFramePlayer: View {
             }
         }
         .frame(width: size.width, height: size.height)
+    }
+
+    /// The player ignores the safe area, so the top bar reads the inset from the window to line up with the home button.
+    private static var safeTop: CGFloat {
+        UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            .first?.safeAreaInsets.top ?? 44
     }
 
     private var topBar: some View {
@@ -321,8 +330,8 @@ struct StoryFramePlayer: View {
             }
             Spacer()
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 56)
+        .padding(.horizontal, 16)
+        .padding(.top, Self.safeTop + 12)
     }
 
     private var caption: some View {
@@ -416,7 +425,7 @@ enum FrameScripts {
             ]
         case "es-ch-3":
             return [
-                narrate(loc, "Strangers become people when they look at the same sky and mean it.",
+                narrate(loc, "A neighbor looks up at the sky and starts chatting about the weather.",
                         cast: [me(player, .stand, .neutral, x: 0.3), guide(sofia, .point, .happy, x: 0.7, flipped: true)]),
                 line(loc, guideName, "Hace sol, ¿verdad?", "It's sunny, isn't it?",
                      cast: [me(player, .talk, .happy, x: 0.3), guide(sofia, .talk, .laugh, x: 0.7, flipped: true)])
@@ -486,7 +495,7 @@ enum FrameScripts {
             ]
         case "es-ch-13":
             return [
-                narrate("loc_church", "Church steps at golden hour. You don't have to agree to be curious.",
+                narrate("loc_church", "Church steps at golden hour. The town is getting ready for its festival.",
                         cast: [me(player, .shy, .nervous, x: 0.3), guide(sofia, .heart, .happy, x: 0.7, flipped: true)]),
                 line("loc_church", guideName, "Cuéntame de tu pueblo.", "Tell me about your hometown.",
                      cast: [me(player, .heart, .happy, x: 0.3), guide(sofia, .talk, .happy, x: 0.7, flipped: true)])
@@ -500,12 +509,12 @@ enum FrameScripts {
             ]
         case "es-ch-15":
             return [
-                narrate("loc_harbor", "Dinner by the water. Sofía has someone she wants you to meet.",
+                narrate("loc_harbor", "Dinner by the water. Sofía introduces you to a friend.",
                         cast: [me(player, .shy, .nervous, x: 0.22), guide(sofia, .wave, .happy, x: 0.5, flipped: true), other("dani", .stand, .happy, x: 0.8, flipped: true)], shot: .wide),
                 line("loc_harbor", "Dani", "Mucho gusto. Me llamo Dani.", "Nice to meet you. My name is Dani.",
                      cast: [me(player, .shy, .happy, x: 0.28), other("dani", .talk, .happy, x: 0.72, flipped: true)]),
-                line("loc_harbor", "Dani", "Me gusta tu sonrisa.", "I like your smile.",
-                     cast: [me(player, .shy, .flirty, x: 0.28), other("dani", .heart, .flirty, x: 0.72, flipped: true)])
+                line("loc_harbor", "Dani", "Sofía me ha hablado mucho de ti.", "Sofía has told me a lot about you.",
+                     cast: [me(player, .shy, .happy, x: 0.28), other("dani", .talk, .happy, x: 0.72, flipped: true)])
             ]
         default:
             if let firstBeat = chapter.topic.beats.first {

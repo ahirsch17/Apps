@@ -1,6 +1,6 @@
 import Foundation
 
-/// German curriculum: 22 scenes across 5 college stages (101–401) and all 7 AP thematic units.
+/// German curriculum: 22 scenes across 5 college stages (101–401) and all 7 thematic units.
 /// Guide: Anna. Keeps legacy IDs (`de-you`, `de-feel`, `de-weather`, `de-work`) intact.
 enum GermanPath {
     private static func p(
@@ -67,7 +67,7 @@ enum GermanPath {
               tip: "The everyday hello. Open with it, then say your name.", cue: "Hallo!", cueEnglish: "Hello!"),
             p("de-you-name", "My name is…", "Ich heiße…", ["heisse"],
               tip: "Say Ich heiße then your name.", cue: "Wie heißt du?", cueEnglish: "What's your name?",
-              nudge: "Start with Ich heiße…", example: "Ich heiße Alex"),
+              nudge: "Start with Ich heiße…", example: "Ich heiße Maya"),
             p("de-you-age", "I'm twenty years old", "Ich bin zwanzig Jahre alt", ["bin", "jahre"],
               tip: "Like English: I am + number + years old. Swap zwanzig for your age.", cue: "Wie alt bist du?", cueEnglish: "How old are you?",
               nudge: "Use Ich bin + number + Jahre alt.",

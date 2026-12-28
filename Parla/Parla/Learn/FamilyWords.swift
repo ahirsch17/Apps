@@ -79,13 +79,13 @@ enum FamilyWords {
     thanks | Gracias por invitarme | gracias+invitarme/muchas+gracias | gracias por = thanks for · invitarme = inviting me
     gift | Esto es para ustedes | esto+ustedes/para+ustedes | esto = this · para ustedes = for you all
     home | Su casa es muy linda | casa+linda/casa+bonita | su casa = your home · linda = lovely | Su is the respectful "your". Use it with parents and grandparents.
-    together | Somos pareja | somos+pareja/somos+novios/somos+novias | somos = we are · pareja = a couple
+    together | Sí, somos amigos | somos+amigos/amigos/somos+amigas | somos = we are · amigos = friends
     name | ¿Y tú, cómo te llamas? | como+llamas | cómo = what, how · te llamas = you are called | Tú is fine with cousins your age. Use usted with elders.
     call | ¿Cómo le digo? | como+digo/como+llamo/como+llamarla | cómo = how · le digo = I say to you | Le is respectful. She may answer "Dime abuela" (call me Grandma).
     sibs | Tengo un hermano y una hermana | tengo+hermano/tengo+hermana | tengo = I have · hermano = brother · hermana = sister | None? No tengo hermanos.
     met | Nos conocimos por amigos | conocimos+amigos/conocimos | nos conocimos = we met · por amigos = through friends
-    years | Llevamos dos años | llevamos+anos/dos+anos | llevamos = we've been · dos años = two years | Change dos to your own number.
-    happy | Somos muy felices | somos+felices/muy+felices | somos = we are · felices = happy
+    years | Desde hace dos años | hace+anos/dos+anos/desde+hace | desde hace = for · dos años = two years | Change dos to your own number.
+    happy | Nos llevamos muy bien | llevamos+bien/muy+bien | nos llevamos = we get along · muy bien = very well
     learning | Estoy aprendiendo para hablar con ustedes | aprendiendo+hablar/estoy+aprendiendo | estoy aprendiendo = I'm learning · para hablar = to talk · con ustedes = with you all
     good | Está delicioso | delicioso/me+gusta/me+encanta/rico/riquisimo/muy+bueno | está = it is · delicioso = delicious
     more | Un poco más, por favor | poco+mas/si+favor/si+gracias | un poco = a little · más = more
@@ -109,13 +109,13 @@ enum FamilyWords {
     ?glad | ¡Por fin te conocemos! | ¡Qué gusto conocerte! = How nice to meet you!
     ?what | ¿Y esto qué es? | ¿Qué trajiste? | ¿Qué es esto?
     ?house | Bueno, aquí vivimos. | Bienvenido a nuestro hogar.
-    ?friends | ¿Ustedes son amigos? | ¿Son amigos o algo más?
+    ?friends | ¿Ustedes son amigos? | ¿Son buenos amigos?
     ?cousin | ¡Hola! Yo soy el primo. | ¡Hola! Yo soy uno de los primos.
     ?granny | Ella es la abuela. | Te presento a la abuela.
     ?sibs | ¿Tienes hermanos? | ¿Cuántos hermanos tienes? = How many siblings do you have? | ¿Y tú, tienes hermanos o hermanas?
-    ?how | ¿Cómo se conocieron? | ¿Y ustedes dónde se conocieron? = Where did you two meet? | Cuéntanos, ¿cómo empezó todo? = Tell us, how did it all start?
-    ?long | ¿Cuánto tiempo llevan juntos? | ¿Hace cuánto están juntos?
-    ?content | ¿Son felices? | ¿Están contentos?
+    ?how | ¿Cómo se conocieron? | ¿Y ustedes dónde se conocieron? = Where did you two meet?
+    ?long | ¿Desde cuándo se conocen? | ¿Hace cuánto tiempo son amigos?
+    ?content | ¿Se llevan bien? | ¿Se llevan bien ustedes dos?
     ?speak | ¡Hablas español! | ¡No sabía que hablabas español!
     ?like | ¿Te gusta? | ¿Qué tal está la comida? | ¿Cómo quedó?
     ?want | ¿Quieres más? | ¿Te sirvo otro poquito? | ¿Te pongo más?
@@ -144,13 +144,13 @@ enum FamilyWords {
     thanks | Obrigado por me convidar | obrigad+convidar/muito+obrigad | obrigado = thank you · por me convidar = for inviting me
     gift | Isto é para vocês | isto+voces/isso+voces/para+voces/pra+voces | isto é = this is · para vocês = for you all
     home | Que casa linda | casa+linda/casa+bonita | que = what a · casa = home · linda = lovely
-    together | A gente namora | gente+namora/estamos+namorando/estamos+juntos/estamos+juntas | a gente = we · namora = are dating
+    together | Sim, somos amigos | somos+amigos/amigos/somos+amigas | sim = yes · somos = we are · amigos = friends
     name | E você, como se chama? | como+chama/qual+nome | como = how · se chama = are you called
     call | Como posso chamar a senhora? | como+chamar/como+chamo | como posso = how can I · chamar = call · a senhora = you, ma'am | A senhora is respectful for a woman, o senhor for a man.
     sibs | Tenho um irmão e uma irmã | tenho+irmao/tenho+irma | tenho = I have · irmão = brother · irmã = sister | None? Não tenho irmãos.
     met | A gente se conheceu por amigos | conheceu+amigos/conhecemos+amigos/se+conheceu | a gente se conheceu = we met · por amigos = through friends
     years | Faz dois anos | faz+anos/dois+anos/ha+anos | faz = it's been · dois anos = two years | Change dois to your own number.
-    happy | Somos muito felizes | somos+felizes/muito+felizes | somos = we are · felizes = happy
+    happy | A gente se dá muito bem | da+bem/muito+bem/damos+bem | a gente se dá = we get along · muito bem = very well
     learning | Estou aprendendo para falar com vocês | aprendendo+falar/estou+aprendendo | estou aprendendo = I'm learning · para falar = to talk · com vocês = with you all
     good | Está uma delícia | delicia/delicioso/muito+bom/gostei/adorei/gostoso | está = it is · uma delícia = a delight
     more | Só mais um pouco, por favor | mais+pouco/sim+favor/quero+sim | só = just · mais um pouco = a little more
@@ -174,13 +174,13 @@ enum FamilyWords {
     ?glad | Até que enfim a gente te conhece! | Que bom te conhecer! = How nice to meet you!
     ?what | O que é isso? | O que você trouxe?
     ?house | A nossa casa é esta. | Bom, é aqui que a gente mora.
-    ?friends | Vocês são amigos? | Vocês são só amigos?
+    ?friends | Vocês são amigos? | Vocês são bons amigos?
     ?cousin | Oi! Eu sou o primo. | Oi! Eu sou um dos primos.
     ?granny | Esta é a vovó. | Deixa eu te apresentar a vovó.
     ?sibs | Você tem irmãos? | Quantos irmãos você tem? = How many siblings do you have?
     ?how | Como vocês se conheceram? | Onde foi que vocês se conheceram? = Where did you two meet?
-    ?long | Há quanto tempo vocês estão juntos? | Quanto tempo de namoro?
-    ?content | Vocês são felizes? | Vocês estão contentes?
+    ?long | Há quanto tempo vocês se conhecem? | Faz tempo que vocês são amigos?
+    ?content | Vocês se dão bem? | Vocês dois se dão bem?
     ?speak | Você fala português! | Eu não sabia que você falava português!
     ?like | Você gostou? | E aí, o que achou da comida? | Está bom?
     ?want | Quer mais? | Posso te servir mais?
@@ -209,13 +209,13 @@ enum FamilyWords {
     thanks | Grazie per l'invito | grazie+linvito/grazie+invito/grazie+mille/molte+grazie | grazie per = thanks for · l'invito = the invitation
     gift | Questo è per voi | questo+voi/per+voi | questo è = this is · per voi = for you all
     home | Che bella casa | bella+casa/casa+bellissima | che = what a · bella = lovely · casa = home
-    together | Stiamo insieme | stiamo+insieme | stiamo = we are · insieme = together | This is how you say you're a couple.
+    together | Sì, siamo amici | siamo+amici/amici/siamo+amiche | sì = yes · siamo = we are · amici = friends
     name | E tu, come ti chiami? | come+chiami | come = how · ti chiami = are you called | Tu is fine with cousins your age. Use Lei with elders.
     call | Come la posso chiamare? | come+chiamare/come+chiamo/come+chiamarla | come = how · la posso chiamare = can I call you | La is respectful. She may say "Chiamami nonna" (call me Grandma).
     sibs | Ho un fratello e una sorella | ho+fratello/ho+sorella/ho+fratelli/ho+sorelle | ho = I have · fratello = brother · sorella = sister | None? Non ho fratelli.
     met | Ci siamo conosciuti tramite amici | conosciuti+amici/siamo+conosciuti/siamo+conosciute | ci siamo conosciuti = we met · tramite amici = through friends
-    years | Stiamo insieme da due anni | insieme+anni/due+anni/da+anni | stiamo insieme = we're together · da due anni = for two years | Change due to your own number.
-    happy | Siamo molto felici | siamo+felici/molto+felici | siamo = we are · felici = happy
+    years | Da due anni | due+anni/da+anni | da = for · due anni = two years | Change due to your own number.
+    happy | Andiamo molto d'accordo | andiamo+accordo/molto+accordo/accordo | andiamo d'accordo = we get along · molto = very well
     learning | Sto imparando per parlare con voi | imparando+parlare/sto+imparando | sto imparando = I'm learning · per parlare = to talk · con voi = with you all
     good | È buonissimo | buonissimo/mi+piace/molto+buono/squisito/delizioso | è = it is · buonissimo = really good
     more | Ancora un po', per favore | ancora+po/ancora/si+grazie/si+favore | ancora = more · un po' = a little
@@ -239,13 +239,13 @@ enum FamilyWords {
     ?glad | Finalmente ti conosciamo! | Che bello conoscerti! = How nice to meet you!
     ?what | E questo cos'è? | Che cosa hai portato?
     ?house | Ecco, noi abitiamo qui. | Benvenuti a casa nostra.
-    ?friends | Siete amici? | Siete solo amici?
+    ?friends | Siete amici? | Siete buoni amici?
     ?cousin | Ciao! Io sono il cugino. | Ciao! Sono uno dei cugini.
     ?granny | Lei è la nonna. | Ti presento la nonna.
     ?sibs | Hai fratelli o sorelle? | Quanti fratelli hai? = How many siblings do you have?
     ?how | Come vi siete conosciuti? | Dove vi siete conosciuti? = Where did you two meet?
-    ?long | Da quanto tempo state insieme? | Quanto tempo è che state insieme?
-    ?content | Siete felici? | Siete contenti?
+    ?long | Da quanto tempo vi conoscete? | Da quanto siete amici?
+    ?content | Andate d'accordo? | Andate d'accordo voi due?
     ?speak | Ma tu parli italiano! | Non sapevo che parlassi italiano!
     ?like | Ti piace? | Com'è, è buono? | Allora, com'è venuto?
     ?want | Ne vuoi ancora? | Te ne do un altro po'? | Vuoi il bis?
@@ -274,13 +274,13 @@ enum FamilyWords {
     thanks | Danke für die Einladung | danke+einladung/vielen+dank/danke+schon/dankeschon | danke für = thanks for · die Einladung = the invitation
     gift | Das ist für euch | fur+euch | das ist = this is · für euch = for you all
     home | Ihr habt ein schönes Zuhause | zuhause/schones+haus/schone+wohnung/sehr+schon | ihr habt = you have · schönes = lovely · Zuhause = home
-    together | Wir sind zusammen | wir+zusammen/ein+paar | wir sind = we are · zusammen = together
+    together | Ja, wir sind Freunde | wir+freunde/freunde/befreundet | ja = yes · wir sind = we are · Freunde = friends
     name | Und wie heißt du? | wie+heisst/dein+name | wie = how · heißt du = are you called | Du is fine with cousins your age.
     call | Wie darf ich Sie nennen? | wie+nennen | wie = how · darf ich = may I · Sie nennen = call you | Start with Sie for elders. If they say "Sag du", switch to du.
     sibs | Ich habe einen Bruder und eine Schwester | habe+bruder/habe+schwester/habe+geschwister | ich habe = I have · Bruder = brother · Schwester = sister | None? Ich habe keine Geschwister.
     met | Wir haben uns über Freunde kennengelernt | freunde+kennengelernt/uber+freunde/kennengelernt | über Freunde = through friends · kennengelernt = met | The verb goes to the end: "met" comes last.
     years | Seit zwei Jahren | seit+jahren/zwei+jahre/zwei+jahren | seit = for, since · zwei Jahren = two years | Change zwei to your own number.
-    happy | Wir sind sehr glücklich | wir+glucklich/sehr+glucklich | wir sind = we are · glücklich = happy
+    happy | Wir verstehen uns sehr gut | verstehen+gut/verstehen+uns/sehr+gut | wir verstehen uns = we get along · sehr gut = very well
     learning | Ich lerne, um mit euch zu reden | lerne+reden/lerne+sprechen/ich+lerne | ich lerne = I'm learning · um … zu reden = in order to talk · mit euch = with you all
     good | Das schmeckt sehr gut | schmeckt+gut/schmeckt+lecker/lecker/sehr+gut/kostlich | das schmeckt = it tastes · sehr gut = very good
     more | Noch ein bisschen, bitte | bisschen/ja+bitte/ja+gerne/ja+gern | noch = more · ein bisschen = a little
@@ -304,13 +304,13 @@ enum FamilyWords {
     ?glad | Endlich lernen wir dich kennen! | Schön, dass wir dich endlich treffen!
     ?what | Was ist das denn? | Was hast du da mitgebracht?
     ?house | So, hier wohnen wir. | Willkommen bei uns.
-    ?friends | Seid ihr Freunde? | Seid ihr nur Freunde?
+    ?friends | Seid ihr Freunde? | Seid ihr gute Freunde?
     ?cousin | Hallo! Ich bin der Cousin. | Hi! Ich bin einer von den Cousins.
     ?granny | Das ist unsere Oma. | Darf ich vorstellen? Unsere Oma.
     ?sibs | Hast du Geschwister? | Wie viele Geschwister hast du? = How many siblings do you have?
     ?how | Wie habt ihr euch kennengelernt? | Wo habt ihr euch denn getroffen? = Where did you two meet?
-    ?long | Wie lange seid ihr schon zusammen? | Seit wann seid ihr ein Paar?
-    ?content | Seid ihr glücklich? | Geht es euch gut zusammen?
+    ?long | Wie lange kennt ihr euch schon? | Seit wann seid ihr befreundet?
+    ?content | Versteht ihr euch gut? | Kommt ihr gut miteinander aus?
     ?speak | Du sprichst ja Deutsch! | Ich wusste gar nicht, dass du Deutsch kannst!
     ?like | Schmeckt es dir? | Und, wie ist das Essen?
     ?want | Möchtest du noch etwas? | Willst du noch mehr? | Noch ein Stück?
@@ -339,13 +339,13 @@ enum FamilyWords {
     thanks | Salamat po sa pag-imbita | salamat+imbita/salamat | salamat = thanks · po = respect · pag-imbita = inviting
     gift | Para po sa inyo ito | para+inyo | para sa inyo = for you · ito = this
     home | Ang ganda po ng bahay ninyo | ganda+bahay | ang ganda = how lovely · bahay ninyo = your home
-    together | Magkasintahan po kami | magkasintahan/magjowa/jowa/kasintahan | magkasintahan = a couple · kami = we are
+    together | Opo, magkaibigan po kami | magkaibigan/kaibigan | opo = yes · magkaibigan = friends · kami = we are
     name | Ano ang pangalan mo? | ano+pangalan | ano = what · pangalan mo = your name | No po needed with cousins your age.
     call | Ano po ang itatawag ko sa inyo? | ano+itatawag/itatawag | ano = what · itatawag ko = I'll call · sa inyo = you | Expect Lola (Grandma), Lolo (Grandpa), Tita (Aunt) or Tito (Uncle).
     sibs | May kapatid po akong lalaki at babae | kapatid | may = have · kapatid = sibling · lalaki = male · babae = female | None? Wala po akong kapatid.
     met | Nagkakilala po kami dahil sa mga kaibigan | nagkakilala+kaibigan/nagkakilala/kaibigan | nagkakilala kami = we met · dahil sa = because of · mga kaibigan = friends
-    years | Dalawang taon na po kami | dalawang+taon/taon/taon+na | dalawang taon = two years · na = already · kami = we | Change dalawang to your own number.
-    happy | Masaya po kami | masaya+kami/masaya/masayang | masaya = happy · kami = we are
+    years | Dalawang taon na po | dalawang+taon/taon/taon+na | dalawang taon = two years · na = already | Change dalawang to your own number.
+    happy | Magkasundo po kami | magkasundo/kasundo | magkasundo = get along · kami = we
     learning | Nag-aaral po ako para makausap kayo | aaral+makausap/aaral/nagaaral | nag-aaral ako = I'm studying · makausap = to talk with · kayo = you all
     good | Ang sarap po! | sarap/masarap/gusto+ko | ang sarap = how delicious
     more | Kaunti pa po, salamat | kaunti/konti/opo+salamat/sige+po | kaunti = a little · pa = more
@@ -369,13 +369,13 @@ enum FamilyWords {
     ?glad | Sa wakas, nakilala ka na namin! | Ikaw pala! Matagal ka na naming gustong makilala.
     ?what | Ano ito? | Uy, ano'ng dala mo?
     ?house | Dito kami nakatira. | Ito ang munting tahanan namin.
-    ?friends | Magkaibigan ba kayo? | Magkaibigan lang ba kayo?
+    ?friends | Magkaibigan ba kayo? | Matalik ba kayong magkaibigan?
     ?cousin | Hi! Ako ang pinsan. | Uy! Pinsan ako.
     ?granny | Siya ang lola namin. | Ito si Lola.
     ?sibs | May kapatid ka ba? | Ilan kayong magkakapatid? = How many siblings are you?
     ?how | Paano kayo nagkakilala? | Saan kayo nagkakilala? = Where did you two meet?
-    ?long | Gaano na kayo katagal? | Ilang taon na kayo?
-    ?content | Masaya ba kayo? | Masaya ba kayong dalawa?
+    ?long | Gaano na kayo katagal magkakilala? | Ilang taon na kayong magkaibigan?
+    ?content | Magkasundo ba kayo? | Ayos ba kayong dalawa?
     ?speak | Marunong ka palang mag-Tagalog! | Aba, nagta-Tagalog ka!
     ?like | Masarap ba? | Nagustuhan mo ba? | Kumusta ang pagkain?
     ?want | Gusto mo pa? | Dagdagan ko pa?
@@ -404,13 +404,13 @@ enum FamilyWords {
     thanks | 초대해 주셔서 감사합니다 | 초대해+감사합니다/감사합니다/고맙습니다 | 초대해 주셔서 = for inviting me · 감사합니다 = thank you
     gift | 이거 선물이에요 | 선물이에요/선물입니다/드리려고 | 이거 = this · 선물이에요 = is a gift | Hand it over with both hands.
     home | 집이 정말 예뻐요 | 집이+예뻐요/집이+좋아요/집이+좋네요/집이+예쁘네요 | 집이 = the home · 정말 = really · 예뻐요 = is pretty
-    together | 저희 사귀는 사이예요 | 사귀는/사귀고+있어요/사귀어요/연인이에요 | 저희 = we, humbly · 사귀는 = dating · 사이예요 = are
+    together | 네, 저희 친구예요 | 친구예요/친구에요/친구입니다/친구 | 네 = yes · 저희 = we, humbly · 친구예요 = are friends
     name | 이름이 뭐예요? | 이름이+뭐예요/이름이+뭐에요 | 이름이 = name · 뭐예요 = is what | Fine with cousins. With elders, ask how to address them instead.
     call | 제가 어떻게 부르면 될까요? | 어떻게+부르면/어떻게+불러야 | 제가 = I · 어떻게 = how · 부르면 될까요 = should call you | Don't use an elder's name. Expect 할머니 (Grandma) or 어머님 (Mother).
     sibs | 남동생하고 여동생이 있어요 | 여동생이+있어요/남동생이+있어요/동생이+있어요/형이+있어요/누나가+있어요/언니가+있어요/오빠가+있어요 | 남동생 = younger brother · 하고 = and · 여동생 = younger sister · 있어요 = I have | Older: a man says 형 and 누나, a woman says 오빠 and 언니.
     met | 친구 소개로 만났어요 | 소개로+만났어요/만났어요 | 친구 = friend · 소개로 = by introduction · 만났어요 = we met
     years | 이 년 됐어요 | 됐어요/되었어요/년+됐어요 | 이 년 = two years · 됐어요 = it's been | Change 이 to your own number.
-    happy | 저희 정말 행복해요 | 행복해요/행복합니다 | 저희 = we · 정말 = really · 행복해요 = are happy
+    happy | 저희 정말 잘 지내요 | 잘+지내요/지내요/지냅니다 | 저희 = we · 정말 = really · 잘 지내요 = get along well
     learning | 같이 이야기하고 싶어서 배워요 | 싶어서+배워요/배워요/배우고+있어요 | 같이 = together · 이야기하고 싶어서 = because I want to talk · 배워요 = I'm learning
     good | 정말 맛있어요 | 맛있어요/맛있습니다/맛있네요 | 정말 = really · 맛있어요 = it's delicious
     more | 조금만 더 주세요 | 더+주세요/조금만/네+주세요 | 조금만 = just a little · 더 = more · 주세요 = please give
@@ -434,13 +434,13 @@ enum FamilyWords {
     ?glad | 드디어 만나네요! | 얘기 많이 들었어요, 정말 보고 싶었어요! = We've heard so much about you, we really wanted to meet you!
     ?what | 이게 뭐예요? | 어머, 뭘 이런 걸 다 가져왔어요? = Oh my, what's all this you've brought?
     ?house | 여기가 우리 집이에요. | 우리 집에 잘 왔어요. = Welcome to our home.
-    ?friends | 둘이 친구예요? | 두 사람은 그냥 친구예요?
+    ?friends | 둘이 친구예요? | 두 사람 친한 친구예요?
     ?cousin | 안녕하세요! 저는 사촌이에요. | 안녕! 나 사촌이야.
     ?granny | 이분이 우리 할머니세요. | 인사해요, 우리 할머니세요.
     ?sibs | 형제가 있어요? | 형제자매가 어떻게 돼요?
     ?how | 둘이 어떻게 만났어요? | 두 사람은 어디서 처음 만났어요? = Where did you two meet?
-    ?long | 만난 지 얼마나 됐어요? | 사귄 지 오래됐어요?
-    ?content | 두 사람 행복해요? | 둘이 잘 지내요?
+    ?long | 알고 지낸 지 얼마나 됐어요? | 친구 된 지 오래됐어요?
+    ?content | 둘이 잘 지내요? | 두 사람 사이 좋아요?
     ?speak | 한국말 할 줄 아네요! | 어머, 한국어를 하네요!
     ?like | 입에 맞아요? | 음식 어때요? | 먹을 만해요?
     ?want | 더 먹을래요? | 좀 더 줄까요?
@@ -469,13 +469,13 @@ enum FamilyWords {
     thanks | बुलाने के लिए धन्यवाद | बुलाने+धन्यवाद/बुलाने+शुक्रिया/धन्यवाद/शुक्रिया | बुलाने के लिए = for inviting me · धन्यवाद = thank you
     gift | यह आपके लिए है | आपके+लिए | यह = this · आपके लिए = for you · है = is
     home | आपका घर बहुत सुंदर है | घर+सुंदर/घर+अच्छा/घर+प्यारा | आपका घर = your home · बहुत = very · सुंदर = beautiful
-    together | हम दोनों साथ हैं | दोनों+साथ/हम+साथ | हम दोनों = the two of us · साथ हैं = are together
+    together | जी हाँ, हम दोस्त हैं | हम+दोस्त/दोस्त+हैं/दोस्त | जी हाँ = yes · हम = we · दोस्त हैं = are friends
     name | आपका नाम क्या है? | नाम+क्या | आपका नाम = your name · क्या है = is what | आप is polite and never wrong.
     call | मैं आपको क्या कहकर बुलाऊँ? | क्या+बुलाऊँ/क्या+बुलाऊं/क्या+कहूँ/क्या+कहूं | आपको = you · क्या कहकर = saying what · बुलाऊँ = shall I call | Never an elder's name. Expect दादी जी (Grandma) or आंटी (Auntie).
     sibs | मेरा एक भाई और एक बहन है | भाई/बहन | मेरा = my · एक भाई = one brother · एक बहन = one sister | None? मेरा कोई भाई-बहन नहीं है।
     met | हम दोस्तों के ज़रिए मिले | दोस्तों+मिले/दोस्त+मिले/दोस्तों/मिले+थे | हम मिले = we met · दोस्तों के ज़रिए = through friends
     years | दो साल हो गए | साल+गए/दो+साल/साल+से | दो साल = two years · हो गए = have passed | Change दो to your own number.
-    happy | हम बहुत खुश हैं | हम+खुश/बहुत+खुश/जी+हाँ | हम = we · बहुत = very · खुश हैं = are happy
+    happy | हमारी बहुत अच्छी बनती है | अच्छी+बनती/बनती+है/हमारी+बनती | हमारी = ours · बहुत अच्छी = very well · बनती है = we get along
     learning | मैं आपसे बात करने के लिए सीख रहा हूँ | बात+सीख/सीख+रहा/सीख+रही | आपसे बात करने के लिए = to talk with you · सीख रहा हूँ = I'm learning
     good | खाना बहुत स्वादिष्ट है | स्वादिष्ट/बहुत+अच्छा/मज़ेदार/बढ़िया/पसंद+आया | खाना = the food · स्वादिष्ट = delicious
     more | थोड़ा और दीजिए | थोड़ा+और/और+दीजिए/जी+हाँ/थोड़ा+सा | थोड़ा = a little · और = more · दीजिए = please give
@@ -499,13 +499,13 @@ enum FamilyWords {
     ?glad | आखिर तुमसे मिल ही लिए! | तुमसे मिलने का बहुत मन था!
     ?what | यह क्या है? | अरे, यह क्या ले आए?
     ?house | यही हमारा घर है। | तो, हम यहीं रहते हैं।
-    ?friends | तुम दोनों दोस्त हो? | तुम दोनों सिर्फ़ दोस्त हो?
+    ?friends | तुम दोनों दोस्त हो? | क्या तुम दोनों अच्छे दोस्त हो?
     ?cousin | हाय! मैं कज़िन हूँ। | नमस्ते! मैं इनका कज़िन हूँ।
     ?granny | ये हमारी दादी हैं। | इनसे मिलो, हमारी दादी।
     ?sibs | तुम कितने भाई-बहन हो? = How many siblings are you? | घर में और कौन-कौन है? = Who else is in your family?
     ?how | तुम दोनों कैसे मिले? | तुम दोनों कहाँ मिले? = Where did you two meet?
-    ?long | कब से साथ हो? | कितने समय से साथ हो?
-    ?content | तुम दोनों खुश हो? | सब ठीक है न तुम दोनों में?
+    ?long | तुम दोनों कब से एक-दूसरे को जानते हो? | कब से दोस्त हो?
+    ?content | तुम दोनों की अच्छी बनती है? | क्या तुम दोनों साथ में खुश रहते हो?
     ?speak | अरे, तुम हिंदी बोलते हो! | वाह, तुम्हें हिंदी आती है!
     ?like | खाना कैसा लगा? | कैसा बना है? | पसंद आया?
     ?want | और लोगे? | थोड़ा और दूँ?
@@ -534,13 +534,13 @@ enum FamilyWords {
     thanks | 谢谢你们请我来 | 谢谢+请我/谢谢 | 谢谢 = thank you · 请我来 = for inviting me
     gift | 这是送给你们的 | 送给/给你们/给您 | 这是 = this is · 送给 = a gift for · 你们 = you all | Offer it with both hands. They may refuse once to be polite.
     home | 你们家真漂亮 | 家+漂亮/漂亮/真好 | 你们家 = your home · 真 = really · 漂亮 = pretty
-    together | 我们在谈恋爱 | 谈恋爱/交往/在一起/男朋友/女朋友 | 我们 = we · 在 = are · 谈恋爱 = dating
+    together | 对，我们是朋友 | 是朋友/朋友 | 对 = yes · 我们 = we · 是朋友 = are friends
     name | 你叫什么名字？ | 什么+名字/叫什么 | 你叫 = you're called · 什么名字 = what name
     call | 我应该怎么称呼您？ | 怎么+称呼/怎么叫 | 我应该 = should I · 怎么 = how · 称呼您 = address you | 您 is the respectful "you". Expect 奶奶 (Grandma) or 阿姨 (Auntie).
     sibs | 我有一个哥哥和一个妹妹 | 我有/没有 | 我有 = I have · 哥哥 = older brother · 妹妹 = younger sister | Younger brother is 弟弟, older sister 姐姐. None? 我没有兄弟姐妹。
     met | 我们是朋友介绍认识的 | 朋友+介绍/朋友/认识的 | 朋友 = friend · 介绍 = introduced · 认识的 = that's how we met
-    years | 我们在一起两年了 | 两年/一起/年了 | 在一起 = together · 两年 = two years · 了 = so far | Change 两 to your own number.
-    happy | 我们很幸福 | 幸福/很开心/很好 | 我们 = we · 很 = very · 幸福 = happy
+    years | 我们认识两年了 | 两年/认识/年了 | 认识 = have known each other · 两年 = two years · 了 = so far | Change 两 to your own number.
+    happy | 我们关系很好 | 关系/很好/关系好 | 我们 = we · 关系 = relationship · 很好 = very good
     learning | 我在学中文，想和你们聊天 | 学+聊天/在学/学中文 | 我在学中文 = I'm learning Chinese · 想 = want · 聊天 = to chat
     good | 真好吃 | 好吃/喜欢/很香 | 真 = really · 好吃 = tasty
     more | 再来一点，谢谢 | 再来/一点/好的/好啊 | 再来 = some more · 一点 = a little
@@ -564,13 +564,13 @@ enum FamilyWords {
     ?glad | 终于见到你了！ | 早就想见你了！
     ?what | 这是什么呀？ | 哎呀，带什么东西来了？
     ?house | 我们就住这儿。 | 欢迎来我们家。
-    ?friends | 你们是朋友吗？ | 你们俩只是朋友吗？
+    ?friends | 你们是朋友吗？ | 你们是好朋友吗？
     ?cousin | 嗨！我是表弟。 | 你好！我是他们的表弟。
     ?granny | 这是奶奶。 | 来，这是我们奶奶。
     ?sibs | 你有兄弟姐妹吗？ | 你家里有几个孩子？ = How many kids are in your family?
     ?how | 你们是怎么认识的？ | 你们在哪儿认识的？ = Where did you two meet?
-    ?long | 你们交往多久了？ | 谈了多长时间了？
-    ?content | 你们幸福吗？ | 你们俩过得好吗？
+    ?long | 你们认识多久了？ | 你们做朋友多长时间了？
+    ?content | 你们关系好吗？ | 你们相处得好吗？
     ?speak | 你会说中文啊！ | 哇，你的中文是在哪儿学的？ = Wow, where did you learn Chinese?
     ?like | 合你口味吗？ | 味道怎么样？ | 菜怎么样？
     ?want | 还要吗？ | 要不要多吃点儿？
@@ -599,13 +599,13 @@ enum FamilyWords {
     thanks | Спасибо за приглашение | спасибо+приглашение/спасибо | спасибо за = thanks for · приглашение = the invitation | Take your shoes off at the door.
     gift | Это вам | это+вам/это+для+вас | это = this · вам = for you | Flowers: always an odd number.
     home | У вас очень красиво | вас+красиво/красивый+дом/уютно/красивая+квартира | у вас = at your place · красиво = it's beautiful
-    together | Мы встречаемся | мы+встречаемся/встречаемся/мы+вместе/мы+пара | мы = we · встречаемся = are dating
+    together | Да, мы друзья | мы+друзья/друзья | да = yes · мы = we · друзья = are friends
     name | А как тебя зовут? | как+зовут | как = how · тебя зовут = are you called | Тебя is fine with cousins your age. Use вас with elders.
     call | Как мне к вам обращаться? | как+обращаться/как+вас+зовут/как+называть | как мне = how should I · к вам обращаться = address you | Elders go by first name and patronymic, like Анна Ивановна.
     sibs | У меня есть брат и сестра | есть+брат/есть+сестра/меня+брат/меня+сестра | у меня есть = I have · брат = brother · сестра = sister | None? У меня нет братьев и сестёр.
     met | Нас познакомили друзья | познакомили+друзья/друзья/через+друзей | нас познакомили = introduced us · друзья = friends
-    years | Мы вместе два года | вместе+года/два+года/вместе+лет/уже+года | мы вместе = we're together · два года = two years | Change два to your own number.
-    happy | Мы очень счастливы | счастливы/все+хорошо | мы = we · очень = very · счастливы = happy
+    years | Уже два года | два+года/уже+года | уже = already · два года = two years | Change два to your own number.
+    happy | Мы очень хорошо ладим | хорошо+ладим/ладим/очень+хорошо | мы = we · очень хорошо = very well · ладим = get along
     learning | Я учу русский, чтобы говорить с вами | учу+говорить/учу+русский/я+учусь | я учу русский = I'm learning Russian · чтобы говорить = to talk · с вами = with you
     good | Очень вкусно | вкусно/нравится/объедение | очень = very · вкусно = tasty
     more | Ещё немного, пожалуйста | еще+немного/да+пожалуйста/да+спасибо/еще+чуть | ещё = more · немного = a little
@@ -629,13 +629,13 @@ enum FamilyWords {
     ?glad | Наконец-то мы познакомились! | Мы так хотели с тобой познакомиться!
     ?what | А что это? | Ой, а что ты принёс?
     ?house | Вот здесь мы и живём. | Добро пожаловать к нам домой.
-    ?friends | Вы друзья? | Вы просто друзья?
+    ?friends | Вы друзья? | Вы хорошие друзья?
     ?cousin | Привет! Я двоюродный брат. | Привет! А я кузен.
     ?granny | Это наша бабушка. | Знакомься, наша бабушка.
     ?sibs | У тебя есть братья или сёстры? | А ты один в семье? = Are you an only child?
     ?how | Как вы познакомились? | А где вы познакомились? = Where did you two meet?
-    ?long | Давно вы вместе? | Сколько вы уже встречаетесь?
-    ?content | Вы счастливы вместе? | Ну как вам живётся вдвоём?
+    ?long | Как давно вы знакомы? | Сколько лет вы дружите?
+    ?content | Вы хорошо ладите? | Вы хорошо друг друга понимаете?
     ?speak | Ты говоришь по-русски! | Ого, ты знаешь русский!
     ?like | Ну как, вкусно? | Тебе нравится? | Как тебе еда?
     ?want | Хочешь ещё? | Положить тебе добавки?

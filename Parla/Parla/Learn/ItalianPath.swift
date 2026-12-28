@@ -1,6 +1,6 @@
 import Foundation
 
-/// Italian curriculum: 22 scenes across 5 college stages (101–401) and all 7 AP thematic units.
+/// Italian curriculum: 22 scenes across 5 college stages (101–401) and all 7 thematic units.
 /// Guide: Giulia. Keeps legacy IDs (`it-you`, `it-feel`, `it-weather`, `it-work`) intact.
 enum ItalianPath {
     private static func p(
@@ -67,7 +67,7 @@ enum ItalianPath {
               tip: "The everyday good morning. Open with it, then say your name.", cue: "Buongiorno!", cueEnglish: "Hello!"),
             p("it-you-name", "My name is…", "Mi chiamo…", ["chiamo"],
               tip: "Then your name.", cue: "Come ti chiami?", cueEnglish: "What's your name?",
-              nudge: "Literally: I call myself…", example: "Mi chiamo Alex"),
+              nudge: "Literally: I call myself…", example: "Mi chiamo Maya"),
             p("it-you-age", "I'm twenty years old", "Ho venti anni", ["ho", "anni"],
               tip: "Italian ages with avere (to have): you “have” years. Swap venti for your number.", cue: "Quanti anni hai?", cueEnglish: "How old are you?",
               nudge: "Start with Ho + age + anni.",

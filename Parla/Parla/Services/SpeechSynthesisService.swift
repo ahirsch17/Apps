@@ -78,6 +78,16 @@ final class SpeechSynthesisService: NSObject, ObservableObject {
         synth.delegate = self
     }
 
+    deinit {
+        // iOS can still deliver queued speech callbacks after a screen closes, so the synthesizer outlives its owner briefly.
+        let synth = synth
+        synth.delegate = nil
+        DispatchQueue.main.async {
+            if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { withExtendedLifetime(synth) {} }
+        }
+    }
+
     /// Best installed voice for the language and speaker. A matching gender wins over quality, because a deep voice
     /// for a woman breaks the scene. Among matches, Enhanced and Premium voices sound far less robotic than the default.
     nonisolated static func voice(for language: Language, profile: VoiceProfile = .guide) -> AVSpeechSynthesisVoice? {

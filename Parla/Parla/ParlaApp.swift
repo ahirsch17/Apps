@@ -4,6 +4,9 @@ import UIKit
 @main
 struct ParlaApp: App {
     init() {
+        #if DEBUG
+        DebugLaunch.apply()
+        #endif
         let canvas = UIColor(Parla.canvas)
         let accent = UIColor(Parla.accent)
         let ink = UIColor(Parla.ink)
@@ -19,76 +22,80 @@ struct ParlaApp: App {
         UINavigationBar.appearance().tintColor = accent
     }
 
+    var body: some Scene {
+        WindowGroup {
+            AppSession()
+        }
+    }
+}
+
+/// Holds the stores for one run of the app. After "Erase all my data" a fresh set replaces them.
+private struct AppSession: View {
+    @State private var generation = 0
+
+    var body: some View {
+        SessionStores(onRestart: { generation += 1 })
+            .id(generation)
+    }
+}
+
+private struct SessionStores: View {
+    var onRestart: () -> Void
     @StateObject private var settings = SettingsStore()
     @StateObject private var phrasebook = PhrasebookStore()
     @StateObject private var conversation = ConversationController()
     @Environment(\.scenePhase) private var scenePhase
 
-    var body: some Scene {
-        WindowGroup {
-            RootView()
-                .environmentObject(settings)
-                .environmentObject(phrasebook)
-                .environmentObject(conversation)
-                .tint(Parla.accent)
-                .preferredColorScheme(.light)
-                .onChange(of: scenePhase) { _, phase in
-                    if phase != .active { settings.flushProgress() }
-                }
-        }
+    var body: some View {
+        RootView(onRestart: onRestart)
+            .environmentObject(settings)
+            .environmentObject(phrasebook)
+            .environmentObject(conversation)
+            .tint(Parla.accent)
+            .preferredColorScheme(.light)
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { settings.flushProgress() }
+            }
+            .onChange(of: settings.erased) { _, erased in
+                guard erased else { return }
+                conversation.discardSession()
+                phrasebook.stopSaving()
+            }
     }
 }
 
 struct RootView: View {
+    var onRestart: () -> Void = {}
     @EnvironmentObject private var phrasebook: PhrasebookStore
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var conversation: ConversationController
 
-    private var debugScreen: String? {
-        #if DEBUG
-        return ProcessInfo.processInfo.environment["PARLA_OPEN"]
-        #else
-        return nil
-        #endif
-    }
+    #if DEBUG
+    private var debugScreen: String? { ProcessInfo.processInfo.environment["PARLA_OPEN"] }
 
-    @ViewBuilder private var debugStage: some View {
-        #if DEBUG
-        StagePreview()
-        #endif
+    private static let debugStages: Set<String> = ["stage", "looks", "journeyview", "shopview", "roomview", "languages", "placement", "reviewview"]
+
+    @ViewBuilder private func debugStage(_ screen: String) -> some View {
+        switch screen {
+        case "stage": StagePreview()
+        case "looks": LookPickerView(onboarding: true)
+        case "journeyview": NavigationStack { PathOverviewView(compact: true) }
+        case "shopview": NavigationStack { HomeView() }
+        case "roomview": NavigationStack { RoomView() }
+        case "languages": LanguageSwitcher()
+        case "reviewview": ReviewView(onDone: { _ in })
+        default: PlacementView()
+        }
     }
+    #endif
 
     var body: some View {
         Group {
             // Order: say hello, your details, your look, your level, then the first conversation.
             if settings.erased {
-                EraseDoneView()
-            } else if debugScreen == "stage" {
-                debugStage
-            } else if debugScreen == "looks" {
-                LookPickerView(onboarding: true)
-            } else if debugScreen == "journeyview" {
-                NavigationStack { PathOverviewView(compact: true) }
-            } else if debugScreen == "shopview" {
-                NavigationStack { HomeView() }
-            } else if debugScreen == "roomview" {
-                NavigationStack { RoomView() }
-            } else if debugScreen == "languages" {
-                LanguageSwitcher()
-            } else if debugScreen == "placement" {
-                PlacementView()
-            } else if !settings.hasSeenWelcome {
-                WelcomeView()
-            } else if settings.needsPlayerDetails {
-                // Lessons say your name, age and hometown out loud, so they're asked before the look and the lessons.
-                PlayerDetailsView()
-            } else if !settings.hasBuiltLook {
-                LookPickerView(onboarding: true)
-            } else if settings.needsPlacement {
-                // Once per language, including a language picked later from the switcher.
-                PlacementView()
+                EraseDoneView(onRestart: onRestart)
             } else {
-                ImmersiveRootView()
+                content
             }
         }
         .task {
@@ -100,6 +107,34 @@ struct RootView: View {
             conversation.bind(settings)
             if settings.hasSeenWelcome { VoiceLibrary.shared.prepare(language) }
             catchUpReview()
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        #if DEBUG
+        if let debugScreen, Self.debugStages.contains(debugScreen) {
+            debugStage(debugScreen)
+        } else {
+            flow
+        }
+        #else
+        flow
+        #endif
+    }
+
+    @ViewBuilder private var flow: some View {
+        if !settings.hasSeenWelcome {
+            WelcomeView()
+        } else if settings.needsPlayerDetails {
+            // Lessons say your name, age and hometown out loud, so they're asked before the look and the lessons.
+            PlayerDetailsView()
+        } else if !settings.hasBuiltLook {
+            LookPickerView(onboarding: true)
+        } else if settings.needsPlacement {
+            // Once per language, including a language picked later from the switcher.
+            PlacementView()
+        } else {
+            ImmersiveRootView()
         }
     }
 

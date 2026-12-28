@@ -75,7 +75,7 @@ actor NeuralVoiceEngine {
                 }
             case .mandarin:
                 config.sid = 0
-                return text.withCString { SherpaOnnxOfflineTtsGenerateWithConfig(tts, $0, &config, nil, nil) }
+                return Self.spellingOutNumbers(text).withCString { SherpaOnnxOfflineTtsGenerateWithConfig(tts, $0, &config, nil, nil) }
             }
         }()
         guard let audio else { throw Failure.couldNotSpeak }
@@ -141,15 +141,37 @@ actor NeuralVoiceEngine {
             config.model.vits.model = c("\(dir)/zh_CN-chaowen-medium.onnx")
             config.model.vits.tokens = c("\(dir)/tokens.txt")
             config.model.vits.lexicon = c("\(dir)/lexicon.txt")
-            config.model.vits.noise_scale = 0.667
-            config.model.vits.noise_scale_w = 0.8
+            config.model.vits.noise_scale = 0.5
+            config.model.vits.noise_scale_w = 0.333
             config.model.vits.length_scale = 1.0
-            // Reads numbers, dates and phone numbers aloud the way people say them.
-            config.rule_fsts = c("\(dir)/phone.fst,\(dir)/date.fst,\(dir)/number.fst")
         }
         guard let tts = SherpaOnnxCreateOfflineTts(&config) else { throw Failure.couldNotLoad }
         engines[pack] = tts
         return tts
+    }
+
+    /// The Mandarin voice only reads characters, so digits are written out first.
+    nonisolated static func spellingOutNumbers(_ text: String) -> String {
+        guard text.contains(where: { $0.isASCII && $0.isNumber }) else { return text }
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.numberStyle = .spellOut
+        var result = ""
+        var digits = ""
+        func flush() {
+            guard !digits.isEmpty else { return }
+            if digits.count <= 9, let n = Int(digits), let words = formatter.string(from: NSNumber(value: n)) {
+                result += words
+            } else {
+                result += digits.compactMap { Int(String($0)) }.compactMap { formatter.string(from: NSNumber(value: $0)) }.joined()
+            }
+            digits = ""
+        }
+        for ch in text {
+            if ch.isASCII && ch.isNumber { digits.append(ch) } else { flush(); result.append(ch) }
+        }
+        flush()
+        return result
     }
 
     /// A short pause before the line, so it doesn't clip on like a machine.

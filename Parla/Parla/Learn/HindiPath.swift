@@ -1,6 +1,6 @@
 import Foundation
 
-/// Hindi curriculum: 22 scenes across 5 college stages (101–401) and all 7 AP thematic units.
+/// Hindi curriculum: 22 scenes across 5 college stages (101–401) and all 7 thematic units.
 /// Guide: Priya (प्रिया). Adapts first-person gender agreement via `LanguageRules.speakerRewrite`.
 enum HindiPath {
     private static func p(
@@ -70,7 +70,7 @@ enum HindiPath {
             p("hi-you-name", "My name is…", "मेरा नाम… है", ["नाम"],
               tip: "मेरा = my. नाम = name. है = is. मेरा नाम [name] है.",
               cue: "आपका नाम क्या है?", cueEnglish: "What is your name?",
-              nudge: "Start with मेरा नाम…", example: "मेरा नाम अलेक्स है"),
+              nudge: "Start with मेरा नाम…", example: "मेरा नाम माया है"),
             p("hi-you-from", "I'm from another country", "मैं दूसरे देश से हूँ", ["दूसरे", "देश"],
               tip: "दूसरे देश = another country. से = from. हूँ = am. मैं … से हूँ.",
               cue: "आप कहाँ से हैं?", cueEnglish: "Where are you from?",

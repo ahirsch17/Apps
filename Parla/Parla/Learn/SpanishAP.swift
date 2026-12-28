@@ -1,15 +1,6 @@
 import Foundation
 
-/// AP Spanish Language and Culture, mapped onto the path.
-///
-/// Sources: College Board, AP Spanish Language and Culture Course and Exam Description.
-/// - Six units, each with its essential questions and recommended instructional contexts.
-/// - Skills 2.A to 2.D: grammatical structures, vocabulary, idiomatic and register choices, and cohesive devices.
-/// - Skill 3.A: cultural products, practices, and perspectives.
-/// - Project Presentation and Project Q&A, which are spoken tasks in the exam.
-///
-/// The CED names contexts and skills but not a grammar list. The grammar topics below cover the
-/// tenses, moods, and pronoun systems those tasks need at intermediate-high to advanced-low.
+/// Advanced Spanish lessons across six areas of real conversation, with the grammar and speaking skills they need.
 enum SpanishAP {
     static let topics: [PathTopic] = [
         // MARK: Unit 1, Families and Communities
@@ -568,7 +559,7 @@ enum SpanishAP {
             b("ap-glob-argue-q3", "¿Entonces, qué piensas?", "So what do you think?", ["conclusion"], "En conclusión, creo que vale la pena")
           ]),
 
-        // MARK: Skills for the Project Presentation, Project Q&A, and cultural comparison
+        // MARK: Skills for presenting, answering questions, and comparing cultures
 
         t("ap-skill-cultural", "Products, practices, perspectives", "🔍",
           "Sofía asks how a custom in one place compares to yours",
@@ -722,7 +713,7 @@ extension SpanishAP {
         "es-sv-desc-q8": "It's something you use to cook, or It looks like a phone",
         "es-sv-trouble-q3": "I'd like a refund, or It doesn't work",
         "es-sv-trouble-q6": "I lost my wallet, or I need help, please",
-        "es-love-q1": "I have a partner, or I don't have a partner",
+        "es-love-q1": "I have a lot of plans",
         "ap-fam-city-q1": "I live in a big city, or I live in a village",
         "ap-fam-child-q1": "We lived in a village, or I used to play in the street",
         "ap-fam-child-q2": "My grandmother cooked every Sunday, or My mother cooked",

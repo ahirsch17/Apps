@@ -142,7 +142,7 @@ enum SpeechGrade {
         if swappedArticle(heard: heard, target: target, rules: rules) != nil { return false }
 
         // The learner's own name and town are written in Latin letters, and a recognizer may spell them in its own script
-        // ("Алекс", "알렉스"). Those words are free slots: any heard word can fill one.
+        // ("Майя", "마야"). Those words are free slots: any heard word can fill one.
         let free = personalWords(language: language)
         let isFree: (String) -> Bool = { token in free.contains { token == $0 || (token.hasPrefix($0) && language == .korean) } }
 

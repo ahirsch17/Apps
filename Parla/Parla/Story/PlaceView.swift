@@ -563,7 +563,7 @@ struct LanguageSwitcher: View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(Language.allCases.filter { $0 != settings.nativeLanguage.learnable || $0 == settings.language }) { lang in
+                    ForEach(Language.offered) { lang in
                         row(lang)
                     }
                 } footer: {
@@ -592,7 +592,7 @@ struct LanguageSwitcher: View {
                         .font(Parla.uiBold(17))
                         .foregroundStyle(Parla.ink)
                     if !lang.canListen {
-                        Text("Coming soon. iPhone can’t hear \(lang.displayName) yet.")
+                        Text("\(lang.displayName) speech recognition isn’t available on this iPhone.")
                             .font(Parla.ui(14)).foregroundStyle(Parla.muted)
                     } else if info.started {
                         Text("\(info.placesDone) \(info.placesDone == 1 ? "conversation" : "conversations") done")

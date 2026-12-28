@@ -17,6 +17,7 @@ PAGES = {
     "terms": ("TERMS_OF_USE.md", "Terms of use"),
     "refunds": ("REFUND_POLICY.md", "Refund policy"),
     "cookies": ("COOKIE_POLICY.md", "Cookie policy"),
+    "licenses": ("LICENSES.md", "Open-source licenses"),
     "business": ("BUSINESS_DETAILS.md", "Business and support"),
 }
 
@@ -57,16 +58,18 @@ def parse_pages(text, constants):
 
 
 def render(title, sections):
-    lines = [f"# {title}", "", "> Parla. Generated from `Parla/Services/LegalInfo.swift`. Edit that file, then run `python3 docs/generate_legal.py`.", ""]
+    lines = [f"# Parla {title}", ""]
     for heading, paragraphs in sections:
         lines += [f"## {heading}", ""]
         for paragraph in paragraphs:
             if paragraph.startswith("•"):
                 lines.append(f"- {paragraph[1:].strip()}")
             else:
+                if lines[-1].startswith("- "):
+                    lines.append("")
                 lines.append(paragraph)
                 lines.append("")
-        if lines[-1] == "- " or lines[-1].startswith("- "):
+        if lines[-1].startswith("- "):
             lines.append("")
     return "\n".join(lines).rstrip() + "\n"
 
@@ -78,7 +81,14 @@ def main():
     for key, (filename, title) in PAGES.items():
         if key not in pages:
             raise SystemExit(f"missing section block for {key}")
-        (OUT / filename).write_text(render(title, pages[key]), encoding="utf-8")
+        page = render(title, pages[key])
+        if "\\(" in page:
+            raise SystemExit(f"unresolved value in {filename}")
+        if key == "licenses":
+            page += "\n## Full license texts\n\n"
+            for name, file in re.findall(r'LicenseFile\(title: "([^"]*)", file: "([^"]*)"\)', text):
+                page += f"- [{name}](../Parla/Licenses/{file}.txt)\n"
+        (OUT / filename).write_text(page, encoding="utf-8")
         print(f"wrote docs/{filename}")
 
 

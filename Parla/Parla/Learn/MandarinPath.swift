@@ -1,6 +1,6 @@
 import Foundation
 
-/// Mandarin curriculum: 22 scenes across 5 college stages (101–401) and all 7 AP thematic units.
+/// Mandarin curriculum: 22 scenes across 5 college stages (101–401) and all 7 thematic units.
 /// Guide: Lin (林). Uses Apple NLTokenizer(.simplifiedChinese) inside SpeechGrade & WarmupBank.
 enum MandarinPath {
     private static func p(
@@ -70,7 +70,7 @@ enum MandarinPath {
             p("zh-you-name", "My name is…", "我叫…", ["我", "叫"],
               tip: "我 = I. 叫 = am called. Runs together: 我叫 + your name.",
               cue: "你叫什么名字？", cueEnglish: "What is your name?",
-              nudge: "Start with 我叫…", example: "我叫艾利克斯"),
+              nudge: "Start with 我叫…", example: "我叫玛雅"),
             p("zh-you-from", "I come from abroad", "我从国外来", ["国外", "来"],
               tip: "从 = from. 国外 = abroad. 来 = come. 我从国外来 — no extra spaces in speech.",
               cue: "你从哪里来？", cueEnglish: "Where do you come from?",

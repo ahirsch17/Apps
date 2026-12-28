@@ -28,7 +28,7 @@ enum CloudSpeech {
         !(KeychainService.load() ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    static let notReadyMessage = "Tagalog needs your OpenAI key and your OK to send speech. Open Profile to set them up."
+    static let notReadyMessage = "Tagalog needs your OpenAI key and your OK to send speech. Open Settings to set them up."
 }
 
 /// Collects microphone audio and watches for the end of an utterance. Called from the audio thread.
@@ -187,7 +187,7 @@ enum CloudTranscriber {
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         request.httpBody = body
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await OpenAIService.session.data(for: request)
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                let error = json["error"] as? [String: Any],

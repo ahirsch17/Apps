@@ -7,4 +7,4 @@
 5. Return to map → next node lit; relationship label changes  
 6. After 4 chapters → “Sofía trusts you” Chat/Talk (still in story context)
 
-**Dislikes to kill:** syllabus dumps, cold free-talk chrome, 7 empty chapters with no mid-chapter payoff.
+**Avoid:** syllabus dumps and empty chapters with no payoff along the way.

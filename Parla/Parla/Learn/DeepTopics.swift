@@ -135,12 +135,12 @@ enum DeepLibrary {
         ),
         DeepTopic(
             id: "deep-commitment",
-            title: "Is lifelong commitment still worth it?",
-            prompt: "Is marriage or long-term commitment still worth it when people can leave so easily?",
+            title: "Is keeping a promise still worth it?",
+            prompt: "Should people keep a promise even when their situation has changed?",
             angles: [
-                "Love as a feeling versus love as a daily choice",
-                "Freedom and security in long relationships",
-                "Changing expectations about marriage and family"
+                "Trust between friends and neighbors",
+                "Promises at work and at home",
+                "When changing your mind is the honest choice"
             ]
         ),
         DeepTopic(

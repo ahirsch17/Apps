@@ -9,8 +9,8 @@ enum PlayerGender: String, CaseIterable, Identifiable, Codable {
 
     var label: String {
         switch self {
-        case .girl: return "Girl"
-        case .boy: return "Boy"
+        case .girl: return "Feminine"
+        case .boy: return "Masculine"
         }
     }
 
@@ -71,39 +71,6 @@ enum PlayerAvatar: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    var displayName: String {
-        switch self {
-        case .girlWhiteSlim: return "Lena"
-        case .girlWhiteSoft: return "Sol"
-        case .girlBlack: return "Nia"
-        case .girlAsian: return "Mei"
-        case .boyWhiteSlim: return "Leo"
-        case .boyWhiteSoft: return "Sam"
-        case .boyBlack: return "Jay"
-        case .boyAsian: return "Ken"
-        }
-    }
-
-    var blurb: String {
-        switch self {
-        case .girlWhiteSlim, .boyWhiteSlim: return "Light restart. Ready to listen."
-        case .girlWhiteSoft, .boyWhiteSoft: return "Warm comeback. Ready to talk."
-        case .girlBlack, .boyBlack: return "Steady reset. Here for the real talk."
-        case .girlAsian, .boyAsian: return "Quiet bold. Hungry for the next place."
-        }
-    }
-
-    var assetName: String { "player_\(rawValue)" }
-
-    var tint: Color {
-        switch self {
-        case .girlWhiteSlim, .boyWhiteSlim: return Color(red: 0.35, green: 0.62, blue: 0.68)
-        case .girlWhiteSoft, .boyWhiteSoft: return Color(red: 0.92, green: 0.55, blue: 0.48)
-        case .girlBlack, .boyBlack: return Color(red: 0.35, green: 0.48, blue: 0.42)
-        case .girlAsian, .boyAsian: return Color(red: 0.55, green: 0.42, blue: 0.62)
-        }
-    }
-
     static func avatars(for gender: PlayerGender) -> [PlayerAvatar] {
         allCases.filter { $0.gender == gender }
     }
@@ -139,10 +106,10 @@ enum PlayerAvatar: String, CaseIterable, Identifiable, Codable {
             genderRule = "Use natural agreement matching a \(g.relationshipNoun) learner."
         }
         return """
-        Learner self-insert: \(displayName) (\(g.relationshipNoun)). \
+        The learner's character is a \(g.relationshipNoun). \
         Refer to them as \(g.subjectPronoun)/\(g.objectPronoun); possessive \(g.possessive). \
         \(genderRule) \
-        Story may later include marriage and kids, leave room for that later, and never assume a spouse or children unless the learner brings it up.
+        Never assume the learner has a partner or children.
         """
     }
 
@@ -161,6 +128,17 @@ enum Language: String, CaseIterable, Identifiable, Codable {
     case russian = "ru"
 
     var id: String { rawValue }
+
+    /// The languages offered to learners. Tagalog stays out because iPhone speech recognition can't hear it
+    /// and every lesson would need a paid OpenAI key.
+    static var offered: [Language] {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["PARLA_TAGALOG"] != nil { return allCases }
+        #endif
+        return allCases.filter { $0 != .tagalog }
+    }
+
+    var isOffered: Bool { Language.offered.contains(self) }
 
     /// Whether iPhone speech recognition can hear this language. Every lesson is spoken, so without it there's no course.
     var canListen: Bool {

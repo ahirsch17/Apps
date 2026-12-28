@@ -1,6 +1,6 @@
 import Foundation
 
-/// Advanced lessons for Korean, the same 39 lessons the Spanish AP path has, written in Korean.
+/// Advanced lessons for Korean, the same 39 advanced lessons as Spanish, written in Korean.
 /// Each lesson is one area: fam, gram, lang, art, sci, cont, glob or skill. The area decides its unit and stage.
 enum KoreanAdvanced {
     static let topics: [PathTopic] = [

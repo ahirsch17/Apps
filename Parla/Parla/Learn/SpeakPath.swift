@@ -1,7 +1,7 @@
 import Foundation
 
 /// Central registry for the shared curriculum across every supported language.
-/// Every language follows the same college-style stage ramp and AP-inspired thematic units,
+/// Every language follows the same college-style stage ramp and shared thematic units,
 /// supplying its own localized data and optional linguistic rules.
 enum SpeakPath {
     static let repsToPass = 3
@@ -130,7 +130,7 @@ enum SpanishNumber {
 }
 
 extension PathTopic {
-    /// Puts the name in place of "…", with a space in front when the blank follows a word ("Me llamo…" becomes "Me llamo Alex").
+    /// Puts the name in place of "…", with a space in front when the blank follows a word ("Me llamo…" becomes "Me llamo Maya").
     private func fillBlank(_ text: String, with value: String) -> String {
         let parts = text.components(separatedBy: "…")
         guard parts.count > 1, !value.isEmpty else { return text }
@@ -146,7 +146,7 @@ extension PathTopic {
     }
 
     /// Korean says 이에요 after a final consonant and 예요 after a vowel, so the ending follows how the name sounds in Korean.
-    /// Latin names are judged by how they're usually written in Hangul: Jack is 잭이에요, but Alex is 알렉스예요.
+    /// Latin names are judged by how they're usually written in Hangul: Jack is 잭이에요, but Maya is 마야예요.
     static func koreanCopula(_ line: String, name: String, language: Language) -> String {
         guard language == .korean, !name.isEmpty, line.contains(name + "이에요") else { return line }
         return line.replacingOccurrences(of: name + "이에요", with: name + (koreanEndsInConsonant(name) ? "이에요" : "예요"))
@@ -845,7 +845,7 @@ enum PatternBasics {
             b("hi-sv-price-q2", "यह पैंतालीस रुपये का है।", "This is forty-five rupees.",
               ["पैंतालीस", "रुपये"], "पैंतालीस रुपये?",
               nudge: "Same number + रुपये — say this price back.", confirms: true),
-            b("hi-sv-price-q3", "वाली ऊन की एक सौ पचास रुपये की है।", "The wool one is a hundred fifty rupees.",
+            b("hi-sv-price-q3", "ऊन वाली जैकेट एक सौ पचास रुपये की है।", "The wool one is a hundred fifty rupees.",
               ["सौ+पचास"], "एक सौ पचास?",
               nudge: "सौ + the rest — say it back.", confirms: true),
             b("hi-sv-price-q4", "और कोट तीन सौ रुपये का है।", "And the coat is three hundred rupees.",

@@ -2,7 +2,7 @@ import Foundation
 import Security
 
 enum KeychainService {
-    private static let service = "com.speakflow.api"
+    private static let service = "com.hirschengineering.parla.api"
     private static let account = "openai-api-key"
 
     static func save(_ key: String) throws {
@@ -13,7 +13,7 @@ enum KeychainService {
         add[kSecValueData as String] = data
         add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         let s = SecItemAdd(add as CFDictionary, nil)
-        guard s == errSecSuccess else { throw NSError(domain: "Keychain", code: Int(s)) }
+        guard s == errSecSuccess else { throw NSError(domain: "Keychain", code: Int(s), userInfo: [NSLocalizedDescriptionKey: "Your key couldn't be saved on this iPhone."]) }
     }
 
     static func load() -> String? {

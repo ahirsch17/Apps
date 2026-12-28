@@ -206,6 +206,9 @@ struct ReviewView: View {
         guard deck.isEmpty else { return }
         deck = phrasebook.dueDeck(for: lang, limit: 10)
         guard !deck.isEmpty else { onDone(0); return }
+        #if DEBUG
+        if DebugLaunch.phase != nil { listening = true; return }
+        #endif
         if lang.needsCloudSpeech && !CloudSpeech.isReady {
             typing = true
         } else {

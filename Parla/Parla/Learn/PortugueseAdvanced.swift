@@ -1,6 +1,6 @@
 import Foundation
 
-/// Advanced lessons for Brazilian Portuguese, the same 39 lessons the Spanish AP path has, written in Portuguese.
+/// Advanced lessons for Brazilian Portuguese, the same 39 advanced lessons as Spanish, written in Portuguese.
 /// Each lesson is one area: fam, gram, lang, art, sci, cont, glob or skill. The area decides its unit and stage.
 enum PortugueseAdvanced {
     static let topics: [PathTopic] = [

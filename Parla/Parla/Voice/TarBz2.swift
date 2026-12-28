@@ -30,8 +30,7 @@ enum TarBz2 {
         var out = [CChar](repeating: 0, count: outSize)
         var finished = false
         while !finished {
-            let chunk = input.readData(ofLength: 1 << 20)
-            if chunk.isEmpty { break }
+            guard let chunk = try input.read(upToCount: 1 << 20), !chunk.isEmpty else { break }
             try chunk.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
                 stream.next_in = UnsafeMutablePointer(mutating: raw.bindMemory(to: CChar.self).baseAddress)
                 stream.avail_in = UInt32(chunk.count)
@@ -81,7 +80,7 @@ private final class TarWriter {
                 if collecting != nil {
                     collecting?.append(slice)
                 } else {
-                    file?.write(slice)
+                    try file?.write(contentsOf: slice)
                 }
                 remaining -= take
                 offset += take

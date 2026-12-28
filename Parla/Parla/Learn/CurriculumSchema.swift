@@ -63,7 +63,7 @@ enum CurriculumStage: Int, CaseIterable, Identifiable, Codable, Hashable, Compar
     }
 }
 
-/// Shared thematic units modeled after the six AP themes plus survival foundations.
+/// Shared thematic units: survival foundations and six areas of real conversation.
 enum CurriculumUnit: String, CaseIterable, Identifiable, Codable, Hashable {
     case foundation
     case families
@@ -90,12 +90,12 @@ enum CurriculumUnit: String, CaseIterable, Identifiable, Codable, Hashable {
     var title: String {
         switch self {
         case .foundation: return "Foundations"
-        case .families: return "Families & Communities"
-        case .identities: return "Personal & Public Identities"
-        case .beauty: return "Beauty & Aesthetics"
-        case .science: return "Science & Technology"
-        case .contemporary: return "Contemporary Life"
-        case .global: return "Global Challenges"
+        case .families: return "Home & neighbors"
+        case .identities: return "Who you are"
+        case .beauty: return "Art & style"
+        case .science: return "Tech & discovery"
+        case .contemporary: return "Everyday modern life"
+        case .global: return "The wider world"
         }
     }
 
@@ -250,6 +250,44 @@ struct PathBeat: Identifiable, Hashable {
 
     /// English for replies that aren't phrase lines of their own topic, keyed by beat id.
     static let coachEnglishByID: [String: String] = [
+        "es-sv-price-q2": "Forty-five euros?",
+        "es-sv-price-q3": "A hundred fifty euros?",
+        "pt-sv-price-q2": "Forty-five reais?",
+        "pt-sv-price-q3": "A hundred fifty reais?",
+        "de-sv-price-q2": "Forty-five euros?",
+        "de-sv-price-q3": "A hundred fifty euros?",
+        "de-sv-clock-q2": "It's half past four",
+        "de-sv-clock-q3": "I get off at six",
+        "de-sv-clock-q4": "At eight",
+        "it-sv-price-q2": "Forty-five euros?",
+        "it-sv-price-q3": "A hundred fifty euros?",
+        "it-sv-clock-q2": "It's half past five",
+        "it-sv-clock-q3": "I get off at six",
+        "it-sv-clock-q4": "At eight",
+        "fil-sv-price-q2": "Forty-five pesos?",
+        "fil-sv-price-q3": "A hundred fifty?",
+        "fil-sv-clock-q3": "I leave at six",
+        "fil-sv-clock-q4": "At eight",
+        "ko-sv-price-q2": "Forty-five thousand won?",
+        "ko-sv-price-q3": "A hundred fifty thousand won?",
+        "ko-sv-clock-q2": "It's half past five",
+        "ko-sv-clock-q3": "I finish at six",
+        "ko-sv-clock-q4": "At eight",
+        "hi-sv-price-q2": "Forty-five rupees?",
+        "hi-sv-price-q3": "A hundred fifty?",
+        "hi-sv-clock-q2": "Half past five",
+        "hi-sv-clock-q3": "I leave at six",
+        "hi-sv-clock-q4": "At eight",
+        "zh-sv-price-q2": "Forty-five yuan?",
+        "zh-sv-price-q3": "A hundred fifty yuan?",
+        "zh-sv-clock-q2": "Half past five",
+        "zh-sv-clock-q3": "I get off work at six",
+        "zh-sv-clock-q4": "Eight o'clock",
+        "ru-sv-price-q2": "Forty-five rubles?",
+        "ru-sv-price-q3": "A hundred fifty?",
+        "ru-sv-clock-q2": "Half past four",
+        "ru-sv-clock-q3": "I finish at six",
+        "ru-sv-clock-q4": "At eight",
         "pt-sv-repair-q1": "I didn't understand, or Slower, please",
         "pt-sv-repair-q2": "Can you repeat that, please?, or Slower, please",
         "pt-sv-repair-q3": "Can you repeat that, please?, or Slower, please",
@@ -382,6 +420,29 @@ struct PathTopic: Identifiable, Hashable {
             phrases: phrases,
             beats: beats
         )
+    }
+}
+
+extension PathTopic {
+    /// English for a beat's coached reply. Coaches can offer two answers ("X, or Y") or open with a yes or no, so each part is matched on its words.
+    func replyEnglish(for beat: PathBeat, language: Language) -> [String] {
+        if !beat.coachEnglish.isEmpty {
+            return SpeechGrade.coachOptions(beat.coachEnglish)
+        }
+        if let exact = phrases.first(where: { $0.line == beat.coach }) { return [exact.english] }
+        let key = { (text: String) in SpeechGrade.words(text, language: language).joined(separator: " ") }
+        let known = phrases.map { (key($0.line), $0.english) }
+        let found: [String] = SpeechGrade.coachOptions(beat.coach).compactMap { option in
+            let words = SpeechGrade.words(option, language: language)
+            let full = words.joined(separator: " ")
+            let rest = words.dropFirst().joined(separator: " ")
+            return known.first { $0.0 == full || (!rest.isEmpty && $0.0 == rest) }?.1
+        }
+        if !found.isEmpty { return found }
+        if language == .spanish, let mapped = SpanishAP.coachEnglish[beat.id] {
+            return SpeechGrade.coachOptions(mapped)
+        }
+        return []
     }
 }
 

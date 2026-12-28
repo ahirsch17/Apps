@@ -140,7 +140,7 @@ enum SpanishSurvival {
 
     static let prices = t(
         "es-sv-prices", "Prices at the stall", "💶", stage: .survive, scene: "scene_stall",
-        situation: "Learn how Spanish prices are built. Cards show the pattern; the scene uses different amounts",
+        situation: "Learn how Spanish prices work, then use them with new amounts",
         lines: "¿Cuánto cuesta? ¿Treinta y dos euros? Es muy caro. ¿Tiene algo más barato?",
         phrases: [
             p("es-sv-price-cuesta", "How much is it?", "¿Cuánto cuesta?", ["cuanto", "cuesta"],

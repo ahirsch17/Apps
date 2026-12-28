@@ -22,7 +22,7 @@ struct CloudSpeechSetupSheet: View {
                     .font(Parla.display(26))
                     .foregroundStyle(Parla.ink)
 
-                Text("iPhone can’t listen to \(language.displayName) on its own, and every lesson is spoken. So Parla sends what you say in \(language.displayName), and nothing else, to OpenAI, which turns it into text so Parla can check it. The other languages stay on your phone.")
+                Text("iPhone can’t listen to \(language.displayName) on its own, and every lesson is spoken. Parla sends a recording of what you say in \(language.displayName) to OpenAI, which turns it into text so Parla can check it.")
                     .font(Parla.ui(15))
                     .foregroundStyle(Parla.muted)
                     .lineSpacing(3)
@@ -61,7 +61,7 @@ struct CloudSpeechSetupSheet: View {
                 }
 
                 Toggle(isOn: $agree) {
-                    Text("Send my \(language.displayName) speech to OpenAI to be turned into text. Off until I turn it on.")
+                    Text("Share with OpenAI: my \(language.displayName) speech recordings and the data used by AI conversations. \(AIDataConsent.disclosure)")
                         .font(Parla.ui(14))
                         .foregroundStyle(Parla.ink)
                 }
@@ -72,7 +72,7 @@ struct CloudSpeechSetupSheet: View {
                     .foregroundStyle(Parla.faint)
 
                 if let error = settings.keychainError {
-                    Text("Couldn’t save key: \(error)")
+                    Text(error)
                         .font(Parla.ui(14))
                         .foregroundStyle(Parla.danger)
                 }

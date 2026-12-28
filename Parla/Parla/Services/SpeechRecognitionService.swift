@@ -74,6 +74,10 @@ final class SpeechRecognitionService: ObservableObject {
         let speech: Bool = usesCloud ? true : await withCheckedContinuation { c in
             SFSpeechRecognizer.requestAuthorization { s in c.resume(returning: s == .authorized) }
         }
+        guard speech else {
+            isAuthorized = false
+            return
+        }
         let mic: Bool = await withCheckedContinuation { c in
             AVAudioApplication.requestRecordPermission { c.resume(returning: $0) }
         }
@@ -104,7 +108,7 @@ final class SpeechRecognitionService: ObservableObject {
             return
         }
         guard let recognizer, recognizer.isAvailable else {
-            throw NSError(domain: "Speech", code: 1, userInfo: [NSLocalizedDescriptionKey: "Speech recognition unavailable"])
+            throw NSError(domain: "Speech", code: 1, userInfo: [NSLocalizedDescriptionKey: "Speech recognition isn't available right now. Check your connection and that Speech Recognition is allowed in iPhone Settings."])
         }
         stopListening(cancel: true, releaseSession: false)
         self.style = style

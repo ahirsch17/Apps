@@ -153,7 +153,7 @@ enum SpanishStory {
         return all
     }()
 
-    /// The story foundations (15 chapters), then one chapter per AP topic.
+    /// The story foundations (15 chapters), then one chapter per advanced topic.
     static let chapters: [StoryChapter] = {
         let all = core + survivalChapters + apChapters(startingAt: core.count + 1)
         // The path order is the topic order, so a chapter always sits where its topic does.
@@ -186,7 +186,7 @@ enum SpanishStory {
         }
     }()
 
-    /// One chapter per AP topic. Each keeps its own scene and guide stage, and is replayable as a lesson.
+    /// One chapter per advanced topic. Each keeps its own scene and guide stage, and is replayable as a lesson.
     static func apChapters(startingAt first: Int) -> [StoryChapter] {
         SpanishAP.topics.enumerated().map { offset, topic in
             let setting = SpanishAP.setting(for: topic.id)
@@ -226,7 +226,7 @@ enum SpanishStory {
         StoryChapter(
             id: "es-ch-2",
             title: "First Warmth",
-            storyBeat: "Sofía remembers your name. She asks how you are. Not a quiz. Care. You’re allowed to be tired and still stay.",
+            storyBeat: "Sofía remembers your name and asks how you are. Tell her how you really feel.",
             personalStake: "Someone is waiting for your answer. That alone is new.",
             worldUnlockTitle: "Café terrace",
             characterStage: .stranger,
@@ -241,7 +241,7 @@ enum SpanishStory {
         StoryChapter(
             id: "es-ch-3",
             title: "Same Sky",
-            storyBeat: "You share the weather like a secret. Strangers become people when they look at the same sky and mean it.",
+            storyBeat: "You and a neighbor talk about the weather, the easiest way to start a conversation.",
             personalStake: "Small talk is how you stop being alone in a new language.",
             worldUnlockTitle: "Town square",
             characterStage: .friend,
@@ -278,7 +278,7 @@ enum SpanishStory {
             id: "es-ch-5",
             title: "The Land",
             storyBeat: "A door that opens for you. A roof. For the first time the word home isn’t someone else’s.",
-            personalStake: "A roof that is yours. Room someday for a partner, maybe kids. First, stay.",
+            personalStake: "A place of your own, and the words to describe it.",
             worldUnlockTitle: "Coast cabin",
             characterStage: .friend,
             sceneAsset: "scene_cabin",
@@ -309,7 +309,7 @@ enum SpanishStory {
             id: "es-ch-7",
             title: "Looking Back",
             storyBeat: "Tell yesterday out loud. Proof you already began, and that Sofía was there for the hard first lines.",
-            personalStake: "Narrate yesterday and you can choose what’s next: work, love, maybe a family someday.",
+            personalStake: "Talking about yesterday helps you plan what’s next.",
             worldUnlockTitle: "Sunset overlook",
             characterStage: .ally,
             sceneAsset: "scene_sunset",
@@ -389,7 +389,7 @@ enum SpanishStory {
         StoryChapter(
             id: "es-ch-13",
             title: "Where You’re From",
-            storyBeat: "Sofía asks about your roots, your childhood town, and what your family believes. You don’t have to agree to be curious.",
+            storyBeat: "Sofía asks about your roots, your childhood town, and the traditions you grew up with.",
             personalStake: "Your background is part of who you are. Saying it out loud makes it yours again.",
             worldUnlockTitle: "Church steps",
             characterStage: .ally,
@@ -414,9 +414,9 @@ enum SpanishStory {
         ),
         StoryChapter(
             id: "es-ch-15",
-            title: "Someone Special",
-            storyBeat: "A dinner invitation, a question about kids someday, a nervous pause. Love is the hardest conversation, and the best one to practice.",
-            personalStake: "Say what you want, then let someone answer. That is the whole test.",
+            title: "What Comes Next",
+            storyBeat: "Dinner by the harbor with new friends, talking about what comes next.",
+            personalStake: "Talking about your plans makes them feel closer.",
             worldUnlockTitle: "Harbor dinner",
             characterStage: .ally,
             sceneAsset: "loc_harbor",

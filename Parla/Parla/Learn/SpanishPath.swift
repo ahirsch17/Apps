@@ -4,7 +4,7 @@ enum SpanishPath {
     static let repsToPass = 3
     static let scenesBeforeFreeTalk = 4
 
-    /// Story foundations first (intros through love). AP units and grammar follow in SpanishAP.topics.
+    /// Story foundations first (intros through future plans). Advanced units and grammar follow in SpanishAP.topics.
     static let topics: [PathTopic] = ordered + SpanishAP.topics
 
     /// The story topics with the street-survival topics woven in where a learner first needs them.
@@ -288,18 +288,18 @@ enum SpanishPath {
             emoji: "🕊️",
             unit: .identities,
             stage: .community,
-            tense: "Sofía asks about your roots and what you believe",
-            tensePlain: "Crecí en un pueblo pequeño. Mi familia es católica. Voy a la iglesia a veces. No tengo religión, pero creo en la gente.",
+            tense: "Sofía asks about your roots and what you grew up with",
+            tensePlain: "Crecí en un pueblo pequeño. Mi familia tiene muchas tradiciones. Voy a las fiestas del pueblo. Creo en ayudar a los demás.",
             phrases: [
                 PathPhrase(id: "es-faith-grew", english: "I grew up in a small town", line: "Crecí en un pueblo pequeño", mustHear: ["creci", "pueblo"], cue: "¿Dónde creciste?", cueEnglish: "Where did you grow up?"),
-                PathPhrase(id: "es-faith-family", english: "My family is Catholic", line: "Mi familia es católica", mustHear: ["familia", "catolica"], cue: "¿Tu familia es religiosa?", cueEnglish: "Is your family religious?"),
-                PathPhrase(id: "es-faith-church", english: "I go to church sometimes", line: "Voy a la iglesia a veces", mustHear: ["iglesia"], cue: "¿Vas a la iglesia?", cueEnglish: "Do you go to church?"),
-                PathPhrase(id: "es-faith-belief", english: "I don't have a religion, but I believe in people", line: "No tengo religión, pero creo en la gente", mustHear: ["religion", "creo"], cue: "¿Y tú crees en algo?", cueEnglish: "And do you believe in something?")
+                PathPhrase(id: "es-faith-family", english: "My family has many traditions", line: "Mi familia tiene muchas tradiciones", mustHear: ["familia", "tradiciones"], cue: "¿Cómo es tu familia?", cueEnglish: "What is your family like?"),
+                PathPhrase(id: "es-faith-church", english: "I go to the town festivals", line: "Voy a las fiestas del pueblo", mustHear: ["fiestas"], cue: "¿Qué hacías en tu pueblo?", cueEnglish: "What did you do in your town?"),
+                PathPhrase(id: "es-faith-belief", english: "I believe in helping others", line: "Creo en ayudar a los demás", mustHear: ["creo", "ayudar"], cue: "¿Y en qué crees tú?", cueEnglish: "And what do you believe in?")
             ],
             beats: [
                 PathBeat(id: "es-faith-q1", ask: "¿Dónde creciste?", askEnglish: "Where did you grow up?", accept: ["pueblo"], coach: "Crecí en un pueblo pequeño"),
-                PathBeat(id: "es-faith-q2", ask: "¿Tu familia es religiosa?", askEnglish: "Is your family religious?", accept: ["catolica"], coach: "Mi familia es católica"),
-                PathBeat(id: "es-faith-q3", ask: "¿Y tú crees en algo?", askEnglish: "And do you believe in something?", accept: ["religion"], coach: "No tengo religión, pero creo en la gente")
+                PathBeat(id: "es-faith-q2", ask: "¿Cómo es tu familia?", askEnglish: "What is your family like?", accept: ["tradiciones"], coach: "Mi familia tiene muchas tradiciones"),
+                PathBeat(id: "es-faith-q3", ask: "¿Y en qué crees tú?", askEnglish: "And what do you believe in?", accept: ["ayudar"], coach: "Creo en ayudar a los demás")
             ]
         ),
         PathTopic(
@@ -324,22 +324,22 @@ enum SpanishPath {
         ),
         PathTopic(
             id: "es-love",
-            title: "Love",
-            emoji: "❤️",
+            title: "Future plans",
+            emoji: "🌅",
             unit: .families,
             stage: .community,
-            tense: "Sofía asks about your heart",
-            tensePlain: "Tengo una pareja. Me gusta alguien. Quiero una familia algún día. ¿Quieres cenar conmigo?",
+            tense: "Sofía asks about your plans for the future",
+            tensePlain: "Tengo muchos planes. Me gusta vivir aquí. Quiero aprender más español. ¿Quieres cenar con nosotros?",
             phrases: [
-                PathPhrase(id: "es-love-partner", english: "I have a partner", line: "Tengo una pareja", mustHear: ["pareja"], cue: "¿Tienes pareja?", cueEnglish: "Do you have a partner?"),
-                PathPhrase(id: "es-love-like", english: "I like someone", line: "Me gusta alguien", mustHear: ["gusta", "alguien"], cue: "¿Hay alguien especial?", cueEnglish: "Is there someone special?"),
-                PathPhrase(id: "es-love-kids", english: "I want a family someday", line: "Quiero una familia algún día", mustHear: ["quiero", "familia"], cue: "¿Quieres tener hijos?", cueEnglish: "Do you want kids?"),
-                PathPhrase(id: "es-love-dinner", english: "Would you like to have dinner with me?", line: "¿Quieres cenar conmigo?", mustHear: ["cenar"], cue: "Me gusta tu sonrisa.", cueEnglish: "I like your smile.")
+                PathPhrase(id: "es-love-partner", english: "I have a lot of plans", line: "Tengo muchos planes", mustHear: ["planes"], cue: "¿Tienes planes para el futuro?", cueEnglish: "Do you have plans for the future?"),
+                PathPhrase(id: "es-love-like", english: "I like living here", line: "Me gusta vivir aquí", mustHear: ["gusta", "vivir"], cue: "¿Te gusta esta ciudad?", cueEnglish: "Do you like this town?"),
+                PathPhrase(id: "es-love-kids", english: "I want to learn more Spanish", line: "Quiero aprender más español", mustHear: ["quiero", "aprender"], cue: "¿Qué quieres hacer el año que viene?", cueEnglish: "What do you want to do next year?"),
+                PathPhrase(id: "es-love-dinner", english: "Would you like to have dinner with us?", line: "¿Quieres cenar con nosotros?", mustHear: ["cenar"], cue: "¿Qué le dirías a un amigo?", cueEnglish: "What would you say to a friend?")
             ],
             beats: [
-                PathBeat(id: "es-love-q1", ask: "¿Tienes pareja?", askEnglish: "Do you have a partner?", accept: ["pareja"], coach: "Tengo una pareja, or No tengo pareja"),
-                PathBeat(id: "es-love-q2", ask: "¿Hay alguien especial?", askEnglish: "Is there someone special?", accept: ["alguien"], coach: "Me gusta alguien"),
-                PathBeat(id: "es-love-q3", ask: "¿Quieres tener hijos?", askEnglish: "Do you want kids?", accept: ["quiero"], coach: "Quiero una familia algún día")
+                PathBeat(id: "es-love-q1", ask: "¿Tienes planes para el futuro?", askEnglish: "Do you have plans for the future?", accept: ["planes"], coach: "Tengo muchos planes"),
+                PathBeat(id: "es-love-q2", ask: "¿Te gusta esta ciudad?", askEnglish: "Do you like this town?", accept: ["vivir"], coach: "Me gusta vivir aquí"),
+                PathBeat(id: "es-love-q3", ask: "¿Qué quieres hacer el año que viene?", askEnglish: "What do you want to do next year?", accept: ["aprender"], coach: "Quiero aprender más español")
             ]
         )
     ]

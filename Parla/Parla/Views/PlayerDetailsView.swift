@@ -1,5 +1,24 @@
 import SwiftUI
 
+/// Parla is for learners aged 13 and up. Nothing typed on the details screen is saved below that age.
+enum AgeGate {
+    static let maximumAge = 99
+
+    static func allows(_ age: Int) -> Bool {
+        (LegalInfo.minimumAge...maximumAge).contains(age)
+    }
+
+    static func parse(_ text: String) -> Int? {
+        guard let n = Int(text.trimmingCharacters(in: .whitespaces)), allows(n) else { return nil }
+        return n
+    }
+
+    static func isTooYoung(_ text: String) -> Bool {
+        guard let n = Int(text.trimmingCharacters(in: .whitespaces)) else { return false }
+        return n >= 1 && n < LegalInfo.minimumAge
+    }
+}
+
 /// Asks who you are before the lessons: name, age, and hometown. The lessons say these out loud,
 /// so they're filled into the lines ("Me llamo Jack", "Tengo veintitrés años", "Soy de Chicago").
 struct PlayerDetailsView: View {
@@ -8,6 +27,7 @@ struct PlayerDetailsView: View {
     @State private var age = ""
     @State private var hometown = ""
     @FocusState private var focus: Field?
+    @State private var showTerms = false
 
     private enum Field { case name, age, town }
 
@@ -18,13 +38,14 @@ struct PlayerDetailsView: View {
         String(hometown.trimmingCharacters(in: .whitespacesAndNewlines).prefix(30))
     }
     private var ageValue: Int? {
-        guard let n = Int(age.trimmingCharacters(in: .whitespaces)), (LegalInfo.minimumAge...99).contains(n) else { return nil }
-        return n
+        AgeGate.parse(age)
     }
     /// Someone younger than the minimum is stopped here. Nothing they type is saved.
     private var tooYoung: Bool {
-        guard focus != .age, let n = Int(age.trimmingCharacters(in: .whitespaces)) else { return false }
-        return n >= 1 && n < LegalInfo.minimumAge
+        let digits = age.trimmingCharacters(in: .whitespaces)
+        // While typing, wait for two digits or a first digit that can't grow into an allowed age.
+        let settled = focus != .age || digits.count >= 2 || (digits.count == 1 && digits != "1")
+        return settled && AgeGate.isTooYoung(digits)
     }
     private var canContinue: Bool {
         !cleanName.isEmpty && ageValue != nil && !cleanTown.isEmpty
@@ -54,7 +75,7 @@ struct PlayerDetailsView: View {
                         .foregroundStyle(Parla.muted)
                         .lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Stays on this iPhone. Age only checks you're \(LegalInfo.minimumAge)+.")
+                    Text("Saved on this iPhone. You can use a nickname. Parla is for ages \(LegalInfo.minimumAge) and up.")
                         .font(Parla.ui(13))
                         .foregroundStyle(Parla.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -68,7 +89,19 @@ struct PlayerDetailsView: View {
                             .foregroundStyle(Parla.ink)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    if let n = Int(age), n > AgeGate.maximumAge {
+                        Text("Enter an age up to \(AgeGate.maximumAge).")
+                            .font(Parla.uiBold(14))
+                            .foregroundStyle(Parla.ink)
+                    }
                     field("Where you're from", text: $hometown, focus: .town, capitalize: true)
+
+                    if focus == .age {
+                        Button("Next") { advance(from: .age) }
+                            .font(Parla.uiBold(15))
+                            .foregroundStyle(Parla.accent)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
 
                     Text(preview)
                         .font(Parla.ui(14))
@@ -80,6 +113,14 @@ struct PlayerDetailsView: View {
                         .buttonStyle(PrimaryButton())
                         .disabled(!canContinue)
                         .padding(.top, 6)
+
+                    HStack(spacing: 16) {
+                        Link("Privacy policy", destination: URL(string: LegalInfo.privacyURL)!)
+                        Button("Terms of use") { focus = nil; showTerms = true }
+                    }
+                    .font(Parla.ui(13))
+                    .foregroundStyle(Parla.muted)
+                    .frame(maxWidth: .infinity)
                 }
                 .padding(24)
                 .background(Parla.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -87,10 +128,10 @@ struct PlayerDetailsView: View {
                 .padding(.vertical, 40)
             }
         }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                if focus == .age { Button("Next") { advance(from: .age) } }
+        .sheet(isPresented: $showTerms) {
+            NavigationStack {
+                LegalPageView(page: .terms)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showTerms = false } } }
             }
         }
         .onAppear {
@@ -121,6 +162,7 @@ struct PlayerDetailsView: View {
             .autocorrectionDisabled()
             .submitLabel(field == .town ? .done : .next)
             .focused($focus, equals: field)
+            .accessibilityLabel(title)
             .onSubmit { advance(from: field) }
             .padding(14)
             .background(Parla.canvas, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -140,9 +182,6 @@ struct PlayerDetailsView: View {
     private func save() {
         guard canContinue, let years = ageValue else { return }
         focus = nil
-        settings.playerName = cleanName
-        settings.playerAge = years
-        settings.playerHometown = cleanTown
-        settings.editingDetails = false
+        settings.savePlayerDetails(name: cleanName, age: years, hometown: cleanTown)
     }
 }

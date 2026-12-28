@@ -198,7 +198,7 @@ enum SceneJudge {
         }
 
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !key.isEmpty {
+        if !key.isEmpty, AIDataConsent.isGranted {
             if let remote = try? await evaluateRemote(
                 transcript: trimmed,
                 beat: beat,

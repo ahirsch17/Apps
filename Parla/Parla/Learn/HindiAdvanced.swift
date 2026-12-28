@@ -1,6 +1,6 @@
 import Foundation
 
-/// Advanced lessons for Hindi, the same 39 lessons the Spanish AP path has, written in Hindi.
+/// Advanced lessons for Hindi, the same 39 advanced lessons as Spanish, written in Hindi.
 /// Each lesson is one area: fam, gram, lang, art, sci, cont, glob or skill. The area decides its unit and stage.
 /// Register: आप with Priya, strangers and elders; तुम only with close friends.
 enum HindiAdvanced {

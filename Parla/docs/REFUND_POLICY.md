@@ -1,6 +1,4 @@
-# Refund policy
-
-> Parla. Generated from `Parla/Services/LegalInfo.swift`. Edit that file, then run `python3 docs/generate_legal.py`.
+# Parla Refund policy
 
 ## Parla is free
 
@@ -12,4 +10,4 @@ We'll update this page before any paid feature starts. App Store purchases are r
 
 ## OpenAI charges
 
-AI tutor features use your own OpenAI account, so OpenAI bills you and handles billing questions and refunds under its own policies (https://openai.com/policies).
+AI conversations use your own OpenAI account, so OpenAI bills you and handles billing questions and refunds under its own policies (https://openai.com/policies).

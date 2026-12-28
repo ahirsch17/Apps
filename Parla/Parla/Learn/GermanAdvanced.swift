@@ -1,6 +1,6 @@
 import Foundation
 
-/// Advanced lessons for German, the same 39 lessons the Spanish AP path has, written in German.
+/// Advanced lessons for German, the same 39 advanced lessons as Spanish, written in German.
 /// Each lesson is one area: fam, gram, lang, art, sci, cont, glob or skill. The area decides its unit and stage.
 enum GermanAdvanced {
     static let topics: [PathTopic] = [

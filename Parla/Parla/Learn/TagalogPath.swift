@@ -1,6 +1,6 @@
 import Foundation
 
-/// Tagalog curriculum: 22 scenes across 5 college stages (101–401) and all 7 AP thematic units.
+/// Tagalog curriculum: 22 scenes across 5 college stages (101–401) and all 7 thematic units.
 /// Guide: Maya. Keeps legacy IDs (`fil-you`, `fil-feel`, `fil-weather`, `fil-work`) intact.
 enum TagalogPath {
     private static func p(
@@ -68,9 +68,9 @@ enum TagalogPath {
               tip: "Ma-gan-dang u-ma-ga. Two words: beautiful + morning. Say it back when she greets you.",
               cue: "Magandang umaga!", cueEnglish: "Good morning!"),
             p("fil-you-name", "My name is…", "Ako si…", ["ako", "si"],
-              tip: "Ako = I. Si goes right before a name. Ako si Alex.",
+              tip: "Ako = I. Si goes right before a name. Ako si Maya.",
               cue: "Ano ang pangalan mo?", cueEnglish: "What's your name?",
-              nudge: "Start with Ako si…", example: "Ako si Alex"),
+              nudge: "Start with Ako si…", example: "Ako si Maya"),
             p("fil-you-from", "I'm from…", "Taga-… ako", ["taga"],
               tip: "Taga- sticks to the place: Taga-Manila ako, Taga-California ako. Place in the middle, ako at the end.",
               cue: "Taga-saan ka?", cueEnglish: "Where are you from?",

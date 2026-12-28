@@ -70,17 +70,17 @@ struct DeepTalkView: View {
                 Text("Big questions, open talk")
                     .font(Parla.uiBold(20))
                     .foregroundStyle(Parla.ink)
-                Text("Pick a question. A tutor will argue back, then an examiner rates you. A C1 or C2 after at least \(DeepTalk.minLearnerTurns) of your own turns counts as a pass.")
+                Text("Pick a question. An AI tutor will debate you, then rate your level. A C1 or C2 after at least \(DeepTalk.minLearnerTurns) of your own turns counts as a pass.")
                     .font(Parla.ui(15))
                     .foregroundStyle(Parla.muted)
                     .lineSpacing(2)
 
-                if !settings.hasAPIKey {
+                if !settings.canUseAI {
                     VStack(spacing: 12) {
-                        Text("Deep talk is part of Free talk")
+                        Text("Deep talk needs an OpenAI key")
                             .font(Parla.uiBold(17))
                             .foregroundStyle(Parla.ink)
-                        Button("Back to the menu") { onNeedKey(); dismiss() }
+                        Button("Set up AI conversations") { onNeedKey() }
                             .buttonStyle(PrimaryButton(filled: false))
                     }
                     .frame(maxWidth: .infinity)
@@ -138,7 +138,7 @@ struct DeepTalkView: View {
                 Task { await conversation.startDeep(topic) }
             }
             .buttonStyle(PrimaryButton())
-            .disabled(!settings.hasAPIKey || otherSessionBusy)
+            .disabled(!settings.canUseAI || otherSessionBusy)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -208,6 +208,7 @@ struct DeepResultView: View {
             .padding(.bottom, 28)
         }
         .background(Parla.bg.ignoresSafeArea())
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { ReportReplyButton() } }
     }
 
     private var verdict: String {

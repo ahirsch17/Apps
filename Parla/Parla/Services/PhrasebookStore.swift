@@ -36,8 +36,12 @@ final class PhrasebookStore: ObservableObject {
     private let maxPhrases = 1500
     private static let intervals: [TimeInterval] = [0, 1, 3, 7, 16, 35].map { $0 * 86_400 }
 
-    init() {
-        if let data = UserDefaults.standard.data(forKey: storageKey),
+    private let defaults: UserDefaults
+    private var saving = true
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        if let data = defaults.data(forKey: storageKey),
            let decoded = try? JSONDecoder().decode([SavedPhrase].self, from: data) {
             phrases = decoded
         }
@@ -153,9 +157,16 @@ final class PhrasebookStore: ObservableObject {
         phrases.removeFirst(phrases.count - maxPhrases)
     }
 
+    /// After "Erase all my data", this deck is dropped and never written again.
+    func stopSaving() {
+        saving = false
+        phrases = []
+    }
+
     private func save() {
+        guard saving else { return }
         if let data = try? JSONEncoder().encode(phrases) {
-            UserDefaults.standard.set(data, forKey: storageKey)
+            defaults.set(data, forKey: storageKey)
         }
     }
 }

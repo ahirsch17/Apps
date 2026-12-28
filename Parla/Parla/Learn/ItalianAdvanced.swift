@@ -1,6 +1,6 @@
 import Foundation
 
-/// Advanced lessons for Italian, the same 39 lessons the Spanish AP path has, written in Italian.
+/// Advanced lessons for Italian, the same 39 advanced lessons as Spanish, written in Italian.
 /// Each lesson is one area: fam, gram, lang, art, sci, cont, glob or skill. The area decides its unit and stage.
 enum ItalianAdvanced {
     static let topics: [PathTopic] = [
