@@ -9,19 +9,19 @@ from zoneinfo import ZoneInfo
 # Core cast - phone numbers are directory/signup data only (not “in contacts” flags).
 CAST = [
     {"id": "stu-alex", "name": "Alex Demo", "email": "alex.demo@vt.edu", "year": "Senior", "major": "CS",
-     "phone": "+15405551234"},
+     "phone": "+15405550100"},
     {"id": "stu-john", "name": "John Martinez", "email": "john.martinez@vt.edu", "year": "Senior", "major": "CS",
-     "phone": "+15405559876"},
+     "phone": "+15405550108"},
     {"id": "stu-rachel", "name": "Rachel Chen", "email": "rachel.chen@vt.edu", "year": "Junior", "major": "CS",
-     "phone": "+15405552468"},
+     "phone": "+15405550101"},
     {"id": "stu-sarah", "name": "Sarah Kim", "email": "sarah.kim@vt.edu", "year": "Sophomore", "major": "BIT",
      "phone": None},
     {"id": "stu-mia", "name": "Mia Johnson", "email": "mia.johnson@vt.edu", "year": "Junior", "major": "CMDA",
-     "phone": "+15405553001"},
+     "phone": "+15405550102"},
     {"id": "stu-chris", "name": "Chris Brown", "email": "chris.brown@vt.edu", "year": "Senior", "major": "CS",
      "phone": None},
     {"id": "stu-taylor", "name": "Taylor Davis", "email": "taylor.davis@vt.edu", "year": "Junior", "major": "CS",
-     "phone": "+15405554002"},
+     "phone": "+15405550103"},
     {"id": "stu-jordan", "name": "Jordan Wilson", "email": "jordan.wilson@vt.edu", "year": "Sophomore", "major": "CS",
      "phone": None},
     {"id": "stu-casey", "name": "Casey Taylor", "email": "casey.taylor@vt.edu", "year": "Junior", "major": "BIT",
@@ -36,11 +36,11 @@ CAST = [
 
 # Simulated address book for demo login (stu-alex). Separate from seed student records.
 SIMULATED_DEVICE_CONTACTS = [
-    ("John Martinez", "+15405559876"),
-    ("Rachel Chen", "+15405552468"),
-    ("Mia Johnson", "+15405553001"),
-    ("Taylor Davis", "+15405554002"),
-    ("Parker Lewis", "+15405554101"),
+    ("John Martinez", "+15405550108"),
+    ("Rachel Chen", "+15405550101"),
+    ("Mia Johnson", "+15405550102"),
+    ("Taylor Davis", "+15405550103"),
+    ("Parker Lewis", "+15405550104"),
 ]
 
 SUGGESTIONS = [
@@ -121,7 +121,7 @@ def build_students():
             "privacy": {"shareSchedule": "full", "shareClassDetails": True},
             "phoneNumber": p["phone"],
         })
-    suggestion_phones = ["+15405554101", None, "+15405554103", None, "+15405554105", None, "+15405554107", None]
+    suggestion_phones = ["+15405550104", None, "+15405550105", None, "+15405550106", None, "+15405550107", None]
     for i, (first, last, major) in enumerate(SUGGESTIONS):
         students.append({
             "id": f"stu-sug-{i:02d}",

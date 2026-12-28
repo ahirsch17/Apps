@@ -115,7 +115,7 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(mine.finish, 5400)
     }
 
-    func testAlexAndTysRaceIsUnchanged() {
+    func testExampleRaceIsUnchanged() {
         let plan = RacePlan.example
         check(plan, "example")
         XCTAssertEqual(ProgressFormatting.clock(plan.finish), "1:19:31")

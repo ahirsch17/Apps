@@ -2,6 +2,8 @@
 
 Plan a Hyrox race on your iPhone, then follow it on your Apple Watch.
 
+An independent personal project. Not affiliated with or endorsed by HYROX.
+
 ## iPhone
 
 1. **Which race.** Singles or doubles, women, men or mixed, open or pro. Shows the weights for each.
@@ -25,7 +27,7 @@ The screen fills with color as the station goes by: yellow for the first athlete
 | Position | Content |
 |----------|---------|
 | Top | Estimated finish time |
-| Above center | Who's working and the station (Alex · Ski) |
+| Above center | Who's working and the station (Sam · Ski) |
 | Center | Progress, or the break countdown |
 | Bottom | Who's next |
 
@@ -55,4 +57,4 @@ cd HyroxPace && xcodegen generate
 
 Open `HyroxPace.xcodeproj`, pick the `HyroxPace` scheme and your iPhone, run. Then install the watch app from the iPhone's Watch app, under Available Apps. Requires iOS 17 and watchOS 9.
 
-Debug builds can open anywhere. Watch: `HYROX_STATION=1 HYROX_AT=0.4`, or `HYROX_AT=break`. Phone: `HYROX_NEW=1 HYROX_STEP=2`, or `HYROX_OPEN=row`. `HYROX_EXAMPLE=1` loads Alex and Ty's plan on either.
+Debug builds can open anywhere. Watch: `HYROX_STATION=1 HYROX_AT=0.4`, or `HYROX_AT=break`. Phone: `HYROX_NEW=1 HYROX_STEP=2`, or `HYROX_OPEN=row`. `HYROX_EXAMPLE=1` loads the example plan on either.

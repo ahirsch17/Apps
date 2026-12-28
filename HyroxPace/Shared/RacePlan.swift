@@ -149,7 +149,7 @@ struct Leg: Equatable, Identifiable {
 }
 
 extension RacePlan {
-    /// Alex and Ty's mixed doubles race, the plan this app was first built around.
+    /// An example mixed doubles race.
     static let example: RacePlan = {
         func turns(_ amounts: [Double], first: Int) -> [Turn] {
             amounts.enumerated().map { Turn(who: ($0.offset + first) % 2, amount: $0.element) }
@@ -157,11 +157,11 @@ extension RacePlan {
         func station(_ seconds: Int, _ amounts: [Double], first: Int) -> StationPlan {
             StationPlan(seconds: seconds, turns: turns(amounts, first: first), turnsAreMine: true)
         }
-        var ty = Athlete(name: "Ty", stations: Array(repeating: .strong, count: 8))
-        ty[.burpees] = .okay
+        var partner = Athlete(name: "Riley", stations: Array(repeating: .strong, count: 8))
+        partner[.burpees] = .okay
         return RacePlan(
             division: Division(pair: true, field: .mixed),
-            athletes: [Athlete(name: "Alex"), ty],
+            athletes: [Athlete(name: "Sam"), partner],
             goal: 4771,
             runs: Array(repeating: 317, count: 8),
             stations: [

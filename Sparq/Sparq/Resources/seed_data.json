@@ -249,7 +249,7 @@
         "shareSchedule": "full",
         "shareClassDetails": true
       },
-      "phoneNumber": "+15405551234"
+      "phoneNumber": "+15405550100"
     },
     {
       "id": "stu-john",
@@ -262,7 +262,7 @@
         "shareSchedule": "full",
         "shareClassDetails": true
       },
-      "phoneNumber": "+15405559876"
+      "phoneNumber": "+15405550108"
     },
     {
       "id": "stu-rachel",
@@ -275,7 +275,7 @@
         "shareSchedule": "full",
         "shareClassDetails": true
       },
-      "phoneNumber": "+15405552468"
+      "phoneNumber": "+15405550101"
     },
     {
       "id": "stu-sarah",
@@ -301,7 +301,7 @@
         "shareSchedule": "full",
         "shareClassDetails": true
       },
-      "phoneNumber": "+15405553001"
+      "phoneNumber": "+15405550102"
     },
     {
       "id": "stu-chris",
@@ -327,7 +327,7 @@
         "shareSchedule": "full",
         "shareClassDetails": true
       },
-      "phoneNumber": "+15405554002"
+      "phoneNumber": "+15405550103"
     },
     {
       "id": "stu-jordan",
@@ -405,7 +405,7 @@
         "shareSchedule": "freeBusy",
         "shareClassDetails": true
       },
-      "phoneNumber": "+15405554101"
+      "phoneNumber": "+15405550104"
     },
     {
       "id": "stu-sug-01",
@@ -431,7 +431,7 @@
         "shareSchedule": "freeBusy",
         "shareClassDetails": true
       },
-      "phoneNumber": "+15405554103"
+      "phoneNumber": "+15405550105"
     },
     {
       "id": "stu-sug-03",
@@ -457,7 +457,7 @@
         "shareSchedule": "freeBusy",
         "shareClassDetails": true
       },
-      "phoneNumber": "+15405554105"
+      "phoneNumber": "+15405550106"
     },
     {
       "id": "stu-sug-05",
@@ -483,7 +483,7 @@
         "shareSchedule": "freeBusy",
         "shareClassDetails": true
       },
-      "phoneNumber": "+15405554107"
+      "phoneNumber": "+15405550107"
     },
     {
       "id": "stu-sug-07",

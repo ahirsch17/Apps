@@ -88,7 +88,7 @@ final class RaceEngine: ObservableObject {
 
     #if DEBUG
     /// HYROX_STATION=1 HYROX_AT=0.4 opens partway through a station; HYROX_AT=break opens in the break before it.
-    /// HYROX_EXAMPLE=1 uses Alex and Ty's plan instead of one from the phone.
+    /// HYROX_EXAMPLE=1 uses the example plan instead of one from the phone.
     private func jumpForScreenshots() {
         let env = ProcessInfo.processInfo.environment
         if env["HYROX_EXAMPLE"] != nil { getReady(with: .example) }

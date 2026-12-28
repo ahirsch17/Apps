@@ -126,8 +126,8 @@ final class BackendLogicTests: XCTestCase {
     func testContactMatcherUsesDeviceContactsNotSeedFlags() throws {
         let db = try TestFixtures.seedDatabase()
         let contacts = [
-            DeviceContactEntry(displayName: "John Martinez", phoneNumber: "+15405559876"),
-            DeviceContactEntry(displayName: "Emerson Clark", phoneNumber: "+15405554101"),
+            DeviceContactEntry(displayName: "John Martinez", phoneNumber: "+15405550108"),
+            DeviceContactEntry(displayName: "Emerson Clark", phoneNumber: "+15405550104"),
         ]
         let matched = ContactSuggestionMatcher.matchedStudentIds(students: db.students, deviceContacts: contacts)
         XCTAssertTrue(matched.contains("stu-john"))

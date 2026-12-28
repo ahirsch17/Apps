@@ -236,7 +236,7 @@ private struct StationRow: View {
 
     private var turns: [Turn] { plan[kind].turns }
 
-    /// "Alex 5 m, Ty 5 m, repeat" when the pieces are too small to label on the bar.
+    /// "Sam 5 m, Riley 5 m, repeat" when the pieces are too small to label on the bar.
     private var pattern: String? {
         guard plan.division.isPair, turns.count > 6 else { return nil }
         let body = turns.dropLast()

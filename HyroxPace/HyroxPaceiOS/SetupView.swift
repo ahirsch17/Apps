@@ -114,7 +114,7 @@ struct SetupView: View {
             Text("1K run before each one. Sled weights include the sled.")
                 .font(.footnote).foregroundStyle(.white.opacity(0.65))
             if steps.count > 1 {
-                TextButton(title: "Look at Alex and Ty's plan") { store.plan = .example }
+                TextButton(title: "Look at an example plan") { store.plan = .example }
             }
         }
         .animation(.snappy, value: division)

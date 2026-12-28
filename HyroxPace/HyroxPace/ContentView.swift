@@ -89,7 +89,7 @@ struct ContentView: View {
         return RaceStyle.color(for: athlete)
     }
 
-    /// "Alex · Ski", or just the station on runs and when racing solo.
+    /// "Sam · Ski", or just the station on runs and when racing solo.
     private var whoAndWhat: String {
         guard let name = engine.athleteName else { return engine.stationTitle }
         return "\(name) · \(engine.stationTitle)"
