@@ -103,6 +103,8 @@ struct TVBoard: View {
                     .foregroundStyle(.white)
                     .frame(width: 12 * u, height: 12 * u)
                     .background(RoundedRectangle(cornerRadius: 0.9 * u).fill(clue.team.color))
+                GuessMarks(clue: clue, right: game.rightGuesses(turningOver: flash != nil), size: min(9.5, 58 / CGFloat(clue.number + 1)) * u)
+                    .padding(.leading, 2 * u)
             } else {
                 Text("\(turn.name) is thinking of a clue").font(Theme.fixed(10 * u)).lineLimit(1).minimumScaleFactor(0.5)
             }

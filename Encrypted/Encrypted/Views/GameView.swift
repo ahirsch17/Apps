@@ -35,7 +35,7 @@ struct GameView: View {
     /// Cards get shorter on small phones, so the buttons under the board stay on screen.
     private func cardShape(in space: CGSize) -> CGFloat {
         let width = (min(space.width, 620) - 28) / 5
-        let height = max(1, (space.height - 310) / 5)
+        let height = max(1, (space.height - 352) / 5)
         return min(1.7, max(0.82, width / height))
     }
 
@@ -65,6 +65,7 @@ struct GameView: View {
                 .padding(.vertical, 10)
                 .background(RoundedRectangle(cornerRadius: 6).fill(Theme.paper))
                 .accessibilityElement(children: .combine)
+                GuessMarks(clue: clue, right: game.rightGuesses(turningOver: store.flash != nil), size: 28)
             }
 
             BoardView(game: game, secret: isEncoder, pick: pick, flat: typing, shape: shape) { id in
@@ -140,6 +141,34 @@ struct GameView: View {
             .buttonStyle(LampButton())
             .disabled(pick == nil)
         }
+    }
+}
+
+/// How far a team is through its guesses: one mark for each word in the clue, then the extra one.
+struct GuessMarks: View {
+    let clue: Clue
+    let right: Int
+    let size: CGFloat
+
+    var body: some View {
+        HStack(spacing: size * 0.22) {
+            ForEach(0...clue.number, id: \.self) { index in
+                let done = index < right
+                let extra = index == clue.number
+                RoundedRectangle(cornerRadius: size * 0.16)
+                    .fill(done ? clue.team.color : .clear)
+                    .strokeBorder(done ? .clear : Theme.paper.opacity(extra ? 0.6 : 1),
+                                  style: StrokeStyle(lineWidth: size * 0.07, dash: extra && !done ? [size * 0.16, size * 0.12] : []))
+                    .frame(width: size, height: size)
+                    .overlay {
+                        if done { Image(systemName: "checkmark").font(.system(size: size * 0.5, weight: .black)).foregroundStyle(.white) }
+                        else if extra { Text("+1").font(Theme.fixed(size * 0.52)).foregroundStyle(Theme.paper) }
+                    }
+            }
+        }
+        .animation(.spring(duration: 0.4, bounce: 0.3), value: right)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(right) right, \(clue.number + 1 - right) guesses left")
     }
 }
 

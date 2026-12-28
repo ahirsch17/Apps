@@ -157,6 +157,8 @@ final class TVGameTests: XCTestCase {
         app.buttons["Ready"].tap()
         XCTAssertTrue(app.buttons[word].waitForExistence(timeout: 5))
         XCTAssertEqual(secrets.count, 0, "guessers never see a color")
+        let marks = app.staticTexts["0 right, 3 guesses left"].exists || app.otherElements["0 right, 3 guesses left"].exists
+        XCTAssertTrue(marks, "a clue for 2 allows 3 guesses")
         app.buttons[word].tap()
         sleep(1); photo("p7-guess")
         app.buttons["Open \(word)"].tap()

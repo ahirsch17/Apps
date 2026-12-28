@@ -25,7 +25,7 @@ struct HelpView: View {
                     line("They give one word, and how many cards it fits.")
                 }
 
-                step("Teammates open the cards they think match. You get one extra try.", cards: [("ORBIT", .neutral), ("COMET", .neutral), ("TACO", .neutral), ("SECRET", .neutral)], secret: false)
+                step("Teammates open cards until they miss. They get one extra guess, good for a word they missed earlier.", cards: [("ORBIT", .neutral), ("COMET", .neutral), ("TACO", .neutral), ("SECRET", .neutral)], secret: false)
 
                 VStack(alignment: .leading, spacing: 10) {
                     outcome(.green, "Your color: keep going")

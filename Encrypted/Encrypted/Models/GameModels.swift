@@ -62,6 +62,9 @@ struct GameState: Codable, Equatable {
 
     var clue: Clue? { clues.last }
 
+    /// Right guesses so far this turn. A card still turning over doesn't count yet, or the marks would spoil it.
+    func rightGuesses(turningOver: Bool) -> Int { max(0, guessesMade - (turningOver ? 1 : 0)) }
+
     /// Which of its team's drawings a card turns into. No two cards share one.
     func face(_ card: GameCard) -> String {
         "\(card.type.rawValue)\(cards.filter { $0.type == card.type && $0.id < card.id }.count)"

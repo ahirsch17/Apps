@@ -47,6 +47,16 @@ final class GameTests: XCTestCase {
         XCTAssertEqual(state.turn, .purple)
     }
 
+    func testTheMarksFillOnlyOnceACardHasTurnedOver() {
+        var state = guessing(2)
+        XCTAssertEqual(state.rightGuesses(turningOver: false), 0)
+        state.open(card: card(.green, in: state))
+        XCTAssertEqual(state.rightGuesses(turningOver: true), 0, "no spoilers while it turns")
+        XCTAssertEqual(state.rightGuesses(turningOver: false), 1)
+        state.open(card: card(.neutral, in: state))
+        XCTAssertEqual(state.rightGuesses(turningOver: true), 1, "a miss never earns a mark")
+    }
+
     func testMoleLosesAtOnce() {
         var state = guessing()
         state.open(card: card(.mole, in: state))
