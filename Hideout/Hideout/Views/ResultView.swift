@@ -11,7 +11,7 @@ struct ResultView: View {
   @State private var removing: String?
 
   var body: some View {
-    FittingScreen(spacing: 16) {
+    FittingScreen(spacing: 12) {
       Text(headline)
         .font(Map.title(46))
         .lineLimit(1)
@@ -22,7 +22,7 @@ struct ResultView: View {
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(won == true ? Map.sun : Map.ink))
         .rotationEffect(.degrees(landed ? -3 : 8))
         .scaleEffect(landed ? 1 : 1.6)
-        .padding(.top, 16)
+        .padding(.top, 4)
         .accessibilityAddTraits(.isHeader)
 
       Text(detail)
@@ -36,7 +36,7 @@ struct ResultView: View {
 
       if let place = room.location {
         PostcardView(name: place)
-          .frame(height: 190)
+          .frame(height: 128)
           .accessibilityElement(children: .ignore)
           .accessibilityLabel("The place was \(place)")
       }
@@ -84,12 +84,16 @@ struct ResultView: View {
       if let message = store.message {
         Notice(text: message, settings: store.suggestsSettings)
       }
+      if !store.isPractice {
+        RoundLengthControl(minutes: room.minutes, editable: room.isHost)
+      }
       if room.isHost {
         Button(room.canStart ? "Play again" : "Need three players") { store.start() }
           .buttonStyle(KeyStyle())
           .disabled(!room.canStart)
+          .accessibilityHint("Starts another round with the same players")
       } else {
-        Text("\(room.host ?? "The host") starts the next one")
+        Text("\(room.host ?? "The host") starts the next one with the same players")
           .font(Map.label(16))
           .foregroundStyle(Map.ink)
           .multilineTextAlignment(.center)

@@ -48,6 +48,7 @@ targets:
     scheme:
       testTargets:
         - HideoutTests
+        - HideoutUITests
 
   HideoutTests:
     type: bundle.unit-test
@@ -62,3 +63,18 @@ targets:
         SWIFT_VERSION: 5.0
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
+
+  HideoutUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: HideoutUITests
+    dependencies:
+      - target: Hideout
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hirschengineering.hideout.uitests
+        SWIFT_VERSION: 5.0
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Hideout

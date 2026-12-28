@@ -11,7 +11,7 @@ struct RulesView: View {
     ("mappin.and.ellipse", 0x1E9BB3, "Everyone gets a place", "Except the spy, who has to work it out. Tap your card to peek."),
     ("bubble.left.and.bubble.right.fill", 0xE08E1B, "Ask each other questions", "Take turns asking out loud. Show you know the place without giving it away."),
     ("hand.point.right.fill", 0xD93A2B, "Accuse the spy", "Open your card and vote. Most votes wins. A tie or a wrong pick and the spy escapes."),
-    ("scope", 0x1D2B3A, "Spy: guess the place", "You get one guess. Or stay hidden until time runs out."),
+    ("scope", 0x1D2B3A, "Spy: guess the place", "Every place is on one screen, so you don't have to scroll. One guess, or stay hidden until time runs out."),
   ]
 
   var body: some View {

@@ -40,9 +40,10 @@ struct RoundView: View {
       }
 
       SecretCard(room: room, isUp: $cardUp)
-        .frame(minHeight: cardUp ? 96 : 160, maxHeight: cardUp ? (compact || store.isPractice ? 130 : 210) : .infinity)
+        .frame(minHeight: cardUp ? (room.isSpy ? 64 : 96) : 160,
+               maxHeight: cardUp ? (room.isSpy ? (compact ? 76 : 92) : (compact || store.isPractice ? 130 : 210)) : .infinity)
 
-      if let starter = room.starter, !(cardUp && (compact || store.isPractice)) {
+      if let starter = room.starter, !(cardUp && (compact || store.isPractice || room.isSpy)) {
         Text(starter == room.me ? "You ask first" : "\(starter) asks first")
           .font(Map.label(16))
           .foregroundStyle(Map.ink)
@@ -90,6 +91,8 @@ struct RoundView: View {
 
   private var endsForAll: Bool { room.isHost && !store.isPractice }
   private var columns: Int { typeSize.isAccessibilitySize ? 2 : 3 }
+  /// Five columns keeps every place on one screen, so the spy never has to scroll.
+  private var placeColumns: Int { typeSize.isAccessibilitySize ? 2 : 5 }
 
   // MARK: Agents
 
@@ -141,33 +144,37 @@ struct RoundView: View {
   // MARK: Spy
 
   private var placePicker: some View {
-    VStack(spacing: 12) {
+    VStack(spacing: 8) {
       heading("Where are they?")
-      ScrollView {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
-          ForEach(room.locations, id: \.self) { name in
-            let place = Place.named(name)
-            let on = pick == name
-            Button { pick = name } label: {
-              VStack(spacing: 6) {
-                Image(systemName: place.symbol).font(.system(size: 24, weight: .bold)).frame(height: 30)
-                // One line per word at most, so a long word shrinks instead of breaking in two.
-                Text(name)
-                  .font(Map.label(13))
-                  .lineLimit(name.contains(" ") ? 2 : 1)
-                  .minimumScaleFactor(0.6)
-                  .multilineTextAlignment(.center)
-              }
-              .foregroundStyle(on ? .white : Map.ink)
-              .padding(6)
-              .frame(maxWidth: .infinity, minHeight: 82)
-              .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(on ? Color(hex: place.color) : Map.paper))
+      let places = LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: placeColumns), spacing: 6) {
+        ForEach(room.locations, id: \.self) { name in
+          let place = Place.named(name)
+          let on = pick == name
+          Button { pick = name } label: {
+            VStack(spacing: 2) {
+              Image(systemName: place.symbol).font(.system(size: 15, weight: .bold)).frame(height: 18)
+              Text(name)
+                .font(Map.label(11))
+                .lineLimit(2)
+                .minimumScaleFactor(0.55)
+                .multilineTextAlignment(.center)
             }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(on ? .isSelected : [])
+            .foregroundStyle(on ? .white : Map.ink)
+            .padding(.horizontal, 2)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(on ? Color(hex: place.color) : Map.paper))
           }
+          .buttonStyle(.plain)
+          .accessibilityLabel(name)
+          .accessibilityAddTraits(on ? .isSelected : [])
         }
-        .padding(2)
+      }
+      // Large text still needs a scroll. Everyone else sees the whole list at once.
+      if typeSize.isAccessibilitySize {
+        ScrollView { places.padding(2) }.scrollBounceBehavior(.basedOnSize)
+      } else {
+        places
       }
       Button(pick.map { "Guess \($0)" } ?? "One guess only") {
         if let pick {

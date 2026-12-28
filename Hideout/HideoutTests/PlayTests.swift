@@ -121,12 +121,41 @@ final class PlayTests: XCTestCase {
     try await everyone(all, sees: .spyCaught)
     XCTAssertEqual(all[0].room?.spy, "Cy")
 
+    let code = try XCTUnwrap(all[0].room?.code)
     try await start(all)
     for store in all {
+      XCTAssertEqual(store.room?.code, code)
+      XCTAssertEqual(store.room?.players, ["Ana", "Ben", "Cy", "Di"])
       XCTAssertNil(store.room?.myVote)
       XCTAssertNil(store.room?.outcome)
       XCTAssertTrue(store.room?.voters.isEmpty == true)
     }
+  }
+
+  func testHostCanLockThePhoneWithoutEndingTheGame() async throws {
+    let all = try await table()
+    try await start(all)
+    all[0].scene(.background)
+    XCTAssertEqual(all[0].room?.stage, .playing)
+    XCTAssertTrue(all.dropFirst().allSatisfy { $0.room?.stage == .playing })
+    all[0].scene(.active)
+    try await Task.sleep(for: .milliseconds(200))
+    XCTAssertTrue(all.allSatisfy { $0.room?.stage == .playing && $0.isConnected })
+    all[2].guess("Beach")
+    try await everyone(all, sees: .spyGuessed("Beach"))
+  }
+
+  func testTimerChosenAfterARoundIsUsedNext() async throws {
+    let all = try await table()
+    XCTAssertTrue(all.allSatisfy { $0.room?.minutes == 8 })
+    try await start(all)
+    all[2].guess("Zoo")
+    try await everyone(all, sees: .spyMissed("Zoo"))
+    all[0].setMinutes(5)
+    try await until("everyone sees the new length") { all.allSatisfy { $0.room?.minutes == 5 } }
+    try await start(all)
+    let left = try XCTUnwrap(all[1].room?.endsAt).timeIntervalSinceNow
+    XCTAssertEqual(left, 5 * 60, accuracy: 3)
   }
 
   func testWrongPersonAndTie() async throws {

@@ -50,6 +50,17 @@
                ReferencedContainer = "container:Hideout.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "3BAEFB3F9AB1E903A0F81645"
+               BuildableName = "HideoutUITests.xctest"
+               BlueprintName = "HideoutUITests"
+               ReferencedContainer = "container:Hideout.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

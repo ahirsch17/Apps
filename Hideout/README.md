@@ -51,9 +51,11 @@ xcodebuild test -project Hideout.xcodeproj -scheme Hideout \
 
 Debug builds accept `-hideoutDemo <scene>` (`menu`, `lobby`, `card`, `agent`, `spy`, `result`, `rules`, `privacy`) to open a staged screen.
 
+Rounds start at 8 minutes. The host can change that from 3 to 15 in the lobby, and again on the results screen before playing again. The spy’s places all fit on one screen. Locking the host phone does not end the game. Closing Hideout on the host phone does, because that phone is running the game.
+
 ## Testing
 
-The unit tests play complete multiplayer games between several app instances on an in-memory network, covering voting, ties, spy guesses, timeouts, disconnects, rejoining, player removal, and the host leaving. A separate test runs the same flow over the real Multipeer Connectivity transport.
+Unit tests cover the room rules, secret roles, votes, the clock, and name checks. Integration tests play complete multiplayer games between several app instances on an in-memory network, covering voting, ties, spy guesses, timeouts, disconnects, rejoining, player removal, playing again with the same people, changing the round length, locking the host phone, and the host leaving. A separate test runs the same flow over the real Multipeer Connectivity transport. UI tests open the lobby, the spy’s place list, and the results screen, and check that every place is visible without scrolling.
 
 ## Privacy
 

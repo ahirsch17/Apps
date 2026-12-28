@@ -24,6 +24,7 @@
 		73EDB839199F44545F16A702 /* ResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15B218C84FAB4B2CB615443 /* ResultView.swift */; };
 		77A142071688547C0A80065F /* LobbyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41EB5ACDE9A7FBFFC5E04B25 /* LobbyView.swift */; };
 		815AA54317F072ACBABD5265 /* HideoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49456114B7D323C80242C4E3 /* HideoutStore.swift */; };
+		8F78365A9F188DB1D71D38DC /* HideoutUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A23A7C6358F84FF40B1A8BE6 /* HideoutUITests.swift */; };
 		9A2B7325D0E795D4759AB53A /* HideoutModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D338EC41526FB12FB6FF72D8 /* HideoutModels.swift */; };
 		B229F34F9F27870918B4DEA0 /* Demo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 667554086F2353DDE5A6B372 /* Demo.swift */; };
 		B43A3AC32718752FE09BB319 /* GameRoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5C6273CD3651E70017C0516 /* GameRoomView.swift */; };
@@ -35,6 +36,13 @@
 
 /* Begin PBXContainerItemProxy section */
 		76642B0BCC5A138069B29338 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9B61FF227A02288280F298B2 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A4DC83B97B547523287A9E11;
+			remoteInfo = Hideout;
+		};
+		BE9045822D0B6CBC12B7314C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 9B61FF227A02288280F298B2 /* Project object */;
 			proxyType = 1;
@@ -57,8 +65,10 @@
 		897CC4F5C0042154DA102D30 /* HostRoomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostRoomTests.swift; sourceTree = "<group>"; };
 		8CA3C8CB126E4ECEB54FE2A0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		9D5889485B1001237425F221 /* RulesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulesView.swift; sourceTree = "<group>"; };
+		A23A7C6358F84FF40B1A8BE6 /* HideoutUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HideoutUITests.swift; sourceTree = "<group>"; };
 		A8BCC725A1D8E752A5E88562 /* HideoutTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HideoutTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA914A4E162E93ED9B522697 /* NameRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameRules.swift; sourceTree = "<group>"; };
+		B15D153961D7D1DDF92BBC51 /* HideoutUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HideoutUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BAA9660A230542302B83DC52 /* MultipeerTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultipeerTransport.swift; sourceTree = "<group>"; };
 		C062F575DD1A0CA8AE1391AC /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		CBA0AAF20D860C0A8BCD8930 /* Hideout.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Hideout.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -96,6 +106,7 @@
 			children = (
 				CBA0AAF20D860C0A8BCD8930 /* Hideout.app */,
 				A8BCC725A1D8E752A5E88562 /* HideoutTests.xctest */,
+				B15D153961D7D1DDF92BBC51 /* HideoutUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -119,8 +130,17 @@
 			children = (
 				F08BD28FA0F76DE3C4251EB7 /* Hideout */,
 				A51D4FBEAD99FE05A459D386 /* HideoutTests */,
+				5553FC931A765D1E41E9EFD2 /* HideoutUITests */,
 				386D83B1C562B61349A6F361 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		5553FC931A765D1E41E9EFD2 /* HideoutUITests */ = {
+			isa = PBXGroup;
+			children = (
+				A23A7C6358F84FF40B1A8BE6 /* HideoutUITests.swift */,
+			);
+			path = HideoutUITests;
 			sourceTree = "<group>";
 		};
 		A51D4FBEAD99FE05A459D386 /* HideoutTests */ = {
@@ -172,6 +192,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		3BAEFB3F9AB1E903A0F81645 /* HideoutUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7F01419A7A983F0EE07E4D6A /* Build configuration list for PBXNativeTarget "HideoutUITests" */;
+			buildPhases = (
+				13511B09D88C0498B3CD0D0A /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				85C65C423C3D16FC44AF59F0 /* PBXTargetDependency */,
+			);
+			name = HideoutUITests;
+			packageProductDependencies = (
+			);
+			productName = HideoutUITests;
+			productReference = B15D153961D7D1DDF92BBC51 /* HideoutUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		A4DC83B97B547523287A9E11 /* Hideout */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 9EB62D9F8438B23ABD61AE56 /* Build configuration list for PBXNativeTarget "Hideout" */;
@@ -217,6 +255,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					3BAEFB3F9AB1E903A0F81645 = {
+						TestTargetID = A4DC83B97B547523287A9E11;
+					};
 					A4DC83B97B547523287A9E11 = {
 						DevelopmentTeam = SPDTT4AL46;
 						ProvisioningStyle = Automatic;
@@ -239,6 +280,7 @@
 			targets = (
 				A4DC83B97B547523287A9E11 /* Hideout */,
 				A566975EDB6C48932EAA0F54 /* HideoutTests */,
+				3BAEFB3F9AB1E903A0F81645 /* HideoutUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -256,6 +298,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		13511B09D88C0498B3CD0D0A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8F78365A9F188DB1D71D38DC /* HideoutUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		AF3BAC8C2C57C1BE5A8D5664 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -295,6 +345,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		85C65C423C3D16FC44AF59F0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A4DC83B97B547523287A9E11 /* Hideout */;
+			targetProxy = BE9045822D0B6CBC12B7314C /* PBXContainerItemProxy */;
+		};
 		C9B083EB990011B01EB53C93 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = A4DC83B97B547523287A9E11 /* Hideout */;
@@ -427,6 +482,24 @@
 			};
 			name = Debug;
 		};
+		CDD648F774D1A13AF4838D4B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.hideout.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Hideout;
+			};
+			name = Release;
+		};
 		D1B0F4CFC8EC4F1B7F09D815 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -508,6 +581,24 @@
 			};
 			name = Debug;
 		};
+		F309BE9940CE8E4C0BD57917 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.hideout.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Hideout;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -516,6 +607,15 @@
 			buildConfigurations = (
 				F10F9B4530BE1C7716268B1F /* Debug */,
 				4105ACE74C04C58513EAE041 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7F01419A7A983F0EE07E4D6A /* Build configuration list for PBXNativeTarget "HideoutUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F309BE9940CE8E4C0BD57917 /* Debug */,
+				CDD648F774D1A13AF4838D4B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

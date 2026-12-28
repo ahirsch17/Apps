@@ -72,22 +72,7 @@ struct LobbyView: View {
       }
 
       if room.isHost {
-        HStack(spacing: 18) {
-          roundButton("minus", label: "Less time") { store.setMinutes(room.minutes - 1) }
-            .disabled(room.minutes <= Room.minuteRange.lowerBound)
-          Text("\(room.minutes) min")
-            .font(Map.title(24))
-            .foregroundStyle(Map.ink)
-            .contentTransition(.numericText())
-            .frame(minWidth: 96)
-            .accessibilityLabel("Round length \(room.minutes) minutes")
-          roundButton("plus", label: "More time") { store.setMinutes(room.minutes + 1) }
-            .disabled(room.minutes >= Room.minuteRange.upperBound)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(Capsule().fill(Map.paper.opacity(0.9)))
-        .animation(.snappy, value: room.minutes)
+        RoundLengthControl(minutes: room.minutes, editable: true)
 
         Button(startTitle) { store.start() }
           .buttonStyle(KeyStyle())
@@ -139,7 +124,7 @@ struct LobbyView: View {
       .accessibilityLabel("Game code \(room.code.uppercased().map(String.init).joined(separator: " "))")
 
       Text(room.isHost
-           ? "Friends nearby open Hideout and join with this code. Keep Hideout open while you host."
+           ? "Friends nearby join with this code. Locking the phone is fine. Closing Hideout ends the game."
            : "Others nearby can join with this code.")
         .font(Map.label(14))
         .foregroundStyle(Map.ink)
@@ -173,6 +158,41 @@ struct LobbyView: View {
   private var startTitle: String {
     let missing = Room.minimumPlayers - room.players.count
     return missing > 0 ? "\(missing) more to start" : "Start"
+  }
+
+}
+
+/// Default is 8 minutes. The host can change it from 3 to 15 before a round.
+struct RoundLengthControl: View {
+  @EnvironmentObject private var store: HideoutStore
+  let minutes: Int
+  var editable: Bool
+
+  var body: some View {
+    HStack(spacing: 18) {
+      if editable {
+        roundButton("minus", label: "Less time") { store.setMinutes(minutes - 1) }
+          .disabled(minutes <= Room.minuteRange.lowerBound)
+      }
+      VStack(spacing: 0) {
+        Text("Round length").font(Map.label(12)).foregroundStyle(Map.faded)
+        Text("\(minutes) min")
+          .font(Map.title(24))
+          .foregroundStyle(Map.ink)
+          .contentTransition(.numericText())
+      }
+      .frame(minWidth: 96)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("Round length \(minutes) minutes")
+      if editable {
+        roundButton("plus", label: "More time") { store.setMinutes(minutes + 1) }
+          .disabled(minutes >= Room.minuteRange.upperBound)
+      }
+    }
+    .padding(.horizontal, 8)
+    .padding(.vertical, 6)
+    .background(Capsule().fill(Map.paper.opacity(0.9)))
+    .animation(.snappy, value: minutes)
   }
 
   private func roundButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {

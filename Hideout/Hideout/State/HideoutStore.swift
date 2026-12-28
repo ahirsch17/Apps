@@ -38,7 +38,7 @@ final class HideoutStore: ObservableObject {
   private(set) var lastCode = ""
 
   init(link: GameLink? = nil, retry: Duration = .seconds(3), searchTime: Duration = .seconds(25),
-       patience: Duration = .seconds(45)) {
+       patience: Duration = .seconds(90)) {
     let make: () -> GameLink = { link ?? NearbyLink() }
     makeLink = make
     self.link = make()
