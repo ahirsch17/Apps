@@ -279,68 +279,141 @@ extension HarborModels {
     static func upgradeFrame(fraction: Double, site: Site) -> Entity {
         var rng = IslandRandom(site.seed)
         var m = IslandMesh()
-        let h: Float = 0.5
+        let h: Float = 0.7
         m.paint(.woodLight, 2)
-        for x: Float in [-0.29, 0.29] { for z: Float in [-0.25, 0.25] {
+        for x: Float in [-0.36, 0.36] { for z: Float in [-0.35, 0.35] {
             let y = site.groundY([x, z]) ?? 0
             m.rod(from: [x, y, z], to: [x, h, z], radius: 0.01, segments: 5)
         } }
-        for z: Float in [-0.25, 0.25] { for y: Float in [0.24, h - 0.02] {
-            m.rod(from: [-0.31, y, z], to: [0.31, y, z], radius: 0.008, segments: 4)
+        for z: Float in [-0.35, 0.35] { for y: Float in [0.34, h - 0.02] {
+            m.rod(from: [-0.38, y, z], to: [0.38, y, z], radius: 0.008, segments: 4)
         } }
         for i in 0..<Int(fraction * 12) {
             m.paint(i % 3 == 0 ? .woodLight : .wood, rng.shade(2))
-            m.box([0.06, 0.018, 0.5], at: xf(-0.3 + Float(i % 6) * 0.12, i < 6 ? 0.26 : h, 0, yaw: rng.jitter(0.03)), radius: 0.004)
+            m.box([0.13, 0.018, 0.07], at: xf(-0.32 + Float(i % 6) * 0.128, i < 6 ? 0.35 : h - 0.01, 0.35, yaw: rng.jitter(0.03)), radius: 0.004)
         }
         for i in 0..<3 {
             m.paint(.wood, rng.shade(2))
-            m.box([0.28, 0.024, 0.05], at: xf(0.1, 0.015 + Float(i) * 0.025, 0.34, yaw: rng.jitter(0.1)), radius: 0.004)
+            m.box([0.28, 0.024, 0.05], at: xf(0.1, 0.015 + Float(i) * 0.025, 0.42, yaw: rng.jitter(0.1)), radius: 0.004)
         }
         return finish(m, name: "upgrade-frame")
     }
 
-    /// Level 2 adds a wing and a garden. Level 3 adds a tower room, a flag and lamps at the gate.
+    /// Upgrades build up, not out, so a better house always looks bigger on the same plot.
+    /// Level 2 is a tall timbered house. Level 3 is a stone manor with a tower, a gold ridge and a flag.
     static func home(level: Int, founder: HarborFounder?, site: Site, roof: HarborChapter.Roof? = nil) -> Entity {
-        let root = Entity()
-        root.name = "home"
-        let house = project(.hut, founder: founder, site: site, roof: roof?.swatch)
-        if level > 2 { house.scale = [1.1, 1.14, 1.1] }
-        root.addChild(house)
-        guard level > 1 else { return root }
+        guard level > 1 else { return project(.hut, founder: founder, site: site, roof: roof?.swatch) }
+        return founder == .ranger ? treeLodge(grand: level > 2, site: site, roof: roof?.swatch) : townhouse(grand: level > 2, founder: founder, site: site, roof: roof?.swatch)
+    }
+
+    private static func townhouse(grand: Bool, founder: HarborFounder?, site: Site, roof color: IslandSwatch?) -> Entity {
         var rng = IslandRandom(site.seed + "-upgrade")
         var m = IslandMesh()
         var markers: [Entity] = []
-        let stone = founder == .builder
-        let wall: IslandSwatch = stone ? .plaster : founder == .ranger ? .woodLight : .paper
-        let top: IslandSwatch = roof?.swatch ?? (stone ? .slate : founder == .ranger ? .woodDark : .terracotta)
-        m.with(xf(-0.27, 0, 0.02)) { m in
-            self.house(&m, w: 0.2, d: 0.22, h: 0.15, y0: 0.015, rise: 0.09, wall: wall, shade: 3)
-            self.roof(&m, &rng, w: 0.2, d: 0.22, baseY: 0.16, rise: 0.1, swatch: top, rows: 3, overhang: 0.03, thick: 0.016, round: 0.004)
-            window(&m, &rng, at: xf(0, 0.09, 0.115), w: 0.06, h: 0.06, trim: .paper, flowers: true)
+        let builder = founder == .builder
+        let top: IslandSwatch = color ?? (builder ? .slate : .terracotta)
+        let w: Float = grand ? 0.4 : 0.36, d: Float = grand ? 0.36 : 0.32
+        let y0: Float = 0.04, h: Float = grand ? 0.25 : 0.22
+        m.paint(.stoneDark, 2)
+        m.box([w + 0.07, y0 + 0.06, d + 0.07], at: xf(0, (y0 - 0.06) / 2, 0), radius: 0.014)
+
+        // Ground floor: painted boards or plaster, then solid stone.
+        let base: IslandSwatch = grand ? .stone : builder ? .stoneWarm : rng.pick([.woodLight, .seafoam, .seaBlue])
+        m.paint(base, 3)
+        m.box([w, h, d], at: xf(0, y0 + h / 2, 0), radius: 0.01)
+        if grand || builder {
+            for x: Float in [-1, 1] { for z: Float in [-1, 1] { for k in 0..<4 {
+                let big = k % 2 == 0
+                m.paint(.stoneDark, 3 + k % 2)
+                m.box([big ? 0.06 : 0.042, 0.054, big ? 0.042 : 0.06], at: xf(x * (w / 2 - 0.01), y0 + 0.03 + Float(k) * 0.06, z * (d / 2 - 0.01)), radius: 0.006)
+            } } }
         }
-        for k in 0..<3 {
-            let p = SIMD2<Float>(0.24 + Float(k % 2) * 0.05, 0.12 + Float(k) * 0.07)
-            m.flowers([p.x, site.groundY(p) ?? 0, p.y], rng: &rng)
+        door(&m, at: xf(0, y0, d / 2 + 0.008), w: 0.1, h: 0.16, swatch: grand ? .red : .woodDark)
+        for x: Float in [-0.125, 0.125] { window(&m, &rng, at: xf(x, y0 + 0.13, d / 2 + 0.006), w: 0.06, h: 0.075, flowers: true) }
+
+        // Upper floor, hanging out over the street, with dark timbers across it.
+        let floor = y0 + h, uw = w + 0.08, ud = d + 0.07, uh: Float = grand ? 0.22 : 0.19
+        m.paint(.woodDark, 2)
+        m.box([uw + 0.02, 0.03, ud + 0.02], at: xf(0, floor + 0.01, 0), radius: 0.006)
+        let rise: Float = grand ? 0.31 : 0.27
+        house(&m, w: uw, d: ud, h: uh, y0: floor + 0.02, rise: rise - 0.02, wall: .plaster, shade: 4)
+        let mid = floor + 0.02 + uh / 2, front = ud / 2 + 0.003
+        m.paint(.woodDark, 2)
+        for s: Float in [-1, 1] {
+            for x in [uw / 2 - 0.012, 0.055] { m.box([0.024, uh, 0.014], at: xf(s * x, mid, front)) }
+            m.rod(from: [s * (uw / 2 - 0.02), mid - uh / 2, front], to: [s * (uw / 2 - 0.075), mid + uh / 2, front], radius: 0.009, segments: 4)
+            for z in [-ud / 2 + 0.012, 0, ud / 2 - 0.012] { m.box([0.014, uh, 0.024], at: xf(s * (uw / 2 + 0.003), mid, z)) }
         }
-        func y(_ x: Float, _ z: Float) -> Float { site.groundY([x, z]) ?? 0 }
-        m.fence(from: [0.32, y(0.32, 0.06), 0.06], to: [0.32, y(0.32, 0.3), 0.3], rng: &rng, swatch: stone ? .stone : .paper)
-        m.fence(from: [0.32, y(0.32, 0.3), 0.3], to: [0.12, y(0.12, 0.3), 0.3], rng: &rng, swatch: stone ? .stone : .paper)
-        if level > 2 {
-            m.with(xf(0.23, 0, -0.1)) { m in
-                m.paint(wall, 3)
-                m.box([0.15, 0.5, 0.15], at: xf(0, 0.25, 0), radius: 0.01)
+        m.box([uw, 0.024, 0.016], at: xf(0, mid + uh / 2, front))
+        m.box([0.022, rise * 0.7, 0.012], at: xf(0, mid + uh / 2 + rise * 0.35, ud / 2))
+        for x: Float in [-0.115, 0.115] { window(&m, &rng, at: xf(x, mid + 0.005, front + 0.004), w: 0.06, h: 0.08, shutters: top) }
+        window(&m, &rng, at: xf(0, mid + 0.005, front + 0.004), w: 0.055, h: 0.08)
+        for s: Float in [-1, 1] { window(&m, &rng, at: xf(s * (uw / 2 + 0.006), mid, 0.08, yaw: s * .pi / 2), w: 0.06, h: 0.08) }
+        let eaves = floor + 0.01 + uh
+        self.roof(&m, &rng, w: uw, d: ud, baseY: eaves, rise: rise, swatch: top, rows: 6, overhang: 0.05, thick: 0.024, round: 0.006, ridge: grand ? .brass : .woodDark)
+        markers.append(chimney(&m, at: [-0.12, eaves + 0.08, -0.1], height: rise * 0.85, swatch: .stone))
+
+        if grand {
+            // A round corner tower with a pointed cap, taller than the ridge.
+            let r: Float = 0.092, tall = eaves + 0.15
+            m.with(xf(uw / 2 - 0.01, 0, ud / 2 - 0.05)) { m in
+                m.paint(.stone, 4)
+                m.lathe([[0, -0.04], [r * 1.15, -0.04], [r * 1.1, 0.06], [r, 0.1], [r, tall], [0, tall]], segments: 12, smoothAngle: 0.5)
+                m.paint(.stoneDark, 3)
+                m.cylinder(r * 1.14, height: 0.028, at: xf(0, tall - 0.02, 0), segments: 12)
                 m.paint(top, 3)
-                m.lathe([[0, 0.5], [0.125, 0.49], [0.0, 0.68]], segments: 4, startAngle: .pi / 4)
-                window(&m, &rng, at: xf(0, 0.4, 0.08), w: 0.055, h: 0.065)
-                window(&m, &rng, at: xf(0, 0.22, 0.08), w: 0.055, h: 0.065)
+                m.lathe([[0, tall], [r * 1.42, tall], [r * 0.7, tall + 0.13], [0, tall + 0.3]], segments: 12, smoothAngle: 0.5)
+                for y in [0.2, floor + 0.12, tall - 0.08] { window(&m, &rng, at: xf(0, y, r + 0.002), w: 0.045, h: 0.07, trim: .stoneDark) }
+                m.paint(.brass, 4)
+                m.sphere(0.017, at: xf(0, tall + 0.3, 0), segments: 6, rings: 4)
             }
-            markers.append(marker("flag", [0.23, 0.73, -0.1]))
-            m.paint(.brass)
-            m.rod(from: [0.23, 0.66, -0.1], to: [0.23, 0.74, -0.1], radius: 0.005, segments: 4)
-            m.lantern([0.1, y(0.1, 0.32), 0.32], height: 0.24)
-            m.lantern([-0.12, y(-0.12, 0.32), 0.32], height: 0.24)
+            markers.append(banner(&m, at: [uw / 2 - 0.01, tall + 0.3, ud / 2 - 0.05], pole: 0.13, scale: 1.3))
+            m.lantern([-0.1, 0, d / 2 + 0.09], height: 0.2)
         }
-        root.addChild(finish(m, markers, name: "home-upgrade"))
+        return finish(m, markers, name: "townhouse")
+    }
+
+    /// The ranger's treehouse, with a log lodge built around the trunk, then a lookout above the leaves.
+    private static func treeLodge(grand: Bool, site: Site, roof color: IslandSwatch?) -> Entity {
+        let root = Entity()
+        root.name = "treeLodge"
+        let house = treehouse(site, roof: color)
+        house.position.y = 0.12
+        root.addChild(house)
+        var rng = IslandRandom(site.seed + "-upgrade")
+        var m = IslandMesh()
+        var markers: [Entity] = []
+        let w: Float = 0.42, d: Float = 0.38
+        m.paint(.stoneDark, 2)
+        m.box([w + 0.1, 0.08, d + 0.1], at: xf(0, 0, 0), radius: 0.014)
+        logWalls(&m, w: w, d: d, y0: 0.04, rows: 6, r: 0.028)
+        let top = color ?? .woodDark
+        for side: Float in [-1, 1] {
+            m.paint(top, 3)
+            m.box([0.15, 0.022, d + 0.12], at: xf(side * (w / 2 + 0.015), 0.355, 0, roll: -side * 0.5), radius: 0.006)
+        }
+        door(&m, at: xf(-0.04, 0.04, d / 2 + 0.03), w: 0.1, h: 0.17, swatch: grand ? .red : .woodDark, step: .stone)
+        for x: Float in [-0.15, 0.08] { window(&m, &rng, at: xf(x, 0.2, d / 2 + 0.03), w: 0.06, h: 0.07, trim: .woodLight, flowers: true) }
+        if grand {
+            // A mast through the leaves, with a roofed lookout on top.
+            let nest: Float = 1.0
+            m.paint(.woodDark, 2)
+            m.rod(from: [0, 0.6, 0], to: [0, nest, 0], radius: 0.035, segments: 7)
+            m.paint(.wood, 3)
+            m.cylinder(0.15, height: 0.03, at: xf(0, nest, 0), segments: 10)
+            m.paint(.woodLight, 3)
+            m.lathe([[0.135, nest + 0.02], [0.15, nest + 0.09], [0.135, nest + 0.09], [0.12, nest + 0.03]], segments: 10)
+            m.paint(.woodDark, 2)
+            for k in 0..<4 {
+                let a = (Float(k) + 0.5) / 4 * 2 * .pi
+                m.rod(from: [cos(a) * 0.12, nest, sin(a) * 0.12], to: [cos(a) * 0.12, nest + 0.2, sin(a) * 0.12], radius: 0.01, segments: 4)
+            }
+            m.paint(top, 3)
+            m.lathe([[0, nest + 0.2], [0.19, nest + 0.19], [0, nest + 0.36]], segments: 8)
+            markers.append(banner(&m, at: [0, nest + 0.34, 0], pole: 0.14, scale: 1.3))
+            m.lantern([-0.24, 0, d / 2 + 0.06], height: 0.22)
+        }
+        root.addChild(finish(m, markers, name: "lodge"))
         return root
     }
 }

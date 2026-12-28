@@ -25,8 +25,10 @@ struct HarborLayout: Equatable {
             /// What the last islanders left where a build will be repaired.
             case ruin(HarborProject.Kind)
             case ruinedLandmark(HarborLandmark.Kind)
-            /// New land joined to the island, by district.
-            case land(Int)
+            /// The wall around a ring of plots, as strong as the fortress it belongs to.
+            case wall(ring: Int, tier: Int)
+            /// A plot with nothing on it yet, pegged out so you can see what's coming.
+            case plot(half: Float)
             /// The broken hull a shipwreck start washed up in.
             case wreckHull
             /// Crates and hull planks strewn on the beach; `salvaged` once they're sorted into a neat pile.
@@ -37,6 +39,8 @@ struct HarborLayout: Equatable {
             /// The raft taking shape on the beach, before it launches.
             case raftFrame(fraction: Double)
             case defense(HarborDefenses.Kind)
+            /// The fortress in the middle. Level 0 is the ruin it's built on.
+            case fortress(level: Int)
             /// A small thing that turned up along the way.
             case keepsake(HarborKeepsakes.Kind, level: Int, look: Int)
         }
@@ -45,6 +49,8 @@ struct HarborLayout: Equatable {
         let item: Item
         let position: SIMD3<Float>
         let yaw: Float
+        /// Boarded up until there's food again.
+        var closed = false
     }
 
     let founder: HarborFounder?
@@ -56,7 +62,7 @@ struct HarborLayout: Equatable {
     let sharks: Int
     /// Points villagers stroll between.
     let walkSpots: [SIMD3<Float>]
-    /// How many districts have joined the first island.
+    /// How many times the island has grown.
     let landStage: Int
     /// Repairs done, 0...`HarborState.repairCount`. The whole island greens as it rises.
     let repairs: Int
@@ -65,44 +71,22 @@ struct HarborLayout: Equatable {
 
     static let maxVillagersShown = 14
     static let maxCratesShown = 16
-    /// Four crates on the beach for every week of food in store.
-    static let cratesPerWeekOfFood = 4.0
 
     // MARK: Ground
 
     /// Height of the island's top at a point, or 0 (the sea) off the land raised by `stage`.
     static func groundHeight(x: Float, z: Float, stage: Int = 0) -> Float {
-        var height = HarborLand.main.ground(x, z) ?? 0
-        for district in HarborLand.districts.prefix(max(stage, 0)) {
-            height = max(height, district.mass.ground(x, z) ?? 0)
+        if let ground = HarborLand.ground(x, z, stage: stage) { return ground }
+        for branch in HarborBranch.allCases {
+            if let ground = HarborLand.isletGround(x, z, center: HarborLand.isletCenter(branch, stage: stage)) { return ground }
         }
-        for center in isletCenters.values {
-            let d2 = (x - center.x) * (x - center.x) + (z - center.y) * (z - center.y)
-            if d2 < isletRadius * isletRadius {
-                height = max(height, isletY + isletH * (1 - d2 / (isletRadius * isletRadius)).squareRoot())
-            }
-            let grassR = isletRadius * 0.8
-            if d2 < grassR * grassR {
-                height = max(height, isletGrassY + isletH * (1 - d2 / (grassR * grassR)).squareRoot())
-            }
-        }
-        return height
+        return 0
     }
 
     // MARK: Side-quest islets
 
-    static let isletRadius: Float = 0.85
-    static let isletH: Float = 0.32
-    static let isletY: Float = -0.1
-    /// Sits above the sand so the grass shows, like the main island.
-    static let isletGrassY: Float = -0.04
-    static let isletCenters: [HarborBranch: SIMD2<Float>] = [
-        .shipyard: [-3.75, 1.35],
-        .trainingGround: [3.7, -1.5],
-        .market: [-2.3, -3.35],
-    ]
     /// Up to four buildings per islet; later tiers replace nothing and simply aren't drawn.
-    static let isletSpots: [SIMD2<Float>] = [[-0.28, -0.12], [0.3, -0.1], [0.0, 0.36], [0.02, -0.46]]
+    static let isletSpots: [SIMD2<Float>] = [[-0.28, 0.26], [0.28, 0.26], [-0.28, -0.28], [0.28, -0.28]]
 
     static func onGround(_ x: Float, _ z: Float, stage: Int = 0) -> SIMD3<Float> {
         SIMD3(x, groundHeight(x: x, z: z, stage: stage), z)
@@ -110,27 +94,30 @@ struct HarborLayout: Equatable {
 
     // MARK: Slots
 
-    /// Spots in the old village, one per land build in the repair plan, filled in order. Later builds go on new land.
-    /// At least 0.6 apart and clear of landmarks.
-    static let landSlots: [SIMD2<Float>] = [
-        [-1.1, 0.8], [-0.5, -0.4], [0.6, -1.0], [1.2, 0.0], [-1.3, -0.6], [-0.3, -1.4], [0.6, 0.9],
-    ]
+    /// Room for builds inside the first two walls: homes around the fortress, then workshops.
+    static let landSlots: [SIMD2<Float>] = (HarborPlan.homes + HarborPlan.works).filter { $0.ring <= 2 }.map(\.spot)
 
-    /// Spots around the rim for landmarks, one per goal week.
-    static let landmarkSlots: [SIMD2<Float>] = [
-        [2.0, -1.2], [-2.1, 0.6], [-1.9, -1.4], [0.3, -2.2], [1.9, 1.0],
-        [-0.9, -2.2], [1.3, -2.0], [-2.3, -0.4], [-1.4, 1.6], [2.3, 0.0],
-    ]
+    /// The fortress stands where the avenues cross.
+    static let fortressSpot: SIMD2<Float> = .zero
+    static let fortressScale: Float = 1.2
+    static let fortressRadius: Float = 0.56 * fortressScale
 
-    // MARK: New land
-
-    /// Past the first island, builds take the even spots on new land and landmarks the odd ones, so neither
-    /// shifts when the other grows.
-    static func newLand(build index: Int) -> (spot: SIMD2<Float>, district: Int)? { newLand(2 * index) }
-    static func newLand(landmark index: Int) -> (spot: SIMD2<Float>, district: Int)? { newLand(2 * index + 1) }
-    private static func newLand(_ k: Int) -> (spot: SIMD2<Float>, district: Int)? {
-        k >= 0 && k < HarborLand.spots.count ? HarborLand.spots[k] : nil
+    /// Whether walking from `a` to `b` would mean walking through the fortress.
+    static func crossesFortress(_ a: SIMD2<Float>, _ b: SIMD2<Float>) -> Bool {
+        let way = b - a
+        let t = simd_length_squared(way) > 0 ? min(max(simd_dot(fortressSpot - a, way) / simd_length_squared(way), 0), 1) : 0
+        return simd_distance(a + way * t, fortressSpot) < fortressRadius
     }
+
+    /// The nearest place to `p` that's outside the walls.
+    static func outsideFortress(_ p: SIMD2<Float>) -> SIMD2<Float> {
+        let away = p - fortressSpot, distance = simd_length(away), clear = fortressRadius + 0.05
+        guard distance < clear else { return p }
+        return distance > 0.001 ? fortressSpot + away / distance * clear : fortressSpot + [0, clear]
+    }
+
+    /// Corners and gates of the second ring, one per goal week.
+    static let landmarkSlots: [SIMD2<Float>] = HarborPlan.landmarks.filter { $0.ring <= 2 }.map(\.spot)
 
     private static func needsLand(_ kind: HarborProject.Kind) -> Bool {
         switch kind {
@@ -152,70 +139,61 @@ struct HarborLayout: Equatable {
         landStage(completed: state.completedProjects, current: state.currentProject, landmarks: state.landmarks)
     }
 
-    /// Districts raised so far: one midway through the repairs, one when they're done, then as they fill.
+    /// Times the island has grown: once midway through the repairs, again when they're done, then as it fills.
     static func landStage(completed: [HarborProject], current: HarborProject, landmarks: [HarborLandmark]) -> Int {
-        var stage = completed.count >= HarborState.repairCount ? 2 : completed.count >= 6 ? 1 : 0
-        let builds = completed.reduce(needsLand(current.kind) ? 1 : 0) { $0 + (needsLand($1.kind) ? 1 : 0) }
-        if builds > landSlots.count, let last = newLand(build: builds - landSlots.count - 1) { stage = max(stage, last.district + 1) }
+        let early = completed.count >= HarborState.repairCount ? 2 : completed.count >= 6 ? 1 : 0
+        var homes = 0, works = 0
+        for project in completed + [current] where needsLand(project.kind) {
+            if project.isHome { homes += 1 } else { works += 1 }
+        }
         let raised = landmarks.count - (landmarks.first?.kind == .raft ? 1 : 0)
-        if raised > landmarkSlots.count, let last = newLand(landmark: plot(slot: raised - 1) - landmarkSlots.count) { stage = max(stage, last.district + 1) }
-        return stage
+        return max(early, HarborPlan.stage(homes: homes, works: works, landmarks: raised > 0 ? plot(slot: raised - 1) + 1 : 0))
     }
 
     // MARK: Shipwreck camp and defenses
 
-    /// The camp sits on the front-left beach, clear of build and landmark slots, the pier and the boat lanes.
-    static let hullSpot: SIMD2<Float> = [-1.85, 2.35]
-    static let wreckageSpot: SIMD2<Float> = [-1.3, 2.55]
-    static let campfireSpot: SIMD2<Float> = [-0.95, 2.1]
-    static let leanToSpot: SIMD2<Float> = [-0.5, 1.72]
-    static let fishingSpot: SIMD2<Float> = [-2.55, 1.25]
-    static let raftSpot: SIMD2<Float> = [-0.62, 2.68]
-    static let campWalkSpots: [SIMD2<Float>] = [[-1.0, 1.8], [-0.7, 2.25], [-1.45, 2.05], [-0.3, 2.1], [-2.15, 1.5]]
+    // Everything on the front beach is given for the first island, and moves out with the shore as it grows.
 
-    /// Lookout on the right-hand shore, nets across the water off the camp's headland, the tower on the shore behind.
-    static let lookoutSpot: SIMD2<Float> = [2.55, 0.85]
-    static let netsCenter: SIMD2<Float> = [-2.95, 2.8]
-    static let signalTowerSpot: SIMD2<Float> = [2.45, -0.72]
+    /// The camp has the beach left of the pier.
+    static let hullSpot: SIMD2<Float> = [-2.55, 3.95]
+    static let wreckageSpot: SIMD2<Float> = [-1.85, 3.72]
+    static let campfireSpot: SIMD2<Float> = [-1.42, 4.0]
+    static let leanToSpot: SIMD2<Float> = [-1.0, 3.68]
+    static let fishingSpot: SIMD2<Float> = [-3.1, 4.05]
+    static let raftSpot: SIMD2<Float> = [-0.85, 4.22]
+    static let campWalkSpots: [SIMD2<Float>] = [[-1.15, 3.98], [-1.65, 4.12], [-0.45, 3.75], [-2.05, 4.12], [-0.6, 3.95]]
 
-    static let pierRoot: SIMD3<Float> = [0.6, 0.12, 2.35]
+    /// The lookout and the signal tower guard the front gate, one each side. The nets lie off the camp.
+    static let lookoutSpot = HarborPlan.guards[0].spot
+    static let signalTowerSpot = HarborPlan.guards[1].spot
+    static let netsCenter: SIMD2<Float> = [-2.7, 5.15]
+
+    /// The pier carries the front avenue out to sea.
+    static let pierRoot: SIMD3<Float> = [0, 0.12, 4.25]
     static let pierLength: Float = 1.5
-    static let craftsSpot: SIMD2<Float> = [0.15, 1.45]
+    static let craftsSpot: SIMD2<Float> = [1.5, 3.9]
+    /// The near corner of the fish crates, stacked right of the pier.
+    static let cratesSpot: SIMD2<Float> = [0.4, 3.68]
 
     /// Where the day's visitor sits until it moves in: on the sand beside the pier.
-    static let visitorSpot: SIMD2<Float> = [0.12, 2.2]
+    static let visitorSpot: SIMD2<Float> = [0.42, 4.12]
 
-    /// Room for the newest animals along the beach, clear of everything that gets built.
-    static let animalSpots: [SIMD2<Float>] = {
-        let taken: [SIMD2<Float>] = landmarkSlots + landSlots + HarborKeepsakes.mainSpots + campWalkSpots
-            + [craftsSpot, visitorSpot, hullSpot, wreckageSpot, campfireSpot, leanToSpot, fishingSpot, raftSpot, lookoutSpot, signalTowerSpot, [pierRoot.x, pierRoot.z]]
-        var spots: [SIMD2<Float>] = []
-        // From the front of the island round to the back, where they're seen first.
-        for k in 0..<72 {
-            let turn = Float((k + 1) / 2) * (k % 2 == 0 ? 1 : -1) * 5 * .pi / 180
-            let angle = .pi / 2 + turn
-            for reach: Float in [0.93, 0.86, 0.78] {
-                let p = SIMD2(cos(angle), sin(angle)) * HarborLand.main.sand.shore(angle) * reach
-                guard groundHeight(x: p.x, z: p.y) > 0.03, !taken.contains(where: { simd_distance($0, p) < 0.3 }),
-                      !spots.contains(where: { simd_distance($0, p) < 0.3 }) else { continue }
-                spots.append(p)
-                break
-            }
-        }
-        return Array(spots.prefix(14))
-    }()
+    /// Room for the newest animals, in rows on the beach right of the pier.
+    static let animalSpots: [SIMD2<Float>] = [3.62, 3.9, 4.16].enumerated().flatMap { row, z in
+        (0..<4).map { SIMD2(2.08 + Float($0) * 0.33 - (row == 1 ? 0.12 : 0), z) }
+    }
 
     /// Where moored boat `i` waits beside the pier.
-    static func mooring(_ index: Int) -> SIMD3<Float> {
+    static func mooring(_ index: Int, stage: Int = 0) -> SIMD3<Float> {
         let side: Float = index % 2 == 0 ? 0.55 : -0.55
         // Hulls are 0.6 long; tighter spacing makes neighbours overlap at the pier.
         let along = Float(index / 2) * 0.8 + 0.6
-        return [pierRoot.x + side, 0, pierRoot.z + along]
+        return [pierRoot.x + side, 0, pierRoot.z + along + HarborLand.shift(stage: stage)]
     }
 
     static func make(_ state: HarborState) -> HarborLayout {
         var placements: [Placement] = []
-        var landIndex = 0
+        var homesUp = 0, worksUp = 0
         var boats: [HarborBoat] = []
         let campStage = state.isCampStage
         let stage = campStage ? 0 : landStage(of: state)
@@ -223,52 +201,56 @@ struct HarborLayout: Equatable {
 
         func ground(_ x: Float, _ z: Float) -> SIMD3<Float> { onGround(x, z, stage: stage) }
 
-        /// The next free spot for a build. Nil only after many years, when every district is full.
-        func nextLandSpot() -> SIMD2<Float>? {
-            defer { landIndex += 1 }
-            return landIndex < landSlots.count ? landSlots[landIndex] : newLand(build: landIndex - landSlots.count)?.spot
+        let out = HarborLand.shift(stage: stage)
+        /// A place on the front beach, wherever the shore is now.
+        func shore(_ p: SIMD2<Float>) -> SIMD2<Float> { p + [0, out] }
+        let pier = pierRoot + [0, 0, out]
+
+        /// The next free plot for a build. Nil only after many years, when every ring is full.
+        func nextLandSpot(home: Bool) -> SIMD2<Float>? {
+            let plots = home ? HarborPlan.homes : HarborPlan.works
+            let index = home ? homesUp : worksUp
+            if home { homesUp += 1 } else { worksUp += 1 }
+            return index < plots.count ? plots[index].spot : nil
         }
 
-        for index in 0..<min(stage, HarborLand.districts.count) {
-            let center = HarborLand.districts[index].mass.center
-            placements.append(Placement(id: "land-\(index)", item: .land(index), position: [center.x, 0, center.y], yaw: 0))
-        }
-
-        func yaw(for spot: SIMD2<Float>) -> Float {
-            // Face roughly toward the harbor mouth (the camera side), with a little variety.
-            atan2(-spot.x, 3 - spot.y) + Float((Int(abs(spot.x * 10)) % 3) - 1) * 0.12
+        for ring in 1...HarborPlan.walls(stage: stage) {
+            placements.append(Placement(id: "wall-\(ring)", item: .wall(ring: ring, tier: state.fortress.shown), position: [0, HarborLand.grassHeight, 0], yaw: 0))
         }
 
         if let camp = state.camp {
             func put(_ id: String, _ item: Placement.Item, _ spot: SIMD2<Float>, yaw: Float) {
                 placements.append(Placement(id: id, item: item, position: ground(spot.x, spot.y), yaw: yaw))
             }
-            put("camp-hull", .wreckHull, hullSpot, yaw: 0.9)
-            if campStage { put("camp-wreckage", .wreckage(salvaged: camp.isBuilt(.salvage)), wreckageSpot, yaw: -0.3) }
-            put("camp-fire", .campfire(lit: camp.isFireLit), campfireSpot, yaw: 0)
-            if camp.isBuilt(.leanTo) { put("camp-leanto", .leanTo, leanToSpot, yaw: 0.35) }
-            if camp.isBuilt(.fishingSpot) { put("camp-fishing", .fishingSpot, fishingSpot, yaw: -1.1) }
+            put("camp-hull", .wreckHull, shore(hullSpot), yaw: 0.9)
+            if campStage { put("camp-wreckage", .wreckage(salvaged: camp.isBuilt(.salvage)), shore(wreckageSpot), yaw: -0.3) }
+            put("camp-fire", .campfire(lit: camp.isFireLit), shore(campfireSpot), yaw: 0)
+            if camp.isBuilt(.leanTo) { put("camp-leanto", .leanTo, shore(leanToSpot), yaw: 0.35) }
+            if camp.isBuilt(.fishingSpot) { put("camp-fishing", .fishingSpot, shore(fishingSpot), yaw: -1.1) }
             if !camp.launched, campStage ? camp.isBuilt(.leanTo) : camp.raftFraction > 0.05 {
-                put("camp-raft", .raftFrame(fraction: camp.raftFraction), raftSpot, yaw: 0.25)
+                put("camp-raft", .raftFrame(fraction: camp.raftFraction), shore(raftSpot), yaw: 0.25)
             }
         }
         if !campStage {
             for kind in state.defenses.built {
                 let spot: SIMD2<Float> = switch kind {
                 case .lookout: lookoutSpot
-                case .nets: netsCenter
+                case .nets: shore(netsCenter)
                 case .signalTower: signalTowerSpot
                 }
                 let position: SIMD3<Float> = kind == .nets ? [spot.x, 0, spot.y] : ground(spot.x, spot.y)
-                placements.append(Placement(id: "defense-\(kind.rawValue)", item: .defense(kind), position: position, yaw: kind == .nets ? 0 : yaw(for: spot)))
+                placements.append(Placement(id: "defense-\(kind.rawValue)", item: .defense(kind), position: position, yaw: 0))
             }
         }
 
         if !campStage {
             for item in HarborKeepsakes.placed(points: state.defenses.points, stage: stage) {
-                placements.append(Placement(id: "keepsake-\(item.index)", item: .keepsake(item.kind, level: item.level, look: item.look), position: ground(item.spot.x, item.spot.y), yaw: yaw(for: item.spot)))
+                placements.append(Placement(id: "keepsake-\(item.index)", item: .keepsake(item.kind, level: item.level, look: item.look), position: ground(item.spot.x, item.spot.y), yaw: 0))
             }
         }
+
+        placements.append(Placement(id: "fortress", item: .fortress(level: state.fortress.shown), position: ground(fortressSpot.x, fortressSpot.y), yaw: 0))
+        if state.fortress.shown > 0 { mended.append(fortressSpot) }
 
         // Homes stay where they were built and grow in place.
         var levels: [Int: Int] = [:]
@@ -280,14 +262,14 @@ struct HarborLayout: Equatable {
         for project in state.completedProjects where !campStage {
             switch project.kind {
             case .pier:
-                placements.append(Placement(id: "project-\(project.index)", item: .project(.pier), position: pierRoot, yaw: 0))
-                mended.append([pierRoot.x, pierRoot.z - 0.5])
+                placements.append(Placement(id: "project-\(project.index)", item: .project(.pier), position: pier, yaw: 0))
+                mended.append([pier.x, pier.z - 0.9])
             case .rowboat, .fishingBoat, .sailboat:
-                boats.append(HarborBoat(index: boats.count, kind: project.kind, mooring: mooring(boats.count), crewed: boats.count < state.economy.fishers))
-                if project.isRepair { mended.append(craftsSpot) }
+                boats.append(HarborBoat(index: boats.count, kind: project.kind, mooring: mooring(boats.count, stage: stage), crewed: boats.count < state.economy.fishers))
+                if project.isRepair { mended.append(shore(craftsSpot)) }
             case .homeUpgrade: break
             default:
-                guard let spot = nextLandSpot() else { continue }
+                guard let spot = nextLandSpot(home: project.isHome) else { continue }
                 if project.isRepair { mended.append(spot) }
                 if project.isHome { homeSpots[project.index] = spot }
                 let level = levels[project.index] ?? 1
@@ -296,7 +278,7 @@ struct HarborLayout: Equatable {
                     id: "project-\(project.index)",
                     item: project.feature.map { .feature($0) } ?? (level > 1 || roof != nil ? .home(level: level, roof: roof) : .project(project.kind)),
                     position: ground(spot.x, spot.y),
-                    yaw: yaw(for: spot)
+                    yaw: 0
                 ))
             }
         }
@@ -304,22 +286,19 @@ struct HarborLayout: Equatable {
         let current = state.currentProject
         if !campStage {
             var position: SIMD3<Float>? = nil
-            var turn: Float = 0
             switch current.kind {
             case .pier:
-                position = pierRoot
+                position = pier
             case .rowboat, .fishingBoat, .sailboat:
                 // Boats are built on the beach beside the pier, then launched.
-                position = ground(craftsSpot.x, craftsSpot.y)
+                position = ground(craftsSpot.x, craftsSpot.y + out)
             case .homeUpgrade:
                 if let spot = current.upgrades.flatMap({ homeSpots[$0] }) {
                     position = ground(spot.x, spot.y)
-                    turn = yaw(for: spot)
                 }
             default:
-                if let spot = nextLandSpot() {
+                if let spot = nextLandSpot(home: current.isHome) {
                     position = ground(spot.x, spot.y)
-                    turn = yaw(for: spot)
                 }
             }
             if let position {
@@ -327,7 +306,7 @@ struct HarborLayout: Equatable {
                     id: "scaffold-\(current.index)",
                     item: .scaffold(current.kind, fraction: state.projectFraction),
                     position: position,
-                    yaw: turn
+                    yaw: 0
                 ))
             }
         }
@@ -339,13 +318,13 @@ struct HarborLayout: Equatable {
             let id = "ruin-\(index)"
             switch project.kind {
             case .pier:
-                placements.append(Placement(id: id, item: .ruin(.pier), position: pierRoot, yaw: 0))
+                placements.append(Placement(id: id, item: .ruin(.pier), position: pier, yaw: 0))
             case .rowboat, .fishingBoat, .sailboat:
-                placements.append(Placement(id: id, item: .ruin(project.kind), position: mooring(wrecks), yaw: 0.5 + Float(wrecks) * 1.3))
+                placements.append(Placement(id: id, item: .ruin(project.kind), position: mooring(wrecks, stage: stage), yaw: 0.5 + Float(wrecks) * 1.3))
                 wrecks += 1
             default:
-                guard let spot = nextLandSpot() else { continue }
-                placements.append(Placement(id: id, item: .ruin(project.kind), position: ground(spot.x, spot.y), yaw: yaw(for: spot)))
+                guard let spot = nextLandSpot(home: project.isHome) else { continue }
+                placements.append(Placement(id: id, item: .ruin(project.kind), position: ground(spot.x, spot.y), yaw: 0))
             }
         }
 
@@ -355,28 +334,27 @@ struct HarborLayout: Equatable {
             if landmark.wonder != nil, landmark.part < HarborWonder.parts, place + 1 < state.landmarks.count { continue }
             // A raft rests on the beach where it was built; the landmarks after it keep the usual slots.
             let slot = raftFirst ? landmark.index - 1 : landmark.index
-            guard let spot = landmark.kind == .raft ? raftSpot
-                : slot < landmarkSlots.count ? landmarkSlots[slot]
-                : newLand(landmark: plot(slot: slot) - landmarkSlots.count)?.spot else { continue }
+            guard let spot = landmark.kind == .raft ? shore(raftSpot)
+                : plot(slot: slot) < HarborPlan.landmarks.count ? HarborPlan.landmarks[plot(slot: slot)].spot : nil else { continue }
             if landmark.kind != .raft, slot < landmarkSlots.count { mended.append(spot) }
             placements.append(Placement(
                 id: placementID(for: landmark),
                 item: landmark.wonder.map { .wonder($0, part: landmark.part) } ?? .landmark(landmark.kind),
                 position: ground(spot.x, spot.y),
-                yaw: landmark.kind == .raft ? 0.25 : yaw(for: spot)
+                yaw: landmark.kind == .raft ? 0.25 : 0
             ))
         }
         let raised = state.landmarks.count - (raftFirst ? 1 : 0)
         for slot in max(raised, 0)..<max(landmarkSlots.count, raised) {
             let spot = landmarkSlots[slot]
             let kind = HarborState.landmark(at: slot, founder: state.founder).kind
-            placements.append(Placement(id: "ruin-landmark-\(slot)", item: .ruinedLandmark(kind), position: ground(spot.x, spot.y), yaw: yaw(for: spot)))
+            placements.append(Placement(id: "ruin-landmark-\(slot)", item: .ruinedLandmark(kind), position: ground(spot.x, spot.y), yaw: 0))
         }
 
-        let crates = campStage ? 0 : min(Int(min(state.weeksOfFood, 100) * cratesPerWeekOfFood), maxCratesShown)
+        let crates = campStage ? 0 : min(Int((state.economy.capacity > 0 ? state.storesFraction : min(state.weeksOfFood / 4, 1)) * Double(maxCratesShown)), maxCratesShown)
         for i in 0..<crates {
-            let x = pierRoot.x - 0.95 + Float(i % 4) * 0.17
-            let z = pierRoot.z - 0.45 + Float((i / 4) % 2) * 0.17
+            let x = cratesSpot.x + Float(i % 4) * 0.17
+            let z = cratesSpot.y + out + Float((i / 4) % 2) * 0.17
             let level = Float(i / 8)
             var spot = ground(x, z)
             spot.y += level * 0.15
@@ -385,7 +363,8 @@ struct HarborLayout: Equatable {
 
         for branch in HarborBranch.allCases {
             let builds = state.branchBuilds.filter { $0.branch == branch }
-            guard !builds.isEmpty, let center = isletCenters[branch] else { continue }
+            guard !builds.isEmpty else { continue }
+            let center = HarborLand.isletCenter(branch, stage: stage)
             placements.append(Placement(id: "islet-\(branch.rawValue)", item: .islet(branch), position: [center.x, 0, center.y], yaw: 0))
             for build in builds.prefix(isletSpots.count) {
                 let spot = center + isletSpots[build.tier]
@@ -393,29 +372,50 @@ struct HarborLayout: Equatable {
                     id: "branch-\(build.id)",
                     item: .branch(branch, tier: build.tier),
                     position: ground(spot.x, spot.y),
-                    yaw: yaw(for: spot)
+                    yaw: 0
                 ))
             }
         }
 
         for (n, animal) in state.animals.enumerated().suffix(animalSpots.count) {
-            let spot = animalSpots[n % animalSpots.count]
-            placements.append(Placement(id: "animal-\(n)", item: .animal(animal), position: ground(spot.x, spot.y), yaw: yaw(for: spot)))
+            let spot = shore(animalSpots[n % animalSpots.count])
+            placements.append(Placement(id: "animal-\(n)", item: .animal(animal), position: ground(spot.x, spot.y), yaw: 0))
         }
         if let visitor = state.visitor {
-            placements.append(Placement(id: "animal-\(state.animals.count)", item: .animal(visitor), position: ground(visitorSpot.x, visitorSpot.y), yaw: 0.3))
+            placements.append(Placement(id: "animal-\(state.animals.count)", item: .animal(visitor), position: ground(visitorSpot.x, visitorSpot.y + out), yaw: 0.3))
         }
 
-        var walk = landSlots.prefix(max(min(landIndex, landSlots.count), 4)).map { ground($0.x + 0.3, $0.y + 0.3) }
-        walk.append(ground(pierRoot.x, pierRoot.z - 0.3))
-        walk.append(ground(-0.2, 1.2))
-        for district in HarborLand.districts.prefix(stage) {
-            walk += district.spots.prefix(3).map { ground($0.x + 0.33, $0.y + 0.1) }
+        // When the stores have run dry the newest workshops shut first, and the oldest open first.
+        if state.economy.closed > 0 {
+            let shops = placements.indices.filter {
+                switch placements[$0].item {
+                case .feature: true
+                case .project(let kind): kind != .pier && kind != .hut
+                default: false
+                }
+            }
+            for i in shops.suffix(Int((Double(shops.count) * state.economy.closed).rounded(.up))) { placements[i].closed = true }
         }
+
+        // Pegs on every plot still waiting for something.
+        if !campStage {
+            let filled = Set(placements.map { SIMD2($0.position.x, $0.position.z) })
+            let open = HarborPlan.openRings(stage: stage)
+            for (n, plot) in HarborPlan.plots.enumerated() {
+                guard plot.ring <= open else { break }
+                if !filled.contains(plot.spot) {
+                    placements.append(Placement(id: "plot-\(n)", item: .plot(half: HarborPlan.half(plot)), position: ground(plot.spot.x, plot.spot.y), yaw: 0))
+                }
+            }
+        }
+
+        var walk: [SIMD3<Float>]
         if campStage {
             walk = campWalkSpots.map { ground($0.x, $0.y) }
-        } else if state.camp != nil {
-            walk.append(contentsOf: campWalkSpots.prefix(2).map { ground($0.x, $0.y) })
+        } else {
+            walk = HarborPlan.crossings(stage: stage).map { ground($0.x, $0.y) }
+            walk += [ground(0.05, pier.z - 0.45), ground(-0.05, pier.z - 0.3), ground(1.15, pier.z - 0.2)]
+            if state.camp != nil { walk += campWalkSpots.prefix(2).map { ground($0.x, $0.y + out) } }
         }
 
         return HarborLayout(
@@ -423,7 +423,7 @@ struct HarborLayout: Equatable {
             placements: placements,
             boats: boats,
             villagers: min(state.villagers, maxVillagersShown),
-            workers: workers(state, placements: placements, stage: stage),
+            workers: workers(state, placements: placements, pier: pier, stage: stage),
             sharks: state.sharks,
             walkSpots: walk,
             landStage: stage,
@@ -435,18 +435,21 @@ struct HarborLayout: Equatable {
 
 extension HarborLayout {
     /// Puts everyone ashore to work: hammering at the build, hauling the catch, bringing planks, minding the racks.
-    fileprivate static func workers(_ state: HarborState, placements: [Placement], stage: Int) -> [HarborWorker] {
+    fileprivate static func workers(_ state: HarborState, placements: [Placement], pier: SIMD3<Float>, stage: Int) -> [HarborWorker] {
         let ashore = min(max(state.villagers - state.economy.fishers, 0), maxVillagersShown)
         var workers: [HarborWorker] = []
 
         func dry(_ p: SIMD2<Float>) -> Bool { groundHeight(x: p.x, z: p.y, stage: stage) > 0.03 }
         func dryPath(_ a: SIMD2<Float>, _ b: SIMD2<Float>) -> Bool {
-            (0...10).allSatisfy { dry(a + (b - a) * Float($0) / 10) }
+            !crossesFortress(a, b) && (0...10).allSatisfy {
+                let p = a + (b - a) * Float($0) / 10
+                return dry(p) && HarborPlan.isStreet(p, stage: stage)
+            }
         }
         /// A dry place to stand beside something, starting on the side that faces the pier.
-        func beside(_ p: SIMD3<Float>, turn: Float = 0, reach: Float = 0.36) -> SIMD2<Float>? {
+        func beside(_ p: SIMD3<Float>, turn: Float = 0, reach: Float = 0.42) -> SIMD2<Float>? {
             let center = SIMD2(p.x, p.z)
-            let facing = atan2(pierRoot.x - p.x, pierRoot.z - 0.5 - p.z)
+            let facing = atan2(pier.x - p.x, pier.z - 0.5 - p.z)
             return stride(from: Float(0), to: 2 * .pi, by: .pi / 4).lazy
                 .map { center + SIMD2(sin(facing + turn + $0), cos(facing + turn + $0)) * reach }
                 .first(where: dry)
@@ -460,7 +463,9 @@ extension HarborLayout {
         let jobs = Dictionary(uniqueKeysWithValues: state.jobs.map { ($0.role, $0.count) })
         let site = placements.first { if case .scaffold = $0.item { true } else { false } }?.position
         let racks = placements.first { $0.item == .project(.dryingRack) || $0.item == .landmark(.smokehouse) }?.position
-        let crates = SIMD2<Float>(pierRoot.x - 0.7, pierRoot.z - 0.62)
+        let crates = SIMD2<Float>(0.2, pier.z - 0.36)
+        /// Loads go up the front avenue to the square, where the streets meet.
+        let square = SIMD2<Float>(0.1, HarborPlan.plazaHalf - 0.12)
 
         if let site {
             for i in 0..<(jobs[.builder] ?? 0) {
@@ -469,22 +474,20 @@ extension HarborLayout {
         }
         // The trader brings planks up from the beach once there's spare fish to swap.
         if jobs[.trader] != nil {
-            let end = site.flatMap { beside($0, turn: 0.9, reach: 0.45) }
-            if let end, state.economy.isTrading, dryPath(crates, end) {
-                add(.trader, at: [crates, end], cargo: .planks)
+            if state.economy.isTrading, dryPath(crates, square) {
+                add(.trader, at: [crates, square], cargo: .planks)
             } else {
-                add(.trader, at: [crates], facing: pierRoot)
+                add(.trader, at: [crates], facing: pier)
             }
         }
-        // Someone meets the boats and carries the catch up to the racks, or to the village green.
+        // Someone meets the boats and carries the catch up to the square.
         if state.economy.fishers > 0 {
-            let landing = SIMD2<Float>(pierRoot.x, pierRoot.z - 0.3)
-            let end = racks.flatMap { beside($0, turn: -0.7) } ?? SIMD2(-0.2, 1.2)
+            let landing = SIMD2<Float>(-0.1, pier.z - 0.2), end = SIMD2<Float>(-0.12, square.y)
             if dryPath(landing, end) { add(nil, at: [landing, end], cargo: .fish) }
         }
         if jobs[.smoker] != nil, let racks, let spot = beside(racks) { add(.smoker, at: [spot], facing: racks) }
-        if jobs[.lookout] != nil, let spot = beside(onGround(lookoutSpot.x, lookoutSpot.y), reach: 0.3) {
-            add(.lookout, at: [spot], facing: [lookoutSpot.x * 3, 0, lookoutSpot.y * 3 + 3])
+        if jobs[.lookout] != nil, let spot = beside(onGround(lookoutSpot.x, lookoutSpot.y), reach: 0.42) {
+            add(.lookout, at: [spot], facing: [lookoutSpot.x, 0, lookoutSpot.y * 6])
         }
         while workers.count < ashore { workers.append(HarborWorker(role: nil, stops: [], facing: nil, cargo: nil)) }
         return workers

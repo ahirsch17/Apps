@@ -208,7 +208,8 @@ final class ShipwreckTests: XCTestCase {
         let flagged = HarborState.compute(closedWeeks: weeks, currentWeekPoints: 44, currentWeekMet: false, founder: .fisher, shipwreck: false, currentWeekTarget: 90)
         XCTAssertEqual(plain.planksLaid, flagged.planksLaid)
         XCTAssertEqual(plain.landmarks, flagged.landmarks)
-        XCTAssertEqual(plain.fish, flagged.fish)
+        // The goal sizes the stores, so only the food in them may differ. Never what's built.
+        XCTAssertEqual(plain.completedProjects, flagged.completedProjects)
         XCTAssertEqual(plain.villagers, flagged.villagers)
         XCTAssertNil(flagged.camp)
         XCTAssertEqual(plain.landmarks.first?.kind, HarborState.landmark(at: 0, founder: .fisher).kind)

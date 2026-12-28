@@ -14,37 +14,50 @@ struct HarborView: View {
     @State private var flyTo: Int?
     /// Folded to begin with: people open this screen to look at the island.
     @State private var showsLife = false
+    /// The camera is on the fortress and a new level is about to land.
+    @State private var watchesFortress = false
+    @State private var landedLevel: Int?
+    /// The village is taking up its places on the street plan.
+    @State private var isMoving = false
 
     var body: some View {
         let harbor = programStore.harbor
         ZStack {
-            HarborSceneView(state: harbor, style: .full, revealLandmark: flyTo)
+            HarborSceneView(state: programStore.islandOnShow, style: .full, revealLandmark: flyTo, watchesFortress: watchesFortress, movesIn: programStore.villageMovePending)
                 .ignoresSafeArea()
 
             VStack(spacing: 10) {
                 topBar(harbor)
-                if harbor.sharks > 0 {
+                if harbor.sharks > 0, !watchesFortress, !isMoving {
                     sharkBanner(harbor)
                 }
                 Spacer()
-                if !showingReveal {
+                if isMoving { moveNote.transition(.opacity) }
+                if !showingReveal, !watchesFortress, !isMoving {
                     VStack(alignment: .leading, spacing: 12) {
-                        BuildingNowRow(harbor: harbor, weekPoints: Int(programStore.weekPoints.rounded(.down)), weekGoal: programStore.periodTarget)
+                        if !harbor.isCampStage {
+                            FortressRow(fortress: harbor.fortress, compact: true)
+                            InkRule()
+                        }
+                        BuildingNowRow(harbor: harbor, weekPoints: Int(programStore.weekPoints.rounded(.down)), weekGoal: programStore.periodTarget, compact: true)
                         if !harbor.isCampStage {
                             InkRule()
                             IslandLifeRow(harbor: harbor, isOpen: showsLife)
                                 .opens { withAnimation(.easeOut(duration: 0.25)) { showsLife.toggle() } }
                                 .accessibilityHint(showsLife ? "Hides the details" : "Shows who does what")
                         }
-                        InkRule()
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(harbor.isCampStage ? "Goal this week launches" : "Goal this week raises")
-                                .font(Logbook.text(14))
-                                .foregroundStyle(Logbook.inkSoft)
-                            Spacer()
-                            Text(harbor.thisWeekLandmarkBuilt ? (harbor.landmarks.last?.kind == .raft ? "Launched this week" : "Raised this week") : "The \(harbor.nextLandmark.name.lowercased())")
-                                .font(Logbook.heading(16))
-                                .foregroundStyle(harbor.thisWeekLandmarkBuilt ? Logbook.seafoam : Logbook.ink)
+                        // Home already says what the week is for, so here it folds away with the rest.
+                        if harbor.isCampStage || showsLife {
+                            InkRule()
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(harbor.isCampStage ? "Goal this week launches" : "Goal this week raises")
+                                    .font(Logbook.text(14))
+                                    .foregroundStyle(Logbook.inkSoft)
+                                Spacer()
+                                Text(harbor.thisWeekLandmarkBuilt ? (harbor.landmarks.last?.kind == .raft ? "Launched this week" : "Raised this week") : "The \(harbor.nextLandmark.name.lowercased())")
+                                    .font(Logbook.heading(16))
+                                    .foregroundStyle(harbor.thisWeekLandmarkBuilt ? Logbook.seafoam : Logbook.ink)
+                            }
                         }
                     }
                     .padding(.horizontal, 18)
@@ -62,13 +75,28 @@ struct HarborView: View {
                     programStore.markLandmarksRevealed()
                     withAnimation(.easeOut(duration: 0.3)) { showingReveal = false }
                     flyTo = nil
+                    if programStore.fortressRevealPending { Task { await raiseFortress() } }
+                }
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            }
+
+            if let landedLevel {
+                FortressRevealView(level: landedLevel, fortress: harbor.fortress) {
+                    withAnimation(.easeOut(duration: 0.3)) {
+                        self.landedLevel = nil
+                        watchesFortress = false
+                    }
                 }
                 .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
         }
         .preferredColorScheme(.light)
         .task {
-            guard let reveal else { return }
+            if programStore.villageMovePending { await moveVillage() }
+            guard let reveal else {
+                if programStore.fortressRevealPending { await raiseFortress() }
+                return
+            }
             flyTo = reveal.index
             // The raft gets time to sail out and come back before the card covers it.
             try? await Task.sleep(for: .seconds(reveal.kind == .raft ? 6.5 : 2.2))
@@ -76,13 +104,59 @@ struct HarborView: View {
             withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) { showingReveal = true }
             guard stepsAside, (try? await Task.sleep(for: .seconds(6))) != nil, showingReveal else { return }
             programStore.markLandmarksRevealed()
-            dismiss()
+            guard programStore.fortressRevealPending else { return dismiss() }
+            showingReveal = false
+            flyTo = nil
+            await raiseFortress()
         }
+    }
+
+    /// Everything they've built comes down in its new place, from the middle out.
+    private func moveVillage() async {
+        isMoving = true
+        guard (try? await Task.sleep(for: .seconds(8))) != nil else { return }
+        programStore.markVillageMoved()
+        withAnimation(.easeOut(duration: 0.3)) { isMoving = false }
+        if programStore.fortressRevealPending { try? await Task.sleep(for: .seconds(0.4)) }
+    }
+
+    private var moveNote: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Your village moved").font(Logbook.display(26, relativeTo: .title2)).foregroundStyle(Logbook.ink)
+            Text("Streets, walls and a plot for everything. All you've built is still here.")
+                .font(Logbook.text(15))
+                .foregroundStyle(Logbook.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(20)
+        .floatingPanel()
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The camera flies in, the old fortress comes down, the new one lands, and then a card says what it is.
+    private func raiseFortress() async {
+        watchesFortress = true
+        guard (try? await Task.sleep(for: .seconds(1.6))) != nil else { return }
+        let level = programStore.harbor.fortress.level
+        programStore.markFortressRevealed()
+        guard (try? await Task.sleep(for: .seconds(2.9))) != nil else { return }
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) { landedLevel = level }
+        guard stepsAside, (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+        dismiss()
+    }
+
+    /// Closing early counts as having seen it. Otherwise Home would open this screen straight back up.
+    private func close() {
+        if reveal != nil { programStore.markLandmarksRevealed() }
+        if programStore.fortressRevealPending { programStore.markFortressRevealed() }
+        if programStore.villageMovePending { programStore.markVillageMoved() }
+        dismiss()
     }
 
     private func topBar(_ harbor: HarborState) -> some View {
         HStack(spacing: 8) {
-            Button { dismiss() } label: {
+            Button(action: close) {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(Logbook.ink)
@@ -132,6 +206,64 @@ struct HarborView: View {
         let who = sharks == 1 ? "1 shark is" : "\(sharks) sharks are"
         let share = percent == 50 ? "Half the catch is lost" : "They're taking \(percent)% of the catch"
         return "\(who) circling. \(share). Make the weekly goal to drive them off."
+    }
+}
+
+/// What just landed in the middle of the island, and what it takes to outgrow it.
+struct FortressRevealView: View {
+    let level: Int
+    let fortress: HarborFortress
+    let onDone: () -> Void
+
+    @State private var appeared = false
+
+    var body: some View {
+        let stage = HarborFortress.levels[min(max(level, 1), HarborFortress.levels.count) - 1]
+        VStack(spacing: 0) {
+            Spacer()
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        LogLabel("Fortress upgraded", color: Logbook.seafoam)
+                        Text(stage.name)
+                            .font(Logbook.display(32, relativeTo: .title))
+                            .foregroundStyle(Logbook.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    Stamp(top: "Level", main: "\(level)", color: Logbook.sea, size: 78, tilt: 10)
+                        .scaleEffect(appeared ? 1 : 1.6)
+                        .opacity(appeared ? 1 : 0)
+                }
+                Text(stage.line)
+                    .font(Logbook.note(16))
+                    .foregroundStyle(Logbook.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let next = fortress.next {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("Next: \(next.name)").font(Logbook.heading(16)).foregroundStyle(Logbook.ink)
+                            Spacer()
+                            Text("\(fortress.pointsToGo) points to go").font(Logbook.text(14)).foregroundStyle(Logbook.inkSoft)
+                        }
+                        InkGauge(fraction: fortress.fraction, tint: Logbook.seafoam, height: 12)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                Button(action: onDone) {
+                    Text("Back to the island").frame(maxWidth: .infinity, minHeight: 52)
+                }
+                .buttonStyle(LogbookButtonStyle(kind: .signal))
+                .padding(.top, 4)
+            }
+            .padding(22)
+            .floatingPanel(meetsBottomEdge: true)
+        }
+        .ignoresSafeArea(edges: .bottom)
+        .onAppear {
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.55).delay(0.35)) { appeared = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { LogHaptics.thunk() }
+        }
     }
 }
 

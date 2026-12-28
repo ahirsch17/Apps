@@ -36,10 +36,13 @@ final class ProgramStore {
         static let silentWeeksInARow = "silentWeeksInARow"
         static let comebackNoticeTarget = "comebackNoticeTarget"
         static let landmarksRevealed = "harbor.landmarksRevealed"
+        static let fortressRevealed = "harbor.fortressRevealed"
+        static let villagePlan = "harbor.villagePlan"
         static let harborCache = "harbor.cache"
         static let founder = "harbor.founder"
         static let shipwreckStart = "harbor.shipwreckStart"
         static let openDoorsThrough = "harbor.openDoorsThrough"
+        static let oldStoresThrough = "harbor.oldStoresThrough"
         static let activityLedger = "harbor.activityLedger"
         static let chestsOpened = "harbor.chestsOpened"
         static let animalDays = "harbor.animalDays"
@@ -136,6 +139,8 @@ final class ProgramStore {
     /// The week this island moved to the food-and-trade economy, as a week key. Weeks up to then never make people
     /// wait for food, so nobody already living there goes missing. 0 for islands that began with it.
     private var openDoorsThrough = 0
+    /// The last week whose stores had no limit. 0 for anyone who started since.
+    private var oldStoresThrough = 0
 
     /// `freshStart` is a brand-new player picking their first founder (not an existing player being asked to pick).
     func chooseFounder(_ pick: HarborFounder, freshStart: Bool = false) {
@@ -307,8 +312,10 @@ final class ProgramStore {
         var shipwreck: Bool
         var target: Double
         var openDoorsThrough: Int
+        var oldStoresThrough: Int
         var animals: Int
         var visitorStays: Bool
+        var fortressRevealed: Int
     }
 
     /// The last harbor and what it came from. Home asks for the harbor many times per redraw.
@@ -343,8 +350,10 @@ final class ProgramStore {
             shipwreck: shipwreckStart,
             target: Double(periodTarget),
             openDoorsThrough: openDoorsThrough,
+            oldStoresThrough: oldStoresThrough,
             animals: animalDays.count,
-            visitorStays: animalDays.contains(HarborWeek.key(for: clock()))
+            visitorStays: animalDays.contains(HarborWeek.key(for: clock())),
+            fortressRevealed: fortressRevealed
         )
         if let harborMemo, harborMemo.inputs == inputs { return harborMemo.state }
         let state = Self.island(from: inputs)
@@ -363,6 +372,8 @@ final class ProgramStore {
 
         var built: [String] = []
         if now.landmarks.count > before.landmarks.count { built += now.landmarks.dropFirst(before.landmarks.count).map(\.name) }
+        let climbed = HarborFortress.level(for: before.fortress.points)..<max(HarborFortress.level(for: now.fortress.points), HarborFortress.level(for: before.fortress.points))
+        built += climbed.map { HarborFortress.levels[$0].name }
         built += now.completedProjects.dropFirst(before.completedProjects.count).map(\.name)
         built += now.defenses.built.dropFirst(before.defenses.tier).map(\.name)
         built += now.branchBuilds.dropFirst(before.branchBuilds.count).map(\.name)
@@ -400,11 +411,43 @@ final class ProgramStore {
             playerID: inputs.playerID,
             shipwreck: inputs.shipwreck,
             currentWeekTarget: inputs.target,
-            openDoorsThrough: inputs.openDoorsThrough
+            openDoorsThrough: inputs.openDoorsThrough,
+            oldStoresThrough: inputs.oldStoresThrough
         )
         state.animals = (0..<inputs.animals).map { HarborAnimal.arrival($0, playerID: inputs.playerID) }
         state.visitor = inputs.visitorStays ? nil : HarborAnimal.arrival(inputs.animals, playerID: inputs.playerID)
+        state.fortress.reached = inputs.fortressRevealed
         return state
+    }
+
+    /// The island as the player last saw it: a new fortress waits until they're there to watch it land.
+    var islandOnShow: HarborState {
+        var state = harbor
+        if state.fortress.level > fortressRevealed { state.fortress.holding = fortressRevealed }
+        return state
+    }
+
+    var fortressRevealPending: Bool { !harbor.isCampStage && harbor.fortress.level > fortressRevealed }
+
+    private(set) var fortressRevealed = 0
+
+    func markFortressRevealed() {
+        fortressRevealed = harbor.fortress.level
+        defaults.set(fortressRevealed, forKey: Keys.fortressRevealed)
+    }
+
+    /// The street plan the player last saw. Before plan 2, buildings stood wherever there was room.
+    private(set) var villagePlan = ProgramStore.currentVillagePlan
+    static let currentVillagePlan = 2
+
+    /// Everything they built has a new place, and they haven't watched it move yet.
+    var villageMovePending: Bool {
+        villagePlan < Self.currentVillagePlan && !harbor.isCampStage && !harbor.completedProjects.isEmpty
+    }
+
+    func markVillageMoved() {
+        villagePlan = Self.currentVillagePlan
+        defaults.set(villagePlan, forKey: Keys.villagePlan)
     }
 
     /// The newest landmark the player hasn't watched go up yet.
@@ -504,12 +547,22 @@ final class ProgramStore {
         let storedComeback = defaults.integer(forKey: Keys.comebackNoticeTarget)
         comebackNoticeTarget = storedComeback > 0 ? storedComeback : nil
         landmarksRevealed = max(defaults.integer(forKey: Keys.landmarksRevealed), 0)
+        fortressRevealed = max(defaults.integer(forKey: Keys.fortressRevealed), 0)
+        if defaults.object(forKey: Keys.villagePlan) == nil {
+            // New players start on the current plan. Everyone else gets to watch their village move, once.
+            defaults.set(onboardingComplete ? 1 : Self.currentVillagePlan, forKey: Keys.villagePlan)
+        }
+        villagePlan = defaults.integer(forKey: Keys.villagePlan)
         founder = defaults.string(forKey: Keys.founder).flatMap(HarborFounder.init(rawValue:))
         shipwreckStart = defaults.bool(forKey: Keys.shipwreckStart)
         if defaults.object(forKey: Keys.openDoorsThrough) == nil {
             defaults.set(onboardingComplete ? HarborWeek.key(for: currentPeriod.end) : 0, forKey: Keys.openDoorsThrough)
         }
         openDoorsThrough = defaults.integer(forKey: Keys.openDoorsThrough)
+        if defaults.object(forKey: Keys.oldStoresThrough) == nil {
+            defaults.set(onboardingComplete ? HarborWeek.key(for: currentPeriod.end) : 0, forKey: Keys.oldStoresThrough)
+        }
+        oldStoresThrough = defaults.integer(forKey: Keys.oldStoresThrough)
         if let data = defaults.data(forKey: Keys.activityLedger),
            let ledger = try? JSONDecoder().decode([String: HarborActivity].self, from: data) {
             activityLedger = ledger
@@ -578,6 +631,8 @@ final class ProgramStore {
         defaults.set(goalRules, forKey: Keys.goalRules)
         openDoorsThrough = 0
         defaults.set(0, forKey: Keys.openDoorsThrough)
+        oldStoresThrough = 0
+        defaults.set(0, forKey: Keys.oldStoresThrough)
         defaults.removeObject(forKey: Keys.lastRolloverPeriodEnd)
         defaults.removeObject(forKey: Keys.previousWeekEarned)
         defaults.removeObject(forKey: Keys.previousWeekTarget)
@@ -615,9 +670,12 @@ final class ProgramStore {
         closedWeeks = []
         unclosedWeeks = []
         landmarksRevealed = 0
+        fortressRevealed = 0
+        markVillageMoved()
         founder = nil
         shipwreckStart = false
         openDoorsThrough = 0
+        oldStoresThrough = 0
         activityLedger = [:]
         ledgerNeedsSaving = false
         todayInputs = nil
@@ -1096,6 +1154,10 @@ final class ProgramStore {
         rescoreToday(modelContext: modelContext)
         welcomeEarlierAnimals(modelContext: modelContext)
         for (day, points) in dayPointsInPeriod { welcomeAnimal(day: day, points: points) }
+        // Nothing stood on the old plan, so there's nothing to watch move.
+        if villagePlan < Self.currentVillagePlan, freshQueryFailureCount == 0, harbor.isCampStage || harbor.completedProjects.isEmpty {
+            markVillageMoved()
+        }
         saveHarborCache()
         saveActivityLedgerIfNeeded()
 

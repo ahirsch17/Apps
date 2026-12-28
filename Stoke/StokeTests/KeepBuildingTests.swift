@@ -95,7 +95,7 @@ final class KeepBuildingTests: XCTestCase {
     private static func sight(_ state: HarborState) -> [String] {
         HarborLayout.make(state).placements.compactMap {
             switch $0.item {
-            case .scaffold, .raftFrame, .crate, .ruin, .ruinedLandmark: nil
+            case .scaffold, .raftFrame, .crate, .ruin, .ruinedLandmark, .plot: nil
             default: "\($0.id) \($0.item)"
             }
         } + ["boats \(state.boats)"]
@@ -201,6 +201,7 @@ final class KeepBuildingTests: XCTestCase {
 
     private static func names(_ state: HarborState) -> [String] {
         var names = state.completedProjects.map(\.name) + state.defenses.built.map(\.name) + state.landmarks.map(\.name)
+        names += HarborFortress.levels.prefix(state.fortress.level).map { "Fortress: \($0.name.lowercased())" }
         if let camp = state.camp { names += camp.built.map(camp.name) }
         return names + (0..<HarborKeepsakes.earned(points: state.defenses.points)).compactMap { HarborKeepsakes.name($0, stage: HarborLayout.landStage(of: state)) }
     }

@@ -122,18 +122,24 @@ struct HomeView: View {
                             )
                         }
 
+                        if !harbor.isCampStage {
+                            FortressRow(fortress: harbor.fortress)
+                                .opens { revealing = nil; showHarbor = true }
+                        }
+
                         BuildingNowRow(harbor: harbor, weekPoints: Int(programStore.weekPoints.rounded(.down)), weekGoal: programStore.periodTarget)
                             .opens { revealing = nil; showHarbor = true }
+
+                        // What the island needs from this week, before what's merely nice.
+                        if !harbor.isCampStage {
+                            IslandLifeRow(harbor: harbor)
+                                .opens { revealing = nil; showHarbor = true }
+                        }
 
                         VisitorRow(harbor: harbor, todayPoints: programStore.todayPoints)
                             .opens { showCollection = true }
                             .id("visitor")
                             .onChange(of: harbor.animals.count) { old, new in animalsArrived(from: old, to: new) }
-
-                        if !harbor.isCampStage {
-                            IslandLifeRow(harbor: harbor)
-                                .opens { revealing = nil; showHarbor = true }
-                        }
 
                         if !harbor.isCampStage, harbor.camp != nil || harbor.sharks > 0 || harbor.defenses.tier > 0 {
                             DefensesRow(defenses: harbor.defenses, sharks: harbor.sharks, founder: harbor.founder)
@@ -309,6 +315,9 @@ struct HomeView: View {
         .onChange(of: programStore.harbor.landmarks.count) { _, _ in
             presentRevealIfDue()
         }
+        .onChange(of: programStore.fortressRevealPending || programStore.villageMovePending) { _, _ in
+            presentRevealIfDue()
+        }
         .onChange(of: showHarbor) { _, showing in
             if !showing { presentRevealIfDue() }
         }
@@ -375,7 +384,7 @@ struct HomeView: View {
             ZStack(alignment: .topLeading) {
                 // Kept through brief interruptions (a banner, Control Center): rebuilding the island takes a moment.
                 if scenePhase != .background && !showHarbor {
-                    HarborSceneView(state: harbor, style: .card)
+                    HarborSceneView(state: programStore.islandOnShow, style: .card)
                         .allowsHitTesting(false)
                 } else {
                     Logbook.seaPale
@@ -615,7 +624,9 @@ struct HomeView: View {
     #if DEBUG
     private func openDemoScreen() {
         guard DemoMode.isActive, !showFounderPick else { return }
+        if let screen = DemoMode.screen, screen != "fortress", screen != "move" { programStore.markFortressRevealed() }
         switch DemoMode.screen {
+        case "fortress", "move": revealing = nil; programStore.markLandmarksRevealed(); showHarbor = true
         case "home": programStore.markLandmarksRevealed()
         case "homeVisitor": programStore.markLandmarksRevealed(); scrollTarget = "visitor"
         case "homeQuests": programStore.markLandmarksRevealed(); scrollTarget = "quests"
@@ -630,7 +641,9 @@ struct HomeView: View {
     #endif
 
     private func presentRevealIfDue() {
-        guard !showHarbor, !showFounderPick, openingChests.isEmpty, let pending = programStore.pendingLandmarkReveal else { return }
+        guard !showHarbor, !showFounderPick, openingChests.isEmpty else { return }
+        let pending = programStore.pendingLandmarkReveal
+        guard pending != nil || programStore.fortressRevealPending || programStore.villageMovePending else { return }
         revealing = pending
         showHarbor = true
     }

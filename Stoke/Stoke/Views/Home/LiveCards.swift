@@ -387,11 +387,63 @@ struct HarborCard: View {
     }
 }
 
+struct FortressRow: View {
+    var fortress: HarborFortress
+    /// On the island itself: no caption, and no arrow, because it doesn't lead anywhere.
+    var compact = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                InkIconView(.tower, size: 20, color: Logbook.sea, weight: 1.8)
+                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
+                VStack(alignment: .leading, spacing: 1) {
+                    LogLabel(fortress.level > 0 ? "Your fortress · level \(fortress.level)" : "Your fortress")
+                    Text(fortress.current?.name ?? "Old foundations")
+                        .font(Logbook.heading(20))
+                        .foregroundStyle(Logbook.ink)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                }
+                Spacer()
+                if let next = fortress.next {
+                    HStack(alignment: .firstTextBaseline, spacing: 2) {
+                        Text("\(min(Int(fortress.points.rounded(.down)), Int(next.points) - 1))")
+                            .font(Logbook.display(26, relativeTo: .title2))
+                            .foregroundStyle(Logbook.ink)
+                            .contentTransition(.numericText(value: fortress.points))
+                        Text("/\(Int(next.points))")
+                            .font(Logbook.figures(14, .medium))
+                            .foregroundStyle(Logbook.inkSoft)
+                    }
+                }
+                if !compact { Chevron() }
+            }
+            if fortress.next != nil { InkGauge(fraction: fortress.fraction, tint: Logbook.seafoam, height: 12) }
+            if !compact {
+                Text(caption)
+                    .font(Logbook.note(15))
+                    .foregroundStyle(Logbook.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var caption: String {
+        guard let next = fortress.next else { return "The grandest it can be." }
+        return "\(fortress.pointsToGo) \(fortress.pointsToGo == 1 ? "point" : "points") to the \(next.name.lowercased())."
+    }
+}
+
+/// What's going up right now, plank by plank.
 struct BuildingNowRow: View {
     var harbor: HarborState
     /// This week's points and goal, for the raft in a shipwreck's camp.
     var weekPoints: Int = 0
     var weekGoal: Int = 0
+    /// On the island itself: no caption, and no arrow, because it doesn't lead anywhere.
+    var compact = false
 
     var body: some View {
         if harbor.isCampStage, let camp = harbor.camp {
@@ -446,13 +498,15 @@ struct BuildingNowRow: View {
                         .font(Logbook.figures(14, .medium))
                         .foregroundStyle(Logbook.inkSoft)
                 }
-                Chevron()
+                if !compact { Chevron() }
             }
             InkGauge(fraction: fraction, tint: Logbook.rope, height: 12)
-            Text(caption)
-                .font(Logbook.note(15))
-                .foregroundStyle(Logbook.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
+            if !compact {
+                Text(caption)
+                    .font(Logbook.note(15))
+                    .foregroundStyle(Logbook.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -532,7 +586,7 @@ struct IslandLifeRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Island life")
+                Text("Stores")
                     .font(Logbook.heading(20))
                     .foregroundStyle(Logbook.ink)
                 Spacer()
@@ -541,6 +595,11 @@ struct IslandLifeRow: View {
                     .foregroundStyle(Logbook.inkSoft)
                 Chevron().rotationEffect(.degrees(isOpen.map { $0 ? -90 : 90 } ?? 0))
             }
+            StoresGauge(harbor: harbor)
+            Text(harbor.needLine)
+                .font(Logbook.text(15, .medium))
+                .foregroundStyle(harbor.economy.closed > 0 ? Logbook.signal : Logbook.ink)
+                .fixedSize(horizontal: false, vertical: true)
             if isOpen ?? true { details }
         }
         .accessibilityElement(children: .combine)
@@ -552,6 +611,12 @@ struct IslandLifeRow: View {
                 fact(.fish, Int(harbor.economy.caught), "caught this week")
                 fact(.plank, harbor.economy.weekTradePlanks, "extra planks")
                 fact(.villager, harbor.villagers, harbor.villagers == 1 ? "person" : "people")
+            }
+            if let line = harbor.momentumLine {
+                Text("\(line). Every goal week in a row adds 10%, up to 50%. A miss takes back 20%.")
+                    .font(Logbook.text(14, .medium))
+                    .foregroundStyle(Logbook.seafoam)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Text(harbor.jobs.map { $0.role.title($0.count) }.joined(separator: ", "))
                 .font(Logbook.text(14, .medium))
@@ -695,5 +760,22 @@ struct BandPickerSheet: View {
         }
         .font(Logbook.text(14, .medium))
         .foregroundStyle(Logbook.ink)
+    }
+}
+
+/// The stores, a block for every week of food they can hold. They empty by one when the week closes.
+struct StoresGauge: View {
+    var harbor: HarborState
+
+    var body: some View {
+        let need = max(harbor.economy.weeklyNeed, 1)
+        let blocks = max(Int((Double(harbor.economy.capacity) / need).rounded()), 1)
+        let each = Double(max(harbor.economy.capacity, 1)) / Double(blocks)
+        HStack(spacing: 4) {
+            ForEach(0..<blocks, id: \.self) { k in
+                InkGauge(fraction: min(max(Double(harbor.fish) / each - Double(k), 0), 1), tint: harbor.economy.closed > 0 ? Logbook.signal : Logbook.sea, height: 12)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }

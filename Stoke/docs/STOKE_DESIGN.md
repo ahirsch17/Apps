@@ -238,7 +238,33 @@ Effort → crewed boats → fish → food first, spare traded for planks → hom
 - No trade while there's less than a week of food, so a new island doesn't trade right away.
 - Planks, people and buildings shown are never taken back, including while a finished week waits to close.
 - Newcomers may wait for food; meeting the weekly goal always lets them in. Nobody leaves or starves.
-- Worked out from week history every time. Only `harbor.openDoorsThrough` is saved, so older islands keep everyone.
+- Worked out from week history every time. Only `harbor.openDoorsThrough` and `harbor.oldStoresThrough` are saved, so older islands keep everyone and every plank.
+
+**Push and pull**
+- The stores fill as you move and drain every week. They hold 2 weeks of food at first and 6 at the last fortress level.
+- The village needs about 70% of the player's own weekly goal, whatever that goal is. Meeting it always gets ahead.
+- Each goal week in a row makes the trader pay 10% more, up to 50%. A miss drops two steps, not all of them.
+- Miss a goal with the stores empty and workshops board up: half, then three quarters. The newest shut first. Meeting the goal keeps every door open.
+- They reopen one by one with each point, oldest first, well before the goal. Nothing built is ever lost.
+- From full stores, stopping altogether takes about three or four weeks to board anything up. One miss in four closes nothing.
+- A week with no heart rate at all is paused, so illness or a flat Watch doesn't drain the stores.
+- The Stores row always says how many points the village needs this week.
+
+### The street plan (`HarborPlan.swift`)
+- One island. The fortress is in the middle, two avenues cross at it, and square rings of plots go around it, each with a wall and gates. Everything lines up and faces the sea.
+- A building never moves once it's up. Empty plots are pegged out, so what's coming is visible.
+- Walls go up with the fortress: timber, stone, then white and gold.
+- From the third ring, plots are handed out a place at a time. Each place has its own ground, roofs and buildings, so no two look alike.
+- Houses grow with their level: hut, tall timbered house, stone manor. The ranger's are treehouses.
+- Decorations only stand in set spots. Nothing is scattered.
+- Players with an older island see the move to the new plan once.
+
+### The fortress (`HarborFortress.swift`)
+- It stands in the middle of the island and it's the player's own: one building, eight levels, wood to stone to towers to gold. Each level is a different building, taller than the last, never the old one with a new roof.
+- Every point the island earns raises it. 30 points for the first level, 5,000 for the last. Each climb is longer than the one before.
+- A new level waits until the player is there. The camera flies in, the old one shakes apart, the new one slams down, then a card says what it is and what's next.
+- Only the last level watched is saved (`harbor.fortressRevealed`), and it's a floor: a correction to the points never takes a level back.
+- With Reduce Motion on, it changes in place.
 
 ### One workout never stops building
 - The first week's camp costs at most 40 points. Every point after it builds the village, the same day.

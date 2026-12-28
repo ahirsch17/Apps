@@ -87,12 +87,9 @@ enum IslandEnvironment {
         return simd_mix(c, haze, SIMD3(repeating: smooth(10, 21, r)))
     }
 
-    /// The sea and the foam around the first island. `stage` is how much land has joined it.
+    /// The sea and the foam around the island. `stage` is how far it has grown.
     static func sea(stage: Int) -> Entity {
-        // Each coast as a lookup by angle; working it out for every pixel would stall the frame new land appears on.
-        let coasts = HarborLand.masses(stage: stage).map { mass in
-            (mass.center, (0..<512).map { mass.sand.shore(Float($0) / 512 * 2 * .pi) })
-        }
+        let coast = HarborLand.sand(stage: stage)
         let size = 512
         var pixels = [UInt8](repeating: 255, count: size * size * 4)
         for y in 0..<size {
@@ -101,12 +98,7 @@ enum IslandEnvironment {
                 // Texture rows run top (far, -z) to bottom (near, +z).
                 let wz = ((Float(y) + 0.5) / Float(size) - 0.5) * 2 * seaRadius
                 let r = (wx * wx + wz * wz).squareRoot()
-                var d = Float.infinity
-                for (center, shore) in coasts {
-                    let lx = wx - center.x, lz = wz - center.y
-                    let k = Int((atan2(lz, lx) / (2 * .pi) + 1) * 512) & 511
-                    d = min(d, (lx * lx + lz * lz).squareRoot() - shore[k])
-                }
+                let d = coast.distance([wx, wz])
                 let c = simd_clamp(seaColor(shoreDistance: max(0, d), radius: r), .zero, .one)
                 let i = (y * size + x) * 4
                 pixels[i] = UInt8(c.x * 255)
@@ -136,7 +128,9 @@ enum IslandEnvironment {
         water.name = "sea"
         let root = Entity()
         root.addChild(water)
-        root.addChild(foam(shore: { HarborLand.main.sand.shore($0) }, name: "foam"))
+        let foam = foam(shore: { coast.edge($0) }, name: "foam", columns: 160)
+        foam.position = [coast.center.x, 0, coast.center.y]
+        root.addChild(foam)
         return root
     }
 

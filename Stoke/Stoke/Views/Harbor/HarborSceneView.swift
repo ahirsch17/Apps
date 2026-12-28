@@ -17,6 +17,10 @@ struct HarborSceneView: UIViewRepresentable {
     var style: Style = .full
     /// When set, the camera flies to this landmark and it rises out of the ground.
     var revealLandmark: Int?
+    /// Keeps the camera on the fortress, for watching a new level land.
+    var watchesFortress = false
+    /// Opens with every building coming down onto its plot.
+    var movesIn = false
 
     func makeCoordinator() -> Coordinator { Coordinator(style: style) }
 
@@ -46,12 +50,14 @@ struct HarborSceneView: UIViewRepresentable {
         }
         context.coordinator.attach(to: view)
         context.coordinator.apply(state, animated: false)
+        if movesIn { context.coordinator.moveIn() }
         Self.drawn.add(view)
         return view
     }
 
     func updateUIView(_ view: ARView, context: Context) {
         view.accessibilityLabel = Self.accessibilitySummary(state)
+        context.coordinator.watchesFortress = watchesFortress
         context.coordinator.apply(state, animated: true)
         if let revealLandmark {
             context.coordinator.reveal(landmark: revealLandmark)
@@ -72,6 +78,7 @@ struct HarborSceneView: UIViewRepresentable {
             return parts.joined(separator: ", ")
         }
         var parts = [state.repairs < HarborState.repairCount ? "Village with \(state.repairs) of \(HarborState.repairCount) repairs done" : "Harbor with \(state.completedProjects.count) builds", "\(state.landmarks.count) landmarks", "\(state.boats) boats", "\(state.villagers) villagers"]
+        if state.fortress.shown > 0 { parts.insert("\(HarborFortress.levels[state.fortress.shown - 1].name), level \(state.fortress.shown)", at: 0) }
         if !state.defenses.built.isEmpty { parts.append(state.defenses.built.map(\.name).joined(separator: ", ")) }
         if state.sharks > 0 { parts.append("\(state.sharks) sharks circling") }
         return parts.joined(separator: ", ")
@@ -105,6 +112,7 @@ struct HarborSceneView: UIViewRepresentable {
         private let camera = PerspectiveCamera()
         private var placed: [String: Entity] = [:]
         private var placedItems: [String: HarborLayout.Placement.Item] = [:]
+        private var placedClosed: Set<String> = []
         private var placedPositions: [String: SIMD3<Float>] = [:]
         private var animated: [String: Animated] = [:]
         private var boats: [Int: (entity: Entity, boat: HarborBoat, wake: Entity, flags: [Entity])] = [:]
@@ -137,6 +145,14 @@ struct HarborSceneView: UIViewRepresentable {
         private var distance: Float = 8.2
         private var focus: SIMD3<Float> = [0, 0.2, 0.5]
         private var cameraOverride: (target: SIMD3<Float>, until: Double)?
+        /// The camera stays on the fortress, whatever else goes up.
+        var watchesFortress = false
+        private var rising: Rising?
+        private var fortressHeight: Float = 1
+        private var dust: [(root: Entity, bits: [(entity: ModelEntity, way: SIMD3<Float>, size: Float)], start: Double)] = []
+        /// When something heavy last hit the ground.
+        private var struckAt = -10.0
+        private var shake = SIMD3<Float>.zero
         private var bursts: [(root: Entity, bits: [(entity: ModelEntity, way: SIMD3<Float>)], start: Double)] = []
 
         /// Most chimneys that get animated smoke; past this the harbor is busy enough.
@@ -204,7 +220,7 @@ struct HarborSceneView: UIViewRepresentable {
             landStage = layout.landStage
             frame(camp: wildIsland)
             if landChanged {
-                // New land changes the coast, so the sea is repainted around it.
+                // A bigger island changes the coast, so the sea is repainted around it.
                 sea.removeFromParent()
                 sea = IslandEnvironment.sea(stage: landStage)
                 seaFoam = ["foam-inner", "foam-outer"].compactMap { sea.findEntity(named: $0) }
@@ -212,11 +228,11 @@ struct HarborSceneView: UIViewRepresentable {
                 sharkLane = HarborLand.sharkLane(stage: landStage)
                 sun.shadow = DirectionalLightComponent.Shadow(maximumDistance: 18 + Float(min(landStage, 12)), depthBias: 2.0)
             }
-            if restyled || newHealth != health {
+            if restyled || landChanged || newHealth != health {
                 // Every repair brings the ground around it back to life.
                 health = newHealth
                 island.removeFromParent()
-                island = IslandTerrain.island(founder: founder, health: health)
+                island = IslandTerrain.island(founder: founder, health: health, stage: landStage)
                 world.addChild(island)
             }
             if restyled {
@@ -234,40 +250,57 @@ struct HarborSceneView: UIViewRepresentable {
             for placement in layout.placements {
                 wanted.insert(placement.id)
                 // An unchanged item is left alone, so any drop-in keeps playing. New land can lift the ground under one.
-                if placed[placement.id] != nil, placedItems[placement.id] == placement.item, placedPositions[placement.id] == placement.position {
+                if placed[placement.id] != nil, placedItems[placement.id] == placement.item, placedPositions[placement.id] == placement.position, placedClosed.contains(placement.id) == placement.closed {
                     continue
                 }
                 let isNew = placed[placement.id] == nil
-                placed[placement.id]?.removeFromParent()
-                let (yawJitter, scale) = jitter(for: placement)
-                let site = HarborModels.Site(seed: placement.id, position: placement.position, yaw: placement.yaw + yawJitter, ground: { [landStage] p in
+                // A new fortress takes the old one's place in front of you.
+                var oldFortress: Entity?
+                if case .fortress = placement.item, isAnimated, !restyled { oldFortress = placed[placement.id] }
+                if oldFortress == nil { placed[placement.id]?.removeFromParent() }
+                let site = HarborModels.Site(seed: placement.id, position: placement.position, yaw: placement.yaw + turn(for: placement), ground: { [landStage] p in
                     let h = HarborLayout.groundHeight(x: p.x, z: p.y, stage: landStage)
-                    return h > 0.01 ? h : nil
+                    return h > 0.001 ? h : nil
                 })
                 let entity = makeEntity(placement.item, project: state.currentProject, site: site)
-                entity.position = placement.position
-                entity.orientation = simd_quatf(angle: site.yaw, axis: [0, 1, 0])
-                entity.scale = SIMD3(repeating: scale)
+                fit(entity, to: placement, yaw: site.yaw)
+                let reopened = placedClosed.contains(placement.id) && !placement.closed
+                if placement.closed {
+                    board(entity)
+                    placedClosed.insert(placement.id)
+                } else {
+                    placedClosed.remove(placement.id)
+                }
                 world.addChild(entity)
                 placed[placement.id] = entity
                 placedItems[placement.id] = placement.item
                 placedPositions[placement.id] = placement.position
                 animated[placement.id] = collectAnimated(entity, id: placement.id)
+                if case .fortress = placement.item { fortressHeight = entity.visualBounds(relativeTo: entity).max.y * HarborLayout.fortressScale }
+                if let oldFortress {
+                    raise(entity, over: oldFortress)
+                    continue
+                }
                 // The raft takes over from its frame on the sand rather than rising out of the ground.
                 if isAnimated && isNew && placement.item != .landmark(.raft) {
                     dropIn(entity, landmark: {
                         switch placement.item {
-                        case .landmark, .wonder, .land: return true
+                        case .landmark, .wonder: return true
                         default: return false
                         }
                     }())
                 } else if isAnimated, !restyled {
+                    if reopened {
+                        settle(entity, from: 0.8)
+                        raiseDust(at: placement.position, reach: 0.4, count: 6)
+                    }
                     switch placement.item {
                     // Every point visibly nudges the thing being built.
                     case .scaffold, .raftFrame: settle(entity, from: 0.92)
                     case .keepsake, .home, .campfire, .wreckage: settle(entity, from: 0.3)
                     case .wonder: settle(entity, from: 0.6)
                     case .animal: settle(entity, from: 0.2)
+                    case .wall: rise(entity)
                     default: break
                     }
                 }
@@ -306,27 +339,64 @@ struct HarborSceneView: UIViewRepresentable {
             #endif
         }
 
-        /// Seeded wobble so nothing sits grid-perfect; the same id always gets the same turn and size.
-        private func jitter(for placement: HarborLayout.Placement) -> (yaw: Float, scale: Float) {
+        /// Buildings stand square to the streets. Only living things, and what the sea threw up, turn as they like.
+        private func turn(for placement: HarborLayout.Placement) -> Float {
             var rng = IslandRandom("place-" + placement.id)
             switch placement.item {
-            case .project(let kind):
-                if kind == .pier { return (0, 1) }
-                return (rng.jitter(0.14), rng.range(0.94, 1.05))
-            case .landmark: return (rng.jitter(0.07), rng.range(0.97, 1.03))
-            // Plots are 0.72 apart, so a wonder fills its own without leaning on the houses next door.
-            case .wonder: return (rng.jitter(0.07), 0.86)
-            case .feature: return (rng.jitter(0.14), 1)
-            case .animal: return (rng.jitter(0.6), 1)
-            case .branch: return (rng.jitter(0.12), rng.range(0.95, 1.04))
-            case .crate: return (rng.jitter(0.35), rng.range(0.9, 1.05))
-            // The same turn and size at every level, so an upgrade grows out of the house that was there.
-            case .home: return (rng.jitter(0.14), rng.range(0.94, 1.05))
-            case .ruin, .ruinedLandmark, .land: return (0, 1)
-            case .scaffold, .islet, .wreckHull, .campfire, .raftFrame, .defense: return (0, 1)
-            case .keepsake: return (rng.jitter(0.5), 1)
-            case .wreckage, .leanTo, .fishingSpot: return (rng.jitter(0.1), rng.range(0.96, 1.04))
+            case .animal: return rng.jitter(0.6)
+            case .wreckage, .leanTo, .fishingSpot: return rng.jitter(0.1)
+            default: return 0
             }
+        }
+
+        /// Boards across the front, and no smoke, wheels or flags until it opens again.
+        private func board(_ entity: Entity) {
+            let box = entity.visualBounds(relativeTo: entity)
+            var idle: [Entity] = []
+            visit(entity) { if ["smoke", "spin", "blades", "flag"].contains($0.name) { idle.append($0) } }
+            idle.forEach { $0.name = "idle" }
+            // Cold and gray, so it reads as shut from any side and any distance.
+            visit(entity) { child in
+                guard let model = child as? ModelEntity, var look = model.model else { return }
+                look.materials = look.materials.map { material in
+                    guard var surface = material as? PhysicallyBasedMaterial else { return SimpleMaterial(color: .init(white: 0.2, alpha: 1), roughness: 1, isMetallic: false) }
+                    surface.baseColor.tint = UIColor(red: 0.42, green: 0.45, blue: 0.52, alpha: 1)
+                    surface.emissiveIntensity = 0
+                    return surface
+                }
+                model.model = look
+            }
+            entity.addChild(HarborModels.boards(width: min(max(box.extents.x, 0.3), 0.75), height: min(max(box.max.y * 0.7, 0.3), 0.5), front: box.max.z, seed: entity.name))
+        }
+
+        /// How wide a piece should stand on its plot. Nil for things that keep the size they were made.
+        static func width(_ item: HarborLayout.Placement.Item) -> Float? {
+            switch item {
+            case .project(let kind): kind == .pier ? nil : kind == .hut ? 0.68 : 0.76
+            // A better house is a bigger house.
+            case .home(let level, _): [0.68, 0.75, 0.82][min(max(level, 1), 3) - 1]
+            case .feature: 0.78
+            case .landmark(let kind): kind == .raft ? nil : 0.82
+            case .wonder: 0.98
+            case .branch: 0.5
+            case .ruin(let kind): [.pier, .rowboat, .fishingBoat, .sailboat].contains(kind) ? nil : 0.64
+            case .ruinedLandmark: 0.7
+            default: nil
+            }
+        }
+
+        /// Scales a building to fill its plot and centers it there, so every row lines up.
+        private func fit(_ entity: Entity, to placement: HarborLayout.Placement, yaw: Float) {
+            entity.position = placement.position
+            entity.orientation = simd_quatf(angle: yaw, axis: [0, 1, 0])
+            if case .fortress = placement.item { entity.scale = SIMD3(repeating: HarborLayout.fortressScale) }
+            guard let width = Self.width(placement.item) else { return }
+            let box = entity.visualBounds(relativeTo: entity)
+            let widest = max(box.extents.x, box.extents.z)
+            guard widest > 0.01 else { return }
+            let scale = min(max(width / widest, 0.6), 1.5)
+            entity.scale = SIMD3(repeating: scale)
+            entity.position -= SIMD3(box.center.x, 0, box.center.z) * scale
         }
 
         private func makeEntity(_ item: HarborLayout.Placement.Item, project: HarborProject, site: HarborModels.Site) -> Entity {
@@ -345,7 +415,8 @@ struct HarborSceneView: UIViewRepresentable {
                 case .animal(let animal): return HarborModels.animal(animal, onIsland: true)
                 case .ruin(let kind): return HarborModels.ruin(kind, founder: founder, site: site)
                 case .ruinedLandmark(let kind): return HarborModels.ruinedLandmark(kind, site: site)
-                case .land(let index): return IslandTerrain.district(index, founder: founder, stage: landStage)
+                case .wall(let ring, let tier): return HarborModels.wall(ring: ring, tier: tier)
+                case .plot(let half): return HarborModels.emptyPlot(half: half)
                 case .wreckHull: return HarborModels.wreckHull(site)
                 case .wreckage(let salvaged): return HarborModels.wreckage(site, salvaged: salvaged, founder: founder)
                 case .campfire(let lit): return HarborModels.campfire(site, lit: lit)
@@ -353,6 +424,7 @@ struct HarborSceneView: UIViewRepresentable {
                 case .fishingSpot: return HarborModels.fishingSpot(site, founder: founder)
                 case .raftFrame(let fraction): return HarborModels.raftFrame(site, fraction: fraction)
                 case .defense(let kind): return HarborModels.defense(kind, site: site)
+                case .fortress(let level): return HarborModels.fortress(level: level, site: site)
                 case .keepsake(let kind, let level, let look): return HarborModels.keepsake(kind, level: level, look: look, founder: founder, site: site)
                 }
             }
@@ -360,8 +432,8 @@ struct HarborSceneView: UIViewRepresentable {
 
         private func islet(_ branch: HarborBranch) -> Entity {
             let root = Entity()
-            let caps = IslandTerrain.isletCaps(branch)
-            let shore: (Float) -> Float = { caps.sand.shore($0) }
+            let slab = LandSlab(half: [HarborLand.isletHalf, HarborLand.isletHalf])
+            let shore: (Float) -> Float = { slab.edge($0) }
             root.addChild(IslandEnvironment.shallowsDisc(shore: shore, reach: 0.35))
             root.addChild(IslandEnvironment.foam(shore: shore, name: "foam", columns: 48))
             root.addChild(HarborModels.islet(branch, founder: founder))
@@ -438,6 +510,178 @@ struct HarborSceneView: UIViewRepresentable {
             entity.move(to: final, relativeTo: entity.parent, duration: scale > 0.8 ? 0.3 : 0.5, timingFunction: .easeOut)
         }
 
+        /// A new wall waits for the fortress to land, then comes up out of the ground.
+        private func rise(_ entity: Entity) {
+            let final = entity.transform
+            entity.transform.translation.y -= 0.6
+            DispatchQueue.main.asyncAfter(deadline: .now() + (rising == nil ? 0 : 1.5)) { [weak entity] in
+                guard let entity, entity.parent != nil else { return }
+                entity.move(to: final, relativeTo: entity.parent, duration: 0.7, timingFunction: .easeOut)
+            }
+        }
+
+        // MARK: Moving in
+
+        /// Pieces waiting to come down onto their plots, and when each does.
+        private var arrivals: [(entity: Entity, rest: Transform, at: Double, heavy: Bool, landed: Bool)] = []
+        private var movedInAt: Double?
+
+        /// The whole village comes down piece by piece, from the fortress out, while the camera draws back.
+        func moveIn() {
+            guard !UIAccessibility.isReduceMotionEnabled else { return }
+            movedInAt = time
+            for (id, entity) in placed {
+                guard let item = placedItems[id] else { continue }
+                let p = entity.position, out = max(abs(p.x), abs(p.z))
+                let wait: Float
+                var heavy = false
+                switch item {
+                case .wall(let ring, _): wait = HarborPlan.wall(ring: ring)
+                case .project(.pier), .plot, .fortress, .wreckHull, .campfire, .leanTo, .fishingSpot: continue
+                default:
+                    wait = out + 0.12 * (atan2(p.x, p.z) / .pi + 1)
+                    heavy = Self.width(item) != nil
+                }
+                arrivals.append((entity, entity.transform, time + 0.9 + Double(min(wait, 9)) * (landStage > 4 ? 0.6 : 1.0), heavy, false))
+                // Tiny, not hidden: a hidden piece only loads when it's first shown, and all of them at once is a stall.
+                entity.scale = entity.scale * 0.01
+            }
+        }
+
+        private func animateArrivals() {
+            for k in arrivals.indices {
+                let s = Float(time - arrivals[k].at)
+                guard s > 0 else { continue }
+                var place = arrivals[k].rest
+                let fall: Float = 0.32
+                if s < fall {
+                    let q = s / fall
+                    place.translation.y += 1.3 * (1 - q * q)
+                } else {
+                    if !arrivals[k].landed {
+                        arrivals[k].landed = true
+                        if arrivals[k].heavy {
+                            raiseDust(at: place.translation, reach: 0.42, count: 7)
+                            if style == .full { UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.6) }
+                        }
+                    }
+                    let after = s - fall, squash = 0.16 * exp(-7 * after) * cos(after * 20)
+                    place.scale *= SIMD3(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5)
+                }
+                arrivals[k].entity.transform = s > 1.2 ? arrivals[k].rest : place
+            }
+            arrivals.removeAll { time - $0.at > 1.2 }
+        }
+
+        // MARK: The fortress
+
+        /// The old fortress shakes itself to pieces and the new one slams down in its place.
+        private struct Rising {
+            let old: Entity
+            let new: Entity
+            let oldRest: Transform
+            let newRest: Transform
+            let oldHeight: Float
+            let start: Double
+            var puffs = 0
+            var landed = false
+
+            static let falls: Float = 1.05
+            static let lands: Float = 1.35
+            static let settled: Float = 2.7
+        }
+
+        private func raise(_ new: Entity, over old: Entity) {
+            if let rising {
+                rising.old.removeFromParent()
+                rising.new.removeFromParent()
+            }
+            rising = nil
+            guard !UIAccessibility.isReduceMotionEnabled else {
+                old.removeFromParent()
+                return settle(new, from: 0.85)
+            }
+            rising = Rising(old: old, new: new, oldRest: old.transform, newRest: new.transform,
+                            oldHeight: old.visualBounds(relativeTo: old.parent).extents.y, start: time)
+            new.isEnabled = false
+        }
+
+        private func animateRising() {
+            guard var now = rising else { return }
+            defer { rising = now.landed && Float(time - now.start) > Rising.settled ? nil : now }
+            let t = Float(time - now.start)
+            if t < Rising.falls {
+                // Shaking harder and harder as it goes down into its own dust.
+                let p = t / Rising.falls, down = p * p
+                now.old.position = now.oldRest.translation + [0.02 * p * sin(t * 71), -down * now.oldHeight * 0.95, 0.02 * p * cos(t * 59)]
+                now.old.orientation = now.oldRest.rotation * simd_quatf(angle: 0.05 * p * sin(t * 37), axis: [0, 0, 1])
+                if now.puffs < 3, t > Float(now.puffs) * 0.3 {
+                    raiseDust(at: now.oldRest.translation, reach: 0.55 + 0.1 * Float(now.puffs), count: 14)
+                    now.puffs += 1
+                }
+                return
+            }
+            now.old.removeFromParent()
+            now.new.isEnabled = true
+            var place = now.newRest
+            if t < Rising.lands {
+                let q = (t - Rising.falls) / (Rising.lands - Rising.falls)
+                place.translation.y += 3.2 * (1 - q * q)
+                place.scale = now.newRest.scale * SIMD3(0.96, 1.08, 0.96)
+            } else {
+                if !now.landed {
+                    now.landed = true
+                    struckAt = time
+                    raiseDust(at: now.newRest.translation, reach: 1.15, count: 30)
+                    burst(at: now.newRest.translation + [0, 0.5, 0], big: true)
+                    if style == .full { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
+                }
+                // It squashes as it hits and springs back up.
+                let s = t - Rising.lands
+                let squash = 0.2 * exp(-4.5 * s) * cos(s * 17)
+                place.scale = now.newRest.scale * SIMD3(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5)
+                if t > Rising.settled { place = now.newRest }
+            }
+            now.new.transform = place
+        }
+
+        private static let dustMesh = MeshResource.generateSphere(radius: 1)
+        private static let dustMaterials: [PhysicallyBasedMaterial] = [SIMD3<Float>(0.93, 0.87, 0.75), [0.86, 0.79, 0.66]].map {
+            var m = PhysicallyBasedMaterial()
+            m.baseColor = .init(tint: UIColor(red: CGFloat($0.x), green: CGFloat($0.y), blue: CGFloat($0.z), alpha: 1))
+            m.roughness = .init(floatLiteral: 1)
+            return m
+        }
+
+        /// A ring of dust rolling out along the ground.
+        private func raiseDust(at position: SIMD3<Float>, reach: Float, count: Int) {
+            let root = Entity()
+            root.position = position
+            let bits = (0..<count).map { k in
+                let a = Float(k) / Float(count) * 2 * .pi + Float(k % 3) * 0.2
+                let out = reach * (0.75 + 0.25 * Float(k * 5 % 7) / 6)
+                let bit = ModelEntity(mesh: Self.dustMesh, materials: [Self.dustMaterials[k % 2]])
+                bit.scale = .zero
+                root.addChild(bit)
+                return (entity: bit, way: SIMD3<Float>(cos(a) * out, 0.1 + 0.16 * Float(k % 4) / 3, sin(a) * out), size: 0.07 + 0.05 * Float(k * 3 % 5) / 4)
+            }
+            world.addChild(root)
+            dust.append((root, bits, time))
+        }
+
+        private func animateDust() {
+            let life = 1.1
+            for cloud in dust {
+                let p = Float(min((time - cloud.start) / life, 1)), out = 1 - (1 - p) * (1 - p)
+                for bit in cloud.bits {
+                    bit.entity.position = SIMD3(bit.way.x * (0.45 + 0.55 * out), bit.way.y * out, bit.way.z * (0.45 + 0.55 * out))
+                    bit.entity.scale = SIMD3(repeating: max(0.0001, bit.size * min(p * 6, 1) * (1 - p * p)))
+                }
+                if p >= 1 { cloud.root.removeFromParent() }
+            }
+            dust.removeAll { time - $0.start >= life }
+        }
+
         // MARK: Celebrating
 
         /// How much something new is worth looking at. 0 for the comings and goings nobody needs to be shown.
@@ -450,7 +694,6 @@ struct HarborSceneView: UIViewRepresentable {
             case .wreckage(let salvaged): salvaged ? 3 : 0
             case .leanTo, .fishingSpot: 3
             case .keepsake: 2
-            case .land: isNew ? 1 : 0
             default: 0
             }
         }
@@ -663,6 +906,9 @@ struct HarborSceneView: UIViewRepresentable {
             }
 
             if !bursts.isEmpty { animateBursts() }
+            if !dust.isEmpty { animateDust() }
+            if rising != nil { animateRising() }
+            if !arrivals.isEmpty { animateArrivals() }
             if let trip = raftTrip { sailRaft(trip, t: time) }
 
             if style == .card {
@@ -760,10 +1006,10 @@ struct HarborSceneView: UIViewRepresentable {
             framed = (camp, landStage)
             let growth = Float(min(landStage, 12))
             switch (camp, style) {
-            case (true, .card): focus = [-0.7, 0.1, 1.5]; distance = 6.0
-            case (true, .full): focus = [-0.3, 0.1, 1.9]; distance = 11.5
-            case (false, .card): focus = [0, 0.2, 0.3 - growth * 0.2]; distance = 8.2 + growth * 0.5
-            case (false, .full): focus = [0, 0.2, 1.3 - growth * 0.1]; distance = 13 + growth * 0.8
+            case (true, .card): focus = [-1.3, 0.1, 3.3]; distance = 6.0
+            case (true, .full): focus = [-0.8, 0.1, 3.3]; distance = 11.5
+            case (false, .card): focus = [0, 0.2, 0.5]; distance = 9.6 + growth * 1.0
+            case (false, .full): focus = [0, 0.2, 1.5 + growth * 0.1]; distance = 16.5 + growth * 1.45
             }
             #if DEBUG
             if let demoDistance = DemoMode.distance, style == .full { distance = demoDistance }
@@ -783,10 +1029,28 @@ struct HarborSceneView: UIViewRepresentable {
             }
             var pitch: Float = style == .full ? 0.64 : 0.56
             if cameraOverride != nil { pitch = style == .card ? 0.7 : 0.9 }
-            let desired = target + SIMD3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
-            let current = camera.position
+            var turn = yaw
+            if let movedInAt {
+                // Starts close on the empty square and draws back as the rings fill.
+                let t = Float(min((time - movedInAt) / 7, 1)), eased = t * t * (3 - 2 * t)
+                dist *= 0.62 + 0.38 * eased
+                turn -= 0.5 * (1 - eased)
+                if t >= 1 { self.movedInAt = nil }
+            }
+            if watchesFortress {
+                // Low and close, so it towers, with the lower half left free for the card. Taller ones get more room.
+                let spot = HarborLayout.fortressSpot
+                target = [spot.x, 0.2, spot.y]
+                dist = 4.5 + 1.7 * fortressHeight
+                pitch = 0.4
+                turn = -0.22 + 0.1 * sin(Float(time) * 0.3)
+            }
+            let desired = target + SIMD3(sin(turn) * cos(pitch), sin(pitch), cos(turn) * cos(pitch)) * dist
+            let current = camera.position - shake
+            let since = Float(time - struckAt)
+            shake = since < 0.7 ? SIMD3(sin(since * 83), cos(since * 97), sin(since * 61)) * 0.09 * exp(-7 * since) : .zero
             let next = animated ? current + (desired - current) * 0.06 : desired
-            camera.look(at: animated ? lookTarget(toward: target) : target, from: next, relativeTo: nil)
+            camera.look(at: animated ? lookTarget(toward: target) : target, from: next + shake, relativeTo: nil)
         }
 
         private var currentLook: SIMD3<Float> = [0, 0.2, 0.5]
@@ -923,13 +1187,16 @@ private struct Walker {
                 progress = 0
                 return
             }
-            to = spots[Int(next() % UInt64(spots.count))] + [Float(next() % 21) / 100 - 0.1, 0, Float(next() % 21) / 100 - 0.1]
-            to.y = HarborLayout.groundHeight(x: to.x, z: to.z, stage: stage)
-            // No walking on water: a stroll that would cross a cove waits for another idea.
-            let dry = (1...10).allSatisfy { k in
-                let p = from + (to - from) * (Float(k) / 10)
-                return HarborLayout.groundHeight(x: p.x, z: p.z, stage: stage) > 0.03
+            // No walking on water or through walls: they look for somewhere the streets lead straight to.
+            var dry = false
+            for _ in 0..<12 where !dry {
+                to = spots[Int(next() % UInt64(spots.count))] + [Float(next() % 11) / 100 - 0.05, 0, Float(next() % 11) / 100 - 0.05]
+                dry = simd_distance(from, to) > 0.2 && !HarborLayout.crossesFortress([from.x, from.z], [to.x, to.z]) && (1...16).allSatisfy { k in
+                    let p = from + (to - from) * (Float(k) / 16)
+                    return HarborPlan.isStreet([p.x, p.z], stage: stage) && HarborLayout.groundHeight(x: p.x, z: p.z, stage: stage) > 0.03
+                }
             }
+            to.y = HarborLayout.groundHeight(x: to.x, z: to.z, stage: stage)
             if !dry { to = from }
             progress = dry ? 0 : 1
             pause = 1.5 + Double(next() % 40) / 10

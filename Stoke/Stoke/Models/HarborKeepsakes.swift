@@ -59,45 +59,29 @@ enum HarborKeepsakes {
 
     // MARK: Where they stand
 
-    /// Free ground between the builds on the first island, nearest the pier first.
+    /// The garden strip outside the second wall: six to a side, the front first.
     static let mainSpots: [SIMD2<Float>] = {
-        var taken: [(p: SIMD2<Float>, r: Float)] = HarborLayout.landSlots.map { ($0, 0.42) }
-        taken += HarborLayout.landmarkSlots.map { ($0, 0.44) }
-        taken += [HarborLayout.craftsSpot, HarborLayout.hullSpot, HarborLayout.wreckageSpot, HarborLayout.campfireSpot, HarborLayout.leanToSpot, HarborLayout.raftSpot].map { ($0, 0.4) }
-        taken += [HarborLayout.lookoutSpot, HarborLayout.signalTowerSpot, HarborLayout.fishingSpot].map { ($0, 0.32) }
-        taken.append(([HarborLayout.pierRoot.x, HarborLayout.pierRoot.z - 0.1], 0.4))
-        taken += [SIMD2<Float>(-0.35, 1.98), SIMD2<Float>(0, 1.98)].map { ($0, 0.26) }
-        return open(on: HarborLand.main, step: 0.11, spacing: 0.36, limit: mainSpotCount, toward: [0, 1.0], taken: taken)
+        var spots = strip(HarborPlan.belt(ring: 2), at: [0.75, 1.5, 2.25])
+        // The second one is a tree. It grows at the side, where it doesn't hide the gate.
+        spots.swapAt(1, 6)
+        return spots
     }()
 
-    private static let districtSpots: [[SIMD2<Float>]] = HarborLand.districts.map { district in
-        let near = district.spots.map { (p: $0, r: Float(0.3)) }
-        return open(on: district.mass, step: 0.12, spacing: 0.4, limit: districtSpotCount, toward: .zero, taken: near)
+    /// Each time the island grows, eight more places in the strip outside the newest wall.
+    private static let districtSpots: [[SIMD2<Float>]] = (1...HarborLand.stages).map { stage in
+        let ring = (stage + 1) / 2 + 1, belt = HarborPlan.belt(ring: ring)
+        let spots = strip(belt, at: ring == 2 ? [1.125, 1.875] : [belt * 0.3, belt * 0.62])
+        return Array(stage % 2 == 1 ? spots.prefix(districtSpotCount) : spots.suffix(districtSpotCount))
     }
 
-    private static func open(on mass: LandMass, step: Float, spacing: Float, limit: Int, toward: SIMD2<Float>, taken: [(p: SIMD2<Float>, r: Float)]) -> [SIMD2<Float>] {
-        let reach = Int(mass.grass.radius * 1.4 / step)
-        var candidates: [SIMD2<Float>] = []
-        for row in -reach...reach {
-            for column in -reach...reach {
-                let p = mass.center + SIMD2(Float(column), Float(row)) * step
-                let l = p - mass.center
-                guard let h = mass.grass.height(l.x, l.y), h > 0.12, h > (mass.sand.height(l.x, l.y) ?? -1) + 0.04,
-                      !HarborLand.isBoatLane(p),
-                      !taken.contains(where: { simd_distance($0.p, p) < $0.r }),
-                      !HarborLayout.isletCenters.values.contains(where: { simd_distance($0, p) < HarborLayout.isletRadius + 0.2 })
-                else { continue }
-                candidates.append(p)
-            }
+    /// Places all the way round at a distance from the middle, the same on every side.
+    private static func strip(_ out: Float, at offsets: [Float]) -> [SIMD2<Float>] {
+        let sides = offsets.flatMap { o in [Float(1), -1].flatMap { s -> [SIMD2<Float>] in [[s * o, out], [out, s * o], [-out, s * o], [s * o, -out]] } }
+        return sides.sorted { a, b in
+            if abs(a.y - b.y) > 0.01 { return a.y > b.y }
+            return abs(abs(a.x) - abs(b.x)) > 0.01 ? abs(a.x) < abs(b.x) : a.x > b.x
         }
-        candidates.sort { simd_distance_squared($0, toward) < simd_distance_squared($1, toward) }
-        var result: [SIMD2<Float>] = []
-        for p in candidates where result.count < limit && !result.contains(where: { simd_distance($0, p) < spacing }) { result.append(p) }
-        return result
     }
-
-    /// Spots in a district, for the terrain to keep its own trees off.
-    static func spots(inDistrict index: Int) -> [SIMD2<Float>] { index < districtSpots.count ? districtSpots[index] : [] }
 
     // MARK: What's there
 
@@ -217,6 +201,9 @@ extension HarborState {
         }
         if let next = defenses.next {
             list.append(HarborMilestone(at: offset + HarborDefenses.thresholds[next.rawValue], name: next.name))
+        }
+        if let next = fortress.next {
+            list.append(HarborMilestone(at: offset + next.points, name: "Fortress: \(next.name.lowercased())"))
         }
         for checkpoint in GoalMarks.checkpoints where target > 0 {
             list.append(HarborMilestone(at: checkpoint.share * Double(target), name: checkpoint.name))

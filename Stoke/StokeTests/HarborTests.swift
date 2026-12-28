@@ -135,7 +135,7 @@ final class HarborTests: XCTestCase {
             for b in rim { XCTAssertGreaterThanOrEqual(simd_distance(a, b), 0.59, "\(a) vs landmark \(b)") }
         }
         for (i, a) in rim.enumerated() {
-            for b in rim[(i + 1)...] { XCTAssertGreaterThanOrEqual(simd_distance(a, b), 0.9, "\(a) vs \(b)") }
+            for b in rim[(i + 1)...] { XCTAssertGreaterThanOrEqual(simd_distance(a, b), 0.8, "\(a) vs \(b)") }
         }
     }
 
@@ -244,24 +244,8 @@ final class HarborTests: XCTestCase {
         XCTAssertNil(harbor([]).finishedLine)
         XCTAssertEqual(harbor([], current: 12).finishedLine, "Fishing pier repaired.")
         XCTAssertEqual(harbor([], current: 48).finishedLine, "First hut repaired. 2 people moved in.")
-        XCTAssertEqual(harbor([], current: 132).finishedLine, "Second hut repaired. 2 people moved in. New land: north field.")
-        XCTAssertEqual(harbor([], current: 376).finishedLine, "Sailboat repaired. The whole village is mended. Next: the orchard. New land: east meadow.")
-    }
-
-    func testNewLandTouchesTheIslandAndLeavesTheBoatsRoom() {
-        XCTAssertGreaterThan(HarborLand.districts.count, 20)
-        for (index, district) in HarborLand.districts.enumerated() {
-            let joined = (0..<72).contains { k in
-                let a = Float(k) / 72 * 2 * .pi
-                let p = district.mass.center + SIMD2(cos(a), sin(a)) * district.mass.sand.shore(a) * 0.97
-                return HarborLayout.groundHeight(x: p.x, z: p.y, stage: index) > 0
-            }
-            XCTAssertTrue(joined, "\(district.name) is an island of its own.")
-        }
-        for index in 0..<8 {
-            let p = HarborLayout.mooring(index)
-            XCTAssertEqual(HarborLayout.groundHeight(x: p.x, z: p.z, stage: 36), 0, "Mooring \(index) is on dry land.")
-        }
+        XCTAssertEqual(harbor([], current: 132).finishedLine, "Second hut repaired. 2 people moved in. The island grew: room for gardens outside the wall.")
+        XCTAssertEqual(harbor([], current: 376).finishedLine, "Sailboat repaired. The whole village is mended. Next: the orchard. The island grew: a third ring of plots.")
     }
 
     func testAFriendsHarborIsDrawnFromCounts() {

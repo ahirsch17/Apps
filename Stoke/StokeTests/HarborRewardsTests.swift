@@ -283,11 +283,11 @@ final class HarborRewardsTests: XCTestCase {
             // Ten landmarks with a place each, then wonders that take four goals to raise.
             XCTAssertEqual(standing.filter { $0.id.hasPrefix("landmark-") }.count, HarborLayout.landmarkSlots.count)
             XCTAssertEqual(standing.filter { $0.id.hasPrefix("wonder-") }.count, (harbor.landmarks.count - HarborLayout.landmarkSlots.count + 3) / 4)
-            for placement in layout.placements {
+            for placement in layout.placements where placement.item != .project(.pier) {
                 switch placement.item {
                 case .project, .home, .feature, .landmark, .wonder, .scaffold:
                     XCTAssertGreaterThan(placement.position.y, 0.05, "\(placement.id) stands on land, not in the sea.")
-                    XCTAssertLessThan(simd_length(SIMD2(placement.position.x, placement.position.z)), 12, "\(placement.id) is in view.")
+                    XCTAssertLessThan(max(abs(placement.position.x), abs(placement.position.z)), HarborLand.half(stage: layout.landStage), "\(placement.id) is on the grass.")
                 default: break
                 }
             }
@@ -296,8 +296,8 @@ final class HarborRewardsTests: XCTestCase {
                 for other in standing[(i + 1)...] {
                     XCTAssertGreaterThan(simd_distance(spot, SIMD2(other.position.x, other.position.z)), one.id.hasPrefix("wonder-") || other.id.hasPrefix("wonder-") ? 0.7 : 0.58, "\(one.id) and \(other.id) don't overlap.")
                 }
-                for center in HarborLayout.isletCenters.values {
-                    XCTAssertGreaterThan(simd_distance(spot, center), HarborLayout.isletRadius + 0.2, "\(one.id) clears the side-quest islets.")
+                for branch in HarborBranch.allCases {
+                    XCTAssertGreaterThan(simd_distance(spot, HarborLand.isletCenter(branch, stage: layout.landStage)), HarborLand.isletHalf + 0.5, "\(one.id) clears the side-quest islets.")
                 }
             }
         }

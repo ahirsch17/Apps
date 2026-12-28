@@ -135,6 +135,7 @@ struct HarborState: Equatable {
     var visitor: HarborAnimal? = nil
     /// Who works, what they caught, and what the trader made of it.
     var economy = HarborEconomy()
+    var fortress = HarborFortress()
 
     /// A shipwreck start before the camp is finished: only the camp is shown.
     var isCampStage: Bool { camp?.isActive == true && camp?.isFinished == false }
@@ -206,6 +207,8 @@ struct HarborState: Equatable {
     ///   - currentWeekTarget: this week's goal: the raft's progress, a small first camp, and the marks past the goal.
     ///   - openDoorsThrough: weeks up to this key never make newcomers wait for food. Set for islands that were
     ///     lived on before food mattered, so nobody already there goes missing.
+    ///   - oldStoresThrough: weeks up to this key had stores without a limit. Their trade is worked out the old way, so
+    ///     the planks they brought stay.
     static func compute(
         closedWeeks: [HarborWeek],
         unclosedPoints: Double = 0,
@@ -218,7 +221,8 @@ struct HarborState: Equatable {
         playerID: String = "",
         shipwreck: Bool = false,
         currentWeekTarget: Double = 0,
-        openDoorsThrough: Int = 0
+        openDoorsThrough: Int = 0,
+        oldStoresThrough: Int = 0
     ) -> HarborState {
         // A shipwreck's first week is the earliest week known: closed, waiting to close, or this one.
         enum WreckWeek { case none, closed, waiting, current }
@@ -285,7 +289,8 @@ struct HarborState: Equatable {
             // The camp itself doesn't fish.
             if points > 0 || !isWreck {
                 works.openDoors = key <= openDoorsThrough
-                works.play(points: points, from: harborLifetime, bonusPlanks: bonusPlanks, landmarks: landmarkCount, sharks: sharks, plainSharks: plainSharks, defenses: defending)
+                works.oldStores = key <= oldStoresThrough
+                works.play(points: points, from: harborLifetime, bonusPlanks: bonusPlanks, landmarks: landmarkCount, sharks: sharks, plainSharks: plainSharks, defenses: defending, goal: Double(week.target))
                 harborLifetime += points
             }
             if week.met {
@@ -298,7 +303,7 @@ struct HarborState: Equatable {
                 plainSharks = min(plainSharks + 1, maxSharks(for: nil))
                 works.raid(sharks: sharks, plainSharks: plainSharks, defenses: defending)
             }
-            works.eat()
+            if points > 0 || !isWreck { works.eat(met: week.met) } else { works.eat() }
         }
 
         // A waiting week whose goal is known keeps the chests it showed; only its landmark waits for the week to close.
@@ -319,20 +324,21 @@ struct HarborState: Equatable {
         // The first week still open starts from settled history, so its trade is final. Weeks after it might still
         // gain a shark or an empty larder when it closes, so theirs waits: planks shown must never be taken back.
         works.openDoors = openDoorsThrough > 0 && currentWeekKey <= openDoorsThrough
+        works.oldStores = oldStoresThrough > 0 && currentWeekKey <= oldStoresThrough
         var laidSoFar = harborLifetime - thisWeekForHarbor
         var tradeIsFinal = unclosedPoints <= 0
-        func playOpen(_ points: Double, bonus: Int) {
+        func playOpen(_ points: Double, bonus: Int, goal: Double) {
             works.play(points: points, from: laidSoFar, bonusPlanks: bonus, landmarks: landmarkCount, sharks: sharks, plainSharks: plainSharks,
-                       defenses: HarborDefenses.tier(for: laidSoFar + points), trades: tradeIsFinal)
+                       defenses: HarborDefenses.tier(for: laidSoFar + points), goal: goal, trades: tradeIsFinal)
             laidSoFar += points
         }
-        if unclosedPoints > 0 { playOpen(unclosedPoints, bonus: bonusPlanks) }
+        if unclosedPoints > 0 { playOpen(unclosedPoints, bonus: bonusPlanks, goal: 0) }
         for (index, week) in unclosedWeeks.enumerated() {
-            playOpen(wreckWeek == .waiting && index == 0 ? pastCamp : max(week.points, 0), bonus: bonusByOpenWeek[index])
+            playOpen(wreckWeek == .waiting && index == 0 ? pastCamp : max(week.points, 0), bonus: bonusByOpenWeek[index], goal: Double(week.target))
             tradeIsFinal = false
         }
         works.startCounting()
-        playOpen(wreckWeek == .current ? pastCamp : max(currentWeekPoints, 0), bonus: bonusPlanks)
+        playOpen(wreckWeek == .current ? pastCamp : max(currentWeekPoints, 0), bonus: bonusPlanks, goal: currentWeekTarget)
         lifetime += thisWeek
         if currentWeekMet {
             landmarkCount += 1
@@ -377,7 +383,8 @@ struct HarborState: Equatable {
             quests: SideQuest.allCases.map { SideQuestProgress(quest: $0, progress: $0.progress(in: currentActivity)) },
             camp: camp,
             defenses: defenses,
-            economy: works.economy(completed: completed, landmarks: landmarkCount, defenses: defenses.tier)
+            economy: works.economy(completed: completed, landmarks: landmarkCount, defenses: defenses.tier, sharks: sharks, points: harborLifetime, met: currentWeekMet),
+            fortress: HarborFortress(points: harborLifetime)
         )
     }
 
@@ -414,7 +421,8 @@ struct HarborState: Equatable {
                 fishers: HarborEconomy.crew(boats: boats, people: people),
                 hasSmoker: projects.contains { $0.kind == .dryingRack } || landmarkList.contains { $0.kind == .smokehouse },
                 hasTrader: completed > 0
-            )
+            ),
+            fortress: HarborFortress(points: Double(projects.reduce(0) { $0 + $1.planks }))
         )
     }
 
@@ -595,9 +603,7 @@ struct HarborState: Equatable {
         }
         let before = HarborLayout.landStage(completed: Array(completedProjects.dropLast()), current: done, landmarks: landmarks)
         let now = HarborLayout.landStage(of: self)
-        if now > before, now <= HarborLand.districts.count {
-            line += " New land: \(HarborLand.districts[now - 1].name.lowercased())."
-        }
+        if now > before { line += " " + HarborLand.growthLine(stage: now) }
         return line
     }
 

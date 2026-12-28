@@ -14,6 +14,10 @@ import SwiftData
 ///     -demoHealthProblem            Watch heart rate looks paused (steps fresh, heart rate 40 h old)
 ///     -demoOnboarding               start at onboarding instead of an onboarded profile
 ///     -demoScreen harbor            harbor | chest | reveal | collection | healthHelp
+///                                   | fortress (watch its newest level land)
+///                                   | move (watch an older village move onto the street plan)
+///     -demoLean 4                   the last this many weeks were thin ones, so the stores have run dry
+///     -demoFortress 6               a fortress of at least this level, or with `-demoScreen fortress` the one that comes down
 ///     -demoSeason spring            spring | summer | autumn | winter (default: today's)
 ///     -demoGallery animals          just the models: animals | features | features2 | wonders | wonders2
 ///     -demoShipwreck mid            a fresh start's first week: day1 | fire | mid | reveal | repair | week3 (founder defaults to fisher)
@@ -92,6 +96,10 @@ enum DemoMode {
             // Earlier landmarks were already seen, so only this week's (if any) is revealed.
             let revealPending = screen == nil || screen == "reveal"
             defaults.set(revealPending ? max(weeks - 2, 0) : weeks, forKey: "harbor.landmarksRevealed")
+            defaults.set(value(after: "-demoFortress").flatMap(Int.init) ?? 0, forKey: "harbor.fortressRevealed")
+            defaults.set(screen == "move" ? 1 : ProgramStore.currentVillagePlan, forKey: "harbor.villagePlan")
+            // Demo islands grew up with limited stores, like a new player's.
+            defaults.set(0, forKey: "harbor.oldStoresThrough")
             if let shipwreck {
                 defaults.set(true, forKey: "harbor.shipwreckStart")
                 defaults.set((founder ?? .fisher).rawValue, forKey: "harbor.founder")
@@ -118,7 +126,7 @@ enum DemoMode {
         case .reveal: DemoHealthSource(sessions: [(sundayMorning, tempo, 45), (earlier, easy, 12)], now: now)
         case .week3: DemoHealthSource(start: start, now: now, zones: zones, leanWeek: 1)
         case .repair: DemoHealthSource(sessions: [(start.addingTimeInterval(9 * 3600), tempo, 50), (sundayMorning, tempo, 20), (earlier, easy, 12)], now: now)
-        case nil: DemoHealthSource(start: start, now: now, zones: zones)
+        case nil: DemoHealthSource(start: start, now: now, zones: zones, leanFrom: weeks - (value(after: "-demoLean").flatMap(Int.init) ?? 0))
         }
         let store = ProgramStore(
             defaults: defaults,
@@ -171,7 +179,7 @@ final class DemoHealthSource: HealthDataSource {
         readings.removeAll { $0.start > now }
     }
 
-    init(start: Date, now: Date, zones: HeartRateZones, leanWeek leanIndex: Int = 2) {
+    init(start: Date, now: Date, zones: HeartRateZones, leanWeek leanIndex: Int = 2, leanFrom: Int = .max) {
         self.now = now
         let calendar = Calendar.current
         let easy = (zones.zone2.lowerBound + zones.zone2.upperBound) / 2
@@ -183,7 +191,7 @@ final class DemoHealthSource: HealthDataSource {
             let morning = calendar.date(bySettingHour: 7, minute: 0, second: 0, of: day)!
             add(bpm: 64, from: calendar.date(bySettingHour: 6, minute: 0, second: 0, of: day)!, minutes: 0)
             // Week three is a lean week, so a shark shows up and the harbor recovers after.
-            let leanWeek = index / 7 == leanIndex
+            let leanWeek = index / 7 == leanIndex || index / 7 >= leanFrom
             switch index % 7 {
             case 1 where !leanWeek: add(bpm: tempo, from: morning, minutes: 35)
             case 2: intervals(from: morning, reps: 5, hard: brisk, easy: easy - 8)
