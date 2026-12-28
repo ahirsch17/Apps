@@ -311,7 +311,7 @@ final class ReleaseTests: XCTestCase {
     func testReleaseMetadata() throws {
         let info = Bundle.main.infoDictionary!
         XCTAssertEqual(info["CFBundleShortVersionString"] as? String, "1.0")
-        XCTAssertEqual(info["CFBundleVersion"] as? String, "1")
+        XCTAssertEqual(info["CFBundleVersion"] as? String, "2")
         XCTAssertEqual(info["ITSAppUsesNonExemptEncryption"] as? Bool, false)
         let url = try XCTUnwrap(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
         let manifest = try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any])

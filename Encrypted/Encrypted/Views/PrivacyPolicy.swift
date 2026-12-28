@@ -7,7 +7,8 @@ enum PrivacyPolicy {
     static let email = "contact@hirschengineering.dev"
     static let privacyURL = URL(string: "https://alexis-hirsch.onrender.com/apps/encrypted/privacy.html")!
     static let supportURL = URL(string: "https://alexis-hirsch.onrender.com/apps/encrypted/support.html")!
-    static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+    static let termsURL = URL(string: "https://alexis-hirsch.onrender.com/apps/encrypted/terms.html")!
+    static let eulaURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 
     static let sections: [(heading: String, text: String)] = [
         ("Effective date", "December 28, 2026"),

@@ -69,7 +69,7 @@ struct CardWord: View {
     var body: some View {
         GeometryReader { space in
             Text(word.uppercased())
-                .font(Theme.fixed(max(1, (space.size.width - inset) / WordBank.widest)))
+                .font(Theme.fixed(max(1, min((space.size.width - inset) / WordBank.widest, space.size.height * 0.72))))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5) // Only for a saved game with a word that has since been removed.
                 .frame(width: space.size.width, height: space.size.height)

@@ -150,12 +150,18 @@ struct TVKeyView: View {
                 }
                 .overlay {
                     if !card.revealed {
-                        CardWord(word: card.word).foregroundStyle(card.type == .neutral ? Theme.ink : .white)
-                    }
-                }
-                .overlay(alignment: .top) {
-                    if !card.revealed, let label = card.type.label {
-                        Text(label).font(.custom(Theme.semibold, fixedSize: 14)).foregroundStyle(.white).padding(.top, 5)
+                        VStack(spacing: 0) {
+                            if let label = card.type.label {
+                                Text(label)
+                                    .font(.custom(Theme.semibold, fixedSize: 12))
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.5)
+                                    .padding(.top, 3)
+                            }
+                            CardWord(word: card.word)
+                                .foregroundStyle(card.type == .neutral ? Theme.ink : .white)
+                        }
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 4))

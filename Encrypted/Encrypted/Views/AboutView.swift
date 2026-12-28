@@ -24,7 +24,8 @@ struct AboutView: View {
                 VStack(spacing: 10) {
                     link("Privacy policy online", PrivacyPolicy.privacyURL)
                     link("Support", PrivacyPolicy.supportURL)
-                    link("Terms of use (Apple standard EULA)", PrivacyPolicy.termsURL)
+                    link("Terms of use", PrivacyPolicy.termsURL)
+                    link("License agreement (Apple standard EULA)", PrivacyPolicy.eulaURL)
                     link("Email support", URL(string: "mailto:\(PrivacyPolicy.email)")!)
                 }
 

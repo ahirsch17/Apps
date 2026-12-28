@@ -275,13 +275,19 @@ struct WordCard: View {
             }
             .overlay {
                 if !card.revealed || face == nil {
-                    CardWord(word: card.word).foregroundStyle(colored && card.type != .neutral ? .white : Theme.ink)
-                }
-            }
-            .overlay(alignment: .top) {
-                if secret, !card.revealed, !flat, let label = card.type.label {
-                    Text(label).font(.custom(Theme.semibold, fixedSize: shape > 1.4 ? 10 : 13)).foregroundStyle(.white)
-                        .padding(.top, shape > 1.4 ? 1 : 4)
+                    // The color word sits above the card word, so a short card cannot stack them on top of each other.
+                    VStack(spacing: 0) {
+                        if secret, !card.revealed, let label = card.type.label {
+                            Text(label)
+                                .font(.custom(Theme.semibold, fixedSize: flat || shape > 1.4 ? 9 : 12))
+                                .foregroundStyle(card.type == .neutral ? Theme.ink : .white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.5)
+                                .padding(.top, flat ? 1 : 3)
+                        }
+                        CardWord(word: card.word)
+                            .foregroundStyle(colored && card.type != .neutral ? .white : Theme.ink)
+                    }
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 4))
