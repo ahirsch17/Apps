@@ -15,6 +15,7 @@ struct TVSetupView: View {
                 ReadyToDeal(title: "The TV is ready", text: "Each team picks a handler to give the clues. The two handlers share this phone and keep it hidden.") { store.startOnTV() }
             } else {
                 ScrollView { ConnectSteps(title: "Put the board on your TV") }.scrollBounceBehavior(.basedOnSize)
+                TeamSplit()
             }
         }
         .foregroundStyle(Theme.paper)

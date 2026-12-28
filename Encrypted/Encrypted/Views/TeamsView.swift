@@ -10,7 +10,7 @@ struct TeamsView: View {
         let full = store.players.count >= Roster.maximum
         VStack(spacing: 16) {
             HStack {
-                RoundIcon(symbol: "chevron.left", label: "Back") { store.screen = .home }
+                RoundIcon(symbol: "chevron.left", label: "Back") { leave() }
                 Spacer()
                 Text("Random teams").font(Theme.type(24)).foregroundStyle(Theme.paper)
                 Spacer()
@@ -50,6 +50,9 @@ struct TeamsView: View {
             .scrollBounceBehavior(.basedOnSize)
 
             Button("Shuffle") { typing = false; withAnimation(.spring) { Roster.shuffle(&store.players) } }
+                .buttonStyle(LampButton.dark)
+                .disabled(store.players.count < 2)
+            Button(store.teamsReturn == .home ? "Done" : "Use these teams") { leave() }
                 .buttonStyle(LampButton())
                 .disabled(store.players.count < 2)
         }
@@ -77,6 +80,13 @@ struct TeamsView: View {
         .padding(10)
         .frame(maxWidth: .infinity, minHeight: 170, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 10).fill(team.color))
+    }
+
+    /// Leaving shuffles, so the teams are random even if nobody tapped Shuffle.
+    private func leave() {
+        typing = false
+        if store.players.count >= 2 { Roster.shuffle(&store.players) }
+        store.screen = store.teamsReturn
     }
 
     private func add() {

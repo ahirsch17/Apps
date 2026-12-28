@@ -34,9 +34,59 @@ struct ReadyToDeal: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollBounceBehavior(.basedOnSize)
+        TeamSplit()
         Text("Time for each turn").font(Theme.type(18)).frame(maxWidth: .infinity, alignment: .leading)
         TimerPicker()
         Button("Deal the board", action: deal).buttonStyle(LampButton())
+    }
+}
+
+/// Optional. Names here never enter the game.
+struct TeamSplit: View {
+    @EnvironmentObject private var store: GameStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if store.players.count >= 2 {
+                HStack(alignment: .top, spacing: 10) {
+                    ForEach(TeamColor.allCases, id: \.self) { team in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(team.name).font(Theme.type(16)).foregroundStyle(.white)
+                            Text(names(team)).font(Theme.type(16)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(team.color))
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if store.players.count >= 2 {
+                HStack(spacing: 28) {
+                    Button("Shuffle again") { withAnimation(.spring) { Roster.shuffle(&store.players) } }
+                    Button("Change names") { openTeams() }
+                }
+                .font(Theme.type(17))
+                .foregroundStyle(Theme.paper)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                Text("Just for picking teams. The game doesn't use these names.")
+                    .font(Theme.type(15)).foregroundStyle(Theme.dim)
+            } else {
+                Button("Split teams at random", action: openTeams)
+                    .font(Theme.type(17))
+                    .foregroundStyle(Theme.paper)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+        }
+    }
+
+    private func openTeams() {
+        store.teamsReturn = store.screen
+        store.screen = .teams
+    }
+
+    private func names(_ team: TeamColor) -> String {
+        store.players.filter { $0.team == team }.map(\.name).formatted(.list(type: .and))
     }
 }
 

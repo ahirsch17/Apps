@@ -8,6 +8,8 @@ final class GameStore: ObservableObject {
     enum Screen { case home, phoneSetup, tvSetup, teams, game }
 
     @Published var screen: Screen = .home
+    /// Where the optional team split should return. The game itself never reads the names.
+    var teamsReturn: Screen = .home
     @Published var players: [Player] { didSet { save(players, "players") } }
     @Published var turnSeconds: Int? { didSet { save(turnSeconds, "turnSeconds") } }
     @Published private(set) var game: GameState? { didSet { save(game, "game") } }

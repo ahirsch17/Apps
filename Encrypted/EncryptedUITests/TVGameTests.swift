@@ -138,6 +138,7 @@ final class TVGameTests: XCTestCase {
         app.buttons["Got it"].tap()
         app.buttons["Play on this phone"].tap()
         XCTAssertTrue(app.buttons["Deal the board"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Split teams at random"].exists || app.buttons["Shuffle again"].exists)
         XCTAssertEqual(app.textFields.count, 0, "nobody types a name to play")
         sleep(1); photo("p4-setup")
         app.buttons["Deal the board"].tap()
@@ -169,12 +170,15 @@ final class TVGameTests: XCTestCase {
 
     func testRandomTeams() {
         app.launch()
-        app.buttons["Random teams"].tap()
+        app.buttons["Play on this phone"].tap()
+        let open = app.buttons["Change names"].exists ? app.buttons["Change names"] : app.buttons["Split teams at random"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
         let name = app.textFields.firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         let left = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove '"))
         while left.count > 0 { left.firstMatch.tap() }
-        XCTAssertFalse(app.buttons["Shuffle"].isEnabled)
+        XCTAssertFalse(app.buttons["Use these teams"].isEnabled)
         name.tap()
         for person in ["Mom", "Dad", "Alexis", "Tyler", "Grandma"] { name.typeText(person + "\n") }
         photo("p10-typing")
@@ -183,7 +187,13 @@ final class TVGameTests: XCTestCase {
         XCTAssertEqual(left.count, 5)
         app.buttons["Remove Dad"].tap()
         XCTAssertFalse(app.staticTexts["Dad"].exists)
-        app.buttons["Back"].tap()
-        XCTAssertTrue(app.buttons["Play on TV"].waitForExistence(timeout: 5))
+        app.buttons["Use these teams"].tap()
+        XCTAssertTrue(app.buttons["Deal the board"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Shuffle again"].waitForExistence(timeout: 5))
+        app.buttons["Shuffle again"].tap()
+        photo("p12-split")
+        app.buttons["Deal the board"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "I'm ")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Mom"].exists, "names stay out of the game")
     }
 }
