@@ -97,7 +97,7 @@ enum IslandTerrain {
     }
 
     /// Streets and plots over the grass. `soft` is the width of a pixel, for clean edges.
-    private static func paved(_ p: SIMD2<Float>, over ground: SIMD3<Float>, stone: SIMD3<Float>, plots: [HarborPlan.Plot], health: Health, soft: Float) -> SIMD3<Float> {
+    private static func paved(_ p: SIMD2<Float>, over ground: SIMD3<Float>, stone: SIMD3<Float>, plots: [HarborPlan.Plot], places: [Int], health: Health, soft: Float) -> SIMD3<Float> {
         func cover(_ inside: Float) -> Float { min(max(inside / soft + 0.5, 0), 1) }
         let a = simd_abs(p), far = max(a.x, a.y), near = min(a.x, a.y)
         let street = max(cover(HarborPlan.avenueHalf - near), cover(HarborPlan.plazaHalf - far))
@@ -121,7 +121,7 @@ enum IslandTerrain {
             guard let place = plot.place else { continue }
             let d = simd_abs(p - plot.spot), out = max(d.x, d.y), reach = HarborPlan.plotHalf + 0.09
             guard street < 0.5, out < reach + soft else { continue }
-            c = simd_mix(c, placeColor(place, at: p), SIMD3(repeating: cover(reach - out) * 0.85))
+            c = simd_mix(c, placeColor(places.indices.contains(place) ? places[place] : place, at: p), SIMD3(repeating: cover(reach - out) * 0.85))
             return out > HarborPlan.plotHalf - 0.025 && out < HarborPlan.plotHalf ? c * 0.86 : c
         }
         for plot in plots {
@@ -189,7 +189,7 @@ enum IslandTerrain {
     }
 
     /// The whole island at a size.
-    static func island(founder: HarborFounder?, health: Health, stage: Int) -> Entity {
+    static func island(founder: HarborFounder?, health: Health, stage: Int, places: [Int] = []) -> Entity {
         let root = Entity()
         root.name = "island"
         let grass = HarborLand.grass(stage: stage), green = grassSwatch(founder).color, stone = paving(founder)
@@ -202,7 +202,7 @@ enum IslandTerrain {
         }
         root.addChild(lawn(grass, columns: 160, texels: stage < 5 ? 512 : 1024) { p, texel in
             let row = min(max(Int((p.y / rowSize).rounded(.down)) + rows, 0), byRow.count - 1)
-            return paved(p, over: groundColor(p, green: green, health: health), stone: stone, plots: byRow[row], health: health, soft: texel * 1.4)
+            return paved(p, over: groundColor(p, green: green, health: health), stone: stone, plots: byRow[row], places: places, health: health, soft: texel * 1.4)
         })
         var mesh = IslandMesh()
         sand(&mesh, HarborLand.sand(stage: stage), columns: 160)

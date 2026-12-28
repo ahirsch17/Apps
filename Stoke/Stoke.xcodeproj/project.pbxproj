@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		047184FAC35DE657C969520E /* BuildOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF068B1F4768CA5AD6104AFA /* BuildOrderTests.swift */; };
 		05A749496F36BD00A6257230 /* WatchProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC89522A0E0D43F0A4CBD168 /* WatchProfile.swift */; };
 		07D87721643C2D0A1786B390 /* FairGoalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0FF4FFADC087D7F8CC05395 /* FairGoalTests.swift */; };
 		09CF4DF8301B513CF2344934 /* WeekHistoryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 645978F9DEB4C19414C1C1A3 /* WeekHistoryViews.swift */; };
@@ -49,6 +50,7 @@
 		55D81672DBF53571F934CD1B /* StokeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 075D5252C7CB9314ED71871B /* StokeApp.swift */; };
 		569D0A4675F6A8A9B325CF35 /* StokeIntroView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73CD9731FA6F07FB7F440E6D /* StokeIntroView.swift */; };
 		5D515BDD599C0B83952EF3C7 /* SetupCheckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C282DFCCCC792D006FA2612 /* SetupCheckView.swift */; };
+		5DC3BD8AFECD85F68478730B /* BuildChoiceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D20A0F1C2AC23AF7FD8AC2C /* BuildChoiceSheet.swift */; };
 		5F6A2BFF121B4EC1FCFB78DA /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E0315F0E3580CFD61371F2 /* RootView.swift */; };
 		5FA15715017875F433E70094 /* HarborTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F469CCBC733DEF1691EE2CD /* HarborTests.swift */; };
 		62082F026260E175F1009881 /* WeekHistoryFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = C579196A3BA0EDDB5DECEDAC /* WeekHistoryFormatting.swift */; };
@@ -70,6 +72,7 @@
 		769F29EE1057F7796CE3921B /* AnimalSizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3333978606FE248D1427BD94 /* AnimalSizeTests.swift */; };
 		772C584FA4F4977D627F8227 /* IslandMesh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E881F739E05BDAC5A3F1061 /* IslandMesh.swift */; };
 		7987059526FACDF314465363 /* GamificationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AB2E5452EE083537F14A9C5 /* GamificationViews.swift */; };
+		7A2D8B04CE3F6210BDA65243 /* HarborPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 290CD6397B26318F2E52D563 /* HarborPicture.swift */; };
 		7A4388199FE4F32A93A65403 /* ResilienceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64A40B7D11608E359A6D3200 /* ResilienceTests.swift */; };
 		7B17BCFF146A5EA458746C38 /* HarborView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF4248C710FB3C373044295 /* HarborView.swift */; };
 		7C1D738F982B8CCD1E4DA02E /* FounderPickView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80E6E1B3AEE5F87CF874CDB1 /* FounderPickView.swift */; };
@@ -77,6 +80,7 @@
 		7EC0BA669F18DDB3923E5030 /* LiveHeartRateMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D79558042FA80631CCC9F7 /* LiveHeartRateMessage.swift */; };
 		7F9CBA08D5670F9BD6010979 /* BandConnectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 565B11AF46B45C9A85E6A70F /* BandConnectionTests.swift */; };
 		7FF6565ED92BD923DAFE4727 /* IslandTerrain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 011FB60D9F4BBA84C70E9D9E /* IslandTerrain.swift */; };
+		85C941DBC4254856CF7D784E /* HarborBuildOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BE90BDD315944DAE9B6BB1D /* HarborBuildOrder.swift */; };
 		86D42B6C3D5594401EB730CE /* LiveCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 926D0FA1F194FEC505B05942 /* LiveCards.swift */; };
 		888DCE073F37F38BA7D91FF9 /* HealthDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E1BEF982F2526A7581BF89 /* HealthDataSource.swift */; };
 		8A7A6EBF5F2B00CA661196A5 /* UserGender.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD1970D1A2A63F1B4DC59EE5 /* UserGender.swift */; };
@@ -196,6 +200,7 @@
 		21CBA7879311447EE4910A94 /* WeekProgressionPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekProgressionPolicyTests.swift; sourceTree = "<group>"; };
 		25431B1DAB9E295BDA4AF568 /* HealthDevice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthDevice.swift; sourceTree = "<group>"; };
 		276FAD158B219F83E07C57CB /* HarborModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarborModels.swift; sourceTree = "<group>"; };
+		290CD6397B26318F2E52D563 /* HarborPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarborPicture.swift; sourceTree = "<group>"; };
 		2A15652A5240152AF73C9CD3 /* HeartRateZones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartRateZones.swift; sourceTree = "<group>"; };
 		2AB2E5452EE083537F14A9C5 /* GamificationViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamificationViews.swift; sourceTree = "<group>"; };
 		2AE2F94C6DE60FF16C634B9C /* DormancyAndStartTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DormancyAndStartTests.swift; sourceTree = "<group>"; };
@@ -237,6 +242,7 @@
 		6ABAD604B328EF3E618E6D0C /* FamilyModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyModel.swift; sourceTree = "<group>"; };
 		6B19BE9BBD67C74C2B3D1316 /* LiveMergedHealthSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveMergedHealthSource.swift; sourceTree = "<group>"; };
 		6BABE8CC18B09AB725A37A5A /* ShareProgressLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareProgressLink.swift; sourceTree = "<group>"; };
+		6BE90BDD315944DAE9B6BB1D /* HarborBuildOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarborBuildOrder.swift; sourceTree = "<group>"; };
 		6C9AF47B2D7D2777BC58FAD1 /* StokeFlame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StokeFlame.swift; sourceTree = "<group>"; };
 		735B25593FA21F12D1791C87 /* StokeShareCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StokeShareCardView.swift; sourceTree = "<group>"; };
 		73CD9731FA6F07FB7F440E6D /* StokeIntroView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StokeIntroView.swift; sourceTree = "<group>"; };
@@ -271,6 +277,7 @@
 		9B9741C39ACB1288A7E650C1 /* PaceMessaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaceMessaging.swift; sourceTree = "<group>"; };
 		9C261E3E82CA94CBD5D2DEDB /* ModelGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelGallery.swift; sourceTree = "<group>"; };
 		9D1FCB5C65536A8C1DCC4C4D /* CampViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampViews.swift; sourceTree = "<group>"; };
+		9D20A0F1C2AC23AF7FD8AC2C /* BuildChoiceSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildChoiceSheet.swift; sourceTree = "<group>"; };
 		9FEBBD8CDED7310592264D51 /* RetentionLoopTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetentionLoopTests.swift; sourceTree = "<group>"; };
 		A424DAB27C2C7799CD57634A /* FamilyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyTests.swift; sourceTree = "<group>"; };
 		A4F4F79D6777DA83D5830100 /* ShipwreckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShipwreckTests.swift; sourceTree = "<group>"; };
@@ -308,6 +315,7 @@
 		DA79D613D119DF71DE2E9DE3 /* LiveSessionRobustnessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSessionRobustnessTests.swift; sourceTree = "<group>"; };
 		DC8A6FDE071004C27C963053 /* PickerContrast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickerContrast.swift; sourceTree = "<group>"; };
 		DD1970D1A2A63F1B4DC59EE5 /* UserGender.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserGender.swift; sourceTree = "<group>"; };
+		DF068B1F4768CA5AD6104AFA /* BuildOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildOrderTests.swift; sourceTree = "<group>"; };
 		DF5DD49021B05C6D9BF76F6E /* HarborTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarborTheme.swift; sourceTree = "<group>"; };
 		E0746E88ADD3DEE57E8C2779 /* IslandWalls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandWalls.swift; sourceTree = "<group>"; };
 		E8C25473C6822683DBBBC6B8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -410,6 +418,7 @@
 		309C046CBE37CFBE5E280B78 /* Harbor */ = {
 			isa = PBXGroup;
 			children = (
+				9D20A0F1C2AC23AF7FD8AC2C /* BuildChoiceSheet.swift */,
 				91D36C867A5021A77C82D31D /* ChestOpenView.swift */,
 				4C78C1C6CF296CF347DFF3B1 /* CollectionViews.swift */,
 				80E6E1B3AEE5F87CF874CDB1 /* FounderPickView.swift */,
@@ -463,6 +472,7 @@
 				3333978606FE248D1427BD94 /* AnimalSizeTests.swift */,
 				565B11AF46B45C9A85E6A70F /* BandConnectionTests.swift */,
 				885491D3C871AD83F7FF8D87 /* BandHealthDataTests.swift */,
+				DF068B1F4768CA5AD6104AFA /* BuildOrderTests.swift */,
 				4C12B1AA9F2DB15BDCC42F5B /* CalendarTests.swift */,
 				74B59426BEEA07C27CE8CCD7 /* ChaosSimulationTests.swift */,
 				2AE2F94C6DE60FF16C634B9C /* DormancyAndStartTests.swift */,
@@ -577,6 +587,7 @@
 				5F087EC46DF3628A1AEADE28 /* Gamification.swift */,
 				78385797D2B7917A948E876C /* Harbor.swift */,
 				CE8D0833DA05DC9CDA5AEE23 /* HarborActivity.swift */,
+				6BE90BDD315944DAE9B6BB1D /* HarborBuildOrder.swift */,
 				50FD3E202EC134C6E50CADD8 /* HarborChapters.swift */,
 				87AE9470E54460C03D0B8B49 /* HarborCollection.swift */,
 				784F73F3F4339B9303379D2D /* HarborEconomy.swift */,
@@ -584,6 +595,7 @@
 				8A1ACD3836DF309B751C3E0B /* HarborKeepsakes.swift */,
 				FB21DDDF8C1BFE7687F30747 /* HarborLand.swift */,
 				3685D215A636508820F39289 /* HarborLayout.swift */,
+				290CD6397B26318F2E52D563 /* HarborPicture.swift */,
 				1DAFB38760B72291DC49CEB6 /* HarborPlan.swift */,
 				2AEB0545634B6267FE3658DA /* HarborShipwreck.swift */,
 				51FA9440359937A65776D40C /* PersistenceModels.swift */,
@@ -793,6 +805,7 @@
 			files = (
 				93265AB33E6D86D1718FC429 /* BandRadio.swift in Sources */,
 				FA74744C46D8AF7CC0540207 /* BluetoothHeartRateMonitor.swift in Sources */,
+				5DC3BD8AFECD85F68478730B /* BuildChoiceSheet.swift in Sources */,
 				72CE8803EAF71942771D3F30 /* CampViews.swift in Sources */,
 				6D0CA101037116E5D7ECB9D4 /* CampVisitView.swift in Sources */,
 				0FF8C016BF17980F5AABAABE /* ChestOpenView.swift in Sources */,
@@ -806,6 +819,7 @@
 				7987059526FACDF314465363 /* GamificationViews.swift in Sources */,
 				190B3609B29D0EC1985189CC /* Harbor.swift in Sources */,
 				54CB4CDC9125BCC6B664A03B /* HarborActivity.swift in Sources */,
+				85C941DBC4254856CF7D784E /* HarborBuildOrder.swift in Sources */,
 				64068030B1B4724E3F979FA7 /* HarborChapters.swift in Sources */,
 				62AE81CF1E8A1B693BA49901 /* HarborCollection.swift in Sources */,
 				E1F84E5C2755ADA61D59908F /* HarborEconomy.swift in Sources */,
@@ -814,6 +828,7 @@
 				2542B52F2BACACA2FBF4D62C /* HarborLand.swift in Sources */,
 				AEA03CFE51CC7584F4BB30FF /* HarborLayout.swift in Sources */,
 				F0F61A94E4D15C341F0C4F79 /* HarborModels.swift in Sources */,
+				7A2D8B04CE3F6210BDA65243 /* HarborPicture.swift in Sources */,
 				90D798D892D9F2C9E20E620B /* HarborPlan.swift in Sources */,
 				BACD8B439BF8C1FCF7CA3644 /* HarborSceneView.swift in Sources */,
 				13B721E7F3DC63CD66EE2D32 /* HarborShipwreck.swift in Sources */,
@@ -906,6 +921,7 @@
 				769F29EE1057F7796CE3921B /* AnimalSizeTests.swift in Sources */,
 				7F9CBA08D5670F9BD6010979 /* BandConnectionTests.swift in Sources */,
 				F8486D771F18A108A9BE92D5 /* BandHealthDataTests.swift in Sources */,
+				047184FAC35DE657C969520E /* BuildOrderTests.swift in Sources */,
 				93BCBFF5AC6197BCC76EF479 /* CalendarTests.swift in Sources */,
 				3D39F9416810ED2A32F5329D /* ChaosSimulationTests.swift in Sources */,
 				10CABBAD707A89EAEB246D45 /* DormancyAndStartTests.swift in Sources */,

@@ -102,6 +102,8 @@ enum HarborPlan {
             return Plot(spot: plot.spot, ring: plot.ring, role: role, place: place)
         }
     }()
+    /// The last place with plots of its own.
+    static let lastPlace = plots.compactMap(\.place).max() ?? 0
     /// In the order they fill, so nothing already standing moves when something else goes up.
     static let homes = plots.filter { $0.role == .home }
     static let works = plots.filter { $0.role == .work }

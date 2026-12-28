@@ -194,8 +194,8 @@ extension HarborState {
     }
 }
 
-/// Plays the economy forward through history. Trade is worked out on a plain island without founder perks, so the
-/// same effort lays the same planks whoever settled it. Perks show in the player's own larder: more fish, smaller raids.
+/// Plays the economy forward through history. Trade is worked out on a plain island without founder perks or choices, so
+/// the same effort lays the same planks whoever settled it and whatever they build first. Perks show in the player's own larder: more fish, smaller raids.
 struct IslandWorks {
     struct Stores {
         var larder = 0.0
@@ -218,7 +218,7 @@ struct IslandWorks {
     private let startingPeople: Int
     private let raftFirst: Bool
     private var tally: HarborState.BuildTally
-    private var plainTally = HarborState.BuildTally(founder: nil)
+    private var plainTally = HarborState.BuildTally(order: HarborBuildOrder())
 
     private(set) var home: Stores
     private var plain: Stores
@@ -246,11 +246,11 @@ struct IslandWorks {
     private var goal = 0.0
     private var lastNeed = 0.0
 
-    init(founder: HarborFounder?, people: Int, raftFirst: Bool) {
-        self.founder = founder
+    init(order: HarborBuildOrder, people: Int, raftFirst: Bool) {
+        founder = order.founder
         self.raftFirst = raftFirst
         startingPeople = people
-        tally = HarborState.BuildTally(founder: founder)
+        tally = HarborState.BuildTally(order: order)
         home = Stores(people: people)
         plain = Stores(people: people)
     }

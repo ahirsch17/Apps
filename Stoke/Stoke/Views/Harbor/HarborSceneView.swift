@@ -21,6 +21,8 @@ struct HarborSceneView: UIViewRepresentable {
     var watchesFortress = false
     /// Opens with every building coming down onto its plot.
     var movesIn = false
+    /// When this goes up, the camera goes to the plot being built on.
+    var siteVisits = 0
 
     func makeCoordinator() -> Coordinator { Coordinator(style: style) }
 
@@ -59,6 +61,7 @@ struct HarborSceneView: UIViewRepresentable {
         view.accessibilityLabel = Self.accessibilitySummary(state)
         context.coordinator.watchesFortress = watchesFortress
         context.coordinator.apply(state, animated: true)
+        context.coordinator.visitSite(siteVisits)
         if let revealLandmark {
             context.coordinator.reveal(landmark: revealLandmark)
         } else {
@@ -121,6 +124,8 @@ struct HarborSceneView: UIViewRepresentable {
         private var gulls: [(entity: Entity, path: IslandEnvironment.GullPath)] = []
         private var walkSpots: [SIMD3<Float>] = []
         private var landStage = 0
+        /// Which chapter each place is, for the color of its ground.
+        private var places: [Int] = []
         private var health = IslandTerrain.Health(repairs: 0, mended: [])
         private var sharkLane: [Float] = []
         private var sea = Entity()
@@ -228,11 +233,12 @@ struct HarborSceneView: UIViewRepresentable {
                 sharkLane = HarborLand.sharkLane(stage: landStage)
                 sun.shadow = DirectionalLightComponent.Shadow(maximumDistance: 18 + Float(min(landStage, 12)), depthBias: 2.0)
             }
-            if restyled || landChanged || newHealth != health {
+            if restyled || landChanged || newHealth != health || layout.places != places {
+                places = layout.places
                 // Every repair brings the ground around it back to life.
                 health = newHealth
                 island.removeFromParent()
-                island = IslandTerrain.island(founder: founder, health: health, stage: landStage)
+                island = IslandTerrain.island(founder: founder, health: health, stage: landStage, places: places)
                 world.addChild(island)
             }
             if restyled {
@@ -705,6 +711,18 @@ struct HarborSceneView: UIViewRepresentable {
             guard cameraOverride?.until != .infinity else { return }
             // The Home card has a panel over its lower edge, so aim low to lift the build clear of it.
             cameraOverride = (best.position + [0, style == .card ? 0.02 : 0.1, style == .card ? 0.25 : 0], time + 4)
+        }
+
+        private var siteVisits = 0
+
+        /// Something was picked to build: here's where it's going.
+        func visitSite(_ count: Int) {
+            guard count > siteVisits else { return }
+            siteVisits = count
+            guard cameraOverride?.until != .infinity, let site = placed.first(where: { $0.key.hasPrefix("scaffold-") })?.value else { return }
+            // The panel covers the lower half, so aim in front of the plot to lift it clear.
+            let front = SIMD3<Float>(sin(yaw), 0, cos(yaw)) * 0.9
+            cameraOverride = (site.position(relativeTo: world) + [0, 0.1, 0] + front, time + 3.5)
         }
 
         private static let burstMesh = MeshResource.generateBox(size: 0.032, cornerRadius: 0.008)

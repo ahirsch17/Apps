@@ -19,6 +19,7 @@ import SwiftData
 ///     -demoLean 4                   the last this many weeks were thin ones, so the stores have run dry
 ///     -demoFortress 6               a fortress of at least this level, or with `-demoScreen fortress` the one that comes down
 ///     -demoSeason spring            spring | summer | autumn | winter (default: today's)
+///     -demoPick 2                   with -demoScreen choose: picks that build after a few seconds
 ///     -demoGallery animals          just the models: animals | features | features2 | wonders | wonders2
 ///     -demoShipwreck mid            a fresh start's first week: day1 | fire | mid | reveal | repair | week3 (founder defaults to fisher)
 ///
@@ -57,6 +58,8 @@ enum DemoMode {
         return arguments[index + 1]
     }
 
+    /// Picks this one of the builds on offer, a few seconds in.
+    static var pick: Int? { value(after: "-demoPick").flatMap(Int.init) }
     static var gallery: String? { value(after: "-demoGallery") }
 
     static let defaultsSuite = "stoke.demo"

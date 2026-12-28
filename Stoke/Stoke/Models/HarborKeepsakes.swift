@@ -189,7 +189,7 @@ extension HarborState {
         }
         var planks = Double(planksToGo) - nextPlankFraction
         for index in currentProject.index..<(currentProject.index + 6) {
-            list.append(HarborMilestone(at: offset + harbor + planks, name: Self.project(at: index, founder: founder).name))
+            list.append(HarborMilestone(at: offset + harbor + planks, name: order.project(at: index).name))
             planks += Double(Self.plankCost(at: index + 1))
         }
         let stage = HarborLayout.landStage(of: self)

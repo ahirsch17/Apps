@@ -43,6 +43,8 @@ final class ProgramStore {
         static let shipwreckStart = "harbor.shipwreckStart"
         static let openDoorsThrough = "harbor.openDoorsThrough"
         static let oldStoresThrough = "harbor.oldStoresThrough"
+        static let buildPicks = "harbor.buildPicks"
+        static let placePicks = "harbor.placePicks"
         static let activityLedger = "harbor.activityLedger"
         static let chestsOpened = "harbor.chestsOpened"
         static let animalDays = "harbor.animalDays"
@@ -141,6 +143,40 @@ final class ProgramStore {
     private var openDoorsThrough = 0
     /// The last week whose stores had no limit. 0 for anyone who started since.
     private var oldStoresThrough = 0
+
+    /// What the player chose to build, by position. Only choices are saved; the rest is the usual order.
+    private(set) var buildOrder = HarborBuildOrder()
+
+    /// Builds this next. Planks already laid carry over, and nothing that's finished can change.
+    func build(_ option: HarborBuildOrder.Option) {
+        let state = harbor
+        guard state.buildOptions.contains(option) else { return }
+        saveBuildOrder(state.order.choosing(option.code, at: state.currentProject.index))
+    }
+
+    /// Grows the island into this place next. Only until something stands there.
+    func grow(into place: HarborChapter) {
+        let state = harbor
+        guard state.placeOptions.contains(place) else { return }
+        saveBuildOrder(state.order.choosing(place, at: state.currentProject.index))
+    }
+
+    /// The build going up now was picked by the player, not by the usual order.
+    var hasPickedBuild: Bool { buildOrder.builds[harbor.currentProject.index] != nil }
+
+    private func saveBuildOrder(_ order: HarborBuildOrder) {
+        buildOrder = order
+        func text(_ picks: [Int: Int]) -> [String: Int] { Dictionary(uniqueKeysWithValues: picks.map { (String($0.key), $0.value) }) }
+        defaults.set(text(order.builds), forKey: Keys.buildPicks)
+        defaults.set(text(order.places), forKey: Keys.placePicks)
+    }
+
+    private func loadBuildOrder() {
+        func picks(_ key: String) -> [Int: Int] {
+            (defaults.dictionary(forKey: key) as? [String: Int] ?? [:]).reduce(into: [:]) { if let k = Int($1.key), k >= 0 { $0[k] = $1.value } }
+        }
+        buildOrder = HarborBuildOrder(founder: founder, builds: picks(Keys.buildPicks), places: picks(Keys.placePicks))
+    }
 
     /// `freshStart` is a brand-new player picking their first founder (not an existing player being asked to pick).
     func chooseFounder(_ pick: HarborFounder, freshStart: Bool = false) {
@@ -313,6 +349,7 @@ final class ProgramStore {
         var target: Double
         var openDoorsThrough: Int
         var oldStoresThrough: Int
+        var order: HarborBuildOrder
         var animals: Int
         var visitorStays: Bool
         var fortressRevealed: Int
@@ -351,6 +388,7 @@ final class ProgramStore {
             target: Double(periodTarget),
             openDoorsThrough: openDoorsThrough,
             oldStoresThrough: oldStoresThrough,
+            order: buildOrder.with(founder: founder),
             animals: animalDays.count,
             visitorStays: animalDays.contains(HarborWeek.key(for: clock())),
             fortressRevealed: fortressRevealed
@@ -412,7 +450,8 @@ final class ProgramStore {
             shipwreck: inputs.shipwreck,
             currentWeekTarget: inputs.target,
             openDoorsThrough: inputs.openDoorsThrough,
-            oldStoresThrough: inputs.oldStoresThrough
+            oldStoresThrough: inputs.oldStoresThrough,
+            order: inputs.order
         )
         state.animals = (0..<inputs.animals).map { HarborAnimal.arrival($0, playerID: inputs.playerID) }
         state.visitor = inputs.visitorStays ? nil : HarborAnimal.arrival(inputs.animals, playerID: inputs.playerID)
@@ -563,6 +602,7 @@ final class ProgramStore {
             defaults.set(onboardingComplete ? HarborWeek.key(for: currentPeriod.end) : 0, forKey: Keys.oldStoresThrough)
         }
         oldStoresThrough = defaults.integer(forKey: Keys.oldStoresThrough)
+        loadBuildOrder()
         if let data = defaults.data(forKey: Keys.activityLedger),
            let ledger = try? JSONDecoder().decode([String: HarborActivity].self, from: data) {
             activityLedger = ledger
@@ -633,6 +673,7 @@ final class ProgramStore {
         defaults.set(0, forKey: Keys.openDoorsThrough)
         oldStoresThrough = 0
         defaults.set(0, forKey: Keys.oldStoresThrough)
+        saveBuildOrder(HarborBuildOrder())
         defaults.removeObject(forKey: Keys.lastRolloverPeriodEnd)
         defaults.removeObject(forKey: Keys.previousWeekEarned)
         defaults.removeObject(forKey: Keys.previousWeekTarget)
@@ -676,6 +717,7 @@ final class ProgramStore {
         shipwreckStart = false
         openDoorsThrough = 0
         oldStoresThrough = 0
+        buildOrder = HarborBuildOrder()
         activityLedger = [:]
         ledgerNeedsSaving = false
         todayInputs = nil

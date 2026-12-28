@@ -55,6 +55,10 @@ struct HarborProject: Equatable, Identifiable {
     var upgrades: Int? = nil
     var level = 1
     var feature: HarborFeature? = nil
+    /// Which repair it is, by its place in the usual order. That decides its plot, whenever it's done.
+    var repair: Int? = nil
+    /// The place it belongs to, once the repairs are done.
+    var chapter: Int? = nil
 
     var id: Int { index }
     /// The first builds each mend something the last islanders left behind.
@@ -136,6 +140,8 @@ struct HarborState: Equatable {
     /// Who works, what they caught, and what the trader made of it.
     var economy = HarborEconomy()
     var fortress = HarborFortress()
+    /// What goes up when, with the player's own choices in it.
+    var order = HarborBuildOrder()
 
     /// A shipwreck start before the camp is finished: only the camp is shown.
     var isCampStage: Bool { camp?.isActive == true && camp?.isFinished == false }
@@ -209,6 +215,7 @@ struct HarborState: Equatable {
     ///     lived on before food mattered, so nobody already there goes missing.
     ///   - oldStoresThrough: weeks up to this key had stores without a limit. Their trade is worked out the old way, so
     ///     the planks they brought stay.
+    ///   - order: what the player chose to build. It changes what goes up, never how much.
     static func compute(
         closedWeeks: [HarborWeek],
         unclosedPoints: Double = 0,
@@ -222,8 +229,10 @@ struct HarborState: Equatable {
         shipwreck: Bool = false,
         currentWeekTarget: Double = 0,
         openDoorsThrough: Int = 0,
-        oldStoresThrough: Int = 0
+        oldStoresThrough: Int = 0,
+        order: HarborBuildOrder = .init()
     ) -> HarborState {
+        let order = order.with(founder: founder)
         // A shipwreck's first week is the earliest week known: closed, waiting to close, or this one.
         enum WreckWeek { case none, closed, waiting, current }
         let wreckWeek: WreckWeek = !shipwreck ? .none
@@ -263,7 +272,7 @@ struct HarborState: Equatable {
         let sharkCap = maxSharks(for: founder)
         let startingVillagers = shipwreck ? castawaysAtStart : villagersAtStart
 
-        var works = IslandWorks(founder: founder, people: startingVillagers, raftFirst: raftLaunched)
+        var works = IslandWorks(order: order, people: startingVillagers, raftFirst: raftLaunched)
         func earn(week: HarborWeek, key: Int, goalMet: Bool, quests: Bool = true) {
             let earned = HarborChest.earned(weekKey: key, activity: week.activity, goalMet: goalMet, marks: goalMet ? GoalMarks.reached(points: week.points, target: week.target) : 0, playerID: playerID)
             chests += earned
@@ -366,8 +375,8 @@ struct HarborState: Equatable {
             founder: founder,
             lifetimePoints: lifetime,
             planksLaid: laid,
-            completedProjects: (0..<completed).map { project(at: $0, founder: founder) },
-            currentProject: project(at: completed, founder: founder),
+            completedProjects: (0..<completed).map(order.project(at:)),
+            currentProject: order.project(at: completed),
             currentPlanks: laid - spent,
             nextPlankFraction: harborLifetime - Double(planks(for: harborLifetime)) * pointsPerPlank,
             landmarks: (0..<landmarkCount).map { landmark(listIndex: $0, raftFirst: raftFirst, founder: founder) },
@@ -384,7 +393,8 @@ struct HarborState: Equatable {
             camp: camp,
             defenses: defenses,
             economy: works.economy(completed: completed, landmarks: landmarkCount, defenses: defenses.tier, sharks: sharks, points: harborLifetime, met: currentWeekMet),
-            fortress: HarborFortress(points: harborLifetime)
+            fortress: HarborFortress(points: harborLifetime),
+            order: order
         )
     }
 
@@ -422,7 +432,8 @@ struct HarborState: Equatable {
                 hasSmoker: projects.contains { $0.kind == .dryingRack } || landmarkList.contains { $0.kind == .smokehouse },
                 hasTrader: completed > 0
             ),
-            fortress: HarborFortress(points: Double(projects.reduce(0) { $0 + $1.planks }))
+            fortress: HarborFortress(points: Double(projects.reduce(0) { $0 + $1.planks })),
+            order: HarborBuildOrder(founder: founder)
         )
     }
 
@@ -461,20 +472,18 @@ struct HarborState: Equatable {
 
     /// Boats and homes among the first `count` builds, counted forward as the harbor grows.
     struct BuildTally {
-        let kinds: [HarborProject.Kind]
+        private let order: HarborBuildOrder
         private(set) var count = 0
         private(set) var boats = 0
         private(set) var homes = 0
         private(set) var racks = 0
 
-        init(founder: HarborFounder?) {
-            kinds = HarborState.plan(for: founder).map(\.0)
-        }
+        init(order: HarborBuildOrder) { self.order = order }
 
         mutating func advance(to target: Int) {
             if target < count { count = 0; boats = 0; homes = 0; racks = 0 }
             while count < target {
-                let kind = count < kinds.count ? kinds[count] : HarborState.kind(of: HarborChapter.order[(count - kinds.count) % HarborChapter.buildsEach])
+                let kind = order.kind(at: count)
                 if kind == .rowboat || kind == .fishingBoat || kind == .sailboat { boats += 1 }
                 if kind == .hut { homes += 1 }
                 if kind == .dryingRack { racks += 1 }
@@ -499,7 +508,7 @@ struct HarborState: Equatable {
     /// Repairs finished so far.
     var repairs: Int { min(completedProjects.count, Self.repairCount) }
 
-    private static func plan(for founder: HarborFounder?) -> [(HarborProject.Kind, String)] {
+    static func plan(for founder: HarborFounder?) -> [(HarborProject.Kind, String)] {
         switch founder {
         case nil:
             [(.pier, "Fishing pier"), (.netRack, "Net rack"), (.hut, "First hut"), (.rowboat, "Rowboat"),
@@ -520,64 +529,9 @@ struct HarborState: Equatable {
         }
     }
 
-    fileprivate static func kind(of slot: HarborChapter.Slot) -> HarborProject.Kind {
-        switch slot {
-        case .feature: .feature
-        case .home: .hut
-        case .boat: .fishingBoat
-        case .upgrade: .homeUpgrade
-        }
-    }
-
-    /// After the repairs the island grows one place at a time (see `HarborChapter`), forever.
+    /// A build in the usual order, for anyone who hasn't chosen otherwise.
     static func project(at index: Int, founder: HarborFounder? = nil) -> HarborProject {
-        let entries = plan(for: founder)
-        if index < entries.count {
-            return HarborProject(index: index, kind: entries[index].0, name: entries[index].1, planks: planCosts[index])
-        }
-        let n = index - entries.count
-        let (chapter, round, step) = HarborChapter.locate(n)
-        let slot = HarborChapter.order[step]
-        /// How many of this kind this place has had, this one included.
-        let nth = HarborChapter.order.prefix(step + 1).filter { $0 == slot }.count
-        let place = n / HarborChapter.buildsEach
-        let cost = plankCost(at: index)
-        switch slot {
-        case .feature(let k):
-            let feature = chapter.features[k]
-            return HarborProject(index: index, kind: .feature, name: HarborChapter.ordinal(feature.name, round: round), planks: cost, feature: feature)
-        case .home:
-            return HarborProject(index: index, kind: .hut, name: "\(chapter.home) \(round * homesPerPlace + nth)", planks: cost)
-        case .boat:
-            let k = place * boatsPerPlace + nth - 1
-            let names = HarborChapter.boatNames
-            return HarborProject(index: index, kind: .fishingBoat, name: "The \(names[k % names.count])" + (k < names.count ? "" : " \(k / names.count + 1)"), planks: cost)
-        case .upgrade:
-            let (home, level) = upgradeTarget(place * upgradesPerPlace + nth - 1)
-            let target = homeIndex(home, founder: founder)
-            return HarborProject(index: index, kind: .homeUpgrade, name: "\(project(at: target, founder: founder).name), level \(level)",
-                                 planks: cost, upgrades: target, level: level)
-        }
-    }
-
-    private static let homesPerPlace = HarborChapter.order.filter { $0 == .home }.count
-    private static let boatsPerPlace = HarborChapter.order.filter { $0 == .boat }.count
-    private static let upgradesPerPlace = HarborChapter.order.filter { $0 == .upgrade }.count
-
-    /// Which home the `k`th upgrade improves. The first three homes reach the top level first, then each newer home in turn.
-    private static func upgradeTarget(_ k: Int) -> (home: Int, level: Int) {
-        if k < 6 { return (k % 3, 2 + k / 3) }
-        return (3 + (k - 6) / 2, 2 + (k - 6) % 2)
-    }
-
-    /// Build index of the `n`th home. Every plan repairs three, then each place adds its own.
-    private static func homeIndex(_ n: Int, founder: HarborFounder?) -> Int {
-        let entries = plan(for: founder)
-        let planned = entries.indices.filter { entries[$0].0 == .hut }
-        guard n >= planned.count else { return planned[n] }
-        let later = n - planned.count
-        let steps = HarborChapter.order.indices.filter { HarborChapter.order[$0] == .home }
-        return entries.count + later / homesPerPlace * HarborChapter.buildsEach + steps[later % homesPerPlace]
+        HarborBuildOrder(founder: founder).project(at: index)
     }
 
     // MARK: - What just changed
@@ -594,11 +548,11 @@ struct HarborState: Equatable {
         } else {
             line = "\(done.name) \(done.isRepair ? "repaired" : "built")."
         }
-        if done.index == Self.repairCount - 1 { line += " The whole village is mended. Next: \(HarborChapter.all[0].inline)." }
+        if done.index == Self.repairCount - 1 { line += " The whole village is mended. Next: \(order.chapter(place: 0).inline)." }
         if done.index >= Self.repairCount {
-            let here = HarborChapter.locate(done.index - Self.repairCount)
+            let here = order.locate(done.index - Self.repairCount)
             if here.step == HarborChapter.buildsEach - 1 {
-                line += " \(here.chapter.name) is finished. Next: \(HarborChapter.locate(done.index - Self.repairCount + 1).chapter.inline)."
+                line += " \(here.chapter.name) is finished. Next: \(order.locate(done.index - Self.repairCount + 1).chapter.inline)."
             }
         }
         let before = HarborLayout.landStage(completed: Array(completedProjects.dropLast()), current: done, landmarks: landmarks)

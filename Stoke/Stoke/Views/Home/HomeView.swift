@@ -7,6 +7,8 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var showProfile = false
     @State private var showHarbor = false
+    /// The island opens on what to build next.
+    @State private var choosesBuild = false
     @State private var showSetupCheck = false
     @State private var showHealthHelp = false
     @State private var showBandPicker = false
@@ -127,8 +129,8 @@ struct HomeView: View {
                                 .opens { revealing = nil; showHarbor = true }
                         }
 
-                        BuildingNowRow(harbor: harbor, weekPoints: Int(programStore.weekPoints.rounded(.down)), weekGoal: programStore.periodTarget)
-                            .opens { revealing = nil; showHarbor = true }
+                        BuildingNowRow(harbor: harbor, weekPoints: Int(programStore.weekPoints.rounded(.down)), weekGoal: programStore.periodTarget, isPicked: programStore.hasPickedBuild)
+                            .opens { revealing = nil; choosesBuild = harbor.canChooseBuild; showHarbor = true }
 
                         // What the island needs from this week, before what's merely nice.
                         if !harbor.isCampStage {
@@ -241,7 +243,8 @@ struct HomeView: View {
                 .presentationDetents([.medium, .large])
         }
         .fullScreenCover(isPresented: $showHarbor) {
-            HarborView(reveal: revealing, stepsAside: isLive)
+            HarborView(reveal: revealing, stepsAside: isLive, choosesBuild: choosesBuild)
+                .onDisappear { choosesBuild = false }
         }
         .fullScreenCover(isPresented: $showFounderPick) {
             FounderPickView(isExistingPlayer: founderPickForExistingPlayer) { pick in
@@ -631,6 +634,7 @@ struct HomeView: View {
         case "homeVisitor": programStore.markLandmarksRevealed(); scrollTarget = "visitor"
         case "homeQuests": programStore.markLandmarksRevealed(); scrollTarget = "quests"
         case "harbor": revealing = nil; programStore.markLandmarksRevealed(); showHarbor = true
+        case "choose": revealing = nil; programStore.markLandmarksRevealed(); choosesBuild = true; showHarbor = true
         case "reveal": revealing = programStore.harbor.landmarks.last; showHarbor = true
         case "chest", "chestOpen": openingChests = Array(programStore.pendingChests.suffix(3))
         case "collection": programStore.markLandmarksRevealed(); showCollection = true

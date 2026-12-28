@@ -442,8 +442,10 @@ struct BuildingNowRow: View {
     /// This week's points and goal, for the raft in a shipwreck's camp.
     var weekPoints: Int = 0
     var weekGoal: Int = 0
-    /// On the island itself: no caption, and no arrow, because it doesn't lead anywhere.
+    /// On the island itself: no caption, just the way to change what's built.
     var compact = false
+    /// The player picked this one.
+    var isPicked = false
 
     var body: some View {
         if harbor.isCampStage, let camp = harbor.camp {
@@ -454,7 +456,7 @@ struct BuildingNowRow: View {
     }
 
     private var harborBody: some View {
-        row(icon: .hammer, label: label, name: harbor.currentProject.name,
+        row(icon: .hammer, picture: harbor.order.picture(of: harbor.currentProject), label: label, name: harbor.currentProject.name,
             count: harbor.currentPlanks, of: harbor.currentProject.planks, fraction: harbor.projectFraction, caption: caption)
     }
 
@@ -475,11 +477,16 @@ struct BuildingNowRow: View {
             caption: camp.caption(weekPoints: weekPoints, weekGoal: weekGoal))
     }
 
-    private func row(icon: InkIcon, label: String, name: String, count: Int, of total: Int, fraction: Double, caption: String) -> some View {
+    private func row(icon: InkIcon, picture: HarborPicture? = nil, label: String, name: String, count: Int, of total: Int, fraction: Double, caption: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                InkIconView(icon, size: 20, color: Logbook.ropeDeep, weight: 1.8)
-                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
+                if let picture {
+                    BuildPicture(picture: picture, size: 46)
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 24 }
+                } else {
+                    InkIconView(icon, size: 20, color: Logbook.ropeDeep, weight: 1.8)
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
+                }
                 VStack(alignment: .leading, spacing: 1) {
                     LogLabel(label)
                     Text(name)
@@ -501,6 +508,11 @@ struct BuildingNowRow: View {
                 if !compact { Chevron() }
             }
             InkGauge(fraction: fraction, tint: Logbook.rope, height: 12)
+            if harbor.canChooseBuild, compact || !isPicked {
+                Text(isPicked ? "Build something else" : "Choose what's built")
+                    .font(Logbook.text(15, .semibold))
+                    .foregroundStyle(Logbook.sea)
+            }
             if !compact {
                 Text(caption)
                     .font(Logbook.note(15))
@@ -522,7 +534,7 @@ struct BuildingNowRow: View {
             if project.isHome { return "\(toGo) planks to go. 2 people are waiting to move in." }
             if project.isRepair { return "\(toGo) planks to go. Every point mends a bit more." }
             if harbor.chapter != nil {
-                let next = HarborChapter.locate(project.index - HarborState.repairCount + HarborChapter.buildsEach).chapter
+                let next = harbor.order.locate(project.index - HarborState.repairCount + HarborChapter.buildsEach).chapter
                 return "\(toGo) planks to go. After this place: \(next.inline)."
             }
             return "\(toGo) planks to go. The crew's waiting."

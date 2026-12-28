@@ -68,17 +68,11 @@ struct HarborChapter: Equatable {
 
     enum Slot: Equatable { case feature(Int), home, boat, upgrade }
 
-    /// Every place goes up in the same rhythm: something new, somewhere to live, a boat to feed them.
+    /// The usual rhythm of a place, unless the player picks something else first (`HarborBuildOrder`): something new, somewhere to live, a boat to feed them.
     static let order: [Slot] = [
         .feature(0), .home, .boat, .feature(1), .upgrade, .home,
         .boat, .feature(2), .upgrade, .home, .boat, .feature(3),
     ]
-
-    /// Which place the `n`th build after the repairs belongs to, how many times round, and its step there.
-    static func locate(_ n: Int) -> (chapter: HarborChapter, round: Int, step: Int) {
-        let place = n / buildsEach
-        return (all[place % all.count], place / all.count, n % buildsEach)
-    }
 
     static func ordinal(_ name: String, round: Int) -> String {
         guard round > 0 else { return name }
@@ -208,7 +202,7 @@ extension HarborState {
     /// Where the current build belongs, once the repairs are done.
     var chapter: (chapter: HarborChapter, round: Int, step: Int)? {
         guard currentProject.index >= Self.repairCount else { return nil }
-        return HarborChapter.locate(currentProject.index - Self.repairCount)
+        return order.locate(currentProject.index - Self.repairCount)
     }
 }
 

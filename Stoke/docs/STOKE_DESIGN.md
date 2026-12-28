@@ -250,6 +250,16 @@ Effort → crewed boats → fish → food first, spare traded for planks → hom
 - A week with no heart rate at all is paused, so illness or a flat Watch doesn't drain the stores.
 - The Stores row always says how many points the village needs this week.
 
+### Choosing what to build (`HarborBuildOrder.swift`)
+- The player picks what goes up next: a building of the place they're in, a home, a boat or a house upgrade. At the start of a new place they pick which of three it is.
+- Never a chore. Someone who never picks gets the usual order, and nothing waits for a choice.
+- A choice changes what's built, never how much. Costs go by position, and planks already laid count toward whatever is picked.
+- What's finished can't change, and nothing standing moves. The pier always comes first. Each repair rises on its own ruin.
+- Every place still gets all twelve of its builds. A place that's passed over is offered again next time.
+- Only the picks are saved (`harbor.buildPicks`, `harbor.placePicks`). One that isn't possible is skipped. Never renumber the slot codes.
+- Each choice shows the real model. `Scripts/build_pictures.py` makes the pictures. Run it after changing a building.
+- A friend's visit still shows the usual order, because the link only carries counts.
+
 ### The street plan (`HarborPlan.swift`)
 - One island. The fortress is in the middle, two avenues cross at it, and square rings of plots go around it, each with a wall and gates. Everything lines up and faces the sea.
 - A building never moves once it's up. Empty plots are pegged out, so what's coming is visible.

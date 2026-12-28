@@ -68,6 +68,8 @@ struct HarborLayout: Equatable {
     let repairs: Int
     /// Mended places on the first island. The ground recovers around these first.
     let mended: [SIMD2<Float>]
+    /// Which chapter each place on the street plan is, in the order they're built. Decides the look of its ground.
+    var places: [Int] = []
 
     static let maxVillagersShown = 14
     static let maxCratesShown = 16
@@ -193,7 +195,6 @@ struct HarborLayout: Equatable {
 
     static func make(_ state: HarborState) -> HarborLayout {
         var placements: [Placement] = []
-        var homesUp = 0, worksUp = 0
         var boats: [HarborBoat] = []
         let campStage = state.isCampStage
         let stage = campStage ? 0 : landStage(of: state)
@@ -206,8 +207,19 @@ struct HarborLayout: Equatable {
         func shore(_ p: SIMD2<Float>) -> SIMD2<Float> { p + [0, out] }
         let pier = pierRoot + [0, 0, out]
 
+        /// Each repair has its own plot, where its ruin lies, whatever order they're done in.
+        let plan = HarborState.plan(for: state.founder).map(\.0)
+        func landRepairs(home: Bool) -> [Int] { plan.indices.filter { needsLand(plan[$0]) && (plan[$0] == .hut) == home } }
+        let homeRepairs = landRepairs(home: true), workRepairs = landRepairs(home: false)
+        var homesUp = homeRepairs.count, worksUp = workRepairs.count
+        func repairSpot(_ k: Int) -> SIMD2<Float>? {
+            homeRepairs.firstIndex(of: k).map { HarborPlan.homes[$0].spot } ?? workRepairs.firstIndex(of: k).map { HarborPlan.works[$0].spot }
+        }
+
         /// The next free plot for a build. Nil only after many years, when every ring is full.
-        func nextLandSpot(home: Bool) -> SIMD2<Float>? {
+        func landSpot(for project: HarborProject) -> SIMD2<Float>? {
+            if let repair = project.repair { return repairSpot(repair) }
+            let home = project.isHome
             let plots = home ? HarborPlan.homes : HarborPlan.works
             let index = home ? homesUp : worksUp
             if home { homesUp += 1 } else { worksUp += 1 }
@@ -269,11 +281,11 @@ struct HarborLayout: Equatable {
                 if project.isRepair { mended.append(shore(craftsSpot)) }
             case .homeUpgrade: break
             default:
-                guard let spot = nextLandSpot(home: project.isHome) else { continue }
+                guard let spot = landSpot(for: project) else { continue }
                 if project.isRepair { mended.append(spot) }
                 if project.isHome { homeSpots[project.index] = spot }
                 let level = levels[project.index] ?? 1
-                let roof = project.isHome && !project.isRepair ? HarborChapter.locate(project.index - HarborState.repairCount).chapter.roof : nil
+                let roof = project.isHome ? project.chapter.map { HarborChapter.all[$0].roof } : nil
                 placements.append(Placement(
                     id: "project-\(project.index)",
                     item: project.feature.map { .feature($0) } ?? (level > 1 || roof != nil ? .home(level: level, roof: roof) : .project(project.kind)),
@@ -297,13 +309,14 @@ struct HarborLayout: Equatable {
                     position = ground(spot.x, spot.y)
                 }
             default:
-                if let spot = nextLandSpot(home: current.isHome) {
+                if let spot = landSpot(for: current) {
                     position = ground(spot.x, spot.y)
                 }
             }
             if let position {
                 placements.append(Placement(
-                    id: "scaffold-\(current.index)",
+                    // Named for what it is, so a change of plan is drawn even at the same height on the same plot.
+                    id: "scaffold-\(current.index)-\(state.order.code(at: current.index))-\(current.chapter ?? -1)",
                     item: .scaffold(current.kind, fraction: state.projectFraction),
                     position: position,
                     yaw: 0
@@ -313,9 +326,10 @@ struct HarborLayout: Equatable {
 
         // Whatever hasn't been repaired yet still lies there in pieces, each on the spot where it will stand again.
         var wrecks = boats.count + (!campStage && current.isBoat ? 1 : 0)
-        for index in (campStage ? 0 : current.index + 1)..<max(HarborState.repairCount, current.index + 1) where index < HarborState.repairCount {
-            let project = HarborState.project(at: index, founder: state.founder)
-            let id = "ruin-\(index)"
+        let upNext = campStage ? 0 : min(current.index + 1, HarborState.repairCount)
+        for repair in (upNext..<HarborState.repairCount).map(state.order.repair(at:)).sorted() {
+            let project = state.order.project(at: state.order.position(ofRepair: repair))
+            let id = "ruin-\(repair)"
             switch project.kind {
             case .pier:
                 placements.append(Placement(id: id, item: .ruin(.pier), position: pier, yaw: 0))
@@ -323,7 +337,7 @@ struct HarborLayout: Equatable {
                 placements.append(Placement(id: id, item: .ruin(project.kind), position: mooring(wrecks, stage: stage), yaw: 0.5 + Float(wrecks) * 1.3))
                 wrecks += 1
             default:
-                guard let spot = nextLandSpot(home: project.isHome) else { continue }
+                guard let spot = repairSpot(repair) else { continue }
                 placements.append(Placement(id: id, item: .ruin(project.kind), position: ground(spot.x, spot.y), yaw: 0))
             }
         }
@@ -428,7 +442,8 @@ struct HarborLayout: Equatable {
             walkSpots: walk,
             landStage: stage,
             repairs: campStage ? 0 : state.repairs,
-            mended: mended
+            mended: mended,
+            places: (0...HarborPlan.lastPlace).map { state.order.chapter(place: $0).index }
         )
     }
 }

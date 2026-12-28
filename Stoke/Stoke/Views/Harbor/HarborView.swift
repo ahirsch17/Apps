@@ -9,6 +9,8 @@ struct HarborView: View {
     var reveal: HarborLandmark?
     /// Mid-workout nobody has a hand free: the reveal plays, then goes back to the live screen by itself.
     var stepsAside = false
+    /// Opens on the choice of what to build.
+    var choosesBuild = false
 
     @State private var showingReveal = false
     @State private var flyTo: Int?
@@ -19,11 +21,14 @@ struct HarborView: View {
     @State private var landedLevel: Int?
     /// The village is taking up its places on the street plan.
     @State private var isMoving = false
+    @State private var showingChoice = false
+    /// Goes up each time a build is picked, and the camera goes to look at its plot.
+    @State private var siteVisits = 0
 
     var body: some View {
         let harbor = programStore.harbor
         ZStack {
-            HarborSceneView(state: programStore.islandOnShow, style: .full, revealLandmark: flyTo, watchesFortress: watchesFortress, movesIn: programStore.villageMovePending)
+            HarborSceneView(state: programStore.islandOnShow, style: .full, revealLandmark: flyTo, watchesFortress: watchesFortress, movesIn: programStore.villageMovePending, siteVisits: siteVisits)
                 .ignoresSafeArea()
 
             VStack(spacing: 10) {
@@ -39,7 +44,8 @@ struct HarborView: View {
                             FortressRow(fortress: harbor.fortress, compact: true)
                             InkRule()
                         }
-                        BuildingNowRow(harbor: harbor, weekPoints: Int(programStore.weekPoints.rounded(.down)), weekGoal: programStore.periodTarget, compact: true)
+                        BuildingNowRow(harbor: harbor, weekPoints: Int(programStore.weekPoints.rounded(.down)), weekGoal: programStore.periodTarget, compact: true, isPicked: programStore.hasPickedBuild)
+                            .opens { if harbor.canChooseBuild { showingChoice = true } }
                         if !harbor.isCampStage {
                             InkRule()
                             IslandLifeRow(harbor: harbor, isOpen: showsLife)
@@ -91,10 +97,23 @@ struct HarborView: View {
             }
         }
         .preferredColorScheme(.light)
+        .sheet(isPresented: $showingChoice) {
+            BuildChoiceSheet { siteVisits += 1 }
+                .presentationDetents([.fraction(0.72), .large])
+        }
         .task {
             if programStore.villageMovePending { await moveVillage() }
             guard let reveal else {
-                if programStore.fortressRevealPending { await raiseFortress() }
+                if programStore.fortressRevealPending { return await raiseFortress() }
+                if choosesBuild, programStore.harbor.canChooseBuild { showingChoice = true }
+                #if DEBUG
+                if let pick = DemoMode.pick, let option = programStore.harbor.buildOptions.dropFirst(pick).first {
+                    guard (try? await Task.sleep(for: .seconds(6))) != nil else { return }
+                    programStore.build(option)
+                    showingChoice = false
+                    siteVisits += 1
+                }
+                #endif
                 return
             }
             flyTo = reveal.index
