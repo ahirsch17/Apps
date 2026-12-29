@@ -8,42 +8,33 @@ struct RewardSummary: View {
     let reward: SceneReward
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(reward.lines.enumerated()), id: \.offset) { _, row in
-                HStack {
-                    Text(row.label)
-                        .font(Parla.ui(14))
-                        .foregroundStyle(.white.opacity(0.85))
-                    Spacer()
-                    Text("+\(Money.label(row.amount))")
-                        .font(Parla.uiBold(14))
-                        .foregroundStyle(Color(red: 0.7, green: 0.9, blue: 0.75))
-                }
-            }
-            Divider().overlay(.white.opacity(0.25))
-            HStack {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
                 Text("You earned")
-                    .font(Parla.uiBold(15))
-                    .foregroundStyle(.white)
+                    .font(Parla.ui(16))
+                    .foregroundStyle(Parla.muted)
                 Spacer()
-                Text("\(Money.label(reward.total))")
-                    .font(Parla.uiBold(17))
-                    .foregroundStyle(.white)
+                Text("+\(Money.label(reward.total))")
+                    .font(Parla.display(26))
+                    .foregroundStyle(Parla.success)
+            }
+            if reward.lines.count > 1 {
+                Text(reward.lines.map { "\($0.label) \(Money.label($0.amount))" }.joined(separator: " · "))
+                    .font(Parla.ui(14))
+                    .foregroundStyle(Parla.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let gift = reward.gift {
-                Label("Gift for your room: \(gift.title)", systemImage: "gift.fill")
-                    .font(Parla.uiBold(14))
-                    .foregroundStyle(Parla.accentSoftOnDark)
-                    .padding(.top, 4)
+                Label("New for your room: \(gift.title)", systemImage: "gift")
+                    .font(Parla.caption(15))
+                    .foregroundStyle(Parla.accent)
             }
             if let contact = reward.newContact {
-                Label("New friend: \(contact.name)", systemImage: "person.fill.badge.plus")
-                    .font(Parla.uiBold(14))
-                    .foregroundStyle(Parla.accentSoftOnDark)
+                Label("New friend: \(contact.name)", systemImage: "person.badge.plus")
+                    .font(Parla.caption(15))
+                    .foregroundStyle(Parla.accent)
             }
         }
-        .padding(14)
-        .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -71,8 +62,8 @@ struct DecisionOverlay: View {
                         choices
                     }
                 }
-                .padding(20)
-                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(24)
+                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
                 .padding(.horizontal, 18)
                 .padding(.vertical, 70)
                 .frame(maxWidth: 560)
@@ -121,8 +112,8 @@ struct DecisionOverlay: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
-                    .background(Parla.canvas, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .padding(18)
+                    .background(Parla.wash, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .opacity(affordable ? 1 : 0.55)
                 }
                 .buttonStyle(.plain)

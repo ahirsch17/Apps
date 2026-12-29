@@ -8,10 +8,11 @@ import UIKit
 final class ProgramStore {
     /// Bump when the shape or meaning of a UserDefaults value changes, and add a step to `runDataMigrations()`.
     /// Never rename or reuse an existing key: those values are the user's progress.
-    static let currentDataVersion = 1
+    static let currentDataVersion = 3
 
     private enum Keys {
         static let dataVersion = "stokeDataVersion"
+        static let rescoreAfterSparseFix = "rescoreAfterSparseFix"
         static let onboardingComplete = "onboardingComplete"
         static let age = "age"
         static let gender = "gender"
@@ -60,7 +61,7 @@ final class ProgramStore {
             badgeTilesCompleted, badgesEarned, unlockedTileActivities, displayName, consecutiveWeeksMet, bestWeekStreak, silentWeeksInARow,
             comebackNoticeTarget, landmarksRevealed, fortressRevealed, villagePlan, harborCache, founder, shipwreckStart, openDoorsThrough,
             oldStoresThrough, buildPicks, placePicks, activityLedger, chestsOpened, animalDays, beforeCloses, reopening, goalSetByHandAt,
-            timeZone, "family.myId", "family.members",
+            timeZone, rescoreAfterSparseFix, "family.myId", "family.members",
         ]
     }
 
@@ -693,8 +694,10 @@ final class ProgramStore {
         guard stored < Self.currentDataVersion else { return }
 
         // v0 -> v1: first versioned release. Nothing to convert; existing keys are already the v1 layout.
-        // Future example:
-        // if stored < 2 { /* convert old values here */ }
+        // v1 -> v2: background heart-rate checks no longer fill the minutes between them. Days already saved
+        // have to be scored again, and a lower fresh score has to replace the old one.
+        // v2 -> v3: build 9 wrote the lower score, then the launch cache put the old total back. Score again.
+        if stored < 3 { defaults.set(true, forKey: Keys.rescoreAfterSparseFix) }
 
         defaults.set(Self.currentDataVersion, forKey: Keys.dataVersion)
     }
@@ -1142,7 +1145,9 @@ final class ProgramStore {
         let todayStart = Calendar.current.startOfDay(for: clock())
         if let points = dayPointsInPeriod[todayStart] {
             let saved = fetchDayRecord(dayStart: todayStart, context: modelContext)?.points ?? 0
-            upsertDayRecord(dayStart: todayStart, points: max(points, saved), context: modelContext)
+            // A live save must not raise a day back to the old overcount while that day is being scored again.
+            let written = defaults.bool(forKey: Keys.rescoreAfterSparseFix) ? points : max(points, saved)
+            upsertDayRecord(dayStart: todayStart, points: written, context: modelContext)
         }
         saveHarborCache()
         saveActivityLedgerIfNeeded()
@@ -1295,7 +1300,9 @@ final class ProgramStore {
                 return DayReading(points: cached.points, savedValueIsComplete: (cached.lastRefreshed ?? .distantPast) >= dayEnd)
             }
             // Prefer the better of fresh vs saved when both exist (Watch backlog can raise a day later).
-            let points = max(result.points, cached?.points ?? 0)
+            // After the sparse-reading fix, a successful read replaces the old score even when it is lower.
+            let replacingOldScore = defaults.bool(forKey: Keys.rescoreAfterSparseFix) && hasFreshSignal
+            let points = replacingOldScore ? result.points : max(result.points, cached?.points ?? 0)
             upsertDayRecord(dayStart: dayStart, points: points, context: context)
             recordActivity(result.activity, day: dayStart)
             return DayReading(
@@ -1363,8 +1370,11 @@ final class ProgramStore {
         }
 
         // Live ticks keep scoring while this reads Health, so today may already be further along than what was read.
+        // The sparse-reading rescore is the exception: the cached total is the old overcount, and putting it back
+        // would undo the lower score that was just written.
         let todayStart = calendar.startOfDay(for: clock())
-        if !weekPointsAreStale, pointsPeriodEnd != nil, let shown = dayPointsInPeriod[todayStart], shown > (byDay[todayStart] ?? 0) {
+        let keepingOldToday = defaults.bool(forKey: Keys.rescoreAfterSparseFix)
+        if !keepingOldToday, !weekPointsAreStale, pointsPeriodEnd != nil, let shown = dayPointsInPeriod[todayStart], shown > (byDay[todayStart] ?? 0) {
             weekTotal += shown - (byDay[todayStart] ?? 0)
             byDay[todayStart] = shown
             liveChangesNeedSaving = true
@@ -1391,6 +1401,8 @@ final class ProgramStore {
             refreshError = "Could not read Apple Health right now. Showing last saved points."
         } else if freshQueryFailureCount > 0 {
             refreshError = "Some days did not refresh. Pull down to try again."
+        } else if freshQuerySuccessCount > 0 {
+            defaults.set(false, forKey: Keys.rescoreAfterSparseFix)
         }
         // Only judge Health when it answered every question: an error says nothing about the Watch.
         if freshQueryFailureCount == 0 {

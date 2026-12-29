@@ -64,6 +64,87 @@ final class ProgressTests: StoreTestCase {
         XCTAssertEqual(again.summary(for: .german).placesDone, 1)
     }
 
+    func testNewLearnerNeedsOnboarding() {
+        XCTAssertTrue(makeStore().needsOnboarding)
+        XCTAssertTrue(makeStore().studyLanguages.isEmpty)
+    }
+
+    func testHalfFinishedOnboardingStartsOver() {
+        // Build 1 could leave someone one step in, with a welcome flag and nothing else.
+        let store = makeStore()
+        store.hasSeenWelcome = true
+        XCTAssertTrue(makeStore().needsOnboarding)
+        XCTAssertTrue(store.savePlayerDetails(name: "Maya", age: 24, hometown: "Denver"))
+        store.hasBuiltLook = true
+        XCTAssertTrue(makeStore().needsOnboarding)
+
+        store.hasSeenWelcome = false
+        store.chooseStudyLanguages([.spanish, .german])
+        store.place(startingAt: 0, level: .warmup)
+        let again = makeStore()
+        XCTAssertTrue(again.needsOnboarding)
+        XCTAssertEqual(again.studyLanguages, [.spanish, .german])
+
+        again.language = .german
+        again.place(startingAt: 0, level: .warmup)
+        again.hasSeenWelcome = true
+        XCTAssertFalse(makeStore().needsOnboarding)
+    }
+
+    func testStudyingSeveralLanguages() {
+        let store = makeStore()
+        XCTAssertTrue(store.savePlayerDetails(name: "Maya", age: 24, hometown: "Denver"))
+        store.chooseStudyLanguages([.german, .italian, .german, .tagalog])
+        XCTAssertEqual(store.studyLanguages, [.german, .italian])
+        XCTAssertEqual(store.language, .german)
+        store.hasSeenWelcome = true
+        store.place(startingAt: 0, level: .warmup)
+        store.passScene("de-you")
+
+        store.language = .korean
+        XCTAssertEqual(store.studyLanguages, [.german, .italian, .korean])
+        store.stopStudying(.german)
+        store.stopStudying(.korean)
+        let again = makeStore()
+        XCTAssertEqual(again.myLanguages, [.italian, .korean])
+        XCTAssertEqual(again.summary(for: .german).placesDone, 1)
+        again.language = .german
+        XCTAssertTrue(again.passedScenes.contains("de-you"))
+    }
+
+    func testAddingALanguageKeepsTheCurrentOne() {
+        let store = makeStore()
+        store.hasSeenWelcome = true
+        store.language = .german
+        XCTAssertEqual(store.myLanguages, [.spanish, .german])
+    }
+
+    func testExistingLearnerKeepsProgressWithoutOnboarding() {
+        let store = makeStore()
+        store.hasSeenWelcome = true
+        XCTAssertTrue(store.savePlayerDetails(name: "Maya", age: 24, hometown: "Denver"))
+        store.language = .italian
+        store.place(startingAt: 2, level: .warmup)
+        store.language = .spanish
+        store.place(startingAt: 1, level: .warmup)
+        defaults.removeObject(forKey: "study.v1")
+        defaults.removeObject(forKey: "look.built")
+
+        let again = makeStore()
+        XCTAssertFalse(again.needsOnboarding)
+        XCTAssertEqual(again.myLanguages, [.spanish, .italian])
+        XCTAssertEqual(again.summary(for: .spanish).placesDone, 1)
+        XCTAssertEqual(again.summary(for: .italian).placesDone, 2)
+    }
+
+    func testTooYoungLearnerStaysInOnboarding() {
+        let store = makeStore()
+        XCTAssertFalse(store.savePlayerDetails(name: "Sam", age: 12, hometown: "Denver"))
+        store.hasSeenWelcome = true
+        store.place(startingAt: 0, level: .warmup)
+        XCTAssertTrue(makeStore().needsOnboarding)
+    }
+
     func testPhraseRepsAreCapped() {
         let store = makeStore()
         for _ in 0..<6 { store.notePhraseRep("x") }

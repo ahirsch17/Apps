@@ -41,6 +41,7 @@
 		AE8F1223B8DC7E8BCD992D28 /* InterestsOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B504DF0C96648894A44239D9 /* InterestsOnboardingView.swift */; };
 		B123A380C2149EC90BAAF17B /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3E472F23BC4B69AA9F3078C /* Models.swift */; };
 		B2ACE0889DAE7EEF81A8CBC9 /* SchedulePattern.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9DB75D2C17D0A7D5D3ACB91 /* SchedulePattern.swift */; };
+		B37FD4DAFD2742F2F570B1CE /* SparqLegal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 401E71D34DDF376E3F915DDB /* SparqLegal.swift */; };
 		BDCC1BCB8F1342EC9685468B /* local_demo_config.json in Resources */ = {isa = PBXBuildFile; fileRef = 1323D54C757001F8BC3A3F82 /* local_demo_config.json */; };
 		BF1F96782A2DFF399DBA1148 /* LocalDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5F73253727FFB8BC007904F /* LocalDemoConfiguration.swift */; };
 		C13716E1C7AD6F3DFA2736EE /* EventDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A82AA807D1E9FD6E5D5BD5 /* EventDetailSheet.swift */; };
@@ -79,6 +80,7 @@
 		303A342C3B2DA17C405E1BEA /* ScheduleEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleEngine.swift; sourceTree = "<group>"; };
 		35ED10B3F2FAA5D4CF3B7604 /* ConsentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsentView.swift; sourceTree = "<group>"; };
 		394A1AA7CF241AE13A028C3A /* EventRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventRow.swift; sourceTree = "<group>"; };
+		401E71D34DDF376E3F915DDB /* SparqLegal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SparqLegal.swift; sourceTree = "<group>"; };
 		4C4B4452BCCDB498E2806B83 /* SeedDataLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeedDataLoader.swift; sourceTree = "<group>"; };
 		4FDCD87B13013F6934F5AFC9 /* FriendPreferencesStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendPreferencesStore.swift; sourceTree = "<group>"; };
 		50EE5D38034A94F8D9249398 /* CampusModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampusModels.swift; sourceTree = "<group>"; };
@@ -201,6 +203,7 @@
 				1B196595C46D12DF9CAF3796 /* ContentView.swift */,
 				C3E472F23BC4B69AA9F3078C /* Models.swift */,
 				C0251D1604526A10C9BAD5B5 /* SparqApp.swift */,
+				401E71D34DDF376E3F915DDB /* SparqLegal.swift */,
 				FFF1188D53812C835774D12F /* Theme.swift */,
 				631728C1A2A792FDD00BBEE3 /* Models */,
 				3207BAA1020E4C7496C772EA /* Resources */,
@@ -410,6 +413,7 @@
 				7A87415537993B7913D7C9E4 /* SparqAPIClient.swift in Sources */,
 				DD9C0E5A81B18FB0D80DA612 /* SparqApp.swift in Sources */,
 				5AD30144C6C8C37DEE1123A2 /* SparqBackendServicing.swift in Sources */,
+				B37FD4DAFD2742F2F570B1CE /* SparqLegal.swift in Sources */,
 				728AE13C4D80E300B2CFD1E9 /* Theme.swift in Sources */,
 				524F42AC0EB9525EC17172D7 /* TodayPresenter.swift in Sources */,
 			);

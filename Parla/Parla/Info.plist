@@ -30,6 +30,14 @@
 	<string>Parla uses the microphone so you can answer your language lessons out loud.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Parla turns what you say into text so it can check your answers.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>BeVietnamPro-Regular.ttf</string>
+		<string>BeVietnamPro-Medium.ttf</string>
+		<string>BeVietnamPro-SemiBold.ttf</string>
+		<string>DMSerifDisplay-Regular.ttf</string>
+		<string>DMSerifDisplay-Italic.ttf</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -5,6 +5,7 @@ struct PassView: View {
     @EnvironmentObject private var store: GameStore
     let game: GameState
     var leave: () -> Void = {}
+    var help: () -> Void = {}
 
     var body: some View {
         let toEncoder = game.phase == .passToEncoder
@@ -16,6 +17,11 @@ struct PassView: View {
                         .frame(width: 44, height: 44).background(Circle().fill(.black.opacity(0.2)))
                 }
                 .accessibilityLabel("Leave game")
+                Button(action: help) {
+                    Image(systemName: "info.circle").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 44, height: 44).background(Circle().fill(.black.opacity(0.2)))
+                }
+                .accessibilityLabel("How to play")
                 Spacer()
             }
             Spacer(minLength: 0)

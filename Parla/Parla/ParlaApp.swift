@@ -11,12 +11,20 @@ struct ParlaApp: App {
         let accent = UIColor(Parla.accent)
         let ink = UIColor(Parla.ink)
 
-        let navFont = UIFont.systemFont(ofSize: 17, weight: .semibold)
+        let navFont = UIFontMetrics(forTextStyle: .headline).scaledFont(for: UIFont(name: Parla.Face.display.rawValue, size: 19) ?? .systemFont(ofSize: 17, weight: .semibold), maximumPointSize: 24)
         let nav = UINavigationBarAppearance()
         nav.configureWithOpaqueBackground()
         nav.backgroundColor = canvas
         nav.shadowColor = .clear
         nav.titleTextAttributes = [.font: navFont, .foregroundColor: ink]
+        UINavigationBar.appearance().standardAppearance = nav
+        UINavigationBar.appearance().scrollEdgeAppearance = nav
+        if let bar = UIFont(name: Parla.Face.medium.rawValue, size: 16) {
+            let item = UIBarButtonItemAppearance()
+            item.normal.titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .body).scaledFont(for: bar, maximumPointSize: 20)]
+            nav.buttonAppearance = item
+            nav.doneButtonAppearance = item
+        }
         UINavigationBar.appearance().standardAppearance = nav
         UINavigationBar.appearance().scrollEdgeAppearance = nav
         UINavigationBar.appearance().tintColor = accent
@@ -51,6 +59,7 @@ private struct SessionStores: View {
             .environmentObject(settings)
             .environmentObject(phrasebook)
             .environmentObject(conversation)
+            .font(Parla.ui(16))
             .tint(Parla.accent)
             .preferredColorScheme(.light)
             .onChange(of: scenePhase) { _, phase in
@@ -69,11 +78,13 @@ struct RootView: View {
     @EnvironmentObject private var phrasebook: PhrasebookStore
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var conversation: ConversationController
+    /// Holds setup on screen until its last step, even after the first language is placed.
+    @State private var settingUp = false
 
     #if DEBUG
     private var debugScreen: String? { ProcessInfo.processInfo.environment["PARLA_OPEN"] }
 
-    private static let debugStages: Set<String> = ["stage", "looks", "journeyview", "shopview", "roomview", "languages", "placement", "reviewview"]
+    private static let debugStages: Set<String> = ["stage", "looks", "journeyview", "shopview", "roomview", "languages", "placement", "reviewview", "legal"]
 
     @ViewBuilder private func debugStage(_ screen: String) -> some View {
         switch screen {
@@ -83,6 +94,7 @@ struct RootView: View {
         case "shopview": NavigationStack { HomeView() }
         case "roomview": NavigationStack { RoomView() }
         case "languages": LanguageSwitcher()
+        case "legal": NavigationStack { LegalIndexView() }
         case "reviewview": ReviewView(onDone: { _ in })
         default: PlacementView()
         }
@@ -91,7 +103,6 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            // Order: say hello, your details, your look, your level, then the first conversation.
             if settings.erased {
                 EraseDoneView(onRestart: onRestart)
             } else {
@@ -100,12 +111,12 @@ struct RootView: View {
         }
         .task {
             conversation.bind(settings)
-            if settings.hasSeenWelcome { VoiceLibrary.shared.prepare(settings.language) }
+            if !settings.needsOnboarding { VoiceLibrary.shared.prepare(settings.language) }
             catchUpReview()
         }
         .onChange(of: settings.language) { _, language in
             conversation.bind(settings)
-            if settings.hasSeenWelcome { VoiceLibrary.shared.prepare(language) }
+            if !settingUp, !settings.needsOnboarding { VoiceLibrary.shared.prepare(language) }
             catchUpReview()
         }
     }
@@ -123,16 +134,13 @@ struct RootView: View {
     }
 
     @ViewBuilder private var flow: some View {
-        if !settings.hasSeenWelcome {
-            WelcomeView()
-        } else if settings.needsPlayerDetails {
-            // Lessons say your name, age and hometown out loud, so they're asked before the look and the lessons.
-            PlayerDetailsView()
-        } else if !settings.hasBuiltLook {
-            LookPickerView(onboarding: true)
+        if settingUp || settings.needsOnboarding {
+            WelcomeView(onFinish: { settingUp = false })
+                .onAppear { settingUp = true }
         } else if settings.needsPlacement {
-            // Once per language, including a language picked later from the switcher.
+            // Once per language added later from the switcher.
             PlacementView()
+                .id(settings.language)
         } else {
             ImmersiveRootView()
         }
@@ -173,7 +181,7 @@ struct ImmersiveRootView: View {
             guard phase == .active else { return }
             settings.refreshStreakIfBroken()
         }
-        .sheet(isPresented: $showMenu, onDismiss: { menuStart = [] }) {
+        .sheet(isPresented: $showMenu, onDismiss: { menuStart = [] }) { [menuStart] in
             MenuSheet(start: menuStart) { showMenu = false }
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
@@ -219,25 +227,12 @@ struct TalkView: View {
         ZStack(alignment: .topTrailing) {
             PracticeHomeView(onTalkDone: onHome)
                 .environment(\.tabIndex, 0)
-                .ignoresSafeArea()
 
-            Button(action: onHome) {
-                Image(systemName: "house.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                .background {
-                    ZStack {
-                        Capsule().fill(.ultraThinMaterial)
-                        Capsule().fill(Color.black.opacity(0.32))
-                    }
-                }
-                .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
-            }
-            .accessibilityLabel("Back home")
-            .buttonStyle(.plain)
-            .padding(.top, 12)
-            .padding(.trailing, 16)
+            Button(action: onHome) { RoundIcon(symbol: "house.fill") }
+                .accessibilityLabel("Back home")
+                .buttonStyle(.plain)
+                .padding(.top, 8)
+                .padding(.trailing, 16)
         }
     }
 }

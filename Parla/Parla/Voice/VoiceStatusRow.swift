@@ -12,17 +12,12 @@ struct VoiceStatusRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                Image(systemName: "waveform")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Parla.accent)
-                    .frame(width: 28)
-                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Natural voice")
-                        .font(Parla.uiBold(15))
+                        .font(Parla.caption(16))
                         .foregroundStyle(Parla.ink)
                     Text(detail)
-                        .font(Parla.ui(13))
+                        .font(Parla.ui(14))
                         .foregroundStyle(Parla.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -61,6 +56,8 @@ struct VoiceStatusRow: View {
             Button("Remove") { library.remove(pack) }
                 .font(Parla.uiBold(14))
                 .tint(Parla.accent)
+                .buttonStyle(QuietButton())
+                .foregroundStyle(Parla.accent)
         case .downloading, .installing:
             ProgressView()
         case .missing, .waitingForWiFi, .failed:
@@ -72,7 +69,8 @@ struct VoiceStatusRow: View {
                 }
             }
             .font(Parla.uiBold(14))
-            .tint(Parla.accent)
+            .foregroundStyle(Parla.accent)
+            .buttonStyle(QuietButton())
         }
     }
 }

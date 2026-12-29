@@ -196,6 +196,12 @@ enum BuiltInLooks {
             bands: [HueBand(center: 30, width: 50, hueShift: 5, saturation: 1.1),
                     HueBand(center: 220, width: 60, saturation: 0.65),
                     HueBand(center: 110, width: 60, hueShift: -20, saturation: 0.6)])),
+        look("cinema", "Cinema", .film, LookRecipe(
+            warmth: 0.1, tint: -0.02, contrast: 0.1, fade: 0.1, blacks: -0.04, highlightRolloff: 0.28, saturation: 0.92, vibrance: 0.1,
+            shadowHue: 182, shadowAmount: 0.18, highlightHue: 42, highlightAmount: 0.18,
+            bands: [HueBand(center: 112, width: 58, hueShift: -16, saturation: 0.84, lightness: -0.03),
+                    HueBand(center: 210, width: 60, hueShift: -14, saturation: 1.04),
+                    HueBand(center: 28, width: 34, saturation: 1.06, lightness: 0.03)])),
         look("greenfilm", "Green Film", .film, LookRecipe(
             warmth: -0.05, contrast: 0.12, fade: 0.15, highlightRolloff: 0.25, saturation: 0.92,
             shadowHue: 170, shadowAmount: 0.12,

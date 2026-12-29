@@ -25,7 +25,7 @@ struct EditorView: View {
                     // The panel shares the screen with the photo, so its text stops growing here.
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 Picker("Tool", selection: $session.tab) {
-                    ForEach(EditSession.Tab.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(session.tabs) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal)
@@ -97,6 +97,7 @@ struct EditorView: View {
     @ViewBuilder
     private var panel: some View {
         switch session.tab {
+        case .auto: AutoPanel(session: session)
         case .looks: LooksPanel(session: session)
         case .tune: TunePanel(session: session)
         case .color: ColorPanel(session: session)
@@ -119,6 +120,7 @@ struct EditorView: View {
                 Button {
                     var pasted = copied
                     pasted.shifts = session.edit.shifts.filter { !$0.strokes.isEmpty } + copied.shifts
+                    pasted.scene = session.edit.scene
                     session.edit = pasted
                 } label: {
                     Label("Paste edit", systemImage: "doc.on.clipboard")
@@ -177,6 +179,7 @@ struct PreviewArea: View {
     }
 
     private var cropping: Bool { session.tab == .crop }
+    private var marking: Bool { session.tab == .auto && session.sceneTool != nil }
 
     var body: some View {
         GeometryReader { geo in
@@ -188,8 +191,18 @@ struct PreviewArea: View {
                     .resizable()
                     .interpolation(.high)
                     .accessibilityLabel(session.showOriginal ? "Original photo" : "Your photo")
-                if session.mode == .drawMask {
+                if session.mode == .drawMask || marking {
                     MaskOverlay(session: session, view: view, size: fitted)
+                }
+                if marking, session.sceneTool == .light, let light = session.edit.scene?.light {
+                    Image(systemName: "sun.max.fill")
+                        .font(.system(size: 26, weight: .semibold))
+                        .foregroundStyle(.yellow)
+                        .shadow(color: .black.opacity(0.6), radius: 3)
+                        .position(x: (CGFloat(light.x) - view.minX) / view.width * fitted.width,
+                                  y: (CGFloat(light.y) - view.minY) / view.height * fitted.height)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
                 if cropping {
                     CropOverlay(rect: session.edit.crop.rect(for: imageSize), size: fitted)
@@ -199,6 +212,7 @@ struct PreviewArea: View {
                     .gesture(pickGesture(fitted, view: view), including: session.mode == .pickColor ? .all : .none)
                     .gesture(drawGesture(fitted, view: view), including: drawing ? .all : .none)
                     .gesture(cropGesture(fitted), including: cropping ? .all : .none)
+                    .gesture(sceneGesture(fitted, view: view), including: marking ? .all : .none)
             }
             .frame(width: fitted.width, height: fitted.height)
             .scaleEffect(zoom)
@@ -206,7 +220,7 @@ struct PreviewArea: View {
             .frame(width: geo.size.width, height: geo.size.height)
             .contentShape(Rectangle())
             .clipped()
-            .simultaneousGesture(panGesture(fitted: fitted, container: geo.size), including: drawing || cropping ? .none : .all)
+            .simultaneousGesture(panGesture(fitted: fitted, container: geo.size), including: drawing || cropping || marking ? .none : .all)
             .simultaneousGesture(zoomGesture(fitted: fitted, container: geo.size), including: cropping ? .none : .all)
             .onTapGesture(count: 2) {
                 withAnimation(.snappy) { resetZoom() }
@@ -261,6 +275,14 @@ struct PreviewArea: View {
             .onEnded { _ in session.endStroke() }
     }
 
+    private func sceneGesture(_ fitted: CGSize, view: CGRect) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                session.sceneTouch(imagePoint(value.location, fitted: fitted, view: view), imageWidthOnScreen: fitted.width / view.width * zoom)
+            }
+            .onEnded { value in session.sceneRelease(at: imagePoint(value.location, fitted: fitted, view: view)) }
+    }
+
     private func cropGesture(_ fitted: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
@@ -312,6 +334,7 @@ struct PreviewArea: View {
 
     private var hintText: String? {
         if cropping { return session.edit.crop.isIdentity ? nil : "Drag to reposition" }
+        if marking { return session.sceneTool?.isSubject == true ? session.sceneTool?.hint : nil }
         switch session.mode {
         case .pickColor:
             return "Tap a color. Pinch to zoom in."
@@ -387,7 +410,7 @@ private struct MaskOverlay: View {
     let size: CGSize
 
     var body: some View {
-        let strokes = (session.activeShift?.strokes ?? []) + (session.draft.map { [$0] } ?? [])
+        let strokes = (session.mode == .drawMask ? session.activeShift?.strokes ?? [] : []) + (session.draft.map { [$0] } ?? [])
         Canvas { context, canvasSize in
             let fullWidth = canvasSize.width / view.width
             for stroke in strokes {

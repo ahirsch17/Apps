@@ -14,6 +14,8 @@ struct ProfileView: View {
     @State private var saved = false
     @State private var showFreeTalk = false
     @State private var editingLook = false
+    @State private var editingDetails = false
+    @State private var showLanguages = false
     @State private var confirmErase = false
     @State private var confirmConsent = false
 
@@ -22,20 +24,21 @@ struct ProfileView: View {
     var body: some View {
         Group {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 36) {
                     switch mode {
                     case .me:
                         habitCard
+                        detailsCard
                         guideCard
                     case .settings:
                         preferencesCard
-                        keyCard
                         privacyCard
                         eraseCard
                     }
                 }
-                .padding(20)
-                .padding(.bottom, 28)
+                .padding(.horizontal, Parla.gutter)
+                .padding(.top, 16)
+                .padding(.bottom, 40)
             }
             .background(Parla.bg.ignoresSafeArea())
             .navigationTitle(mode == .me ? "Me" : "Settings")
@@ -45,6 +48,15 @@ struct ProfileView: View {
                 aiConsent = AIDataConsent.isGranted
                 showFreeTalk = openAI || settings.hasAPIKey
             }
+            .sheet(isPresented: $showLanguages) {
+                LanguageSwitcher().environmentObject(settings)
+            }
+            .sheet(isPresented: $editingDetails) {
+                PlayerDetailsView(header: nil, onDone: { editingDetails = false })
+                    .environmentObject(settings)
+                    .padding(.top, 16)
+                    .background(Parla.canvas)
+            }
             .fullScreenCover(isPresented: $editingLook) {
                 LookPickerView()
                     .environmentObject(settings)
@@ -53,120 +65,119 @@ struct ProfileView: View {
     }
 
     private var habitCard: some View {
-        HStack(spacing: 14) {
-            CharacterBust(spec: settings.playerLook, expression: .happy)
-                .frame(width: 56, height: 56)
-                .background(Parla.accentSoft)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(Color.white, lineWidth: 2))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(settings.streakLabel)
-                    .font(Parla.uiBold(16))
-                    .foregroundStyle(Parla.ink)
-                Text("Confidence \(settings.confidence)")
-                    .font(Parla.ui(14))
-                    .foregroundStyle(Parla.accent)
-                Button("Edit look") { editingLook = true }
-                    .font(Parla.uiBold(14))
-                    .foregroundStyle(Parla.accent)
-                    .buttonStyle(QuietButton(alignment: .leading))
+        VStack(spacing: 12) {
+            Button { editingLook = true } label: {
+                CharacterBust(spec: settings.playerLook, expression: .happy)
+                    .frame(width: 112, height: 112)
+                    .background(Parla.wash)
+                    .clipShape(Circle())
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Parla.ink)
+                            .frame(width: 32, height: 32)
+                            .background(Parla.surface, in: Circle())
+                            .overlay(Circle().strokeBorder(Parla.canvas, lineWidth: 2))
+                    }
+                    .contentShape(Circle())
             }
-            Spacer()
+            .buttonStyle(.plain)
+            .accessibilityLabel("Edit look")
+            Text(settings.playerName.isEmpty ? "You" : settings.playerName)
+                .font(Parla.phrase(settings.playerName, 32))
+                .foregroundStyle(Parla.ink)
+            Text("\(settings.streakLabel)  ·  Confidence \(settings.confidence)")
+                .font(Parla.ui(15))
+                .foregroundStyle(Parla.muted)
         }
-        .padding(16)
-        .background(Parla.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .frame(maxWidth: .infinity)
+        .multilineTextAlignment(.center)
+    }
+
+    private var detailsCard: some View {
+        VStack(spacing: 0) {
+            Button { editingDetails = true } label: {
+                PlainRow(title: "About you", value: "\(settings.playerAge) · \(settings.playerHometown)")
+            }
+            .accessibilityHint("Edit details")
+            Hairline()
+            Button { showLanguages = true } label: {
+                PlainRow(title: "Your languages", value: settings.myLanguages.map(\.displayName).joined(separator: ", "))
+            }
+            Hairline()
+            Button { editingLook = true } label: {
+                PlainRow(title: "Your character", value: settings.playerAvatar.gender.label)
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private var guideCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 14) {
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 16) {
                 TutorMark(
                     name: settings.character.name,
-                    size: 64,
+                    size: 60,
                     assetName: chapter?.characterAsset ?? settings.character.assetName(for: settings.relationshipStage),
                     stage: settings.relationshipStage
                 )
                 VStack(alignment: .leading, spacing: 4) {
                     Text(settings.character.name)
-                        .font(Parla.uiBold(18))
+                        .font(Parla.display(22))
                         .foregroundStyle(Parla.ink)
                     Text(settings.relationshipLabel)
                         .font(Parla.ui(14))
-                        .foregroundStyle(Parla.accent)
-                    Text(settings.character.vibe)
-                        .font(Parla.ui(13))
                         .foregroundStyle(Parla.muted)
                 }
             }
-
             ProgressMeter(
                 done: settings.passedScenes.count,
                 total: max(SpeakPath.topics(for: settings.language).count, 1),
                 label: "Places unlocked"
             )
         }
-        .padding(16)
-        .background(Parla.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .parlaCard()
     }
 
     private var preferencesCard: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            labeledPicker("Language") {
-                Picker("Language", selection: $settings.language) {
-                    ForEach(Language.offered.filter { $0.canListen || $0 == settings.language }) { Text("\($0.flag) \($0.displayName)").tag($0) }
-                }
-                .pickerStyle(.menu)
+        VStack(alignment: .leading, spacing: 0) {
+            Button { showLanguages = true } label: {
+                PlainRow(title: "Languages", value: settings.myLanguages.map(\.flag).joined(separator: " "))
             }
-
-            Divider()
-                .padding(.vertical, 8)
-
+            .buttonStyle(.plain)
+            .accessibilityValue(settings.myLanguages.map(\.displayName).joined(separator: ", "))
+            Hairline()
             VoiceStatusRow(language: settings.language)
+                .padding(.vertical, 18)
+            Hairline()
+            keyCard
         }
-        .padding(16)
-        .background(Parla.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var keyCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 0) {
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) { showFreeTalk.toggle() }
             } label: {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("AI conversations (optional)")
-                            .font(Parla.uiBold(17))
-                            .foregroundStyle(Parla.ink)
-                        Text(aiStatus)
-                            .font(Parla.ui(13))
-                            .foregroundStyle(settings.hasAPIKey && aiConsent ? Parla.success : Parla.muted)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Parla.faint)
-                        .rotationEffect(.degrees(showFreeTalk ? 180 : 0))
-                }
-                .contentShape(Rectangle())
+                PlainRow(title: "AI conversations", value: aiStatus, trailing: showFreeTalk ? "chevron.up" : "chevron.down")
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("AI conversations (optional)")
+            .accessibilityValue(aiStatus)
 
             if showFreeTalk {
                 freeTalkSetup
+                    .padding(.vertical, 12)
                     .transition(.opacity)
             }
         }
-        .padding(16)
-        .background(Parla.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var aiStatus: String {
-        if !settings.hasAPIKey { return "Uses your own OpenAI key. Lessons don't need this." }
-        return aiConsent ? "On. Chat and Talk use OpenAI." : "Off. Turn on sharing with OpenAI to use it."
+        if !settings.hasAPIKey { return "Optional" }
+        return aiConsent ? "On" : "Off"
     }
 
     /// Chat, Talk and coaching use the learner's own OpenAI key. Kept folded away, since lessons never need it.
@@ -196,8 +207,8 @@ struct ProfileView: View {
                 .accessibilityLabel(showKey ? "Hide key" : "Show key")
             }
             .padding(12)
-            .background(Parla.canvas)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Parla.wash)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
 
             HStack(spacing: 16) {
                 Button("Save key") {
@@ -303,76 +314,47 @@ struct ProfileView: View {
     }
 
     private var privacyCard: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 0) {
             Text("Help and legal")
-                .font(Parla.uiBold(17))
+                .font(Parla.display(20))
                 .foregroundStyle(Parla.ink)
                 .padding(.bottom, 6)
+                .accessibilityAddTraits(.isHeader)
             NavigationLink {
                 LegalIndexView()
             } label: {
-                linkRow("Privacy, terms and licenses", icon: "chevron.right")
+                PlainRow(title: "Privacy, terms and licenses")
             }
             .buttonStyle(.plain)
-            Link(destination: URL(string: LegalInfo.privacyURL)!) {
-                linkRow("Privacy policy online", icon: "arrow.up.right")
-            }
+            Hairline()
             Link(destination: URL(string: LegalInfo.supportURL)!) {
-                linkRow("Support", icon: "arrow.up.right")
+                PlainRow(title: "Support", trailing: "arrow.up.right")
             }
+            Hairline()
             Link(destination: URL(string: "mailto:\(LegalInfo.supportEmail)")!) {
-                linkRow("Email \(LegalInfo.supportEmail)", icon: "envelope")
+                PlainRow(title: "Email us", trailing: "arrow.up.right")
             }
-            Text("Your progress stays on this iPhone. Nothing goes to OpenAI unless you turn on sharing.")
+            .accessibilityValue(LegalInfo.supportEmail)
+            Text("Your progress stays on this iPhone.")
                 .font(Parla.ui(13))
                 .foregroundStyle(Parla.muted)
-                .padding(.top, 6)
+                .padding(.top, 8)
         }
-        .padding(16)
-        .background(Parla.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-    }
-
-    private func linkRow(_ title: String, icon: String) -> some View {
-        HStack {
-            Text(title)
-                .font(Parla.ui(15))
-                .foregroundStyle(Parla.ink)
-                .multilineTextAlignment(.leading)
-            Spacer()
-            Image(systemName: icon)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Parla.faint)
-                .accessibilityHidden(true)
-        }
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
     }
 
     private var eraseCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Your data")
-                .font(Parla.uiBold(17))
-                .foregroundStyle(Parla.ink)
-            Text("Removes your progress, details, settings, downloaded voices and OpenAI key from this iPhone. It can't be undone.")
-                .font(Parla.ui(13))
-                .foregroundStyle(Parla.muted)
-            Button("Erase all my data", role: .destructive) {
-                confirmErase = true
-            }
-            .font(Parla.uiBold(15))
-            .foregroundStyle(Parla.danger)
-            .buttonStyle(QuietButton(alignment: .leading))
-            .confirmationDialog("Erase everything in Parla?", isPresented: $confirmErase, titleVisibility: .visible) {
-                Button("Erase all my data", role: .destructive) { settings.eraseEverything() }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("This removes everything Parla keeps on this iPhone. Your OpenAI account and any data already sent to OpenAI are not affected.")
-            }
+        Button("Erase all my data", role: .destructive) {
+            confirmErase = true
         }
-        .padding(16)
-        .background(Parla.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .font(Parla.caption(15))
+        .foregroundStyle(Parla.danger)
+        .buttonStyle(QuietButton(alignment: .leading))
+        .confirmationDialog("Erase everything in Parla?", isPresented: $confirmErase, titleVisibility: .visible) {
+            Button("Erase all my data", role: .destructive) { settings.eraseEverything() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This removes your progress, details, settings, downloaded voices and OpenAI key from this iPhone. It can't be undone. Your OpenAI account and any data already sent to OpenAI are not affected.")
+        }
     }
 
     private func labeledPicker<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

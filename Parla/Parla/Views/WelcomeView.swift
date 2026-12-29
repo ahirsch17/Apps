@@ -1,380 +1,238 @@
 import SwiftUI
 import UIKit
 
-/// First launch: the guide says hello, you pick a language, and you say hello back out loud.
-/// The natural voice downloads in the background meanwhile. Your name, look and level come after this.
+/// First-time setup: who you are, which languages you want, and how much of each you know.
+/// It always opens on the first step with anything already entered filled in, so a half-finished setup keeps its context.
 struct WelcomeView: View {
     @EnvironmentObject private var settings: SettingsStore
+    var onFinish: () -> Void = {}
 
-    private enum Step { case hello, language, say }
-    private enum SayState: Equatable { case ready, starting, listening, missed(String), blocked, done }
+    private enum Step { case about, languages, level }
 
-    @StateObject private var speech = SpeechRecognitionService()
-    @StateObject private var tts = SpeechSynthesisService()
-    @State private var step: Step = .hello
-    @State private var language: Language = .spanish
-    @State private var native: NativeLanguage = .deviceDefault
-    @State private var sayState: SayState = .ready
-    /// The guide's opening lines in the chosen language. Read once per language, since the course is long.
-    @State private var hello: PathPhrase?
-    @State private var nameQuestion: PathPhrase?
-
-    private var guideName: String { TutorCharacter.forLanguage(language).name }
+    @State private var step: Step = .about
+    @State private var picked: [Language] = []
+    @State private var levels: [Language] = []
+    @State private var levelIndex = 0
 
     var body: some View {
-        VStack(spacing: 0) {
-            stage
-                .frame(minHeight: 150)
-            panel
-                .layoutPriority(1)
-        }
-        .background { backdrop }
-        .overlay(alignment: .topLeading) {
-            if step != .hello {
-                Button(action: retreat) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(Parla.ink)
-                        .frame(width: 44, height: 44)
-                        .background(Parla.surface, in: Circle())
-                        .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Back")
-                .padding(.leading, 16)
-                .padding(.top, 8)
+        ZStack {
+            Parla.canvas.ignoresSafeArea()
+            switch step {
+            case .about:
+                PlayerDetailsView(header: OnboardingHeader(step: 1, total: 4), onDone: { go(.languages) })
+                    .transition(.opacity)
+            case .languages:
+                languageStep
+                    .transition(.opacity)
+            case .level:
+                PlacementView(
+                    header: OnboardingHeader(step: 4, total: 4),
+                    onBack: previousLanguage,
+                    onDone: nextLanguage
+                )
+                .id(settings.language)
+                .transition(.opacity)
             }
         }
         .onAppear(perform: load)
-        .onChange(of: language) { _, _ in readLines() }
-        .onDisappear {
-            speech.stopListening(cancel: true)
-            tts.stop(invokeFinish: false)
-        }
     }
 
-    // MARK: - The guide
-
-    /// Drawn without a dark wash: the people and the town are what the app is about.
-    private var backdrop: some View {
-        let key = Locations.towns[language]?.work ?? "scene_cafe"
-        return GeometryReader { geo in
-            Image(key)
-                .resizable()
-                .scaledToFill()
-                .frame(width: geo.size.width, height: geo.size.height)
-                .clipped()
-                .id(key)
-                .transition(.opacity)
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+    private func go(_ next: Step) {
+        withAnimation(.easeOut(duration: 0.2)) { step = next }
     }
-
-    private var stage: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            VStack(spacing: 10) {
-                SpeechBubble(
-                    speaker: guideName,
-                    text: bubbleText,
-                    translation: bubbleEnglish,
-                    onReplay: step == .say ? { greet() } : nil,
-                    language: language
-                )
-                .padding(.leading, w * 0.28)
-                .padding(.trailing, 16)
-
-                GeometryReader { floor in
-                    // Taller than its space, so the panel crops it to a friendly half-body shot.
-                    let h = max(floor.size.height * 1.45, 230)
-                    TalkingCharacter(
-                        spec: Cast.guide(for: language, stage: .stranger),
-                        pose: .wave,
-                        expression: sayState == .done ? .laugh : .happy,
-                        speaking: tts.isSpeaking
-                    )
-                    .frame(width: h * 200 / 440, height: h)
-                    .position(x: w * 0.42, y: h / 2)
-                    .id(language)
-                    .transition(.opacity)
-                }
-            }
-            .padding(.top, 12)
-        }
-        .clipped()
-    }
-
-    private var bubbleText: String {
-        let hi = hello?.cue ?? "¡Hola!"
-        guard step == .hello, let ask = nameQuestion?.cue, !ask.isEmpty else { return hi }
-        return "\(hi) \(ask)"
-    }
-
-    private var bubbleEnglish: String {
-        let hi = hello?.cueEnglish ?? "Hello!"
-        guard step == .hello, let ask = nameQuestion?.cueEnglish, !ask.isEmpty else { return hi }
-        return "\(hi) \(ask)"
-    }
-
-    // MARK: - The panel
-
-    private var panel: some View {
-        // Scrolls only when large text makes it taller than the screen.
-        ViewThatFits(in: .vertical) {
-            panelContent
-            ScrollView { panelContent }
-        }
-        .background(
-            Parla.surface
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous))
-                .shadow(color: .black.opacity(0.12), radius: 12, y: -2)
-                .ignoresSafeArea(edges: .bottom)
-        )
-    }
-
-    private var panelContent: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            switch step {
-            case .hello: helloPanel
-            case .language: languagePanel
-            case .say: sayPanel
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 24)
-        .padding(.top, 24)
-        .padding(.bottom, 14)
-    }
-
-    @ViewBuilder
-    private var helloPanel: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image("Wordmark")
-                .resizable()
-                .scaledToFit()
-                .frame(height: 44)
-                .padding(.bottom, 6)
-                .accessibilityLabel("Parla")
-            Text("Learn a language by talking")
-                .font(Parla.display(30))
-                .foregroundStyle(Parla.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Characters talk to you. You answer out loud. Start with one word.")
-                .font(Parla.ui(17))
-                .foregroundStyle(Parla.muted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        Button("Start talking") { withAnimation(.easeInOut(duration: 0.3)) { step = .language } }
-            .buttonStyle(PrimaryButton())
-    }
-
-    @ViewBuilder
-    private var languagePanel: some View {
-        Text("I want to speak")
-            .font(Parla.display(24))
-            .foregroundStyle(Parla.ink)
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 2), spacing: 10) {
-            ForEach(targets) { option in languageTile(option) }
-        }
-        if language.needsCloudSpeech {
-            Label("Tagalog speech is heard by OpenAI, so it needs your own OpenAI key. We'll ask just before your first lesson.", systemImage: "key.fill")
-                .font(Parla.ui(13))
-                .foregroundStyle(Parla.muted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        Button("Meet \(guideName)", action: chooseLanguage)
-            .buttonStyle(PrimaryButton())
-    }
-
-    @ViewBuilder
-    private var sayPanel: some View {
-        let line = hello?.line ?? "Hola"
-        VStack(alignment: .leading, spacing: 4) {
-            Text(sayState == .done ? "You just spoke \(language.displayName)" : "Say hello back")
-                .font(Parla.uiBold(17))
-                .foregroundStyle(sayState == .done ? Parla.success : Parla.muted)
-            Text(line)
-                .font(Parla.display(40))
-                .foregroundStyle(Parla.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            ReadingText(line: line, language: language, onPhoto: false)
-            Text(sayNote)
-                .font(Parla.ui(16))
-                .foregroundStyle(Parla.muted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-
-        if sayState == .done || sayState == .blocked || !canHear {
-            Button("Continue", action: finish)
-                .buttonStyle(PrimaryButton())
-        } else {
-            Button {
-                if sayState == .listening { speech.commitUtterance() } else { listen() }
-            } label: {
-                Label(sayState == .listening ? "Listening…" : "Tap and say it",
-                      systemImage: sayState == .listening ? "waveform" : "mic.fill")
-            }
-            .buttonStyle(PrimaryButton(tint: sayState == .listening ? Parla.turn : Parla.accent))
-            .disabled(sayState == .starting)
-            Button("I can't talk right now", action: finish)
-                .font(Parla.uiBold(15))
-                .foregroundStyle(Parla.muted)
-                .buttonStyle(QuietButton())
-                .frame(maxWidth: .infinity)
-        }
-    }
-
-    private var sayNote: String {
-        switch sayState {
-        case .done: return "That's how every lesson works: listen, then answer."
-        case .missed(let why): return why
-        case .blocked: return "Microphone or speech recognition is off. You can turn it on for Parla in iPhone Settings, or type your answers."
-        case .ready, .starting, .listening:
-            return hello?.english ?? "Hello"
-        }
-    }
-
-    /// Tagalog is heard by OpenAI, which isn't set up yet on a first launch.
-    private var canHear: Bool { !language.needsCloudSpeech || CloudSpeech.isReady }
-
-    // MARK: - Flow
 
     private func load() {
-        native = settings.nativeLanguage
-        language = settings.language
-        if !language.isOffered || (language == native.learnable && !settings.hasSeenWelcome) {
-            language = targets.first { $0 != native.learnable } ?? .spanish
-        }
-        readLines()
+        // A half-finished setup remembers what was picked.
+        picked = settings.studyLanguages.filter { $0.canListen || settings.placedLanguages.contains($0.rawValue) }
         #if DEBUG
         switch ProcessInfo.processInfo.environment["PARLA_STEP"] {
-        case "language": step = .language
-        case "say": step = .say
-        case "said": step = .say; sayState = .done
+        case "language", "languages":
+            if picked.isEmpty { picked = [.spanish, .german] }
+            step = .languages
+        case "level":
+            if picked.isEmpty { picked = [.spanish] }
+            beginLevels()
         default: break
         }
         #endif
     }
 
-    private func readLines() {
-        let phrases = SpeakPath.topics(for: language).first?.phrases ?? []
-        hello = phrases.first { $0.id.hasSuffix("-you-hello") }
-        nameQuestion = phrases.first { $0.id.hasSuffix("-you-name") }
-    }
+    // MARK: Languages
 
-    private func chooseLanguage() {
-        if language != settings.language { settings.language = language }
-        // On Wi-Fi, start fetching this language's voice now so it's ready by the first lesson.
-        VoiceLibrary.shared.prepare(language)
-        sayState = .ready
-        withAnimation(.easeInOut(duration: 0.3)) { step = .say }
-        greet()
-    }
-
-    private func retreat() {
-        speech.stopListening(cancel: true)
-        tts.stop(invokeFinish: false)
-        sayState = .ready
-        withAnimation(.easeInOut(duration: 0.3)) { step = step == .say ? .language : .hello }
-    }
-
-    private func greet() {
-        // Talking over an open mic would be heard as the learner's answer.
-        guard sayState != .listening, sayState != .starting else { return }
-        tts.speak(hello?.cue ?? "¡Hola!", language: language)
-    }
-
-    private func listen() {
-        tts.stop(invokeFinish: false)
-        sayState = .starting
-        speech.onUtteranceComplete = { text in Task { @MainActor in grade(text) } }
-        speech.onListenFailed = { _ in Task { @MainActor in missed("I didn't hear anything. Try once more.") } }
-        Task {
-            await speech.requestPermissions(for: language)
-            guard step == .say, sayState == .starting else { return }
-            guard speech.isAuthorized else { sayState = .blocked; return }
-            do {
-                try await speech.startListening(hints: [hello?.line ?? "Hola"])
-                // Back may have been tapped while the mic was opening.
-                guard step == .say, sayState == .starting else {
-                    speech.stopListening(cancel: true)
-                    return
+    private var languageStep: some View {
+        OnboardingPage(
+            header: OnboardingHeader(step: 3, total: 4, onBack: { go(.about) }),
+            title: settings.playerName.isEmpty ? "What do you want to speak?" : "What do you want to speak, \(settings.playerName)?",
+            subtitle: "Pick one or more. Switch any time."
+        ) {
+            VStack(alignment: .leading, spacing: 16) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 2), spacing: 12) {
+                    ForEach(Language.offered) { languageTile($0) }
                 }
-                sayState = .listening
-            } catch {
-                missed("The mic didn't start. Try once more.")
+                if picked.count > 1, let first = picked.first {
+                    Text("\(first.displayName) starts first.")
+                        .font(Parla.ui(14))
+                        .foregroundStyle(Parla.muted)
+                }
+                if picked.contains(where: \.needsCloudSpeech) {
+                    Label("Tagalog speech is heard by OpenAI, so it needs your own OpenAI key.", systemImage: "key.fill")
+                        .font(Parla.ui(14))
+                        .foregroundStyle(Parla.muted)
+                }
             }
+        } footer: {
+            Button(action: chooseLanguages) {
+                Text(picked.count > 1 ? "Continue with \(picked.count) languages" : "Continue")
+            }
+            .buttonStyle(PrimaryButton())
+            .disabled(picked.isEmpty)
         }
     }
 
-    private func grade(_ text: String) {
-        guard step == .say else { return }
-        guard let hello else { return missed("Try once more.") }
-        if text.trimmingCharacters(in: .whitespaces).isEmpty {
-            missed("I didn't hear anything. Try once more.")
-        } else if SpeechGrade.matches(text, mustHear: hello.mustHear, language: language)
-                    || SpeechGrade.credits(text, line: hello.line, stems: hello.mustHear, language: language) {
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { sayState = .done }
-        } else {
-            missed("Almost. I heard “\(text)”. Try once more.")
+    private func languageTile(_ option: Language) -> some View {
+        let order = picked.firstIndex(of: option)
+        let on = order != nil
+        let open = option.canListen
+        return Button {
+            if let order { picked.remove(at: order) } else { picked.append(option) }
+        } label: {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .center) {
+                    Text(option.flag).font(.system(size: 28))
+                    Spacer(minLength: 0)
+                    if on {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(Parla.accent)
+                    }
+                }
+                Text(option.displayName)
+                    .font(Parla.display(20))
+                    .foregroundStyle(on ? Parla.accentDeep : Parla.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .choice(on)
+            .opacity(open ? 1 : 0.45)
         }
+        .buttonStyle(.plain)
+        .disabled(!open && !on)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(option.displayName)
+        .accessibilityValue(open ? "" : "Unavailable")
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 
-    private func missed(_ why: String) {
-        guard step == .say, sayState != .done else { return }
-        sayState = .missed(why)
+    private func chooseLanguages() {
+        guard !picked.isEmpty else { return }
+        settings.chooseStudyLanguages(picked)
+        VoiceLibrary.shared.prepare(settings.language)
+        beginLevels()
+    }
+
+    // MARK: Levels
+
+    private func beginLevels() {
+        settings.chooseStudyLanguages(picked)
+        levels = picked.filter { language in
+            !settings.placedLanguages.contains(language.rawValue) && settings.summary(for: language).placesDone == 0
+        }
+        levelIndex = 0
+        guard let first = levels.first else { return finish() }
+        if settings.language != first { settings.language = first }
+        go(.level)
+    }
+
+    private func nextLanguage() {
+        levelIndex += 1
+        guard levels.indices.contains(levelIndex) else { return finish() }
+        settings.language = levels[levelIndex]
+    }
+
+    private func previousLanguage() {
+        go(.languages)
     }
 
     private func finish() {
-        speech.stopListening(cancel: true)
-        tts.stop(invokeFinish: false)
-        settings.nativeLanguage = native
-        if language != settings.language { settings.language = language }
+        if let first = picked.first, settings.language != first { settings.language = first }
+        settings.hasBuiltLook = true
         settings.hasSeenWelcome = true
+        onFinish()
     }
+}
 
-    // MARK: - Pieces
+struct OnboardingHeader {
+    var step: Int
+    var total: Int
+    var detail: String?
+    var onBack: (() -> Void)?
+}
 
-    private var targets: [Language] { Language.offered }
+/// The shared frame of every setup step: progress on top, a scrolling body, and one action below.
+struct OnboardingPage<Content: View, Footer: View>: View {
+    var header: OnboardingHeader?
+    let title: String
+    var subtitle: String?
+    @ViewBuilder var content: Content
+    @ViewBuilder var footer: Footer
 
-    private func languageTile(_ option: Language) -> some View {
-        let on = language == option
-        let open = option.canListen
-        return Button {
-            withAnimation(.easeOut(duration: 0.2)) { language = option }
-        } label: {
-            HStack(spacing: 10) {
-                Text(option.flag)
-                    .font(.system(size: 24))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(option.displayName)
-                        .font(Parla.uiBold(16))
-                        .foregroundStyle(Parla.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    if !open {
-                        Text("Unavailable")
-                            .font(Parla.ui(12))
-                            .foregroundStyle(Parla.muted)
-                            .lineLimit(1)
+    var body: some View {
+        VStack(spacing: 0) {
+            if let header {
+                HStack(spacing: 14) {
+                    if let back = header.onBack {
+                        Button(action: back) {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 17, weight: .medium))
+                                .foregroundStyle(Parla.ink)
+                        }
+                        .buttonStyle(QuietButton(alignment: .leading))
+                        .accessibilityLabel("Back")
+                    }
+                    ProgressMeter(done: header.step, total: header.total)
+                        .accessibilityLabel("Step \(header.step) of \(header.total)")
+                    if let detail = header.detail {
+                        Text(detail).font(Parla.caption(13)).foregroundStyle(Parla.muted).fixedSize()
                     }
                 }
-                Spacer(minLength: 0)
+                .frame(height: 44)
+                .padding(.horizontal, Parla.gutter)
+                .padding(.top, 4)
             }
-            .opacity(open ? 1 : 0.5)
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .background(on ? Parla.accentSoft : Parla.canvas, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(on ? Parla.accent : Color.clear, lineWidth: 2)
-            )
-            .contentShape(Rectangle())
+            ScrollView {
+                VStack(alignment: .leading, spacing: 32) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(title)
+                            .font(Parla.display(32))
+                            .foregroundStyle(Parla.ink)
+                            .accessibilityAddTraits(.isHeader)
+                        if let subtitle {
+                            Text(subtitle)
+                                .font(Parla.ui(16))
+                                .foregroundStyle(Parla.muted)
+                                .lineSpacing(2)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    content
+                }
+                .padding(.horizontal, Parla.gutter)
+                .padding(.top, 20)
+                .padding(.bottom, 24)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
         }
-        .buttonStyle(.plain)
-        .disabled(!open)
-        .accessibilityAddTraits(on ? .isSelected : [])
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 4) { footer }
+                .padding(.horizontal, Parla.gutter)
+                .padding(.top, 10)
+                .padding(.bottom, 8)
+                .background(Parla.canvas)
+        }
+        .background(Parla.canvas.ignoresSafeArea())
     }
 }

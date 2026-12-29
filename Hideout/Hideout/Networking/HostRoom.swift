@@ -52,6 +52,12 @@ final class HostRoom {
 
   private var asker: String?
   private var lastAsker: String?
+  /// Who has been asked and still owes a yes or no.
+  private var asked: String?
+  private var question: Int?
+  private var lastQuestion: Int?
+  private var lastYes: Bool?
+  private var lastAnswerer: String?
   private var turn = 0
   private var used: Set<String> = []
   private var accusation: Accusation?
@@ -120,7 +126,7 @@ final class HostRoom {
       return fail(peer, "not_member", "You are not in this game.")
     }
     let user = seat.name
-    let inRound = ["ask", "skip_turn", "accuse", "ballot", "pass_final", "reveal_spy", "guess_location"]
+    let inRound = ["ask", "question", "answer", "skip_turn", "accuse", "ballot", "pass_final", "reveal_spy", "guess_location"]
     if inRound.contains(event), let id = data["round_id"] as? Int, id != roundID { return }
 
     switch event {
@@ -152,8 +158,18 @@ final class HostRoom {
       guard requireHost(peer), let target = data["target"] as? String, target != host else { return }
       kick(target)
     case "ask": ask(user, data["target"] as? String, peer: peer)
+    case "question": pose(user, data["id"] as? Int, peer: peer)
+    case "answer": reply(user, data["yes"] as? Bool, peer: peer)
     case "skip_turn":
-      guard clockRunning, let asker, roundPlayers.contains(user), !connected.contains(asker) else { return }
+      guard clockRunning, roundPlayers.contains(user) else { return }
+      if let asked, !connected.contains(asked), let asker {
+        // The person who owes the answer is away. The asker keeps the turn and picks someone else.
+        clearQuestion()
+        self.asker = asker
+        publish()
+        return
+      }
+      guard let asker, !connected.contains(asker) else { return }
       moveTurn(awayFrom: asker)
       publish()
     case "accuse": accuse(user, data["target"] as? String, peer: peer)
@@ -260,9 +276,15 @@ final class HostRoom {
     if name == spy { return finish(.spyLeft, "game_ended", ["reason": "spy_left"]) }
     guard roundPlayers.count >= 2 else { return finish(.stopped, "game_ended", ["reason": "stopped"]) }
 
+    if asked == name {
+      asked = nil
+      question = nil
+    }
     if asker == name {
       asker = roundPlayers[index % roundPlayers.count]
       lastAsker = nil
+      asked = nil
+      question = nil
       turn += 1
     }
     if lastAsker == name { lastAsker = nil }
@@ -349,6 +371,11 @@ final class HostRoom {
     revealed = false
     pausedLeft = nil
     lastAsker = nil
+    asked = nil
+    question = nil
+    lastQuestion = nil
+    lastYes = nil
+    lastAnswerer = nil
     turn = 0
     stepTimer?.cancel()
 
@@ -438,14 +465,39 @@ final class HostRoom {
   private func ask(_ user: String, _ target: String?, peer: String) {
     guard clockRunning, roundPlayers.contains(user) else { return }
     guard user == asker else { return fail(peer, "not_your_turn", "It's \(asker ?? "someone else")'s turn to ask.") }
+    guard asked == nil else { return fail(peer, "question_open", "Wait for the answer.") }
     guard let target, target != user, roundPlayers.contains(target) else {
       return fail(peer, "bad_target", "Pick another player.")
     }
     guard target != lastAsker else { return fail(peer, "bad_target", "\(target) just asked you. Ask someone else.") }
-    lastAsker = user
-    asker = target
+    asked = target
+    question = nil
+    publish()
+  }
+
+  private func pose(_ user: String, _ id: Int?, peer: String) {
+    guard clockRunning, user == asker, asked != nil, question == nil else { return }
+    guard let id, Conversation.question(id) != nil else { return fail(peer, "bad_question", "Pick a yes or no question.") }
+    question = id
+    publish()
+  }
+
+  private func reply(_ user: String, _ yes: Bool?, peer: String) {
+    guard clockRunning, let asked, user == asked, let question, let asker, let yes else { return }
+    lastQuestion = question
+    lastYes = yes
+    lastAnswerer = user
+    lastAsker = asker
+    self.asker = asked
+    self.asked = nil
+    self.question = nil
     turn += 1
     publish()
+  }
+
+  private func clearQuestion() {
+    asked = nil
+    question = nil
   }
 
   private func moveTurn(awayFrom name: String) {
@@ -456,6 +508,7 @@ final class HostRoom {
       if here.contains(candidate), candidate != name {
         asker = candidate
         lastAsker = nil
+        clearQuestion()
         turn += 1
         return
       }
@@ -478,6 +531,7 @@ final class HostRoom {
     guard let target, target != user, roundPlayers.contains(target) else {
       return fail(peer, "bad_vote", "Pick another player.")
     }
+    clearQuestion()
     if !finale {
       used.insert(user)
       stopClock()
@@ -546,6 +600,7 @@ final class HostRoom {
     timer = nil
     pausedLeft = 0
     finale = true
+    clearQuestion()
     failed = nil
     let start = starter.flatMap { roundPlayers.firstIndex(of: $0) } ?? 0
     finalQueue = Array(roundPlayers[start...] + roundPlayers[..<start])
@@ -654,6 +709,11 @@ final class HostRoom {
     ]
     if let asker { data["asker"] = asker }
     if let lastAsker { data["last_asker"] = lastAsker }
+    if let asked { data["asked"] = asked }
+    if let question { data["question"] = question }
+    if let lastQuestion { data["last_question"] = lastQuestion }
+    if let lastYes { data["last_yes"] = lastYes }
+    if let lastAnswerer { data["last_answerer"] = lastAnswerer }
     if let accusation {
       data["accusation"] = [
         "id": accusation.id, "by": accusation.by, "suspect": accusation.suspect,

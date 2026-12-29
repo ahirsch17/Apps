@@ -24,9 +24,11 @@ struct EditState: Codable, Hashable {
     var effects = Effects.none
     var shifts: [ColorShift] = []
     var crop = Crop()
+    /// Optional so edits saved before it existed still open.
+    var scene: SceneEdit?
 
     var isEdited: Bool {
-        base != .original || tune != .neutral || effects != .none || !crop.isIdentity
+        scene != nil || base != .original || tune != .neutral || effects != .none || !crop.isIdentity
             || shifts.contains { !$0.params.isNeutral }
     }
 
@@ -40,6 +42,7 @@ struct EditState: Codable, Hashable {
             return shift
         }
         copy.crop = Crop(aspect: crop.aspect)
+        copy.scene = nil
         return copy
     }
 }
@@ -155,11 +158,15 @@ final class MediaStore {
     func remove(_ item: MediaItem) {
         items.removeAll { $0.id == item.id }
         try? FileManager.default.removeItem(at: item.url)
+        SceneMapStore.shared.remove(item.url.lastPathComponent)
         save()
     }
 
     func removeAll() {
-        for item in items { try? FileManager.default.removeItem(at: item.url) }
+        for item in items {
+            try? FileManager.default.removeItem(at: item.url)
+            SceneMapStore.shared.remove(item.url.lastPathComponent)
+        }
         items = []
         save()
     }
@@ -172,6 +179,7 @@ final class MediaStore {
     func paste(_ edit: EditState, onto item: MediaItem, library: LookLibrary) {
         var pasted = edit
         pasted.shifts = item.edit.shifts.filter { !$0.strokes.isEmpty } + edit.shifts
+        pasted.scene = item.edit.scene
         item.edit = pasted
         refreshThumbnail(item, library: library)
     }
@@ -188,10 +196,11 @@ final class MediaStore {
             item.editedThumbnail = nil
             return
         }
-        let template = JobTemplate.make(edit: item.edit, spec: library.spec(for: item.edit.base, item: item))
+        let spec = library.spec(for: item.edit.base, item: item)
         let thumb = item.thumbnail
         let edit = item.edit
         Task.detached(priority: .utility) {
+            let template = JobTemplate.make(edit: edit, spec: spec)
             let input = CIImage(cgImage: thumb)
             let output = template.job(for: input.extent.size).render(input)
             let image = UIImage(rendering: output)
@@ -210,7 +219,8 @@ final class MediaStore {
         for (index, item) in edited.enumerated() {
             progressLabel = "Saving \(index + 1) of \(edited.count)"
             progress = Double(index) / Double(edited.count)
-            let template = JobTemplate.make(edit: item.edit, spec: library.spec(for: item.edit.base, item: item))
+            let edit = item.edit, spec = library.spec(for: edit.base, item: item)
+            let template = await Task.detached(priority: .userInitiated) { JobTemplate.make(edit: edit, spec: spec) }.value
             do {
                 try await Exporter.save(item: item, template: template) { fraction in
                     Task { @MainActor in

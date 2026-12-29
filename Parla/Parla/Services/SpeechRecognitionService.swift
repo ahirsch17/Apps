@@ -50,9 +50,12 @@ final class SpeechRecognitionService: ObservableObject {
     private var pace: ListenPace = .drill
     private var hints: [String] = []
     private var taskHint: SFSpeechRecognitionTaskHint = .dictation
-    /// Text from segments the recognizer already closed, so a pause does not drop the words before it.
-    private var carried = ""
+    /// Words from every segment, so a pause does not drop the words before it.
+    private var heard = TranscriptAssembler()
+    /// The line the learner is expected to say. While only its opening is heard, listening waits longer.
+    var expectedLine: String?
     private var finishing = false
+    private var finalizeTask: Task<Void, Never>?
     /// How many times the recognizer died with nothing heard, this session.
     private var restarts = 0
 
@@ -116,7 +119,7 @@ final class SpeechRecognitionService: ObservableObject {
         self.hints = hints
         self.taskHint = taskHint
         transcript = ""
-        carried = ""
+        heard.reset()
         lastChange = Date()
         speechBeganAt = nil
         finishing = false
@@ -159,6 +162,15 @@ final class SpeechRecognitionService: ObservableObject {
         isListening = true
     }
 
+    /// Settles on what is already heard when it is known to be right.
+    func commitNow() {
+        guard !cloud, !finishing, !transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return commitUtterance()
+        }
+        finishing = true
+        deliver()
+    }
+
     /// Send whatever has been said. Chat and practice use this when they tap Done.
     func commitUtterance() {
         if cloud {
@@ -189,6 +201,8 @@ final class SpeechRecognitionService: ObservableObject {
         isTranscribing = false
         silenceTask?.cancel()
         silenceTask = nil
+        finalizeTask?.cancel()
+        finalizeTask = nil
         if engine.isRunning { engine.stop() }
         // An interruption can stop the engine with the tap still installed, and a second installTap asserts.
         if tapInstalled {
@@ -202,7 +216,7 @@ final class SpeechRecognitionService: ObservableObject {
         task = nil
         isListening = false
         if resetCarry {
-            carried = ""
+            heard.reset()
             speechBeganAt = nil
         }
         // Deferred + off-main so speak→listen handoffs don't block the UI or kill the session mid-flip.
@@ -222,7 +236,7 @@ final class SpeechRecognitionService: ObservableObject {
         self.pace = pace
         self.hints = hints
         transcript = ""
-        carried = ""
+        heard.reset()
         finishing = false
 
         switch style {
@@ -349,10 +363,19 @@ final class SpeechRecognitionService: ObservableObject {
     }
 
     private func handle(result: SFSpeechRecognitionResult?, error: Error?, serial: Int) {
-        guard serial == taskSerial, !finishing else { return }
+        guard serial == taskSerial else { return }
+        if finishing {
+            // While the last request settles, keep its final wording.
+            guard finalizeTask != nil else { return }
+            if let result { heard.update(result.bestTranscription.formattedString) }
+            if result?.isFinal == true || error != nil { deliver() }
+            return
+        }
 
         if let result {
-            let text = joined(result.bestTranscription.formattedString)
+            let closes = result.speechRecognitionMetadata != nil && !result.isFinal
+            heard.update(result.bestTranscription.formattedString, closesSegment: closes)
+            let text = heard.text
             if text != transcript {
                 if speechBeganAt == nil, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     speechBeganAt = Date()
@@ -364,7 +387,7 @@ final class SpeechRecognitionService: ObservableObject {
             }
             if result.isFinal {
                 // A pause closed this segment. Keep the words and keep listening.
-                carried = text
+                heard.endRequest()
                 if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     restartAfterSilence()
                 } else {
@@ -376,10 +399,10 @@ final class SpeechRecognitionService: ObservableObject {
 
         guard error != nil else { return }
         // The task ended without a final result.
+        heard.endRequest()
         if transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             restartAfterSilence()
         } else {
-            carried = transcript
             beginSegment()
             armSilenceTimer()
         }
@@ -396,15 +419,6 @@ final class SpeechRecognitionService: ObservableObject {
         beginSegment()
     }
 
-    private func joined(_ segment: String) -> String {
-        let piece = segment.trimmingCharacters(in: .whitespacesAndNewlines)
-        let base = carried.trimmingCharacters(in: .whitespacesAndNewlines)
-        if piece.isEmpty { return base }
-        if base.isEmpty { return piece }
-        if piece.hasPrefix(base) { return piece }
-        return base + " " + piece
-    }
-
     // MARK: Ending a line
 
     /// How long the speaker has to be quiet before the line is sent.
@@ -413,9 +427,11 @@ final class SpeechRecognitionService: ObservableObject {
         case .sentence: return 2.6
         case .patient: return 3.2
         case .drill:
-            // Short lines (Hola, Hace sol) should commit almost as soon as you stop.
-            let words = transcript.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).count
-            return words <= 2 ? 0.65 : 0.85
+            // Recognizers lag behind speech, most of all while turning a spoken number into digits.
+            if let expectedLine, SpeechGrade.isUnfinished(transcript, line: expectedLine, language: cloudLanguage) {
+                return 2.8
+            }
+            return transcript.contains(where: \.isNumber) ? 1.8 : 1.4
         }
     }
 
@@ -455,11 +471,28 @@ final class SpeechRecognitionService: ObservableObject {
         if text.isEmpty { return }
         if fillers.contains(compact) {
             transcript = ""
-            carried = ""
+            heard.reset()
             return
         }
         finishing = true
+        silenceTask?.cancel()
+        silenceTask = nil
+        guard let request, engine.isRunning else { return deliver() }
+        // Let the recognizer finish the audio it already has before the line is graded.
+        feed.set(nil)
+        request.endAudio()
+        finalizeTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            guard !Task.isCancelled else { return }
+            await MainActor.run { self?.deliver() }
+        }
+    }
+
+    private func deliver() {
+        let settled = heard.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = settled.isEmpty ? transcript.trimmingCharacters(in: .whitespacesAndNewlines) : settled
         stopListening(cancel: false)
+        transcript = text
         onUtteranceComplete?(text)
     }
 }

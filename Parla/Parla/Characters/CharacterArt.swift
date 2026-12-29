@@ -91,52 +91,33 @@ struct ArtFigure: View {
     var alive = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    /// Each figure breathes on its own clock, so two people on screen never move in lockstep.
-    private var phase: Double {
-        Double(image.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 997 }) / 97
-    }
+    @State private var breath = false
 
     @ViewBuilder private var rendered: some View {
         GeometryReader { geo in
             let figure = CharacterArt.figureBottom - CharacterArt.figureTop
             let h = geo.size.height / figure
             let w = h * CharacterArt.aspect
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: !alive || reduceMotion)) { timeline in
-                let idle = Idle(time: timeline.date.timeIntervalSinceReferenceDate + phase, on: alive && !reduceMotion)
-                Image(image)
-                    .resizable()
-                    .interpolation(.high)
-                    .frame(width: w, height: h)
-                    .id(image)
-                    .transition(.opacity)
-                    .scaleEffect(x: (flipped ? -1 : 1) * idle.scaleX, y: idle.scaleY, anchor: .bottom)
-                    .rotationEffect(.degrees(pose.lean * 0.6 + idle.sway), anchor: .bottom)
-                    .offset(x: idle.shift * w, y: -pose.lift * geo.size.height / 420)
-                    .position(x: geo.size.width / 2, y: geo.size.height + (1 - CharacterArt.figureBottom) * h - h / 2)
-                    .shadow(color: .black.opacity(0.25), radius: 6, x: 0, y: 3)
-                    .animation(.easeInOut(duration: 0.22), value: image)
-                    .animation(.spring(response: 0.5, dampingFraction: 0.75), value: pose)
-            }
+            Image(image)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: w, height: h)
+                .id(image)
+                .transition(.opacity)
+                .scaleEffect(x: flipped ? -1 : 1, y: breath ? 1.008 : 1, anchor: .bottom)
+                .rotationEffect(.degrees(pose.lean * 0.6), anchor: .bottom)
+                .offset(y: -pose.lift * geo.size.height / 420)
+                .position(x: geo.size.width / 2, y: geo.size.height + (1 - CharacterArt.figureBottom) * h - h / 2)
+                .shadow(color: .black.opacity(0.2), radius: 6, x: 0, y: 3)
+                .animation(.easeInOut(duration: 0.22), value: image)
+                .animation(.spring(response: 0.5, dampingFraction: 0.8), value: pose)
         }
-    }
-
-    /// Standing still, people breathe, sway a little and now and then shift their weight.
-    private struct Idle {
-        var scaleX: CGFloat = 1
-        var scaleY: CGFloat = 1
-        var sway: Double = 0
-        var shift: CGFloat = 0
-
-        init(time t: Double, on: Bool) {
-            guard on else { return }
-            let breath = sin(t * 2 * .pi / 3.4)
-            scaleY = 1 + 0.011 * breath
-            scaleX = 1 - 0.004 * breath
-            sway = 0.6 * sin(t * 2 * .pi / 6.8) + 0.25 * sin(t * 2 * .pi / 11.3)
-            // Mostly still, with a slow lean onto the other foot every so often.
-            let weight = sin(t * 2 * .pi / 17)
-            shift = 0.006 * weight * weight * weight
+        // One quiet breath on arrival, then the figure stands still.
+        .task(id: alive) {
+            guard alive, !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 1.1)) { breath = true }
+            try? await Task.sleep(for: .seconds(1.1))
+            withAnimation(.easeInOut(duration: 1.1)) { breath = false }
         }
     }
 

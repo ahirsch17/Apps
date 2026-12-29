@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WatchConnectivity
 
 /// One line of the "Check my setup" report.
 struct SetupCheckItem: Identifiable, Equatable {
@@ -43,6 +44,31 @@ enum SetupCheck {
     static let workoutLikeReadings = 20
     static let recentWindow: TimeInterval = 3 * 3600
     static let liveWindow: TimeInterval = 30 * 60
+
+    /// A paired Watch without the Stoke app. Health can still record a workout.
+    static func watchAppItem(paired: Bool, installed: Bool) -> SetupCheckItem? {
+        guard paired else { return nil }
+        if installed {
+            return SetupCheckItem(
+                id: "watchApp", title: "Stoke is on your Watch",
+                detail: "Start workout can open the Stoke Watch app.",
+                status: .good, steps: []
+            )
+        }
+        return SetupCheckItem(
+            id: "watchApp", title: "Stoke isn't on your Watch",
+            detail: "Your Watch is paired, and the Stoke Watch app is not installed. Workouts can still count from Apple Health.",
+            status: .warning,
+            steps: watchInstallSteps
+        )
+    }
+
+    /// What to try when the Watch app cannot install Stoke.
+    static let watchInstallSteps = [
+        "Open the Watch app on this iPhone, find Stoke under Available Apps, and tap Install",
+        "If it says the app cannot be installed at this time, update the Watch first: on the Watch, open Settings, then General, then Software Update",
+        "If the Watch is already updated, keep it nearby and unlocked, turn Bluetooth off and back on for the iPhone and the Watch, then tap Install again",
+    ]
 
     static func run(health: any HealthDataSource, now: Date) async -> SetupCheckReport {
         var items: [SetupCheckItem] = []
@@ -292,7 +318,28 @@ final class SetupCheckModel {
     func runCheck() async {
         isChecking = true
         defer { isChecking = false }
-        report = await SetupCheck.run(health: health, now: clock())
+        var report = await SetupCheck.run(health: health, now: clock())
+        if let item = await watchAppItem() {
+            report = SetupCheckReport(items: report.items + [item], device: report.device)
+        }
+        self.report = report
+    }
+
+    /// Nil when this iPhone has no paired Watch, or Watch Connectivity has not answered yet.
+    private func watchAppItem() async -> SetupCheckItem? {
+        guard WCSession.isSupported() else { return nil }
+        let session = WCSession.default
+        if session.activationState != .activated {
+            session.activate()
+            for _ in 0..<15 where session.activationState != .activated {
+                await sleep(0.2)
+            }
+        }
+        guard session.activationState == .activated else { return nil }
+        return SetupCheck.watchAppItem(
+            paired: session.isPaired,
+            installed: session.isWatchAppInstalled
+        )
     }
 
     func runLiveTest(timeout: TimeInterval = 120) async {

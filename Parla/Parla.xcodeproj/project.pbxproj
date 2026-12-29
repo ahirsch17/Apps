@@ -136,6 +136,13 @@
 		F1000000000000000000001B /* PrivacyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001A /* PrivacyTests.swift */; };
 		F1000000000000000000001D /* EconomyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000001C /* EconomyTests.swift */; };
 		F1000000000000000000002A /* ParlaUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000029 /* ParlaUITests.swift */; };
+		A7E000000000000000000B00 /* BeVietnamPro-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A7E000000000000000000A00 /* BeVietnamPro-Regular.ttf */; };
+		A7E000000000000000001B00 /* BeVietnamPro-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A7E000000000000000001A00 /* BeVietnamPro-Medium.ttf */; };
+		A7E000000000000000002B00 /* BeVietnamPro-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A7E000000000000000002A00 /* BeVietnamPro-SemiBold.ttf */; };
+		A7E000000000000000003B00 /* DMSerifDisplay-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A7E000000000000000003A00 /* DMSerifDisplay-Regular.ttf */; };
+		A7E000000000000000004B00 /* DMSerifDisplay-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A7E000000000000000004A00 /* DMSerifDisplay-Italic.ttf */; };
+		A7E000000000000000005B00 /* BeVietnamPro-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = A7E000000000000000005A00 /* BeVietnamPro-OFL.txt */; };
+		A7E000000000000000006B00 /* DMSerifDisplay-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = A7E000000000000000006A00 /* DMSerifDisplay-OFL.txt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -243,6 +250,13 @@
 		F1000000000000000000001F /* ParlaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ParlaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F10000000000000000000029 /* ParlaUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ParlaUITests.swift"; sourceTree = "<group>"; };
 		F1000000000000000000002C /* ParlaUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ParlaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A7E000000000000000000A00 /* BeVietnamPro-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BeVietnamPro-Regular.ttf"; sourceTree = "<group>"; };
+		A7E000000000000000001A00 /* BeVietnamPro-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BeVietnamPro-Medium.ttf"; sourceTree = "<group>"; };
+		A7E000000000000000002A00 /* BeVietnamPro-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BeVietnamPro-SemiBold.ttf"; sourceTree = "<group>"; };
+		A7E000000000000000003A00 /* DMSerifDisplay-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "DMSerifDisplay-Regular.ttf"; sourceTree = "<group>"; };
+		A7E000000000000000004A00 /* DMSerifDisplay-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "DMSerifDisplay-Italic.ttf"; sourceTree = "<group>"; };
+		A7E000000000000000005A00 /* BeVietnamPro-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "BeVietnamPro-OFL.txt"; sourceTree = "<group>"; };
+		A7E000000000000000006A00 /* DMSerifDisplay-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "DMSerifDisplay-OFL.txt"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -299,6 +313,7 @@
 			isa = PBXGroup;
 			children = (
 				F10000000000000000000011 /* Licenses */,
+				A7E0000000000000000000FF /* Fonts */,
 				F10000000000000000000012 /* DebugLaunch.swift */,
 				B00000000000000000000018 /* ParlaApp.swift */,
 				B00000000000000000003101 /* Theme */,
@@ -472,6 +487,8 @@
 		F10000000000000000000011 /* Licenses */ = {
 			isa = PBXGroup;
 			children = (
+				A7E000000000000000005A00 /* BeVietnamPro-OFL.txt */,
+				A7E000000000000000006A00 /* DMSerifDisplay-OFL.txt */,
 				F10000000000000000000001,
 				F10000000000000000000003,
 				F10000000000000000000005,
@@ -502,6 +519,18 @@
 				F10000000000000000000029,
 			);
 			path = ParlaUITests;
+			sourceTree = "<group>";
+		};
+		A7E0000000000000000000FF /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				A7E000000000000000000A00 /* BeVietnamPro-Regular.ttf */,
+				A7E000000000000000001A00 /* BeVietnamPro-Medium.ttf */,
+				A7E000000000000000002A00 /* BeVietnamPro-SemiBold.ttf */,
+				A7E000000000000000003A00 /* DMSerifDisplay-Regular.ttf */,
+				A7E000000000000000004A00 /* DMSerifDisplay-Italic.ttf */,
+			);
+			path = Fonts;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -609,6 +638,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				B00000000000000000000033 /* Assets.xcassets in Resources */,
+				A7E000000000000000000B00 /* BeVietnamPro-Regular.ttf in Resources */,
+				A7E000000000000000001B00 /* BeVietnamPro-Medium.ttf in Resources */,
+				A7E000000000000000002B00 /* BeVietnamPro-SemiBold.ttf in Resources */,
+				A7E000000000000000003B00 /* DMSerifDisplay-Regular.ttf in Resources */,
+				A7E000000000000000004B00 /* DMSerifDisplay-Italic.ttf in Resources */,
+				A7E000000000000000005B00 /* BeVietnamPro-OFL.txt in Resources */,
+				A7E000000000000000006B00 /* DMSerifDisplay-OFL.txt in Resources */,
 				E20000000000000000000012 /* PrivacyInfo.xcprivacy in Resources */,
 				F10000000000000000000002,
 				F10000000000000000000004,
@@ -782,7 +818,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Parla/Info.plist;
@@ -810,7 +846,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Parla/Info.plist;
@@ -836,7 +872,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
@@ -854,7 +890,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
@@ -872,7 +908,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
@@ -889,7 +925,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;

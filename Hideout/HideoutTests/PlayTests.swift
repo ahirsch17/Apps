@@ -126,6 +126,10 @@ final class PlayTests: XCTestCase {
     let asker = try XCTUnwrap(all.first { $0.room?.myTurn == true })
     let next = try XCTUnwrap(asker.room?.questionTargets.first)
     asker.ask(next)
+    try await until("question opens") { all.allSatisfy { $0.room?.asked == next } }
+    asker.askQuestion(Conversation.questions[0])
+    try await until("answer opens") { all.allSatisfy { $0.room?.questionID == 0 } }
+    try XCTUnwrap(all.first { $0.room?.me == next }).answer(true)
     try await until("turn passes") { all.allSatisfy { $0.room?.asker == next && $0.room?.turn == 1 } }
 
     try await accuse(all, by: 0, "Cy")
@@ -381,10 +385,9 @@ final class PlayTests: XCTestCase {
     if room.finale, room.canAccuse { return store.passFinal() }
     switch store.prompt {
     case .ask(_, let questions): store.practiceAsk(questions[0])
-    case .answer(_, let question, let answers):
-      let fits = room.location.map { Conversation.goodAnswers(to: question, at: $0) } ?? []
-      let choice = honestly ? answers.first(where: fits.contains) : answers.first(where: { !fits.contains($0) })
-      store.practiceAnswer(choice ?? answers[0])
+    case .answer(_, let question):
+      let truth = room.location.map { Conversation.answer(to: question, at: $0) } ?? true
+      store.practiceAnswer(honestly ? truth : !truth)
     case .wait:
       break
     case .choose:
@@ -453,7 +456,8 @@ final class PlayTests: XCTestCase {
     let spy = try XCTUnwrap(store.room?.spy)
     for item in store.conversation where item.answerer != spy && item.answer != nil && item.answerer != "Ana" {
       let question = try XCTUnwrap(Conversation.questions.first { $0.text == item.question })
-      XCTAssertTrue(Conversation.goodAnswers(to: question, at: place).contains { $0.text == item.answer })
+      let truth = Conversation.answer(to: question, at: place)
+      XCTAssertEqual(item.answer, truth ? "Yes" : "No")
     }
   }
 

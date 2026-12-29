@@ -60,7 +60,7 @@ final class ScoringTests: XCTestCase {
         // Two readings an hour apart: the first counts for at most 5 minutes, not 60.
         let a = HeartRateReading(bpm: Effort.tempo, start: t0, end: t0)
         let b = HeartRateReading(bpm: Effort.tempo, start: t0.addingTimeInterval(3600), end: t0.addingTimeInterval(3600))
-        XCTAssertEqual(HeartRateScoring.score([a, b], zones: zones).points, 5 * 2, accuracy: 0.001)
+        XCTAssertEqual(HeartRateScoring.score([a, b], zones: zones).points, 2, accuracy: 0.001)
     }
 
     func testNoSamplesIsZeroNotAnError() {

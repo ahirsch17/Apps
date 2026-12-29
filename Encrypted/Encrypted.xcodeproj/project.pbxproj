@@ -34,6 +34,7 @@
 		8F4F2651F4F95A5F5F05DA4B /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6632D7E856C154BD3C18305 /* AboutView.swift */; };
 		91F814A78A2DE312477CFA35 /* TVGameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AB27C2BD120586E255B6C74 /* TVGameTests.swift */; };
 		A52AF51B995B65AC12E20E19 /* Sounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22E81BEF59EE0F87BDCEAE95 /* Sounds.swift */; };
+		B4D137992F77C90648C23144 /* TermsOfUse.swift in Sources */ = {isa = PBXBuildFile; fileRef = B29B0F024127086E4A5D4D6E /* TermsOfUse.swift */; };
 		C803C577480F71AE5D0386F4 /* PhoneOnly.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62FBDF07B8A75CB3BCC81DC9 /* PhoneOnly.swift */; };
 		C82BEB0E321E1848F33111CB /* win.wav in Resources */ = {isa = PBXBuildFile; fileRef = 77E938562A4BCF0C6DF82E9A /* win.wav */; };
 		D646E3424F099A102BB5CE13 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E21D952C66CF4BA1C5043277 /* HomeView.swift */; };
@@ -88,6 +89,7 @@
 		7FA04AC459A0D513595681AB /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
 		91DF41F7FEDF31E3C2BB7C34 /* TVView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVView.swift; sourceTree = "<group>"; };
 		A23C000B48BCDDFA43BABD03 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		B29B0F024127086E4A5D4D6E /* TermsOfUse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TermsOfUse.swift; sourceTree = "<group>"; };
 		B6632D7E856C154BD3C18305 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		B87B2644FA40CA9972DF9CD9 /* EncryptedTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = EncryptedTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BC0B5B1D49173AE0E02E5EBF /* Pace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pace.swift; sourceTree = "<group>"; };
@@ -161,6 +163,7 @@
 				6B39D3205511C3F1322E443A /* ResultView.swift */,
 				7FA04AC459A0D513595681AB /* SetupView.swift */,
 				45D42DCB865AF53ED745BA1A /* TeamsView.swift */,
+				B29B0F024127086E4A5D4D6E /* TermsOfUse.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -370,6 +373,7 @@
 				4C8C43EFC88E3FCC18B5C4DF /* TVLink.swift in Sources */,
 				FB8315196E5E60762103528E /* TVView.swift in Sources */,
 				FB02737755DFA939AD1495E8 /* TeamsView.swift in Sources */,
+				B4D137992F77C90648C23144 /* TermsOfUse.swift in Sources */,
 				20B09816BF40DBCBCB30A0D3 /* Theme.swift in Sources */,
 				784FB224E1344836A0CFAC15 /* WordBank.swift in Sources */,
 			);
@@ -486,7 +490,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
@@ -516,7 +520,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;

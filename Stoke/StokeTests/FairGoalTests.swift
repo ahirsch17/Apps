@@ -117,7 +117,7 @@ final class FairGoalTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(walk(bpm: 105, minutes: 10, every: 5), HarborAnimal.pointsToStay)
         XCTAssertGreaterThanOrEqual(walk(bpm: 105, minutes: 10, every: 5), ShipwreckCamp.thresholds[.campfire] ?? 3)
         XCTAssertEqual(walk(bpm: 118, minutes: 60, every: 5), 60, accuracy: 0.1, "An hour's walk in a workout.")
-        XCTAssertEqual(walk(bpm: 118, minutes: 60, every: 300), 60, accuracy: 0.1, "Readings that stay up count the walk between them.")
+        XCTAssertEqual(walk(bpm: 118, minutes: 60, every: 300), 12, accuracy: 0.1, "Background checks five minutes apart count for a minute each, not the gap.")
         let lone = HeartRateReading(bpm: 118, start: start, end: start.addingTimeInterval(5 * 60))
         XCTAssertEqual(HeartRateScoring.score([lone], zones: zones).points, 1, accuracy: 0.01, "One reading still vouches for a minute.")
     }

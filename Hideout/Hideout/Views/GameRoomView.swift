@@ -10,6 +10,7 @@ struct RoundView: View {
   @State private var accusing = false
   @State private var confirmLeave = false
   @State private var confirmReveal = false
+  @State private var showRules = false
   @State private var guessed = false
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.scenePhase) private var phase
@@ -31,6 +32,13 @@ struct RoundView: View {
       ZStack {
         HStack {
           LeaveButton { confirmLeave = true }
+          Button { showRules = true } label: {
+            Image(systemName: "info.circle.fill")
+              .font(.system(size: 22, weight: .bold))
+              .foregroundStyle(Map.ink)
+              .frame(width: 44, height: 44)
+          }
+          .accessibilityLabel("How to play")
           Spacer()
           Text("Round \(room.matchRound)/\(room.settings.rounds)")
             .font(Map.label(13))
@@ -126,6 +134,7 @@ struct RoundView: View {
     .confirmationDialog(endsForAll ? "End this game for everyone?" : "Leave this game?", isPresented: $confirmLeave, titleVisibility: .visible) {
       Button(endsForAll ? "End game" : "Leave", role: .destructive) { store.leave() }
     }
+    .sheet(isPresented: $showRules) { RulesView() }
     .confirmationDialog("Show everyone you're the spy?", isPresented: $confirmReveal, titleVisibility: .visible) {
       Button("Reveal and guess", role: .destructive) { store.revealSpy() }
     } message: {

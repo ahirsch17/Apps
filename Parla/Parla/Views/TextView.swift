@@ -154,7 +154,7 @@ struct TextHomeView: View {
                         .frame(width: 44, height: 44)
                         .background(Parla.surface)
                         .clipShape(Circle())
-                        .overlay(Circle().stroke(Parla.line, lineWidth: 1))
+                        .overlay(Circle().stroke(Parla.line.opacity(0.5), lineWidth: 0.5))
                 }
                 .disabled(conversation.messages.isEmpty || ![.idle, .listening, .tutorSpeaking].contains(conversation.phase))
                 .accessibilityLabel("I'm stuck")
@@ -166,7 +166,7 @@ struct TextHomeView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(Parla.line, lineWidth: 1)
+                            .stroke(Parla.line.opacity(0.5), lineWidth: 0.5)
                     )
 
                 Button {

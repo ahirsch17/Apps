@@ -79,7 +79,9 @@ enum Demo {
         try? await Task.sleep(for: .milliseconds(300))
         for guest in guests {
           guard let room = guest.room else { continue }
-          if room.myTurn, let target = room.questionTargets.first { guest.ask(target) }
+          if room.owesAnswer { guest.answer(true) }
+          else if room.asker == guest.room?.me, room.asked != nil, room.questionID == nil { guest.askQuestion(Conversation.questions[0]) }
+          else if room.myTurn, let target = room.questionTargets.first { guest.ask(target) }
           if room.mayVote { guest.vote(true) }
         }
       }

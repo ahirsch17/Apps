@@ -64,6 +64,7 @@ struct TVKeyView: View {
     @State private var clue = ""
     @State private var number = 2
     @State private var confirmLeave = false
+    @State private var showHelp = false
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -85,6 +86,7 @@ struct TVKeyView: View {
         .onDisappear { store.tv(showing: false) }
         .onChange(of: store.game?.clues.count) { _, _ in pick = nil }
         .onChange(of: store.game?.turn) { _, _ in pick = nil; clue = ""; number = 2; typing = false }
+        .sheet(isPresented: $showHelp) { HelpView() }
         .confirmationDialog("Leave the game? You can continue it later.", isPresented: $confirmLeave, titleVisibility: .visible) {
             Button("Leave") { store.leaveGame() }
         }
@@ -97,7 +99,11 @@ struct TVKeyView: View {
 
     private var covered: some View {
         VStack(spacing: 18) {
-            HStack { RoundIcon(symbol: "xmark", label: "Leave game") { confirmLeave = true }; Spacer() }
+            HStack {
+                RoundIcon(symbol: "xmark", label: "Leave game") { confirmLeave = true }
+                RoundIcon(symbol: "info.circle", label: "How to play") { showHelp = true }
+                Spacer()
+            }
             ScrollView { ConnectSteps(title: "The colors are hidden until the TV is back") }.scrollBounceBehavior(.basedOnSize)
         }
         .foregroundStyle(Theme.paper)
@@ -111,6 +117,7 @@ struct TVKeyView: View {
         return VStack(spacing: 12) {
             HStack {
                 RoundIcon(symbol: "xmark", label: "Leave game") { confirmLeave = true }
+                RoundIcon(symbol: "info.circle", label: "How to play") { showHelp = true }
                 ClueHistoryButton(game: game)
                 Spacer()
                 if !clueTime, store.flash == nil { FoulButton(game: game) }

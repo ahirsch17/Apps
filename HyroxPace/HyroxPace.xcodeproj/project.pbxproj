@@ -23,6 +23,7 @@
 		8DA30860EA2B78CC67A9232A /* Division.swift in Sources */ = {isa = PBXBuildFile; fileRef = 627170FB25E27957728F90E9 /* Division.swift */; };
 		8E6E53268E38EF25AFA34341 /* RaceStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = CECBE3AE524DEC9431195835 /* RaceStyle.swift */; };
 		902BE594E1B91DB1F1AC4438 /* RaceEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D9CFA27A68606A87A289309 /* RaceEngine.swift */; };
+		99DF992D0B9F13FAF854DC4F /* PaceLegal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4838396D26DD18F010CCD112 /* PaceLegal.swift */; };
 		9E5CFFFB1981804555CBD7DD /* HyroxPaceWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = EAC2352CE0B93A3906DD46B3 /* HyroxPaceWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9EE584A3AFB54AA76A3CF80D /* WorkoutKeepAlive.swift in Sources */ = {isa = PBXBuildFile; fileRef = D32795C3FED1F11C9B8EA14D /* WorkoutKeepAlive.swift */; };
 		C86EB73B087849A7A39735A0 /* PlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8969F37379AE6D0EEFF6D023 /* PlanTests.swift */; };
@@ -72,6 +73,7 @@
 		380826A3295898AD0C4F7FEB /* PlanStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanStore.swift; sourceTree = "<group>"; };
 		3A18C06CABB710AA6F5673BE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3A25796680B5D1DA6F2E12B0 /* PlanBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanBuilder.swift; sourceTree = "<group>"; };
+		4838396D26DD18F010CCD112 /* PaceLegal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaceLegal.swift; sourceTree = "<group>"; };
 		627170FB25E27957728F90E9 /* Division.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Division.swift; sourceTree = "<group>"; };
 		69BCA8D9C54100C4AE0EC6AD /* Pieces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pieces.swift; sourceTree = "<group>"; };
 		707A19F5EB133956790C880D /* HyroxPaceiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HyroxPaceiOSApp.swift; sourceTree = "<group>"; };
@@ -103,6 +105,7 @@
 				065D4C7BB93DAD45385CFC77 /* Assets.xcassets */,
 				C10976563B1CB4A88F7C58BF /* Editors.swift */,
 				707A19F5EB133956790C880D /* HyroxPaceiOSApp.swift */,
+				4838396D26DD18F010CCD112 /* PaceLegal.swift */,
 				69BCA8D9C54100C4AE0EC6AD /* Pieces.swift */,
 				380826A3295898AD0C4F7FEB /* PlanStore.swift */,
 				E4ED1FEC656B3E56EC700665 /* PlanView.swift */,
@@ -312,6 +315,7 @@
 				F47EBD469254075C953B89A9 /* Division.swift in Sources */,
 				7A44FB06B31DC08F9EAEE4BF /* Editors.swift in Sources */,
 				4A2E7114C374C32C1F53BC25 /* HyroxPaceiOSApp.swift in Sources */,
+				99DF992D0B9F13FAF854DC4F /* PaceLegal.swift in Sources */,
 				8AFDAB837B82219915BB5975 /* Pieces.swift in Sources */,
 				CCEA90F21FF0195662F342BC /* PlanBuilder.swift in Sources */,
 				26ADEDAD182C651E87EAA16F /* PlanStore.swift in Sources */,
@@ -479,7 +483,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
@@ -549,7 +553,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = SPDTT4AL46;

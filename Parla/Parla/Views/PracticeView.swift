@@ -115,7 +115,7 @@ struct PracticeHomeView: View {
                     .lineSpacing(3)
             }
             .padding(24)
-            .photoCard(cornerRadius: 14)
+            .photoCard()
             .padding(.horizontal, 20)
             .padding(.bottom, 40)
         }
@@ -128,6 +128,7 @@ private struct PracticeSessionView: View {
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var phrasebook: PhrasebookStore
     @Environment(\.speakCovered) private var speakCovered
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let topic: PathTopic
     var onHoldReview: () -> Void
     var onFinishedReview: () -> Void
@@ -148,15 +149,16 @@ private struct PracticeSessionView: View {
 
     private enum Phase: Equatable { case study, cards, bridge, scene, lockIn, review }
 
-    /// Each flashcard has to be said right in two passes. The second pass is shuffled.
-    /// Survive chapters get a third pass so patterns (time, price, repair) stick before the scene.
-    private var passesPerCard: Int { topic.stage <= .survive ? 3 : 2 }
+    /// Each flashcard is said right in two passes. The second pass is shuffled.
+    private var passesPerCard: Int { 2 }
     /// Scripts far from English: hear the line before every first-pass card.
     private var hearBeforeSay: Bool {
         [.tagalog, .korean, .hindi, .mandarin, .russian].contains(lang)
     }
     /// After several failed corrective tries, you can count the card so a session never stalls forever.
-    private static let missesBeforeCount = 4
+    private static let missesBeforeCount = 3
+    @State private var lockTries = 0
+    @State private var retries: Set<Int> = []
 
     @State private var phase: Phase
     @State private var pass = 1
@@ -164,14 +166,14 @@ private struct PracticeSessionView: View {
     @State private var passesDone: [Int: Int] = [:]
     /// Misses per card in this pass. A missed card comes back later, so the count has to outlive one showing.
     @State private var cardMisses: [Int: Int] = [:]
-    /// After a miss: hear the line, then say it right before the next card. That say does not credit a pass.
+    /// After a miss: hear the line, then say it right before the next card.
     @State private var correcting = false
     /// The study list shows one line at a time, so the screen is not a wall of text.
     @State private var studyIndex = 0
-    @State private var studyForward = true
     @State private var studyBreakdown = false
     /// Any scene line that needed a second try. The first-try bonus is only for a clean scene.
     @State private var sceneSlipped = false
+    @State private var slippedBeats: Set<String> = []
     @State private var blanks = 0
     @State private var showCloudSetup = false
     @State private var answerShown = false
@@ -206,8 +208,6 @@ private struct PracticeSessionView: View {
     @State private var listenError: String?
     @State private var loop = 0
     @State private var started = false
-    /// After the mic has been open a beat, offer "I'm done" — keeps the strip to one primary control at first.
-    @State private var showCommitChip = false
     /// Last credited flashcard, kept on screen during the settle so “Got it” isn’t a floating orphan.
     @State private var cardSuccess: (english: String, line: String, gloss: String)?
     /// Situation card before dialogue — one quiet beat so you can register what's happening.
@@ -289,7 +289,7 @@ private struct PracticeSessionView: View {
 
     private var progress: (done: Int, total: Int) {
         switch phase {
-        case .study: return (0, cardsTotal)
+        case .study: return (studyIndex + 1, max(topic.phrases.count, 1))
         case .cards: return (cardsDone, cardsTotal)
         case .bridge: return isDinner ? (0, FamilyTopics.dinnerLength) : (cardsTotal, cardsTotal)
         case .scene: return (turns.count, max(sceneBeats.count, 1))
@@ -302,23 +302,22 @@ private struct PracticeSessionView: View {
         switch phase {
         case .study: return isReplay ? "Review" : "Study"
         case .cards:
-            if correcting { return "Say it right" }
-            return "Cards · \(pass) of \(passesPerCard)"
-        case .bridge: return "Scene"
+            return "Practice \(pass)/\(passesPerCard)"
+        case .bridge: return "Ready"
         case .scene:
             if beatMoment != nil { return "Look" }
             return listening ? "Your turn" : "Listen"
-        case .lockIn: return "Lock it in"
+        case .lockIn: return "Repeat"
         case .review: return scenePassed ? "Done" : "Try again"
         }
     }
 
     // MARK: Stage
 
-    /// Who is talking right now. The learner is talking while they are listening.
+    /// Who has the floor: the learner while it's their turn, or the guide while a line plays.
     private var stageActive: ConversationStage.Speaker? {
         if listening { return .you }
-        return tts.isSpeaking ? stageSpeaker : nil
+        return tts.isSpeaking ? .guide : nil
     }
 
     private var stageAskSpeaker: String {
@@ -359,28 +358,15 @@ private struct PracticeSessionView: View {
         phase == .scene && listensFirst && !wordsShown && sceneTries == 0
     }
 
+    /// Only the guide speaks over the scene. The learner's prompt and words live in the panel below.
     private var stageLine: ConversationStage.Line? {
-        if beatMoment != nil { return nil }
-        // The question stays up until you start answering it.
-        let waitingToAnswer = phase == .scene && attempt.isEmpty && stageSpeaker == .guide && !stageText.isEmpty
-        if listening && !waitingToAnswer {
-            return .init(speaker: .you, label: "You", text: attempt.isEmpty ? "…" : attempt)
-        }
-        guard !stageText.isEmpty else { return nil }
-        if stageSpeaker == .you {
-            return .init(
-                speaker: .you,
-                label: "Say it",
-                text: stageText,
-                translation: showReplyEnglish ? stageTranslation : nil,
-                language: lang
-            )
-        }
+        guard phase == .scene, beatMoment == nil, let beat = sceneBeat else { return nil }
+        let asked = stageText.isEmpty ? SpeechGrade.forSpeaker(beat.ask, language: lang) : stageText
         return .init(
             speaker: .guide,
             label: stageAskSpeaker,
-            text: stageText,
-            translation: showAskEnglish ? stageTranslation : nil,
+            text: asked,
+            translation: showAskEnglish ? (stageTranslation ?? beat.askEnglish) : nil,
             onReveal: hidesAsk ? { withAnimation { wordsShown = true } } : nil,
             language: lang
         )
@@ -389,14 +375,13 @@ private struct PracticeSessionView: View {
     /// Sofía has happy / laugh / thinking / surprised / sad — use them so beats feel like moments, not one face.
     private var beatGuideExpression: Expression {
         guard let beat = sceneBeat else { return .happy }
-        if FamilyTopics.isFamily(topic) { return listening ? .happy : (beat.ask.contains("!") || beat.ask.contains("！") ? .laugh : .happy) }
+        if FamilyTopics.isFamily(topic) { return beat.ask.contains("!") || beat.ask.contains("！") ? .laugh : .happy }
         if !beat.askCast.isEmpty { return .surprised }
         let ctx = beat.storyContext.lowercased()
         if ctx.contains("smile") || ctx.contains("figured") { return .laugh }
         if ctx.contains("fast") || ctx.contains("mile a minute") || beat.ask.contains("!") { return .laugh }
         if ctx.contains("board") || ctx.contains("special") || ctx.contains("pastry") { return .thinking }
         if ctx.contains("notepad") || ctx.contains("waiting") { return .happy }
-        if listening { return .thinking }
         if beat.ask.contains("¿") { return .happy }
         return .happy
     }
@@ -407,12 +392,7 @@ private struct PracticeSessionView: View {
         case .good: return .init(spec: spec, pose: .wave, expression: .laugh)
         case .miss: return .init(spec: spec, pose: .shrug, expression: .thinking)
         case nil:
-            let speaking = stageActive == .guide
-            return .init(
-                spec: spec,
-                pose: speaking ? .talk : .stand,
-                expression: speaking ? beatGuideExpression : (phase == .review ? .happy : beatGuideExpression)
-            )
+            return .init(spec: spec, pose: .stand, expression: beatGuideExpression)
         }
     }
 
@@ -422,17 +402,7 @@ private struct PracticeSessionView: View {
         case .miss: return .init(spec: settings.playerLook, pose: .think, expression: .nervous)
         case nil: break
         }
-        let thinking = phase == .cards || phase == .scene || phase == .lockIn
-        return .init(
-            spec: settings.playerLook,
-            pose: stageActive == .you ? .talk : .stand,
-            expression: stageActive == .you ? .happy : (thinking ? .thinking : .neutral)
-        )
-    }
-
-    private var topExpression: Expression {
-        if stageActive == .guide { return beatGuideExpression }
-        return phase == .review ? .happy : .neutral
+        return .init(spec: settings.playerLook, pose: .stand, expression: .happy)
     }
 
     /// Keep crop steady through a turn — resizing on listen made the prompt jump.
@@ -444,12 +414,9 @@ private struct PracticeSessionView: View {
 
     var body: some View {
         ZStack {
-            SceneBackdrop(sceneKey: scenes.baseScene, overlayKey: scenes.activeOverlay)
+            SceneBackdrop(sceneKey: scenes.baseScene, overlayKey: scenes.activeOverlay, washed: false)
                 .ignoresSafeArea()
-            // Bright places (a sunny kitchen, a beach) washed out the white header.
-            LinearGradient(colors: [.black.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom)
-                .frame(height: 190)
-                .frame(maxHeight: .infinity, alignment: .top)
+            LinearGradient(colors: [Color.black.opacity(0.28), .clear], startPoint: .top, endPoint: .center)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
 
@@ -460,7 +427,6 @@ private struct PracticeSessionView: View {
                 } else if phase == .review {
                     reviewPanel
                 } else {
-                    Spacer(minLength: 0)
                     ConversationStage(
                         guide: guideSide,
                         you: youSide,
@@ -468,15 +434,18 @@ private struct PracticeSessionView: View {
                         line: stageLine,
                         closeUp: stageCloseUp
                     )
-                        .padding(.top, 2)
-                    contentPanel
-                    // The mic has nothing to hear until the scene is started.
-                    if phase != .bridge && beatMoment == nil {
-                        statusStrip
-                            .padding(.horizontal, 20)
-                            .padding(.top, 12)
+                    .frame(minHeight: 120)
+                    BottomPanel {
+                        ViewThatFits(in: .vertical) {
+                            contentPanel
+                            ScrollView { contentPanel }
+                                .scrollIndicators(.hidden)
+                                .frame(maxHeight: 300)
+                        }
+                        // The mic has nothing to hear until the scene is started.
+                        if phase != .bridge && beatMoment == nil { statusStrip }
                     }
-                    Color.clear.frame(height: 18)
+                    .layoutPriority(1)
                 }
             }
 
@@ -522,7 +491,7 @@ private struct PracticeSessionView: View {
             scenes.observe(transcript: trimmed)
             // Don't wait on a long silence once the line already grades as a hit.
             if earlyMatch(trimmed) {
-                speech.commitUtterance()
+                speech.commitNow()
             }
         }
         .onDisappear {
@@ -534,47 +503,61 @@ private struct PracticeSessionView: View {
     }
 
     private var topChrome: some View {
-        HStack(alignment: .center, spacing: 12) {
-            // Prefer a live bust of whoever is on stage (Mateo vs Sofía), not a static logo.
-            ZStack {
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: chapter.characterStage.gradient,
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                CharacterBust(spec: stageGuideSpec, expression: topExpression)
+        HStack(spacing: 12) {
+            ProgressMeter(done: progress.done, total: progress.total, onArt: true)
+                .accessibilityLabel("\(chapter.title), \(stageWhisper), \(progress.done) of \(progress.total)")
+            if hasLessonMenu {
+                Menu { lessonMenu } label: { RoundIcon(symbol: "ellipsis") }
+                    .accessibilityLabel("More options")
+                    .disabled(settling)
             }
-            .frame(width: 56, height: 56)
-            .clipShape(Circle())
-            .overlay(
-                Circle().stroke(listening ? Parla.accent : Color.white.opacity(0.85), lineWidth: listening ? 3 : 2)
-            )
-            .accessibilityLabel(stageAskSpeaker)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(phase == .scene ? stageAskSpeaker : chapter.title)
-                    .font(Parla.uiBold(16))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-                    .foregroundStyle(.white)
-                Text(stageWhisper)
-                    .font(Parla.caption(14))
-                    .foregroundStyle(.white)
-                ProgressMeter(done: progress.done, total: progress.total)
-                    .frame(width: 96)
-                    .padding(.top, 4)
-            }
-            .shadow(color: .black.opacity(0.45), radius: 3, y: 1)
-            Spacer()
+            Color.clear.frame(width: 44, height: 44) // the home button sits here
         }
-        .padding(.leading, 20)
-        .padding(.trailing, 160) // the money and home button sits here
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-        .animation(.easeInOut(duration: 0.25), value: stageAskSpeaker)
+        .padding(.leading, Parla.gutter)
+        .padding(.trailing, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+    }
+
+    private var hasLessonMenu: Bool {
+        switch phase {
+        case .study: return true
+        case .cards: return queue.first != nil && cardSuccess == nil
+        case .scene: return beatMoment == nil
+        case .lockIn: return lockQueue.first != nil
+        case .bridge, .review: return false
+        }
+    }
+
+    /// The less-used ways through a lesson, kept behind one button.
+    @ViewBuilder private var lessonMenu: some View {
+        switch phase {
+        case .study:
+            if studyIndex > 0 {
+                Button("Previous line", systemImage: "chevron.left") { showStudy(studyIndex - 1) }
+            }
+            if !(isReplay || studyIndex >= topic.phrases.count - 1) {
+                Button("Practice now", systemImage: "mic", action: beginPractice)
+            }
+            Button("Skip to scene", systemImage: "forward") { skipToScene() }
+        case .cards:
+            if let idx = queue.first {
+                if correcting, !topic.phrases[idx].gloss.isEmpty, !studyBreakdown, !hearBeforeSay {
+                    Button("Break it down", systemImage: "text.magnifyingglass") {
+                        withAnimation(.easeOut(duration: 0.2)) { studyBreakdown = true }
+                    }
+                }
+                Button("Skip to scene", systemImage: "forward") { skipToScene() }
+            }
+        case .scene:
+            Button("Say it slower", systemImage: "tortoise") { sayAgain(slow: true) }
+        case .lockIn:
+            if let item = lockQueue.first {
+                Button("Hear it", systemImage: "speaker.wave.2") { speakOnly(item.line) }
+            }
+        case .bridge, .review:
+            EmptyView()
+        }
     }
 
     // MARK: Study
@@ -582,47 +565,30 @@ private struct PracticeSessionView: View {
     private var studyPanel: some View {
         let count = topic.phrases.count
         let last = studyIndex >= count - 1
-        return VStack(spacing: 14) {
+        return VStack(spacing: 0) {
             studyGuide
+            BottomPanel {
+                studyCard(studyIndex)
+                    .id(studyIndex)
+                    .transition(.opacity)
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture(minimumDistance: 24).onEnded { drag in
+                            if drag.translation.width < -50 { showStudy(studyIndex + 1) }
+                            if drag.translation.width > 50 { showStudy(studyIndex - 1) }
+                        }
+                    )
 
-            Text("Line \(studyIndex + 1) of \(count)")
-                .font(Parla.uiBold(15))
-                .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.6), radius: 3)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            studyCard(studyIndex)
-                .id(studyIndex)
-                .transition(.asymmetric(
-                    insertion: .move(edge: studyForward ? .trailing : .leading).combined(with: .opacity),
-                    removal: .move(edge: studyForward ? .leading : .trailing).combined(with: .opacity)
-                ))
-                .gesture(
-                    DragGesture(minimumDistance: 24).onEnded { drag in
-                        if drag.translation.width < -50 { showStudy(studyIndex + 1) }
-                        if drag.translation.width > 50 { showStudy(studyIndex - 1) }
-                    }
-                )
-
-            if isReplay || last {
-                Button("Practice") {
-                    if settings.language.needsCloudSpeech && !CloudSpeech.isReady {
-                        showCloudSetup = true
-                    } else {
-                        startCards()
-                    }
+                if isReplay || last {
+                    Button("Start practicing", action: beginPractice)
+                        .buttonStyle(PrimaryButton())
+                } else {
+                    Button("Next line") { showStudy(studyIndex + 1) }
+                        .buttonStyle(PrimaryButton())
                 }
-                .buttonStyle(PrimaryButton())
-            } else {
-                Button("Next line") { showStudy(studyIndex + 1) }
-                    .buttonStyle(PrimaryButton())
             }
-
-            Button("Skip to scene") { skipToScene() }
-                .buttonStyle(PrimaryButton(filled: false, tint: .white))
+            .layoutPriority(1)
         }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 18)
         .onAppear {
             tts.warm(topic.phrases.indices.map { spoken(target($0)) }, language: lang,
                      pace: settings.relationshipStage, listeningSpeed: topic.stage.listeningSpeed)
@@ -634,31 +600,31 @@ private struct PracticeSessionView: View {
         }
     }
 
+    private func beginPractice() {
+        if settings.language.needsCloudSpeech && !CloudSpeech.isReady {
+            showCloudSetup = true
+        } else {
+            startCards()
+        }
+    }
+
     /// The guide stands in the scene and says each line, so studying is not just reading cards.
     private var studyGuide: some View {
         GeometryReader { geo in
-            TalkingCharacter(
-                spec: stageGuideSpec,
-                pose: tts.isSpeaking ? .talk : .stand,
-                expression: .happy,
-                speaking: tts.isSpeaking
-            )
-            .frame(width: min(geo.size.width * 0.6, 240), height: max(geo.size.height * 1.5, 1))
-            .position(x: geo.size.width / 2, y: geo.size.height * 0.75 + 8)
+            let h = max(geo.size.height * 1.7, 240)
+            TalkingCharacter(spec: stageGuideSpec, expression: .happy, speaking: tts.isSpeaking)
+                .frame(width: h * 0.46, height: h)
+                .position(x: geo.size.width / 2, y: h / 2 + 8)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .mask(
-            LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-        )
+        .frame(minHeight: 140)
         .clipped()
+        .accessibilityHidden(true)
     }
 
     private func showStudy(_ index: Int) {
         guard topic.phrases.indices.contains(index), index != studyIndex else { return }
-        studyForward = index > studyIndex
         studyBreakdown = false
-        withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) { studyIndex = index }
+        withAnimation(.easeOut(duration: 0.2)) { studyIndex = index }
         speakOnly(target(index))
     }
 
@@ -667,19 +633,22 @@ private struct PracticeSessionView: View {
     private func glossStrip(_ gloss: String) -> some View {
         let parts = PathPhrase(id: "_", english: "", line: "", mustHear: [], gloss: gloss).glossParts
         if !parts.isEmpty {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(part.part)
-                            .font(Parla.uiBold(16))
-                            .foregroundStyle(Parla.turnOnDark)
+                            .font(Parla.phrase(part.part, 16))
+                            .foregroundStyle(Parla.accentDeep)
                         Text(part.meaning)
-                            .font(Parla.ui(16))
-                            .foregroundStyle(.white.opacity(0.88))
+                            .font(Parla.body(part.meaning, 15))
+                            .foregroundStyle(Parla.muted)
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.top, 2)
+            .padding(.leading, 14)
+            .overlay(alignment: .leading) { Capsule().fill(Parla.accent.opacity(0.35)).frame(width: 2) }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(parts.map { "\($0.part), \($0.meaning)" }.joined(separator: ". "))
         }
@@ -689,65 +658,57 @@ private struct PracticeSessionView: View {
         let phrase = topic.phrases[index]
         let line = target(index)
         let hasBreakdown = !phrase.gloss.isEmpty || !phrase.tip.isEmpty
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 10) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(line)
-                        .font(Parla.display(30))
-                        .foregroundStyle(.white)
-                    ReadingText(line: line, language: lang)
+        return VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                LineText(line, size: 34)
+                    .foregroundStyle(Parla.ink)
+                ReadingText(line: line, language: lang, onPhoto: false)
+                Text(phrase.english)
+                    .font(Parla.ui(17))
+                    .foregroundStyle(Parla.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if hasBreakdown, studyBreakdown {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if !phrase.gloss.isEmpty { glossStrip(phrase.gloss) }
+                        if !phrase.tip.isEmpty {
+                            Text(phrase.tip)
+                                .font(Parla.body(phrase.tip, 15))
+                                .foregroundStyle(Parla.ink.opacity(0.8))
+                                .lineSpacing(2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .frame(maxHeight: 180)
                 .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Button {
-                    speakOnly(line)
-                } label: {
-                    Image(systemName: "speaker.wave.2.fill")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 44, height: 44)
-                        .background(Color.white.opacity(0.18), in: Circle())
+            }
+            HStack(spacing: 24) {
+                Button { speakOnly(line) } label: {
+                    Label("Hear it", systemImage: "speaker.wave.2")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ChipButton())
                 .accessibilityLabel("Hear the line")
-            }
-            Text(phrase.english)
-                .font(Parla.ui(17))
-                .foregroundStyle(.white.opacity(0.85))
-            if hasBreakdown {
-                if studyBreakdown {
-                    if !phrase.gloss.isEmpty { glossStrip(phrase.gloss) }
-                    if !phrase.tip.isEmpty {
-                        Text(phrase.tip)
-                            .font(Parla.ui(15))
-                            .foregroundStyle(.white.opacity(0.88))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                } else {
+                if hasBreakdown {
                     Button {
-                        withAnimation(.easeOut(duration: 0.2)) { studyBreakdown = true }
+                        withAnimation(.easeOut(duration: 0.2)) { studyBreakdown.toggle() }
                     } label: {
-                        Label("Break it down", systemImage: "chevron.down")
-                            .labelStyle(.titleAndIcon)
-                            .font(Parla.uiBold(15))
-                            .foregroundStyle(.white)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
+                        Label(studyBreakdown ? "Hide breakdown" : "Break it down", systemImage: studyBreakdown ? "chevron.up" : "text.alignleft")
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(ChipButton())
                 }
             }
+            .padding(.vertical, -10)
         }
-        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .photoCard(cornerRadius: 14)
     }
 
     // MARK: Panels
 
-    @ViewBuilder
     private var contentPanel: some View {
-        VStack(spacing: 14) {
+        Group {
             switch phase {
             case .study: EmptyView()
             case .cards: cardPanel
@@ -757,131 +718,108 @@ private struct PracticeSessionView: View {
             case .review: EmptyView()
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func panelCaption(_ text: String) -> some View {
+        Text(text)
+            .font(Parla.caption(14))
+            .foregroundStyle(Parla.muted)
+    }
+
+    private func answerBlock(_ line: String, tint: Color = Parla.accentDeep, size: CGFloat = 26) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            LineText(line, size: size)
+                .foregroundStyle(tint)
+            ReadingText(line: line, language: lang, onPhoto: false)
+        }
     }
 
     private var cardPanel: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             if let success = cardSuccess {
-                VStack(alignment: .leading, spacing: 10) {
-                    Label("Got it", systemImage: "checkmark.circle.fill")
-                        .font(Parla.uiBold(15))
-                        .foregroundStyle(Parla.successOnDark)
-                    Text(success.english)
-                        .font(Parla.display(26))
-                        .foregroundStyle(.white.opacity(0.85))
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(success.line)
-                        .font(Parla.uiBold(20))
-                        .foregroundStyle(.white)
-                        .fixedSize(horizontal: false, vertical: true)
-                    ReadingText(line: success.line, language: lang)
-                    if !success.gloss.isEmpty {
-                        glossStrip(success.gloss)
-                    }
-                }
-                .padding(18)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .photoCard(cornerRadius: 14)
-                .transition(.opacity)
+                Label("Got it", systemImage: "checkmark.circle.fill")
+                    .font(Parla.uiBold(15))
+                    .foregroundStyle(Parla.success)
+                answerBlock(success.line, tint: Parla.ink, size: 30)
+                Text(success.english)
+                    .font(Parla.ui(16))
+                    .foregroundStyle(Parla.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             } else if let idx = queue.first {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(correcting ? "Now say it" : "Say it in \(lang.displayName)")
-                        .font(Parla.caption(13))
-                        .foregroundStyle(.white.opacity(0.88))
+                VStack(alignment: .leading, spacing: 8) {
+                    panelCaption(correcting ? "Now say it" : "Say it in \(lang.displayName)")
                     Text(topic.phrases[idx].english)
-                        .font(Parla.display(26))
-                        .foregroundStyle(.white)
+                        .font(correcting ? Parla.ui(16) : Parla.display(30))
+                        .foregroundStyle(correcting ? Parla.muted : Parla.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    if answerShown || correcting {
-                        Text(target(idx))
-                            .font(Parla.uiBold(22))
-                            .foregroundStyle(Parla.turnOnDark)
-                            .fixedSize(horizontal: false, vertical: true)
-                        ReadingText(line: target(idx), language: lang)
-                        if !topic.phrases[idx].gloss.isEmpty {
+                }
+                if answerShown || correcting {
+                    answerBlock(target(idx), size: 28)
+                    if !topic.phrases[idx].gloss.isEmpty {
+                        if studyBreakdown || hearBeforeSay {
                             glossStrip(topic.phrases[idx].gloss)
                         }
                     }
-                    if let feedback, !Self.goodFeedback.contains(feedback) {
-                        Text(feedback)
-                            .font(Parla.ui(14))
-                            .foregroundStyle(Parla.turnOnDark)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 2)
-                    }
                 }
-                .padding(18)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .photoCard(cornerRadius: 14)
-
-                HStack(spacing: 10) {
+                if let feedback, !Self.goodFeedback.contains(feedback) {
+                    Text(feedback)
+                        .font(Parla.body(feedback, 15))
+                        .foregroundStyle(Parla.turn)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 24) {
                     if correcting {
-                        pill("Hear it again", system: "speaker.wave.2.fill") { speakOnly(target(idx)) }
+                        pill("Hear it again", system: "speaker.wave.2") { speakOnly(target(idx)) }
                         if (cardMisses[idx] ?? 0) >= Self.missesBeforeCount {
-                            pill("Count it, move on", system: "checkmark") { countCard() }
+                            pill("Move on", system: "arrow.right") { countCard() }
                         }
                     } else if !answerShown {
-                        pill("Hear it", system: "speaker.wave.2.fill") { speakOnly(target(idx)) }
+                        pill("Hear it", system: "speaker.wave.2") { speakOnly(target(idx)) }
                         pill("Show answer", system: "eye") {
                             beginCorrection(index: idx, heard: "", revealedOnly: true)
                         }
                     }
                 }
+                .padding(.vertical, -8)
             }
         }
-        .padding(.horizontal, 20)
         .animation(.easeInOut(duration: 0.2), value: cardSuccess?.line)
     }
 
     private var lockInPanel: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             if let item = lockQueue.first {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Once more")
-                        .font(Parla.caption(13))
-                        .foregroundStyle(.white.opacity(0.88))
-                    Text(item.english)
-                        .font(Parla.display(24))
-                        .foregroundStyle(.white)
+                panelCaption("Repeat after me")
+                answerBlock(item.line, tint: Parla.ink, size: 30)
+                Text(item.english)
+                    .font(Parla.ui(16))
+                    .foregroundStyle(Parla.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let feedback, !Self.goodFeedback.contains(feedback) {
+                    Text(feedback)
+                        .font(Parla.body(feedback, 15))
+                        .foregroundStyle(Parla.turn)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(item.line)
-                        .font(Parla.uiBold(20))
-                        .foregroundStyle(Parla.turnOnDark)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !item.gloss.isEmpty {
-                        glossStrip(item.gloss)
-                    }
-                    if let feedback, !Self.goodFeedback.contains(feedback) {
-                        Text(feedback)
-                            .font(Parla.ui(14))
-                            .foregroundStyle(Parla.turnOnDark)
-                    }
                 }
-                .padding(18)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .photoCard(cornerRadius: 14)
-                pill("Hear it", system: "speaker.wave.2.fill") { speakOnly(item.line) }
             }
         }
-        .padding(.horizontal, 20)
     }
 
     private var bridgePanel: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             if isDinner { familyRow }
-            Text(isDinner ? "Family dinner" : "Scene")
+            Text(isDinner ? "Family dinner" : "Conversation time")
                 .font(Parla.display(28))
-                .foregroundStyle(.white)
+                .foregroundStyle(Parla.ink)
             Text(bridgeBlurb)
-                .font(Parla.ui(15))
-                .foregroundStyle(.white.opacity(0.85))
+                .font(Parla.ui(16))
+                .foregroundStyle(Parla.muted)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(isDinner ? "Sit down" : "Start") { isDinner ? sitDown() : startScene() }
+            Button(isDinner ? "Sit down" : "Start conversation") { isDinner ? sitDown() : startScene() }
                 .buttonStyle(PrimaryButton())
+                .padding(.top, 4)
         }
-        .padding(22)
-        .photoCard(cornerRadius: 14)
-        .padding(.horizontal, 20)
     }
 
     /// Everyone who might talk to you tonight.
@@ -928,92 +866,52 @@ private struct PracticeSessionView: View {
     }
 
     private var scenePanel: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             if let moment = beatMoment {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Now")
-                        .font(Parla.caption(13))
-                        .foregroundStyle(.white.opacity(0.88))
-                    Text(moment)
-                        .font(Parla.display(26))
-                        .foregroundStyle(.white)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button("Continue") { beginBeatDialogue() }
-                        .buttonStyle(PrimaryButton())
-                        .padding(.top, 4)
-                }
-                .padding(20)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .photoCard(cornerRadius: 14)
+                panelCaption("Now")
+                Text(moment)
+                    .font(Parla.display(24))
+                    .foregroundStyle(Parla.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Continue") { beginBeatDialogue() }
+                    .buttonStyle(PrimaryButton())
             } else {
+                if let beat = sceneBeat, !beat.storyContext.isEmpty, beat.sceneOverlay.isEmpty, sceneTries == 0 {
+                    Text(beat.storyContext)
+                        .font(Parla.ui(14))
+                        .foregroundStyle(Parla.muted)
+                        .lineLimit(2)
+                }
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(scenePromptCaption)
-                        .font(Parla.caption(13))
-                        .foregroundStyle(.white.opacity(0.88))
-                    if showReplyEnglish {
-                        Text(replyEnglish.isEmpty ? "Answer" : replyEnglish)
-                            .font(Parla.display(24))
-                            .foregroundStyle(.white)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        Text(sceneIndependentPrompt)
-                            .font(Parla.display(22))
-                            .foregroundStyle(.white)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .padding(18)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .photoCard(cornerRadius: 14)
-
-                if hidesAsk, !tts.isSpeaking {
-                    HStack(spacing: 10) {
-                        pill("Again", system: "speaker.wave.2.fill") { sayAgain(slow: false) }
-                        pill("Slower", system: "tortoise.fill") { sayAgain(slow: true) }
-                    }
-                }
-
-                if sceneTries >= 1, !replyLine.isEmpty {
-                    if answerShown {
-                        let reply = SpeechGrade.coachOptions(replyLine).first ?? replyLine
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(reply)
-                                .font(Parla.uiBold(18))
-                                .foregroundStyle(.white)
-                            ReadingText(line: reply, language: lang)
-                        }
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .photoCard(cornerRadius: 12)
-                    } else if let start = sceneHint {
-                        HStack(spacing: 10) {
-                            Text("Starts with: \(start)…")
-                                .font(Parla.uiBold(15))
-                                .foregroundStyle(.white)
-                            Spacer(minLength: 0)
-                            Button("Show answer") {
-                                answerShown = true
-                                stageSpeaker = .you
-                                let primary = SpeechGrade.coachOptions(replyLine).first ?? replyLine
-                                stageText = primary
-                                stageTranslation = replyEnglish
-                            }
-                            .font(Parla.caption(13))
-                            .foregroundStyle(.white.opacity(0.88))
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .photoCard(cornerRadius: 12)
-                    }
+                    panelCaption(scenePromptCaption)
+                    Text(showReplyEnglish ? (replyEnglish.isEmpty ? "Answer" : replyEnglish) : sceneIndependentPrompt)
+                        .font(Parla.display(28))
+                        .foregroundStyle(Parla.ink)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if let feedback {
                     feedbackLine(feedback)
                 }
+
+                if sceneTries >= 1, !replyLine.isEmpty, answerShown {
+                    answerBlock(SpeechGrade.coachOptions(replyLine).first ?? replyLine)
+                } else if sceneTries >= 1, !replyLine.isEmpty, let start = sceneHint {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Starts with: \(start)…")
+                            .font(Parla.body(start, 15, strong: true))
+                            .foregroundStyle(Parla.ink)
+                        pill("Show answer", system: "eye") { answerShown = true }
+                    }
+                }
+
+                // Held in place while she speaks, so the panel never jumps.
+                pill("Hear again", system: "speaker.wave.2") { sayAgain(slow: false) }
+                    .disabled(tts.isSpeaking || settling)
+                    .opacity(tts.isSpeaking || settling ? 0.4 : 1)
+                    .padding(.vertical, -8)
             }
         }
-        .padding(.horizontal, 20)
     }
 
     /// The opening of the reply, offered after a miss. Enough to find the line, not the whole of it.
@@ -1041,65 +939,58 @@ private struct PracticeSessionView: View {
     }
 
     private var reviewPanel: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(!scenePassed ? "Not yet." : isDinner ? "They loved you." : reward != nil ? "You had a conversation." : "Nice work.")
-                    .font(Parla.display(28))
-                    .foregroundStyle(.white)
-                if !scenePassed {
-                    Text("\(turns.filter(\.ok).count) of \(turns.count) landed. Get half to move on.")
-                        .font(Parla.ui(15))
-                        .foregroundStyle(.white.opacity(0.9))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if let reward {
-                    Text("\(turns.filter(\.ok).count) of \(turns.count) landed\(isDinner ? ", by ear" : "").")
-                        .font(Parla.ui(15))
-                        .foregroundStyle(.white.opacity(0.9))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(!scenePassed ? "Not yet." : isDinner ? "They loved you." : "Conversation complete")
+                            .font(Parla.display(32))
+                            .foregroundStyle(Parla.ink)
+                        Text(!scenePassed
+                             ? "\(turns.filter(\.ok).count) of \(turns.count) replies landed. Get half to move on."
+                             : "\(turns.filter(\.ok).count) of \(turns.count) replies landed\(isDinner ? ", by ear" : "").")
+                            .font(Parla.ui(16))
+                            .foregroundStyle(Parla.muted)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
 
-                // Your room, so what you earned has somewhere to go.
-                RoomScene(life: settings.life, look: settings.playerLook)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(alignment: .topLeading) {
-                        if let gift = reward?.gift {
-                            Label("New: \(gift.title)", systemImage: "gift.fill")
-                                .font(Parla.uiBold(13))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(Parla.turn, in: Capsule())
-                                .padding(10)
-                        }
+                    if scenePassed {
+                        RoomScene(life: settings.life, look: settings.playerLook, showsTitle: false)
+                            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                     }
 
-                if let reward {
-                    RewardSummary(reward: reward)
-                    HomeGoalNudge()
-                } else if scenePassed {
-                    Text("You've had this one before. Repeating it keeps your words sharp.")
-                        .font(Parla.ui(14))
-                        .foregroundStyle(.white.opacity(0.88))
-                }
+                    if let reward {
+                        RewardSummary(reward: reward)
+                    } else if scenePassed {
+                        Text("You've had this one before. Repeating it keeps your words sharp.")
+                            .font(Parla.ui(15))
+                            .foregroundStyle(Parla.muted)
+                    }
 
-                DisclosureGroup {
-                    detailsList
-                        .padding(.top, 8)
-                } label: {
-                    Text("What you said")
-                        .font(Parla.uiBold(15))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
+                    DisclosureGroup {
+                        VStack(alignment: .leading, spacing: 18) {
+                            if reward != nil { HomeGoalNudge() }
+                            detailsList
+                        }
+                        .padding(.top, 12)
+                    } label: {
+                        Text("What you said")
+                            .font(Parla.caption(15))
+                            .foregroundStyle(Parla.muted)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .tint(Parla.muted)
                 }
-                .tint(.white.opacity(0.8))
+                .padding(Parla.gutter)
+            }
+            .scrollIndicators(.hidden)
 
+            VStack(spacing: 8) {
                 if !scenePassed {
                     Button("Run the scene again") { startScene() }
                         .buttonStyle(PrimaryButton())
                 }
-
                 Button("Done") {
                     if scenePassed, let decision = LifeCatalog.decision(after: chapter), settings.life.decisions[decision.id] == nil {
                         withAnimation(.easeInOut(duration: 0.3)) { pendingDecision = decision }
@@ -1107,48 +998,51 @@ private struct PracticeSessionView: View {
                         onFinishedReview()
                     }
                 }
-                .buttonStyle(PrimaryButton(filled: scenePassed, tint: scenePassed ? Parla.accent : .white))
+                .buttonStyle(PrimaryButton(filled: scenePassed))
             }
-            .padding(20)
-            .photoCard(cornerRadius: 14)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 12)
+            .padding(.horizontal, Parla.gutter)
+            .padding(.vertical, 10)
         }
+        .background(
+            UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous)
+                .fill(Parla.surface)
+                .ignoresSafeArea(edges: .bottom)
+        )
+        .padding(.top, 20)
     }
 
     /// The turn-by-turn notes, kept out of the way until you want them.
     private var detailsList: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             ForEach(turns) { turn in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(turn.ask)
-                        .font(Parla.uiBold(15))
-                        .foregroundStyle(.white)
+                        .font(Parla.phrase(turn.ask, 17))
+                        .foregroundStyle(Parla.ink)
                     Text(turn.heard.isEmpty ? "Heard nothing" : turn.heard)
-                        .font(Parla.ui(14))
-                        .foregroundStyle(.white.opacity(0.88))
+                        .font(Parla.body(turn.heard, 15))
+                        .foregroundStyle(Parla.muted)
                     Text(turn.ok ? "Landed" : "Line to say: \(turn.coach)")
-                        .font(Parla.caption(13))
-                        .foregroundStyle(turn.ok ? Parla.successOnDark : Parla.turnOnDark)
+                        .font(turn.ok ? Parla.caption(14) : Parla.body(turn.coach, 14))
+                        .foregroundStyle(turn.ok ? Parla.success : Parla.turn)
                 }
-                .padding(.vertical, 4)
             }
 
             ForEach(DialogueReviewer.localNotes(topic: topic, turns: turns, language: lang)) { note in
                 Text(note.why)
                     .font(Parla.ui(14))
-                    .foregroundStyle(.white.opacity(0.88))
+                    .foregroundStyle(Parla.muted)
             }
 
             if let modelSummary {
                 Text(modelSummary)
                     .font(Parla.ui(15))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Parla.ink)
             } else if settings.canUseAI && turns.contains(where: { !$0.ok }) {
                 Button(reviewing ? "Thinking…" : "Get an AI tip") {
                     Task { await askModel() }
                 }
-                .buttonStyle(PrimaryButton(filled: false, tint: .white))
+                .buttonStyle(PrimaryButton(filled: false))
                 .disabled(reviewing)
             }
 
@@ -1158,12 +1052,13 @@ private struct PracticeSessionView: View {
                     .foregroundStyle(Parla.danger)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var unlockOverlay: some View {
         ZStack {
-            Color.black.opacity(0.45).ignoresSafeArea()
-            VStack(spacing: 14) {
+            Color.black.opacity(0.35).ignoresSafeArea()
+            VStack(spacing: 12) {
                 TutorMark(
                     name: settings.character.name,
                     active: true,
@@ -1173,23 +1068,23 @@ private struct PracticeSessionView: View {
                 )
                 Text(reward.map { "+\(Money.label($0.total))" } ?? "Done")
                     .font(Parla.display(40))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Parla.success)
                 Text(isDinner ? "You held your own at dinner." : reward != nil ? "Something for your room." : "Nice work.")
-                    .font(Parla.ui(15))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .font(Parla.ui(16))
+                    .foregroundStyle(Parla.muted)
             }
-            .padding(36)
-            .photoCard(cornerRadius: 14)
+            .padding(32)
+            .background(Parla.surface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
     }
 
     private var statusStrip: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             if showTypeField || listenError != nil {
                 HStack(spacing: 8) {
                     TextField("Type it in \(lang.displayName)", text: $typedAnswer)
                         .textInputAutocapitalization(.sentences)
-                        .disableAutocorrection(true)
+                        .autocorrectionDisabled()
                         .font(Parla.ui(17))
                         .foregroundStyle(Parla.ink)
                         .submitLabel(.done)
@@ -1197,28 +1092,28 @@ private struct PracticeSessionView: View {
                         .disabled(phase == .review || phase == .bridge || settling)
                     Button { submitTypedAnswer() } label: {
                         Image(systemName: "arrow.up")
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(.white)
                             .frame(width: 44, height: 44)
-                            .background(typedAnswer.isEmpty ? Parla.faint : Parla.turn, in: Circle())
+                            .background(typedAnswer.isEmpty ? Parla.faint.opacity(0.45) : Parla.accent, in: Circle())
                     }
                     .buttonStyle(.plain)
                     .disabled(typedAnswer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || settling)
                     .accessibilityLabel("Check")
                 }
-                .padding(.leading, 16)
+                .padding(.leading, 22)
                 .padding(.trailing, 6)
                 .frame(minHeight: 56)
-                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .background(Parla.wash, in: Capsule())
                 HStack(spacing: 10) {
                     if listenError != nil {
-                        pill("Mic is off", system: "mic.slash.fill") {
+                        pill("Mic is off", system: "mic.slash") {
                             if speech.isAuthorized { retryListening() }
                             else if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                         }
                         .accessibilityHint(speech.isAuthorized ? "Tries the mic again" : "Opens Settings to turn it on")
                         Spacer(minLength: 0)
-                        pill("Skip", system: "forward.fill") { skipWithoutMic() }
+                        pill("Skip", system: "forward") { skipWithoutMic() }
                     } else {
                         pill("Use mic", system: "mic") {
                             showTypeField = false
@@ -1227,53 +1122,63 @@ private struct PracticeSessionView: View {
                         }
                     }
                 }
+                .padding(.horizontal, 6)
+                .padding(.bottom, -8)
             } else {
-                // Fixed-height strip so “Listening…” / chips never shove the prompt up.
-                Button {
-                    if listening, showCommitChip {
-                        speech.commitUtterance()
-                    } else if !listening && !tts.isSpeaking && phase != .review {
-                        listen()
-                    }
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: listening ? "waveform" : (tts.isSpeaking ? "speaker.wave.2.fill" : "mic.fill"))
-                            .font(.system(size: 18, weight: .semibold))
-                            .symbolEffect(.variableColor.iterative, isActive: listening)
-                        Text(statusText)
-                            .font(Parla.uiBold(17))
-                            .lineLimit(1)
-                        if listening, showCommitChip {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 20, weight: .semibold))
-                        }
-                    }
-                    .foregroundStyle(listening || tts.isSpeaking ? .white : Parla.ink)
-                    .padding(.horizontal, 14)
-                    .frame(maxWidth: .infinity, minHeight: 54)
-                    .background(
-                        listening ? Parla.turn : (tts.isSpeaking ? Color.black.opacity(0.5) : .white),
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    )
+                if listening && !attempt.isEmpty {
+                    Text("“\(attempt)”")
+                        .font(Parla.body(attempt, 16))
+                        .foregroundStyle(Parla.ink)
+                        .lineLimit(2)
+                        .truncationMode(.head)
                 }
-                .buttonStyle(.plain)
-                .disabled(phase == .review || phase == .bridge || settling || tts.isSpeaking || beatMoment != nil)
+                HStack(spacing: 12) {
+                    Button {
+                        if listening, !attempt.isEmpty {
+                            speech.commitUtterance()
+                        } else if !listening && !tts.isSpeaking && phase != .review {
+                            listen()
+                        }
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: listening ? "waveform" : (tts.isSpeaking ? "speaker.wave.2" : "mic.fill"))
+                                .font(.system(size: 17, weight: .medium))
+                                .symbolEffect(.variableColor.iterative, isActive: listening && !reduceMotion)
+                            Text(statusText)
+                                .font(Parla.uiBold(17))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .foregroundStyle(tts.isSpeaking && !listening ? Parla.muted : .white)
+                        .padding(.horizontal, 18)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .background(
+                            listening ? Parla.turn : (tts.isSpeaking ? Parla.wash : Parla.accent),
+                            in: Capsule()
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(phase == .review || phase == .bridge || settling || tts.isSpeaking || beatMoment != nil)
 
-                ZStack(alignment: .leading) {
-                    if !listening, !tts.isSpeaking, (phase == .cards || phase == .scene), sceneTries >= 1 || phase == .cards {
-                        pill("Type instead", system: "keyboard") {
-                            halt()
-                            listening = false
-                            showTypeField = true
-                            typedAnswer = ""
-                        }
+                    Button {
+                        halt()
+                        listening = false
+                        showTypeField = true
+                        typedAnswer = ""
+                    } label: {
+                        Image(systemName: "keyboard")
+                            .font(.system(size: 17, weight: .regular))
+                            .foregroundStyle(Parla.muted)
+                            .frame(width: 56, height: 56)
+                            .background(Parla.wash, in: Circle())
+                            .contentShape(Circle())
                     }
+                    .buttonStyle(.plain)
+                    .disabled(settling)
+                    .accessibilityLabel("Type instead")
                 }
-                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
             }
         }
-        .animation(nil, value: listening)
-        .animation(nil, value: showCommitChip)
     }
 
     private func submitTypedAnswer() {
@@ -1291,7 +1196,7 @@ private struct PracticeSessionView: View {
     }
 
     private var statusText: String {
-        if listening { return showCommitChip ? "Tap when you’re done" : "Listening…" }
+        if listening { return attempt.isEmpty ? "Your turn, speak now" : "I'm done" }
         if tts.isSpeaking { return "\(phase == .scene ? stageAskSpeaker : settings.character.name) is speaking" }
         return "Tap to speak"
     }
@@ -1304,12 +1209,12 @@ private struct PracticeSessionView: View {
         if Self.goodFeedback.contains(text) {
             Label(text, systemImage: "checkmark.circle.fill")
                 .font(Parla.uiBold(16))
-                .foregroundStyle(Parla.successOnDark)
+                .foregroundStyle(Parla.success)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
             Text(text)
-                .font(Parla.uiBold(15))
-                .foregroundStyle(Parla.turnOnDark)
+                .font(Parla.body(text, 15))
+                .foregroundStyle(Parla.turn)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -1317,13 +1222,8 @@ private struct PracticeSessionView: View {
     private func pill(_ title: String, system: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: system)
-                .font(Parla.caption(13))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Color.white.opacity(0.18), in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ChipButton())
     }
 
     // MARK: Flow
@@ -1336,6 +1236,13 @@ private struct PracticeSessionView: View {
         switch wanted {
         case "cards":
             startCards()
+        case "correction":
+            startCards()
+            if let age = topic.phrases.firstIndex(where: { $0.id.hasSuffix("-you-age") }) {
+                queue.removeAll { $0 == age }
+                queue.insert(age, at: 0)
+                miss(age, heard: spoken(target(age)).split(separator: " ").prefix(2).joined(separator: " "))
+            }
         case "scene":
             startScene()
             if beatMoment != nil { beginBeatDialogue() }
@@ -1393,6 +1300,7 @@ private struct PracticeSessionView: View {
     private func startPass(_ number: Int) {
         pass = number
         cardMisses = [:]
+        retries = []
         let all = Array(topic.phrases.indices)
         queue = number == 1 ? all : all.shuffled()
         presentCard()
@@ -1414,6 +1322,7 @@ private struct PracticeSessionView: View {
         blanks = 0
         answerShown = false
         correcting = false
+        studyBreakdown = false
         showTypeField = false
         typedAnswer = ""
         attempt = ""
@@ -1423,7 +1332,7 @@ private struct PracticeSessionView: View {
         // Unfamiliar scripts: hear the line first on pass 1 so you're not guessing from English alone.
         if pass == 1, hearBeforeSay, let index = queue.first {
             let line = target(index)
-            stageSpeaker = .guide
+            stageSpeaker = .you
             stageText = line
             stageTranslation = topic.phrases[index].english
             say(line, readPause: 0.35) { listen() }
@@ -1433,10 +1342,16 @@ private struct PracticeSessionView: View {
     }
 
     /// The learner said the line. It leaves this pass, and the card's passes count goes up.
-    private func credit(_ index: Int) {
+    /// A line that needed help on the last pass comes back once more from memory.
+    private func credit(_ index: Int, countingAnyway: Bool = false) {
         let english = topic.phrases[index].english
         let line = target(index)
         let gloss = topic.phrases[index].gloss
+        if correcting, pass == passesPerCard, !countingAnyway, retries.insert(index).inserted {
+            queue.append(index)
+            correcting = false
+            passesDone[index, default: 0] -= 1
+        }
         queue.removeFirst()
         answerShown = false
         correcting = false
@@ -1455,56 +1370,38 @@ private struct PracticeSessionView: View {
         }
     }
 
-    /// Wrong answer: clear this card's pass credit, play the line, and stay until they say it right.
-    /// Saying it right here does not count as a pass — the card goes to the back for a real try later.
+    /// Wrong answer: show and play the line, and let them say it back.
     private func miss(_ index: Int, heard: String = "") {
         beginCorrection(index: index, heard: heard, revealedOnly: false)
     }
 
     private func beginCorrection(index: Int, heard: String, revealedOnly: Bool) {
-        react(.miss)
-        if !revealedOnly { cardMisses[index, default: 0] += 1 }
-        // A miss wipes prior credit for this word. They need two clean passes again.
-        passesDone[index] = 0
+        if !revealedOnly {
+            react(.miss)
+            cardMisses[index, default: 0] += 1
+        }
         correcting = true
         answerShown = true
         let line = target(index)
-        feedback = SpeechGrade.genderNote(heard: heard, line: line, language: lang)
-            ?? (revealedOnly
-                ? "Listen, then say “\(line)”."
-                : "Not quite. Listen, then say “\(line)”. That try won't count yet.")
+        if revealedOnly {
+            feedback = "Listen, then repeat it."
+        } else if heard.isEmpty {
+            feedback = "I couldn't hear that. Listen, then say it."
+        } else {
+            feedback = SpeechGrade.genderNote(heard: heard, line: line, language: lang)
+                ?? "Not quite. I heard “\(heard)”. Listen, then say it."
+        }
         stageSpeaker = .you
         stageText = line
         stageTranslation = topic.phrases[index].english
         say(line) { listen() }
     }
 
-    /// After they produce the line in correction mode, put the card at the back without crediting a pass.
-    private func finishCorrection(index: Int) {
-        let english = topic.phrases[index].english
-        let line = target(index)
-        let gloss = topic.phrases[index].gloss
-        react(.good)
-        feedback = nil
-        correcting = false
-        answerShown = false
-        halt()
-        settling = true
-        if !queue.isEmpty { queue.append(queue.removeFirst()) }
-        withAnimation(.easeInOut(duration: 0.2)) {
-            cardSuccess = (english, line, gloss)
-        }
-        schedule(0.9) {
-            withAnimation(.easeInOut(duration: 0.15)) { cardSuccess = nil }
-            presentCard()
-        }
-    }
-
     /// Escape hatch after several failed corrective tries so a session never stalls forever.
     private func countCard() {
         guard !settling, let index = queue.first else { return }
         correcting = false
-        credit(index)
+        credit(index, countingAnyway: true)
     }
 
     private func takeCard(_ text: String) {
@@ -1524,34 +1421,28 @@ private struct PracticeSessionView: View {
             }
             return
         }
-        let line = target(index)
-        let stems = topic.phrases[index].mustHear
-        let others = topic.phrases.indices.filter { $0 != index }
-        let minLen = lang == .mandarin ? 2 : 4
-        let decoys = others.flatMap { SpeechGrade.words(target($0), language: lang) }.filter { $0.count >= minLen }
-        let decoyStems = others.flatMap { topic.phrases[$0].mustHear }
-        // Digits / € / English number words count when they spell the same price ("45 euros").
-        let hit = SpeechGrade.credits(
-            text,
-            line: line,
-            stems: stems,
-            decoys: decoys,
-            decoyStems: decoyStems,
-            language: lang
-        ) || (!stems.isEmpty && SpeechGrade.matches(text, mustHear: stems, language: lang))
-        if hit {
-            if correcting {
-                finishCorrection(index: index)
-            } else {
-                credit(index)
-            }
+        if cardHit(text, index: index) {
+            credit(index)
         } else if correcting {
             cardMisses[index, default: 0] += 1
-            feedback = "Almost. Listen once more, then say it."
+            feedback = "Almost. I heard “\(text)”. Try once more."
             say(target(index)) { listen() }
         } else {
             miss(index, heard: text)
         }
+    }
+
+    private func cardHit(_ text: String, index: Int) -> Bool {
+        let others = topic.phrases.indices.filter { $0 != index }
+        let minLen = lang == .mandarin ? 2 : 4
+        return SpeechGrade.credits(
+            text,
+            line: target(index),
+            stems: topic.phrases[index].mustHear,
+            decoys: others.flatMap { SpeechGrade.words(target($0), language: lang) }.filter { $0.count >= minLen },
+            decoyStems: others.flatMap { topic.phrases[$0].mustHear },
+            language: lang
+        )
     }
 
     /// Without a working mic nothing can be heard, so a line can be skipped. It isn't credited.
@@ -1579,6 +1470,7 @@ private struct PracticeSessionView: View {
         reward = nil
         scenePassed = true
         sceneSlipped = false
+        slippedBeats = []
         beatMoment = nil
         // Early stages stay one coherent scene. Random recall lines feel like bugs.
         let allowRecall = topic.stage >= .community && !isDinner
@@ -1625,11 +1517,6 @@ private struct PracticeSessionView: View {
             beatMoment = nil
             stageText = ""
             schedule(1.15) { beginBeatDialogue() }
-        } else if !beat.storyContext.isEmpty {
-            halt()
-            withAnimation(.easeInOut(duration: 0.25)) {
-                beatMoment = beat.storyContext
-            }
         } else {
             beginBeatDialogue()
         }
@@ -1663,21 +1550,11 @@ private struct PracticeSessionView: View {
         switch phase {
         case .cards:
             guard let index = queue.first else { return false }
-            let stems = topic.phrases[index].mustHear
-            let others = topic.phrases.indices.filter { $0 != index }
-            let minLen = lang == .mandarin ? 2 : 4
-            let decoys = others.flatMap { SpeechGrade.words(target($0), language: lang) }.filter { $0.count >= minLen }
-            let decoyStems = others.flatMap { topic.phrases[$0].mustHear }
-            return SpeechGrade.credits(
-                text,
-                line: target(index),
-                stems: stems,
-                decoys: decoys,
-                decoyStems: decoyStems,
-                language: lang
-            ) || (!stems.isEmpty && SpeechGrade.matches(text, mustHear: stems, language: lang))
+            return cardHit(text, index: index)
         case .scene:
             guard let beat = sceneBeat else { return false }
+            // A partial reply shouldn't be cut off while more of it is coming.
+            if SpeechGrade.isUnfinished(text, line: replyLine, language: lang) { return false }
             return SpeechGrade.evaluateSceneReply(
                 transcript: text,
                 beat: beat,
@@ -1687,7 +1564,6 @@ private struct PracticeSessionView: View {
         case .lockIn:
             guard let item = lockQueue.first else { return false }
             return SpeechGrade.credits(text, line: item.line, language: lang)
-                || SpeechGrade.matches(text, mustHear: SpeechGrade.words(item.line, language: lang).filter { $0.count >= 3 }, language: lang)
         default:
             return false
         }
@@ -1744,6 +1620,7 @@ private struct PracticeSessionView: View {
 
         sceneTries += 1
         sceneSlipped = true
+        slippedBeats.insert(beat.id)
         react(.miss)
         if sceneTries < 2 {
             let offStory = SpeechGrade.isEcho(answer: text, question: beat.ask, language: lang)
@@ -1766,9 +1643,10 @@ private struct PracticeSessionView: View {
     private func startLockIn() {
         var seen = Set<String>()
         var items: [(line: String, english: String, gloss: String)] = []
-        // After the dinner, only what you missed.
-        let missed = Set(turns.filter { !$0.ok }.map(\.beatID))
-        let beats = isDinner ? sceneBeats.filter { missed.contains($0.id) } : topic.beats
+        // Repeat what slipped. After a clean first lesson, a couple of its lines still get one more say.
+        let missed = Set(turns.filter { !$0.ok }.map(\.beatID)).union(slippedBeats)
+        let retry = sceneBeats.filter { missed.contains($0.id) }
+        let beats = retry.isEmpty && !isDinner && topic.stage <= .survive ? Array(topic.beats.prefix(2)) : retry
         for beat in beats {
             // A reply can offer two answers ("X, or Y"). You say one of them.
             let option = SpeechGrade.coachOptions(beat.coach).first ?? beat.coach
@@ -1790,7 +1668,7 @@ private struct PracticeSessionView: View {
             }?.gloss ?? ""
             items.append((line, english.isEmpty ? "Say it again" : english, gloss))
         }
-        lockQueue = Array(items.prefix(4))
+        lockQueue = Array(items.prefix(3))
         lockDone = 0
         guard !lockQueue.isEmpty else {
             finishScene()
@@ -1811,6 +1689,7 @@ private struct PracticeSessionView: View {
             return
         }
         blanks = 0
+        lockTries = 0
         feedback = nil
         attempt = ""
         stageSpeaker = .you
@@ -1824,21 +1703,27 @@ private struct PracticeSessionView: View {
         guard !settling, let item = lockQueue.first else { return }
         if text.isEmpty {
             blanks += 1
+            if blanks >= 3 { return advanceLock() }
             feedback = blanks >= 2 ? "Hear it, then try again." : "Nothing caught. Try again."
             if blanks >= 2 {
-                speakOnly(item.line)
+                say(item.line) { listen() }
+            } else {
+                schedule(0.4) { listen() }
             }
-            schedule(0.4) { listen() }
             return
         }
-        let hit = SpeechGrade.credits(text, line: item.line, language: lang)
-            || SpeechGrade.matches(text, mustHear: SpeechGrade.words(item.line, language: lang).filter { $0.count >= 3 }, language: lang)
-        if hit {
+        if SpeechGrade.credits(text, line: item.line, language: lang) {
             react(.good)
             feedback = nil
             advanceLock()
         } else {
-            feedback = "Almost. Hear it once more."
+            lockTries += 1
+            if lockTries >= 3 {
+                feedback = nil
+                advanceLock()
+                return
+            }
+            feedback = "Almost. I heard “\(text)”. Try once more."
             say(item.line) { listen() }
         }
     }
@@ -1910,7 +1795,6 @@ private struct PracticeSessionView: View {
         // Keep the audio session warm — releasing it here forces a main-thread reactivate on the next line.
         speech.stopListening(cancel: true, releaseSession: false)
         listening = false
-        showCommitChip = false
         tts.stop(invokeFinish: false)
     }
 
@@ -1961,7 +1845,7 @@ private struct PracticeSessionView: View {
         stageSpeaker = .guide
         stageText = text
         stageTranslation = nil
-        guard phase == .cards else {
+        guard phase == .cards || phase == .lockIn else {
             tts.speak(spoken(text), language: lang, pace: settings.relationshipStage, listeningSpeed: topic.stage.listeningSpeed) {}
             return
         }
@@ -1973,8 +1857,16 @@ private struct PracticeSessionView: View {
         if phase == .scene {
             return ([replyLine] + topic.phrases.indices.map { target($0) }).map(spoken).filter { !$0.isEmpty }
         }
-        guard let index = queue.first else { return [] }
-        return [spoken(target(index))]
+        return expectedLine.map(spoken).map { [$0] } ?? []
+    }
+
+    private var expectedLine: String? {
+        switch phase {
+        case .cards: return queue.first.map { spoken(target($0)) }
+        case .scene: return replyLine.isEmpty ? nil : spoken(replyLine)
+        case .lockIn: return lockQueue.first.map { spoken($0.line) }
+        default: return nil
+        }
     }
 
     private func retryListening() {
@@ -2014,6 +1906,7 @@ private struct PracticeSessionView: View {
             return
         }
         speech.transcript = ""
+        attempt = ""
         speech.onUtteranceComplete = { text in
             Task { @MainActor in
                 listening = false
@@ -2046,6 +1939,7 @@ private struct PracticeSessionView: View {
             do {
                 // Practice never plays speech while it listens, so echo cancellation isn't needed.
                 // Unprocessed input recognizes quick and quiet speech better.
+                speech.expectedLine = expectedLine
                 try await speech.startListening(
                     style: .drill,
                     hints: hints(),
@@ -2056,12 +1950,7 @@ private struct PracticeSessionView: View {
                     return
                 }
                 listening = true
-                showCommitChip = false
                 listenError = nil
-                let commitID = loop
-                try? await Task.sleep(nanoseconds: 1_400_000_000)
-                guard commitID == loop, listening else { return }
-                showCommitChip = true
             } catch {
                 guard id == loop else { return }
                 listenError = error.localizedDescription

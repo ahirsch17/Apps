@@ -56,7 +56,7 @@ struct PlayerGrid: View {
   }
 }
 
-/// Whose question it is. Questions and answers are spoken out loud.
+/// Whose question it is. Every question is answered with yes or no.
 struct TurnPanel: View {
   @EnvironmentObject private var store: HideoutStore
   let room: Room
@@ -67,11 +67,22 @@ struct TurnPanel: View {
     if let failed = room.failed, room.turn >= 0, recentFailure == failed.id {
       return "Not everyone agreed on \(failed.suspect). Questions carry on."
     }
+    if let asked = room.asked {
+      let who = asked == room.me ? "You" : asked
+      if let id = room.questionID, let question = Conversation.question(id) {
+        return room.owesAnswer ? "\(question.text) Answer yes or no." : "\(who) is answering: \(question.text)"
+      }
+      return room.asker == room.me ? "Ask \(asked) a yes or no question." : "\(name(room.asker)) is asking \(who) a yes or no question."
+    }
+    if let id = room.lastQuestion, let question = Conversation.question(id), let answerer = room.lastAnswerer, let yes = room.lastYes {
+      let said = yes ? "Yes" : "No"
+      return "\(answerer == room.me ? "You" : answerer) answered \(said) to “\(question.text)”"
+    }
     guard let last = room.lastAsker else {
-      return room.myTurn ? "Pick who to ask, then ask your question out loud." : "Listen to every question and answer."
+      return room.myTurn ? "Pick who to ask, then ask a yes or no question." : "Listen for the yes or no."
     }
     let asked = room.asker == room.me ? "you" : name(room.asker)
-    if room.myTurn { return "\(name(last)) asked you. Answer out loud, then pick the next person to question." }
+    if room.myTurn { return "\(name(last)) asked you. Answer yes or no, then pick who to ask." }
     return "\(name(last)) asked \(asked). \(asked) answers, then asks next."
   }
 
@@ -89,14 +100,33 @@ struct TurnPanel: View {
         .frame(maxWidth: .infinity)
         .paperCard(10)
       ScrollView {
-        if room.myTurn {
+        if room.owesAnswer {
+          HStack(spacing: 12) {
+            Button("No") { store.answer(false) }.buttonStyle(KeyStyle.paper)
+            Button("Yes") { store.answer(true) }.buttonStyle(KeyStyle())
+          }
+        } else if room.asker == room.me, room.asked != nil, room.questionID == nil {
+          VStack(spacing: 6) {
+            ForEach(Conversation.questions) { question in
+              Button(question.text) { store.askQuestion(question) }
+                .font(Map.label(15))
+                .foregroundStyle(Map.ink)
+                .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                .padding(.horizontal, 10)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Map.sun.opacity(0.75)))
+            }
+          }
+        } else if room.myTurn {
           PlayerGrid(room: room, names: room.suspects, blocked: room.lastAsker) { store.ask($0) }
         } else {
-          PlayerGrid(room: room, names: room.players, selected: room.asker, enabled: false) { _ in }
+          PlayerGrid(room: room, names: room.players, selected: room.asked ?? room.asker, enabled: false) { _ in }
         }
       }
       .scrollBounceBehavior(.basedOnSize)
-      if let asker = room.asker, room.away.contains(asker) {
+      if let asked = room.asked, room.away.contains(asked) {
+        Button("Skip \(asked)'s answer") { store.skipTurn() }
+          .buttonStyle(KeyStyle.paper)
+      } else if let asker = room.asker, room.away.contains(asker) {
         Button("Skip \(asker)'s turn") { store.skipTurn() }
           .buttonStyle(KeyStyle.paper)
       }
@@ -231,10 +261,11 @@ struct PracticePanel: View {
           choice(question.text) { store.practiceAsk(question) }
         }
       }
-    case .answer(let from, let question, let answers):
+    case .answer(let from, let question):
       list("\(from) asks: \(question.text)") {
-        ForEach(answers, id: \.trait) { answer in
-          choice(answer.text) { store.practiceAnswer(answer) }
+        HStack(spacing: 10) {
+          Button("No") { store.practiceAnswer(false) }.buttonStyle(KeyStyle.paper)
+          Button("Yes") { store.practiceAnswer(true) }.buttonStyle(KeyStyle())
         }
       }
     case .wait:

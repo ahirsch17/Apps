@@ -32,22 +32,29 @@ struct ReviewView: View {
 
     var body: some View {
         ZStack {
-            SceneBackdrop(sceneKey: "scene_terrace").ignoresSafeArea()
+            SceneBackdrop(sceneKey: "scene_terrace", washed: false).ignoresSafeArea()
             VStack(spacing: 0) {
                 topBar
-                Spacer(minLength: 8)
-                TalkingCharacter(spec: Cast.guide(for: lang, stage: settings.relationshipStage), expression: face, speaking: tts.isSpeaking)
-                    .frame(maxHeight: 340)
-                if earned == nil { questionCard } else { doneCard }
+                    .padding(.horizontal, 16)
+                GeometryReader { geo in
+                    let h = max(geo.size.height * 1.6, 240)
+                    TalkingCharacter(spec: Cast.guide(for: lang, stage: settings.relationshipStage), expression: face, speaking: tts.isSpeaking)
+                        .frame(width: h * 0.46, height: h)
+                        .position(x: geo.size.width / 2, y: h / 2 + 12)
+                }
+                .frame(minHeight: 120)
+                .clipped()
+                BottomPanel {
+                    if earned == nil { questionCard } else { doneCard }
+                }
+                .layoutPriority(1)
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 12)
         }
         .task { await begin() }
         .onChange(of: speech.transcript) { _, text in
             // Take a right answer the moment it's heard.
             guard listening, mood != .right, let card, passes(text, card) else { return }
-            speech.commitUtterance()
+            speech.commitNow()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { hush() } else if earned == nil, card != nil, !typing, mood != .right { listen() }
@@ -75,36 +82,31 @@ struct ReviewView: View {
             HStack(spacing: 5) {
                 ForEach(deck.indices, id: \.self) { i in
                     Capsule()
-                        .fill(results.indices.contains(i) ? (results[i] ? Parla.successOnDark : Parla.turnOnDark) : .white.opacity(0.3))
-                        .frame(height: 6)
+                        .fill(results.indices.contains(i) ? Color.white : Color.white.opacity(0.4))
+                        .frame(height: 4)
                 }
             }
             .accessibilityElement()
             .accessibilityLabel("\(results.count) of \(deck.count) done")
-            Button { finishEarly() } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(.black.opacity(0.32), in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Close")
+            .padding(.leading, 8)
+            .frame(height: 44)
+            Button { finishEarly() } label: { RoundIcon(symbol: "xmark") }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close")
         }
         .padding(.top, 8)
     }
 
     private var questionCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 20) {
             if let card {
                 Text(card.prompt)
-                    .font(Parla.display(28))
+                    .font(Parla.display(30))
                     .foregroundStyle(Parla.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if mood != .asking {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(card.phrase)
-                            .font(Parla.uiBold(22))
+                        LineText(card.phrase, size: 24)
                             .foregroundStyle(mood == .right ? Parla.success : Parla.turn)
                         ReadingText(line: card.phrase, language: lang, onPhoto: false)
                         if !card.note.isEmpty {
@@ -116,9 +118,7 @@ struct ReviewView: View {
                 if typing { typeRow } else { micRow }
             }
         }
-        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .animation(.easeOut(duration: 0.2), value: mood)
         .animation(.easeOut(duration: 0.2), value: index)
     }
@@ -130,8 +130,6 @@ struct ReviewView: View {
                 .foregroundStyle(.white)
                 .frame(width: 58, height: 58)
                 .background(mood == .right ? Parla.success : listening ? Parla.turn : Parla.faint, in: Circle())
-                .scaleEffect(listening && !speech.transcript.isEmpty ? 1.08 : 1)
-                .animation(.spring(response: 0.3, dampingFraction: 0.5), value: speech.transcript)
                 .accessibilityHidden(true)
             Text(micText)
                 .font(Parla.uiBold(17))
@@ -164,9 +162,9 @@ struct ReviewView: View {
                 .focused($typingFocused)
                 .submitLabel(.done)
                 .onSubmit { checkTyped() }
-                .padding(.horizontal, 14)
-                .frame(minHeight: 50)
-                .background(Parla.canvas, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .padding(.horizontal, 20)
+                .frame(minHeight: 52)
+                .background(Parla.wash, in: Capsule())
             if mood == .asking { iconButton("eye", "Show me") { reveal() } }
             if mood == .showing { iconButton("forward.fill", "Next") { settle(false) } }
         }
@@ -175,10 +173,10 @@ struct ReviewView: View {
     private func iconButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Parla.accent)
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(Parla.muted)
                 .frame(width: 48, height: 48)
-                .background(Parla.accentSoft, in: Circle())
+                .background(Parla.wash, in: Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -193,11 +191,9 @@ struct ReviewView: View {
                 .font(Parla.ui(17))
                 .foregroundStyle(Parla.muted)
             Button(earned.map { $0 > 0 ? "Take \(Money.label($0))" : "Done" } ?? "Done") { onDone(earned ?? 0) }
-                .buttonStyle(PrimaryButton(tint: Parla.success))
+                .buttonStyle(PrimaryButton())
         }
-        .padding(22)
         .frame(maxWidth: .infinity)
-        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
     // MARK: Flow
@@ -248,6 +244,7 @@ struct ReviewView: View {
         }
         Task { @MainActor in
             do {
+                speech.expectedLine = spoken(card.phrase)
                 try await speech.startListening(style: .drill, hints: [spoken(card.phrase)])
                 guard id == step else { speech.stopListening(cancel: true, releaseSession: false); return }
                 listening = true

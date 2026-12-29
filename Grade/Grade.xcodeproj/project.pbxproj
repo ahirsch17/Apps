@@ -13,30 +13,53 @@
 		084C61AB5F4AEAD8EC3937C8 /* EditSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F8281E0540F27F1CDEA2860 /* EditSession.swift */; };
 		09360D6F798B1A46FF3D8BCE /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 016FD304364A951C4F5EC056 /* LibraryView.swift */; };
 		097A47BA7CCEB71A335E7DB0 /* LookRecipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78717E14C64547BBD849C10C /* LookRecipe.swift */; };
+		0AB9AD862EC0D1056583927D /* SceneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1524BE12EA6C8FCF3F95F46B /* SceneTests.swift */; };
+		121812276A73FCEC21F977B8 /* SceneParser.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = D27FE76AB21F16BBA1CF02A0 /* SceneParser.mlpackage */; };
 		17B32AF7B8D8A86895EE4EEC /* ColorMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09DDC7C0F7886F6ADFE4A7F9 /* ColorMath.swift */; };
 		1C35BCDDE9D646747E7EE2D1 /* EditSession+Color.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0251233ECB2AA694F07FB02E /* EditSession+Color.swift */; };
 		2493AF1C14ED504DF1CE9E26 /* Exporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 503069CC718EB1A4C00D9A46 /* Exporter.swift */; };
+		37E6390A3D658318CE5ACC49 /* SceneRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB90C8CDC08B582DC7845919 /* SceneRenderer.swift */; };
 		3BA61F146508932BA57F743A /* MediaItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E526269452B2511165755EF /* MediaItem.swift */; };
 		3CB2ECA89720F20470F58650 /* LooksPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 340D20F68E29A36DC7FB5D7D /* LooksPanel.swift */; };
+		437DBC07144E88EF9272D92C /* EditSession+Scene.swift in Sources */ = {isa = PBXBuildFile; fileRef = D07F5929B81672E74F6E6420 /* EditSession+Scene.swift */; };
+		4C32FB74F3F0CC7146C71093 /* GradeLegal.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1805F6F9713C2CCD160401C /* GradeLegal.swift */; };
 		4DC82D2EEB74C9C0307BDD85 /* LookLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F5DBCFBF7E76BC319B9816E /* LookLibrary.swift */; };
+		6C7407D7A79787A2B84743B8 /* DepthAnything.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = 8DD8A83B3FBFD5DD6BB6BF27 /* DepthAnything.mlpackage */; };
+		745CB93D2B5759A1C02D5FB3 /* SceneMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B0DD6E9CD57AC693F22D693 /* SceneMap.swift */; };
 		89A1E694589851511DA04796 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AB63D9DD7BF27EF981D5E6C /* Components.swift */; };
 		90B43288A55748906E4C948C /* MaskRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88E7C8EEE345DFCCB40EEADA /* MaskRenderer.swift */; };
+		984EF845C81C4768A4DCB94F /* AutoPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24CA8DA1799E9C0B7E21D42A /* AutoPanel.swift */; };
 		B6E9EF2C43B5E314A67B8663 /* GradeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43848594EEB36C2E4303CAB0 /* GradeApp.swift */; };
 		B80BC0A2633BA98F13FEC9AD /* CubeFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6A304C555ED978ADE6F3451 /* CubeFile.swift */; };
 		C14A6B5EE83E22A368382739 /* GradePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73D8ACFD3C9B839229A3C148 /* GradePipeline.swift */; };
 		C6A2FECD15A87886E8829F59 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4A634A87911E5264F30CFF9B /* Assets.xcassets */; };
+		C94A57EA6787A299628C2F82 /* ModelLicenses.txt in Resources */ = {isa = PBXBuildFile; fileRef = 079E4671577B17EE090C3DF9 /* ModelLicenses.txt */; };
 		DF161FD81F98E7FEE728198B /* ColorShift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AE42A968648BEECC22CA9E2 /* ColorShift.swift */; };
 		E17D6847BDFC4CCD97CAF536 /* EditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35CBD6825275C7ECCFF4D450 /* EditorView.swift */; };
 		E38CD674C0F1F5AA5C805932 /* ColorPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA8501BE28B6185DC2003888 /* ColorPanel.swift */; };
+		E3F9EA44777313DDF9EA37B6 /* SceneEdit.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0FE153AE39F584EF5915661 /* SceneEdit.swift */; };
 		EE9FF1A08A6CACEF7CD9137B /* OpeningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB199252261E0BCA34D01389 /* OpeningView.swift */; };
 		F27B1699DD719525C252EF09 /* ColorMatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB91798C590B8CDCF6C1BC9E /* ColorMatch.swift */; };
 		FE9618669264EC0457632E3A /* LUT.swift in Sources */ = {isa = PBXBuildFile; fileRef = B454893C265E65E9C77F1CC5 /* LUT.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		DF363F6099A7675085A32BF0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 49FF67FFE42EACCDB5ABE12C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4FFF9D5EB62AFE5878031BD1;
+			remoteInfo = Grade;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		016FD304364A951C4F5EC056 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		0251233ECB2AA694F07FB02E /* EditSession+Color.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EditSession+Color.swift"; sourceTree = "<group>"; };
+		079E4671577B17EE090C3DF9 /* ModelLicenses.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = ModelLicenses.txt; sourceTree = "<group>"; };
 		09DDC7C0F7886F6ADFE4A7F9 /* ColorMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorMath.swift; sourceTree = "<group>"; };
+		1524BE12EA6C8FCF3F95F46B /* SceneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneTests.swift; sourceTree = "<group>"; };
+		24CA8DA1799E9C0B7E21D42A /* AutoPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoPanel.swift; sourceTree = "<group>"; };
 		2AE42A968648BEECC22CA9E2 /* ColorShift.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorShift.swift; sourceTree = "<group>"; };
 		2F8281E0540F27F1CDEA2860 /* EditSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditSession.swift; sourceTree = "<group>"; };
 		33AC114ACB6DE74C751BCD99 /* Effects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Effects.swift; sourceTree = "<group>"; };
@@ -49,25 +72,35 @@
 		4A634A87911E5264F30CFF9B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4E526269452B2511165755EF /* MediaItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaItem.swift; sourceTree = "<group>"; };
 		503069CC718EB1A4C00D9A46 /* Exporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Exporter.swift; sourceTree = "<group>"; };
+		654466DB58699F8D2B037E58 /* GradeTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GradeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6B0DD6E9CD57AC693F22D693 /* SceneMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneMap.swift; sourceTree = "<group>"; };
 		73D8ACFD3C9B839229A3C148 /* GradePipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GradePipeline.swift; sourceTree = "<group>"; };
 		78717E14C64547BBD849C10C /* LookRecipe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookRecipe.swift; sourceTree = "<group>"; };
 		88E7C8EEE345DFCCB40EEADA /* MaskRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MaskRenderer.swift; sourceTree = "<group>"; };
+		8DD8A83B3FBFD5DD6BB6BF27 /* DepthAnything.mlpackage */ = {isa = PBXFileReference; path = DepthAnything.mlpackage; sourceTree = "<group>"; };
 		AA8501BE28B6185DC2003888 /* ColorPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorPanel.swift; sourceTree = "<group>"; };
 		ACEE7900CAC0E533F05785F1 /* Renderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Renderer.swift; sourceTree = "<group>"; };
 		B454893C265E65E9C77F1CC5 /* LUT.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LUT.swift; sourceTree = "<group>"; };
 		BB199252261E0BCA34D01389 /* OpeningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpeningView.swift; sourceTree = "<group>"; };
+		C1805F6F9713C2CCD160401C /* GradeLegal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GradeLegal.swift; sourceTree = "<group>"; };
 		C6A304C555ED978ADE6F3451 /* CubeFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CubeFile.swift; sourceTree = "<group>"; };
+		D07F5929B81672E74F6E6420 /* EditSession+Scene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EditSession+Scene.swift"; sourceTree = "<group>"; };
+		D27FE76AB21F16BBA1CF02A0 /* SceneParser.mlpackage */ = {isa = PBXFileReference; path = SceneParser.mlpackage; sourceTree = "<group>"; };
 		DB91798C590B8CDCF6C1BC9E /* ColorMatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorMatch.swift; sourceTree = "<group>"; };
+		E0FE153AE39F584EF5915661 /* SceneEdit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneEdit.swift; sourceTree = "<group>"; };
 		EF64179946DAAB3269A69D36 /* Grade.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Grade.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FB90C8CDC08B582DC7845919 /* SceneRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneRenderer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
 		0D4E6EA7F166680A4927B8F4 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				24CA8DA1799E9C0B7E21D42A /* AutoPanel.swift */,
 				AA8501BE28B6185DC2003888 /* ColorPanel.swift */,
 				3AB63D9DD7BF27EF981D5E6C /* Components.swift */,
 				35CBD6825275C7ECCFF4D450 /* EditorView.swift */,
+				C1805F6F9713C2CCD160401C /* GradeLegal.swift */,
 				016FD304364A951C4F5EC056 /* LibraryView.swift */,
 				340D20F68E29A36DC7FB5D7D /* LooksPanel.swift */,
 				BB199252261E0BCA34D01389 /* OpeningView.swift */,
@@ -80,9 +113,18 @@
 			children = (
 				2F8281E0540F27F1CDEA2860 /* EditSession.swift */,
 				0251233ECB2AA694F07FB02E /* EditSession+Color.swift */,
+				D07F5929B81672E74F6E6420 /* EditSession+Scene.swift */,
 				3F5DBCFBF7E76BC319B9816E /* LookLibrary.swift */,
 			);
 			path = Store;
+			sourceTree = "<group>";
+		};
+		8FF0108B16A4DC56BB02E0FD /* GradeTests */ = {
+			isa = PBXGroup;
+			children = (
+				1524BE12EA6C8FCF3F95F46B /* SceneTests.swift */,
+			);
+			path = GradeTests;
 			sourceTree = "<group>";
 		};
 		A05885B8C2CAB0AF26CE0D6E /* Engine */ = {
@@ -100,14 +142,28 @@
 				88E7C8EEE345DFCCB40EEADA /* MaskRenderer.swift */,
 				35A35CADDA92608C63274B2C /* PhotoAnalysis.swift */,
 				ACEE7900CAC0E533F05785F1 /* Renderer.swift */,
+				E0FE153AE39F584EF5915661 /* SceneEdit.swift */,
+				6B0DD6E9CD57AC693F22D693 /* SceneMap.swift */,
+				FB90C8CDC08B582DC7845919 /* SceneRenderer.swift */,
 			);
 			path = Engine;
+			sourceTree = "<group>";
+		};
+		A92DE574E00519B5FC80CB77 /* ML */ = {
+			isa = PBXGroup;
+			children = (
+				8DD8A83B3FBFD5DD6BB6BF27 /* DepthAnything.mlpackage */,
+				079E4671577B17EE090C3DF9 /* ModelLicenses.txt */,
+				D27FE76AB21F16BBA1CF02A0 /* SceneParser.mlpackage */,
+			);
+			path = ML;
 			sourceTree = "<group>";
 		};
 		D4809141D6B6B7B6071FA51C = {
 			isa = PBXGroup;
 			children = (
 				DB1FBAE5A9E648574B7F63C8 /* Grade */,
+				8FF0108B16A4DC56BB02E0FD /* GradeTests */,
 				F13F8584934D8BB50234487D /* Products */,
 			);
 			sourceTree = "<group>";
@@ -118,6 +174,7 @@
 				4A634A87911E5264F30CFF9B /* Assets.xcassets */,
 				43848594EEB36C2E4303CAB0 /* GradeApp.swift */,
 				A05885B8C2CAB0AF26CE0D6E /* Engine */,
+				A92DE574E00519B5FC80CB77 /* ML */,
 				E0ABF378F115A8087F6F3D6C /* Models */,
 				8DA0E55848BAB660C04C2906 /* Store */,
 				0D4E6EA7F166680A4927B8F4 /* Views */,
@@ -137,6 +194,7 @@
 			isa = PBXGroup;
 			children = (
 				EF64179946DAAB3269A69D36 /* Grade.app */,
+				654466DB58699F8D2B037E58 /* GradeTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -144,6 +202,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		04C1095290B2AAD18CFA928F /* GradeTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3005036F88DA03CD97C2B83B /* Build configuration list for PBXNativeTarget "GradeTests" */;
+			buildPhases = (
+				CD859BA10EE974E20F44ED9B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1AC8CB202C66836EA8081314 /* PBXTargetDependency */,
+			);
+			name = GradeTests;
+			packageProductDependencies = (
+			);
+			productName = GradeTests;
+			productReference = 654466DB58699F8D2B037E58 /* GradeTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		4FFF9D5EB62AFE5878031BD1 /* Grade */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 473C859693DF79E6A76EA1C7 /* Build configuration list for PBXNativeTarget "Grade" */;
@@ -171,6 +247,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					04C1095290B2AAD18CFA928F = {
+						DevelopmentTeam = SPDTT4AL46;
+					};
 					4FFF9D5EB62AFE5878031BD1 = {
 						DevelopmentTeam = SPDTT4AL46;
 						ProvisioningStyle = Automatic;
@@ -192,6 +271,7 @@
 			projectRoot = "";
 			targets = (
 				4FFF9D5EB62AFE5878031BD1 /* Grade */,
+				04C1095290B2AAD18CFA928F /* GradeTests */,
 			);
 		};
 /* End PBXProject section */
@@ -202,6 +282,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C6A2FECD15A87886E8829F59 /* Assets.xcassets in Resources */,
+				C94A57EA6787A299628C2F82 /* ModelLicenses.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -212,18 +293,22 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				984EF845C81C4768A4DCB94F /* AutoPanel.swift in Sources */,
 				F27B1699DD719525C252EF09 /* ColorMatch.swift in Sources */,
 				17B32AF7B8D8A86895EE4EEC /* ColorMath.swift in Sources */,
 				E38CD674C0F1F5AA5C805932 /* ColorPanel.swift in Sources */,
 				DF161FD81F98E7FEE728198B /* ColorShift.swift in Sources */,
 				89A1E694589851511DA04796 /* Components.swift in Sources */,
 				B80BC0A2633BA98F13FEC9AD /* CubeFile.swift in Sources */,
+				6C7407D7A79787A2B84743B8 /* DepthAnything.mlpackage in Sources */,
 				1C35BCDDE9D646747E7EE2D1 /* EditSession+Color.swift in Sources */,
+				437DBC07144E88EF9272D92C /* EditSession+Scene.swift in Sources */,
 				084C61AB5F4AEAD8EC3937C8 /* EditSession.swift in Sources */,
 				E17D6847BDFC4CCD97CAF536 /* EditorView.swift in Sources */,
 				059B993A2A4AB5074A63A5AA /* Effects.swift in Sources */,
 				2493AF1C14ED504DF1CE9E26 /* Exporter.swift in Sources */,
 				B6E9EF2C43B5E314A67B8663 /* GradeApp.swift in Sources */,
+				4C32FB74F3F0CC7146C71093 /* GradeLegal.swift in Sources */,
 				C14A6B5EE83E22A368382739 /* GradePipeline.swift in Sources */,
 				FE9618669264EC0457632E3A /* LUT.swift in Sources */,
 				09360D6F798B1A46FF3D8BCE /* LibraryView.swift in Sources */,
@@ -235,10 +320,30 @@
 				EE9FF1A08A6CACEF7CD9137B /* OpeningView.swift in Sources */,
 				0768EEFEF98A197F55ECDDFC /* PhotoAnalysis.swift in Sources */,
 				01BDB189FD931CF339C4CD1D /* Renderer.swift in Sources */,
+				E3F9EA44777313DDF9EA37B6 /* SceneEdit.swift in Sources */,
+				745CB93D2B5759A1C02D5FB3 /* SceneMap.swift in Sources */,
+				121812276A73FCEC21F977B8 /* SceneParser.mlpackage in Sources */,
+				37E6390A3D658318CE5ACC49 /* SceneRenderer.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CD859BA10EE974E20F44ED9B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0AB9AD862EC0D1056583927D /* SceneTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		1AC8CB202C66836EA8081314 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4FFF9D5EB62AFE5878031BD1 /* Grade */;
+			targetProxy = DF363F6099A7675085A32BF0 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		12921883ACBFFB90DED553E7 /* Debug */ = {
@@ -305,6 +410,23 @@
 			};
 			name = Debug;
 		};
+		1EF1E828DCF72407D3DD8691 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.grade.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Grade.app/Grade";
+			};
+			name = Debug;
+		};
 		714889387B972646003772A2 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -312,7 +434,8 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				COREML_CODEGEN_LANGUAGE = None;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Grade;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
@@ -339,7 +462,8 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				COREML_CODEGEN_LANGUAGE = None;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Grade;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
@@ -416,9 +540,35 @@
 			};
 			name = Release;
 		};
+		AB92992269511EC486FEC0AF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.grade.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Grade.app/Grade";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		3005036F88DA03CD97C2B83B /* Build configuration list for PBXNativeTarget "GradeTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1EF1E828DCF72407D3DD8691 /* Debug */,
+				AB92992269511EC486FEC0AF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		473C859693DF79E6A76EA1C7 /* Build configuration list for PBXNativeTarget "Grade" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

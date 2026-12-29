@@ -163,8 +163,8 @@ final class LiveSessionRobustnessTests: XCTestCase {
         await world.openApp()
         XCTAssertEqual(world.store.todayPoints, 20, accuracy: 0.1)
         await world.streamLive(minutes: 10, bpm: Effort.tempo)
-        // 20 in the morning, 5 for the last morning reading (the cap on any gap), 20 tonight.
-        XCTAssertEqual(world.store.todayPoints, 45, accuracy: 0.5)
+        // 20 in the morning, 1 for the last morning reading, 20 tonight.
+        XCTAssertEqual(world.store.todayPoints, 41, accuracy: 0.5)
     }
 
     func testReadingYesterdayDuringASessionDoesNotStretchItsLastReading() {

@@ -951,7 +951,7 @@ struct CharacterView: View {
         }
         .task(id: alive) {
             guard alive else { return }
-            while !Task.isCancelled {
+            for _ in 0..<2 where !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: UInt64.random(in: 2_600_000_000...4_800_000_000))
                 blinking = true
                 try? await Task.sleep(nanoseconds: 130_000_000)

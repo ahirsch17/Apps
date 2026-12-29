@@ -197,6 +197,20 @@ final class HideoutStore: ObservableObject {
     act("ask", ["target": player])
   }
 
+  func askQuestion(_ question: Conversation.Question) {
+    guard let room, room.clockRunning, room.asker == meName, room.asked != nil, room.questionID == nil else { return }
+    if practice != nil { practice?.ask(question); return }
+    act("question", ["id": question.id])
+  }
+
+  func answer(_ yes: Bool) {
+    guard let room, room.owesAnswer else { return }
+    if practice != nil { practice?.answer(yes); return }
+    act("answer", ["yes": yes])
+  }
+
+  private var meName: String? { room?.me }
+
   func skipTurn() { act("skip_turn") }
 
   func accuse(_ suspect: String) {
@@ -225,7 +239,7 @@ final class HideoutStore: ObservableObject {
   }
 
   func practiceAsk(_ question: Conversation.Question) { practice?.ask(question) }
-  func practiceAnswer(_ answer: Conversation.Answer) { practice?.answer(answer) }
+  func practiceAnswer(_ yes: Bool) { practice?.answer(yes) }
 
   private func act(_ event: String, _ data: [String: Any] = [:]) {
     guard let room, room.stage == .playing else { return }

@@ -28,9 +28,10 @@ struct ShiftLayer {
 }
 
 /// A fully resolved edit for one image size. Preview and export run the same steps in the same order:
-/// highlights/shadows, base look (mixed by strength), Tune, color shifts inside their masks,
+/// scene edit, highlights/shadows, base look (mixed by strength), Tune, color shifts inside their masks,
 /// clarity, glow, vignette, grain, then crop.
 struct RenderJob {
+    var scene: ScenePlan?
     var base: LUT?
     var strength: Float = 1
     var tune: LUT?
@@ -41,7 +42,7 @@ struct RenderJob {
     var selection: ShiftLayer?
 
     func graded(_ image: CIImage) -> CIImage {
-        var out = effects.tone(image)
+        var out = effects.tone(scene?.render(image) ?? image)
         if let base {
             out = GradePipeline.mix(out, GradePipeline.apply(base, to: out), amount: strength)
         }
@@ -88,6 +89,7 @@ struct JobTemplate {
     var effects: Effects
     var shifts: [ShiftTemplate]
     var crop: Crop
+    var scene: ScenePlan?
 
     static func make(edit: EditState, spec: BaseSpec) -> JobTemplate {
         let cache = LUTCache.shared
@@ -96,11 +98,13 @@ struct JobTemplate {
         let shifts = edit.shifts.filter { !$0.params.isNeutral }.map {
             ShiftTemplate(lut: cache.shift($0.params), strokes: $0.strokes, feather: $0.feather)
         }
-        return JobTemplate(base: base, strength: edit.strength, tune: tune, effects: edit.effects, shifts: shifts, crop: edit.crop)
+        return JobTemplate(base: base, strength: edit.strength, tune: tune, effects: edit.effects, shifts: shifts, crop: edit.crop,
+                           scene: edit.scene.flatMap(ScenePlanCache.shared.plan))
     }
 
     func job(for size: CGSize) -> RenderJob {
         RenderJob(
+            scene: scene,
             base: base,
             strength: strength,
             tune: tune,

@@ -8,6 +8,7 @@ struct MessagesTabView: View {
     @State private var searchText = ""
     @State private var signingOut = false
     @State private var showNotifications = false
+    @State private var showLegal = false
 
     private var filteredFriends: [FriendCard] {
         let friends = viewModel.nearbyFriends.sorted {
@@ -32,6 +33,9 @@ struct MessagesTabView: View {
                     }
                     if searchText.isEmpty {
                         VStack(spacing: 4) {
+                            Button("Terms & Privacy") { showLegal = true }
+                                .font(.body.weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
                             Button("Sign out") { signingOut = true }
                                 .font(.body.weight(.semibold))
                                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -55,6 +59,7 @@ struct MessagesTabView: View {
         .sheet(isPresented: $showNotifications) {
             NotificationsSheet()
         }
+        .sheet(isPresented: $showLegal) { SparqLegalView() }
     }
 
     private var requestsBanner: some View {

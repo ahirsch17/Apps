@@ -102,6 +102,12 @@ struct Room: Equatable {
   var asker: String?
   /// Who just asked the asker. They can't be asked straight back.
   var lastAsker: String?
+  /// Who owes a yes or no. The turn stays with the asker until that answer is in.
+  var asked: String?
+  var questionID: Int?
+  var lastQuestion: Int?
+  var lastYes: Bool?
+  var lastAnswerer: String?
   var turn = 0
   var accusationsUsed: Set<String> = []
   var accusation: Accusation?
@@ -134,7 +140,8 @@ struct Room: Equatable {
   var canStart: Bool { players.count >= Self.minimumPlayers }
   var suspects: [String] { players.filter { $0 != me } }
   var clockRunning: Bool { stage == .playing && accusation == nil && !finale && !spyRevealed }
-  var myTurn: Bool { clockRunning && asker == me }
+  var myTurn: Bool { clockRunning && asker == me && asked == nil }
+  var owesAnswer: Bool { clockRunning && asked == me && questionID != nil }
   var questionTargets: [String] { suspects.filter { $0 != lastAsker } }
   var canAccuse: Bool {
     guard stage == .playing, accusation == nil, !spyRevealed else { return false }
@@ -199,6 +206,8 @@ struct Room: Equatable {
       role = isSpy ? nil : data["role"] as? String
       asker = starter
       lastAsker = nil
+      asked = nil
+      questionID = nil
       turn = 0
       accusationsUsed = []
       accusation = nil
@@ -286,6 +295,11 @@ struct Room: Equatable {
   private mutating func readTable(_ data: [String: Any], now: Date) {
     asker = data["asker"] as? String
     lastAsker = data["last_asker"] as? String
+    asked = data["asked"] as? String
+    questionID = data["question"] as? Int
+    lastQuestion = data["last_question"] as? Int
+    lastYes = data["last_yes"] as? Bool
+    lastAnswerer = data["last_answerer"] as? String
     turn = data["turn"] as? Int ?? 0
     accusationsUsed = Set(data["used"] as? [String] ?? [])
     let next = Self.readAccusation(data["accusation"])

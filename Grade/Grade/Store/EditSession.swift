@@ -10,7 +10,7 @@ import SwiftUI
 @MainActor
 final class EditSession {
     enum Tab: String, CaseIterable, Identifiable {
-        case looks = "Looks", tune = "Tune", color = "Color", match = "Match", crop = "Crop"
+        case auto = "Auto", looks = "Looks", tune = "Tune", color = "Color", match = "Match", crop = "Crop"
         var id: Self { self }
     }
 
@@ -47,11 +47,31 @@ final class EditSession {
 
     var tab: Tab = .looks {
         didSet {
+            sceneTool = nil
+            showParts = false
+            if tab == .auto { openAuto() }
             guard tab != .color else { return }
             mode = .view
             showSelection = false
         }
     }
+
+    var sceneTool: SceneTool? {
+        didSet {
+            guard sceneTool != oldValue else { return }
+            let show = sceneTool != nil && sceneTool != .light
+            if show == showParts { if show { scheduleRender() } } else { showParts = show }
+        }
+    }
+    var showParts = false {
+        didSet { if showParts != oldValue { scheduleRender() } }
+    }
+    var readingScene = false
+    var sceneParts: [ScenePart] = []
+    var sceneSummary = ""
+    @ObservationIgnored var sceneOffered = false
+
+    var tabs: [Tab] { item.kind == .photo ? Tab.allCases : Tab.allCases.filter { $0 != .auto } }
 
     var mode: Mode = .view
     var maskTool: MaskTool = .brush
@@ -93,6 +113,7 @@ final class EditSession {
         var tune: LookRecipe
         var highlights: Float
         var shadows: Float
+        var scene: SceneEdit?
     }
 
     init(item: MediaItem, library: LookLibrary) {
@@ -106,6 +127,7 @@ final class EditSession {
     func start() {
         guard !started else { return }
         started = true
+        if item.kind == .photo && (!edit.isEdited || edit.scene != nil) { tab = .auto }
         scheduleRender()
         loadLookThumbs()
     }
@@ -143,6 +165,11 @@ final class EditSession {
         lastUndoRecord = .distantPast
         if activeShift == nil { activeShiftID = edit.shifts.last?.id }
         mode = .view
+        if let scene = edit.scene {
+            if let read = SceneMapStore.shared.scene(for: scene.photo) { sceneSummary = read.summary(scene.kind) }
+        } else {
+            sceneTool = nil; showParts = false
+        }
     }
 
     func withoutUndo(_ change: () -> Void) {
@@ -153,6 +180,11 @@ final class EditSession {
 
     // MARK: Rendering
 
+    func rerenderScene() {
+        gradedKey = nil
+        scheduleRender()
+    }
+
     func scheduleRender() {
         renderTask?.cancel()
         let edit = self.edit
@@ -162,19 +194,21 @@ final class EditSession {
             protectSkin: edit.protectSkin,
             tune: edit.tune,
             highlights: edit.effects.highlights,
-            shadows: edit.effects.shadows
+            shadows: edit.effects.shadows,
+            scene: edit.scene
         )
         let cachedGraded = key == gradedKey ? graded : nil
         let proxy = item.proxy
         let activeID = activeShiftID
         let selected = showSelection ? edit.shifts.first(where: { $0.id == activeID }) : nil
         let masks = self.masks
+        let overlay: SceneTool?? = tab == .auto && showParts ? .some(sceneTool) : nil
 
         renderTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(10))
             guard !Task.isCancelled else { return }
 
-            let result = await Task.detached(priority: .userInitiated) { () -> (CGImage, UIImage)? in
+            let result = await Task.detached(priority: .userInitiated) { () -> (CGImage, UIImage, [ScenePart])? in
                 let template = JobTemplate.make(edit: edit, spec: key.spec)
                 let size = CGSize(width: proxy.width, height: proxy.height)
 
@@ -182,7 +216,7 @@ final class EditSession {
                 if let cachedGraded {
                     gradedCG = cachedGraded
                 } else {
-                    let job = RenderJob(base: template.base, strength: template.strength, tune: template.tune, effects: template.effects)
+                    let job = RenderJob(scene: template.scene, base: template.base, strength: template.strength, tune: template.tune, effects: template.effects)
                     guard let rendered = GradePipeline.cgImage(job.graded(CIImage(cgImage: proxy))) else { return nil }
                     gradedCG = rendered
                 }
@@ -201,8 +235,11 @@ final class EditSession {
                 } else {
                     output = template.effects.finish(output)
                 }
+                if let overlay, let plan = template.scene {
+                    output = plan.overlay(on: output, only: overlay?.part)
+                }
                 guard let finished = GradePipeline.cgImage(output) else { return nil }
-                return (gradedCG, UIImage(cgImage: finished))
+                return (gradedCG, UIImage(cgImage: finished), template.scene?.present ?? [])
             }.value
 
             guard let self, !Task.isCancelled, let result else { return }
@@ -210,6 +247,7 @@ final class EditSession {
             self.graded = result.0
             self.gradedKey = key
             self.preview = result.1
+            if self.sceneParts != result.2 { self.sceneParts = result.2 }
             if gradedChanged {
                 self.retargetShifts()
                 self.findColors(in: result.0)
@@ -461,6 +499,8 @@ final class EditSession {
         referenceThumb = nil
         mode = .view
         showSelection = false
+        sceneTool = nil
+        showParts = false
     }
 }
 

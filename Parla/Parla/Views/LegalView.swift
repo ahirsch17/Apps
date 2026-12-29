@@ -4,7 +4,7 @@ import SwiftUI
 struct LegalIndexView: View {
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(LegalPage.allCases) { page in
                     NavigationLink {
                         LegalPageView(page: page)
@@ -12,9 +12,14 @@ struct LegalIndexView: View {
                         LegalRow(title: page.title)
                     }
                     .buttonStyle(.plain)
+                    Hairline()
+                }
+                Link(destination: URL(string: LegalInfo.privacyURL)!) {
+                    PlainRow(title: "Privacy policy online", trailing: "arrow.up.right")
                 }
             }
-            .padding(20)
+            .padding(.horizontal, Parla.gutter)
+            .padding(.vertical, 12)
         }
         .background(Parla.bg.ignoresSafeArea())
         .navigationTitle("Privacy and legal")
@@ -25,22 +30,7 @@ struct LegalIndexView: View {
 private struct LegalRow: View {
     let title: String
 
-    var body: some View {
-        HStack {
-            Text(title)
-                .font(Parla.uiBold(16))
-                .foregroundStyle(Parla.ink)
-                .multilineTextAlignment(.leading)
-            Spacer()
-            Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Parla.faint)
-                .accessibilityHidden(true)
-        }
-        .padding(16)
-        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Parla.line, lineWidth: 1))
-    }
+    var body: some View { PlainRow(title: title) }
 }
 
 struct LegalPageView: View {
@@ -48,38 +38,43 @@ struct LegalPageView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 28) {
                 ForEach(page.sections) { section in
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 10) {
                         Text(section.title)
-                            .font(Parla.uiBold(17))
+                            .font(Parla.display(21))
                             .foregroundStyle(Parla.ink)
                             .accessibilityAddTraits(.isHeader)
                         ForEach(section.body, id: \.self) { paragraph in
                             Text(paragraph)
                                 .font(Parla.ui(15))
-                                .foregroundStyle(Parla.ink.opacity(0.9))
+                                .lineSpacing(3)
+                                .foregroundStyle(Parla.ink.opacity(0.85))
                                 .fixedSize(horizontal: false, vertical: true)
                                 .textSelection(.enabled)
                         }
                     }
                 }
                 if page == .licenses {
-                    Text("Full license texts")
-                        .font(Parla.uiBold(17))
-                        .foregroundStyle(Parla.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    ForEach(LicenseFile.all) { license in
-                        NavigationLink {
-                            LicenseTextView(license: license)
-                        } label: {
-                            LegalRow(title: license.title)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Full license texts")
+                            .font(Parla.display(21))
+                            .foregroundStyle(Parla.ink)
+                            .padding(.bottom, 6)
+                            .accessibilityAddTraits(.isHeader)
+                        ForEach(LicenseFile.all) { license in
+                            NavigationLink {
+                                LicenseTextView(license: license)
+                            } label: {
+                                LegalRow(title: license.title)
+                            }
+                            .buttonStyle(.plain)
+                            Hairline()
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
-            .padding(20)
+            .padding(Parla.gutter)
         }
         .background(Parla.bg.ignoresSafeArea())
         .navigationTitle(page.title)

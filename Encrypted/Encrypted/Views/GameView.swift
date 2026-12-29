@@ -6,12 +6,13 @@ struct GameView: View {
     @State private var clue = ""
     @State private var number = 2
     @State private var confirmLeave = false
+    @State private var showHelp = false
     @FocusState private var typing: Bool
     var body: some View {
         Group {
             if let game = store.game {
                 if store.flash == nil, game.phase == .passToEncoder || game.phase == .passToTeam {
-                    PassView(game: game) { confirmLeave = true }.id(game.phase).transition(.move(edge: .bottom))
+                    PassView(game: game, leave: { confirmLeave = true }, help: { showHelp = true }).id(game.phase).transition(.move(edge: .bottom))
                 } else if store.flash == nil, game.phase == .over {
                     ResultView(game: game).transition(.opacity)
                 } else {
@@ -25,6 +26,7 @@ struct GameView: View {
         .animation(.spring(duration: 0.45, bounce: 0.15), value: store.flash)
         .task { await store.runClock() }
         .onChange(of: store.game?.phase) { _, _ in pick = nil; clue = ""; number = 2; typing = false }
+        .sheet(isPresented: $showHelp) { HelpView() }
         .confirmationDialog("Leave the game? You can continue it later.", isPresented: $confirmLeave, titleVisibility: .visible) {
             Button("Leave") { store.leaveGame() }
         }
@@ -35,6 +37,7 @@ struct GameView: View {
         return VStack(spacing: 12) {
             HStack(spacing: 10) {
                 RoundIcon(symbol: "xmark", label: "Leave game") { confirmLeave = true }
+                RoundIcon(symbol: "info.circle", label: "How to play") { showHelp = true }
                 ClueHistoryButton(game: game)
                 Spacer(minLength: 0)
                 if let deadline = game.deadline { TimerPill(deadline: deadline) }

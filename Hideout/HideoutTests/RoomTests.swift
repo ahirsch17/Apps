@@ -162,32 +162,23 @@ final class RoomTests: XCTestCase {
     }
   }
 
-  func testEveryPracticeAnswerFitsSeveralPlaces() {
+  func testEveryYesOrNoFitsSeveralPlaces() {
     for question in Conversation.questions {
-      XCTAssertFalse(question.text.isEmpty)
-      XCTAssertGreaterThanOrEqual(question.answers.count, 3)
-      for answer in question.answers {
-        XCTAssertFalse(answer.text.trimmingCharacters(in: .whitespaces).isEmpty)
-        XCTAssertGreaterThanOrEqual(Conversation.places(fitting: answer).count, 3, answer.text)
-      }
-      for place in Place.all {
-        let good = Conversation.goodAnswers(to: question, at: place.name)
-        XCTAssertFalse(good.isEmpty, "\(place.name) has no answer to \(question.text)")
-        XCTAssertLessThan(good.count, question.answers.count, "\(place.name) fits every answer")
-      }
+      XCTAssertTrue(question.text.hasSuffix("?"))
+      XCTAssertGreaterThanOrEqual(Conversation.places(answering: question, yes: true).count, 3, question.text)
+      XCTAssertGreaterThanOrEqual(Conversation.places(answering: question, yes: false).count, 3, question.text)
     }
   }
 
   func testEvidenceNarrowsPlacesAndFindsMisfits() {
     var evidence = Evidence()
     for question in Conversation.questions {
-      evidence.add("Ana", Conversation.goodAnswers(to: question, at: "Zoo")[0])
+      evidence.add("Ana", question, yes: Conversation.answer(to: question, at: "Zoo"))
     }
     XCTAssertTrue(evidence.likelyPlaces().contains("Zoo"))
     XCTAssertLessThan(evidence.likelyPlaces().count, 4)
     let question = Conversation.questions[0]
-    let wrong = question.answers.first { !Conversation.fits("Zoo").contains($0.trait) }!
-    evidence.add("Cy", wrong)
+    evidence.add("Cy", question, yes: !Conversation.answer(to: question, at: "Zoo"))
     XCTAssertEqual(evidence.suspicion(of: ["Ana", "Cy"], at: "Zoo"), ["Ana": 0, "Cy": 1])
   }
 

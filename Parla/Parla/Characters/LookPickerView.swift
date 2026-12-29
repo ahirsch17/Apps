@@ -32,22 +32,6 @@ struct LookPickerView: View {
                 picker
             }
         }
-        .overlay(alignment: .topLeading) {
-            if onboarding {
-                Button { settings.editingDetails = true } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(Parla.ink)
-                        .frame(width: 44, height: 44)
-                        .background(Parla.surface, in: Circle())
-                        .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Back")
-                .padding(.leading, 16)
-                .padding(.top, 8)
-            }
-        }
     }
 
     private var header: some View {
@@ -55,7 +39,7 @@ struct LookPickerView: View {
             Text(onboarding ? "Pick your look" : "Your look")
                 .font(Parla.display(28))
                 .foregroundStyle(Parla.ink)
-            Text("This is you in every scene. Tap your character to see them react.")
+            Text("Tap your character to see them react. Your lines match their phrasing.")
                 .font(Parla.ui(15))
                 .foregroundStyle(Parla.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -73,7 +57,7 @@ struct LookPickerView: View {
             expression: current.1,
             alive: true
         )
-        .padding(.top, 56)
+        .padding(.top, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .onTapGesture { showcaseIndex += 1 }
@@ -101,7 +85,7 @@ struct LookPickerView: View {
                             .frame(width: 66, height: 66)
                             .background(Parla.accentSoft)
                             .clipShape(Circle())
-                            .overlay(Circle().stroke(on ? Parla.accent : Parla.line, lineWidth: on ? 3 : 1))
+                            .padding(4).overlay(Circle().strokeBorder(on ? Parla.accent : .clear, lineWidth: 2))
                             .scaleEffect(on ? 1.06 : 1)
                             // The bust is drawn larger and clipped. Without this its hidden part steals taps from the button below.
                             .contentShape(Circle())
@@ -118,12 +102,12 @@ struct LookPickerView: View {
             }
             .buttonStyle(PrimaryButton())
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 18)
-        .padding(.bottom, 22)
+        .padding(.horizontal, Parla.gutter)
+        .padding(.top, 26)
+        .padding(.bottom, 12)
         .background(
-            Parla.canvas
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous))
+            Parla.surface
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous))
                 .ignoresSafeArea(edges: .bottom)
         )
     }
@@ -144,15 +128,12 @@ struct LookPickerView: View {
                             .font(Parla.uiBold(15))
                             .foregroundStyle(on ? .white : Parla.ink)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(on ? Parla.accent : Parla.surface, in: Capsule())
+                            .background(on ? Parla.ink : Parla.wash, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            Text("Some languages change words with the speaker. Your lines will match this.")
-                .font(Parla.ui(13))
-                .foregroundStyle(Parla.muted)
         }
     }
 

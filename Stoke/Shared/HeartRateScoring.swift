@@ -11,6 +11,9 @@ struct HeartRateReading: Equatable {
 enum HeartRateScoring {
     /// A sample counts for at most this long, so one stray reading can't claim an hour of effort.
     static let maxSampleMinutes = 5.0
+    /// Closer than this, the Watch or a live session is measuring continuously. Farther apart, the reading is a
+    /// background check: heart rate can stay up while someone is doing nothing, so it vouches for one minute at most.
+    static let continuousGapMinutes = 2.0
     /// Apple Watch + Garmin/Whoop can both land in Health for the same second. Collapse near-duplicates
     /// so live multi-device sync never stretches the same minute twice.
     static let duplicateWindow: TimeInterval = 2.0
@@ -68,37 +71,27 @@ enum HeartRateScoring {
         return min(nextStart.timeIntervalSince(sample.start) / 60.0, maxSampleMinutes)
     }
 
-    /// Some bands only save a reading every ten minutes or so. When two in a row are both at effort, the time between
-    /// them was too, so it all counts, at the lower of the two rates. One stray reading still can't claim it.
+    /// Kept so older tests and callers can name the old bridge window. Sparse readings no longer fill that gap.
     static let longestBridgeMinutes = 15.0
 
-    /// Like `minutes(forSampleAt:in:)`, plus the time up to the next reading when both are at effort.
+    /// Minutes this reading may speak for. A continuous stream counts the time to the next reading. A background
+    /// check several minutes later does not.
     static func minutes(forSampleAt index: Int, in samples: [HeartRateReading], zones: HeartRateZones) -> Double {
-        minutes(forSampleAt: index, in: samples) + bridgedMinutes(after: index, in: samples, zones: zones)
+        countedMinutes(forSampleAt: index, in: samples, zones: zones, duration: minutes(forSampleAt: index, in: samples))
     }
 
-    private static func bridgedMinutes(after index: Int, in samples: [HeartRateReading], zones: HeartRateZones) -> Double {
-        guard index + 1 < samples.count else { return 0 }
-        let gap = samples[index + 1].start.timeIntervalSince(samples[index].start) / 60
-        guard gap > maxSampleMinutes, gap <= longestBridgeMinutes else { return 0 }
-        let effort = zones.effortFloor...max(zones.ceilingBpm, zones.effortFloor)
-        guard effort.contains(samples[index].bpm), effort.contains(samples[index + 1].bpm) else { return 0 }
-        return gap - maxSampleMinutes
-    }
-
-    /// What sample `index` earned. Below the easy zone a lone reading speaks for one minute at most: away from a
-    /// workout the Watch only looks every few minutes, and one flight of stairs shouldn't score like a five-minute walk.
-    /// When the next reading is still up, the walk kept going, so the time between them counts.
+    /// What sample `index` earned. A background reading counts for one minute at most, even when the next check is
+    /// also up: wearing the Watch is not a walk. A continuous stream still counts the time between readings.
     static func points(forSampleAt index: Int, in samples: [HeartRateReading], zones: HeartRateZones) -> Double {
-        let bpm = samples[index].bpm, duration = minutes(forSampleAt: index, in: samples)
-        let own = zones.pointsPerMinute(for: bpm) * countedMinutes(forSampleAt: index, in: samples, zones: zones, duration: duration)
-        let bridged = bridgedMinutes(after: index, in: samples, zones: zones)
-        guard bridged > 0 else { return own }
-        return own + bridged * zones.pointsPerMinute(for: min(bpm, samples[index + 1].bpm))
+        zones.pointsPerMinute(for: samples[index].bpm) * minutes(forSampleAt: index, in: samples, zones: zones)
     }
 
     private static func countedMinutes(forSampleAt index: Int, in samples: [HeartRateReading], zones: HeartRateZones, duration: Double) -> Double {
-        let bpm = samples[index].bpm
+        let sample = samples[index]
+        let nextStart = index + 1 < samples.count ? samples[index + 1].start : sample.end
+        let gap = nextStart.timeIntervalSince(sample.start) / 60
+        if gap > continuousGapMinutes { return min(duration, 1) }
+        let bpm = sample.bpm
         if bpm >= zones.zone2.lowerBound { return duration }
         let nextStillUp = index + 1 < samples.count && samples[index + 1].bpm >= zones.effortFloor
         return nextStillUp && bpm >= zones.effortFloor ? duration : min(duration, 1)

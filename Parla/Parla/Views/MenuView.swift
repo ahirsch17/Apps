@@ -45,20 +45,20 @@ private struct MenuHome: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 28) {
                 header
                 VStack(spacing: 0) {
-                door(.journey, icon: "map.fill", title: "Journey", subtitle: journeyLine)
-                Divider().padding(.leading, 56)
-                door(.talk, icon: "bubble.left.and.bubble.right.fill", title: "Talk freely", subtitle: talkLine)
-                Divider().padding(.leading, 56)
-                door(.me, icon: "person.fill", title: "Me", subtitle: meLine)
-                Divider().padding(.leading, 56)
-                door(.settings, icon: "gearshape.fill", title: "Settings", subtitle: settingsLine)
+                    door(.journey, icon: "map", title: "Journey", subtitle: journeyLine)
+                    Hairline()
+                    door(.talk, icon: "bubble.left.and.bubble.right", title: "Talk freely", subtitle: settings.freeTalkUnlocked ? nil : talkLine)
+                    Hairline()
+                    door(.me, icon: "person", title: "Me", subtitle: nil)
+                    Hairline()
+                    door(.settings, icon: "gearshape", title: "Settings", subtitle: nil)
                 }
-                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
-            .padding(20)
+            .padding(.horizontal, Parla.gutter)
+            .padding(.top, 16)
             .padding(.bottom, 28)
         }
         .background(Parla.bg.ignoresSafeArea())
@@ -67,50 +67,46 @@ private struct MenuHome: View {
     }
 
     private var header: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 16) {
             CharacterBust(spec: settings.playerLook, expression: .happy)
-                .frame(width: 60, height: 60)
-                .background(Parla.accentSoft)
+                .frame(width: 72, height: 72)
+                .background(Parla.wash)
                 .clipShape(Circle())
-                .overlay(Circle().stroke(Color.white, lineWidth: 2))
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(settings.playerName.isEmpty ? "You" : settings.playerName)
-                    .font(Parla.display(22))
+                    .font(Parla.phrase(settings.playerName, 28))
                     .foregroundStyle(Parla.ink)
                 Text(settings.streakLabel)
-                    .font(Parla.ui(14))
+                    .font(Parla.ui(15))
                     .foregroundStyle(Parla.muted)
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
-        .padding(.bottom, 4)
     }
 
-    private func door(_ destination: MenuDestination, icon: String, title: String, subtitle: String) -> some View {
+    private func door(_ destination: MenuDestination, icon: String, title: String, subtitle: String?) -> some View {
         NavigationLink(value: destination) {
-            HStack(spacing: 14) {
-                Image(systemName: icon)
-                .accessibilityHidden(true)
-                    .font(.system(size: 20))
-                    .foregroundStyle(Parla.accent)
-                    .frame(width: 28)
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 16) {
+                IconTile(symbol: icon, tint: Parla.ink)
+                VStack(alignment: .leading, spacing: 3) {
                     Text(title)
-                        .font(Parla.uiBold(17))
+                        .font(Parla.display(21))
                         .foregroundStyle(Parla.ink)
-                    Text(subtitle)
-                        .font(Parla.ui(14))
-                        .foregroundStyle(Parla.muted)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(Parla.ui(14))
+                            .foregroundStyle(Parla.muted)
+                            .lineLimit(1)
+                    }
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Parla.faint)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Parla.faint.opacity(0.7))
+                    .accessibilityHidden(true)
             }
-            .padding(14)
-            .frame(minHeight: 64)
+            .padding(.vertical, 18)
+            .frame(minHeight: 72)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -126,13 +122,6 @@ private struct MenuHome: View {
         return "Opens after \(left) more conversation\(left == 1 ? "" : "s")"
     }
 
-    private var meLine: String {
-        "Your look and streak"
-    }
-
-    private var settingsLine: String {
-        "Language, voice and help"
-    }
 }
 
 /// Chat, Talk and Deep talk in one place, each saying clearly what it needs.
@@ -172,32 +161,48 @@ struct TalkMenuView: View {
         return keyAccess
     }
 
+    private var needsSetup: Bool { !settings.hasAPIKey || !consent }
+
     private var ratedCount: Int {
         DeepLibrary.topics.filter { settings.deep.ratings[settings.deepKey($0.id)] != nil }.count
     }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Optional AI conversations with \(settings.character.name). These use your own OpenAI key. Every lesson works without one.")
-                    .font(Parla.ui(14))
+            VStack(alignment: .leading, spacing: 28) {
+                Text(needsSetup
+                     ? "Optional AI conversations with \(settings.character.name) use your own OpenAI key. Every lesson works without one."
+                     : "Open-ended conversations with \(settings.character.name).")
+                    .font(Parla.ui(15))
                     .foregroundStyle(Parla.muted)
+                    .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
 
-                row(icon: "text.bubble.fill", title: "Chat", subtitle: "One line at a time", access: freeAccess) {
-                    TextHomeView(onNeedKey: { showAISettings = true })
-                }
-                row(icon: "waveform", title: "Talk", subtitle: "Hands-free conversation", access: freeAccess) {
-                    CallHomeView(onNeedKey: { showAISettings = true })
-                }
-                row(icon: "brain.head.profile", title: "Deep talk", subtitle: "Big questions, \(ratedCount) of \(DeepLibrary.topics.count) rated", access: deepAccess) {
-                    DeepTalkView(onNeedKey: { showAISettings = true })
+                VStack(spacing: 0) {
+                    row(icon: "text.bubble", title: "Chat", subtitle: "One line at a time", access: freeAccess) {
+                        TextHomeView(onNeedKey: { showAISettings = true })
+                    }
+                    Hairline()
+                    row(icon: "waveform", title: "Talk", subtitle: "Hands-free conversation", access: freeAccess) {
+                        CallHomeView(onNeedKey: { showAISettings = true })
+                    }
+                    Hairline()
+                    row(icon: "brain.head.profile", title: "Deep talk", subtitle: "Big questions, \(ratedCount) of \(DeepLibrary.topics.count) rated", access: deepAccess) {
+                        DeepTalkView(onNeedKey: { showAISettings = true })
+                    }
                 }
 
-                if !settings.hasAPIKey || !consent {
-                    Button("Back to my lessons", action: onDone)
-                        .buttonStyle(PrimaryButton(filled: false))
-                        .padding(.top, 8)
+                if needsSetup {
+                    VStack(spacing: 8) {
+                        NavigationLink(value: MenuDestination.ai) {
+                            Text(settings.hasAPIKey ? "Turn on sharing" : "Set up OpenAI key")
+                        }
+                        .buttonStyle(PrimaryButton())
+                        Button("Back to my lessons", action: onDone)
+                            .font(Parla.caption(15))
+                            .foregroundStyle(Parla.muted)
+                            .buttonStyle(QuietButton())
+                    }
                 } else {
                     Text("Replies are generated by AI and can be wrong. Use the flag button in a conversation to report a bad reply.")
                         .font(Parla.ui(13))
@@ -205,7 +210,7 @@ struct TalkMenuView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(20)
+            .padding(Parla.gutter)
         }
         .background(Parla.bg.ignoresSafeArea())
         .navigationTitle("Talk freely")
@@ -224,31 +229,19 @@ struct TalkMenuView: View {
                 rowBody(icon: icon, title: title, subtitle: subtitle, trailing: "chevron.right", dim: false)
             }
             .buttonStyle(.plain)
-        case .needsKey:
-            NavigationLink(value: MenuDestination.ai) {
-                rowBody(icon: icon, title: title, subtitle: "Needs your own OpenAI key. Tap to set up.", trailing: "chevron.right", dim: false)
-            }
-            .buttonStyle(.plain)
-        case .needsConsent:
-            NavigationLink(value: MenuDestination.ai) {
-                rowBody(icon: icon, title: title, subtitle: "Turn on \u{201C}Share with OpenAI\u{201D} to use this", trailing: "hand.raised.fill", dim: false)
-            }
-            .buttonStyle(.plain)
+        case .needsKey, .needsConsent:
+            rowBody(icon: icon, title: title, subtitle: subtitle, trailing: nil, dim: true)
         case .locked(let reason):
-            rowBody(icon: icon, title: title, subtitle: reason, trailing: "lock.fill", dim: true)
+            rowBody(icon: icon, title: title, subtitle: reason, trailing: "lock", dim: true)
         }
     }
 
-    private func rowBody(icon: String, title: String, subtitle: String, trailing: String, dim: Bool) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .accessibilityHidden(true)
-                .font(.system(size: 20))
-                .foregroundStyle(Parla.accent)
-                .frame(width: 28)
-            VStack(alignment: .leading, spacing: 2) {
+    private func rowBody(icon: String, title: String, subtitle: String, trailing: String?, dim: Bool) -> some View {
+        HStack(spacing: 16) {
+            IconTile(symbol: icon, tint: dim ? Parla.muted : Parla.accent)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(Parla.uiBold(17))
+                    .font(Parla.display(20))
                     .foregroundStyle(Parla.ink)
                 Text(subtitle)
                     .font(Parla.ui(14))
@@ -256,14 +249,16 @@ struct TalkMenuView: View {
                     .multilineTextAlignment(.leading)
             }
             Spacer(minLength: 8)
-            Image(systemName: trailing)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Parla.faint)
+            if let trailing {
+                Image(systemName: trailing)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Parla.faint)
+                    .accessibilityHidden(true)
+            }
         }
-        .padding(14)
-        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Parla.line, lineWidth: 1))
+        .padding(.vertical, 18)
         .opacity(dim ? 0.7 : 1)
+        .contentShape(Rectangle())
     }
 }
 

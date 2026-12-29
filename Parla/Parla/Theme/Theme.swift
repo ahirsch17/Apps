@@ -1,30 +1,34 @@
+import CoreText
 import SwiftUI
 import UIKit
 
-/// Parla visual system. Episode-style story game: light, simple, illustrated.
-/// The painted scenes carry the color. Controls stay on plain light surfaces, with teal for actions and coral for "your turn".
+/// Parla visual system. A quiet storybook: warm paper, one teal for actions, coral for "your turn".
+/// The painted scenes and characters carry the color. The interface around them stays plain.
 enum Parla {
-    static let canvas = Color(red: 0.957, green: 0.965, blue: 0.968)
-    static let surface = Color(red: 1, green: 1, blue: 1)
-    static let ink = Color(red: 0.10, green: 0.14, blue: 0.17)
-    static let muted = Color(red: 0.34, green: 0.38, blue: 0.41)
-    static let faint = Color(red: 0.42, green: 0.46, blue: 0.49)
-    static let line = Color(red: 0.88, green: 0.90, blue: 0.91)
-    static let track = Color(red: 0.88, green: 0.90, blue: 0.91)
+    static let canvas = Color(hex: 0xF8F5EF)
+    static let surface = Color(hex: 0xFFFEFB)
+    /// A soft fill for fields and grouped content that needs to stand apart.
+    static let wash = Color(hex: 0xEFEAE1)
+    static let ink = Color(hex: 0x1C2321)
+    static let muted = Color(hex: 0x5E6561)
+    static let faint = Color(hex: 0x72786F)
+    static let line = Color(hex: 0xE6E0D6)
+    static let track = Color(hex: 0xE6E0D6)
 
-    // Friendly teal, playful, not heavy editorial.
-    static let accent = Color(red: 0.0, green: 0.43, blue: 0.47)
-    static let accentSoft = Color(red: 0.0, green: 0.43, blue: 0.47).opacity(0.12)
-    static let accentDeep = Color(red: 0.0, green: 0.33, blue: 0.37)
-    static let success = Color(red: 0.24, green: 0.49, blue: 0.38)
-    static let successSoft = Color(red: 0.24, green: 0.49, blue: 0.38).opacity(0.14)
-    static let turn = Color(red: 0.69, green: 0.34, blue: 0.32) // coral, deepened so corrections read as text
-    static let turnSoft = Color(red: 0.69, green: 0.34, blue: 0.32).opacity(0.14)
-    // The same coral and green for text on dark photo cards, where the deep versions drop below 2:1.
-    static let turnOnDark = Color(red: 1.0, green: 0.72, blue: 0.66)
-    static let successOnDark = Color(red: 0.58, green: 0.88, blue: 0.72)
-    static let danger = Color(red: 0.72, green: 0.25, blue: 0.29)
-    static let dangerSoft = Color(red: 0.72, green: 0.25, blue: 0.29).opacity(0.12)
+    static let accent = Color(hex: 0x0D6A6F)
+    static let accentSoft = Color(hex: 0x0D6A6F).opacity(0.09)
+    static let accentDeep = Color(hex: 0x0A5458)
+    static let success = Color(hex: 0x23784C)
+    static let successSoft = Color(hex: 0x23784C).opacity(0.11)
+    static let turn = Color(hex: 0xBE442F) // coral, deepened so corrections read as text
+    static let turnSoft = Color(hex: 0xBE442F).opacity(0.10)
+    static let turnOnDark = Color(hex: 0xFFB8A8)
+    static let successOnDark = Color(hex: 0x9BE3BC)
+    static let danger = Color(hex: 0xBB2D2F)
+    static let dangerSoft = Color(hex: 0xBB2D2F).opacity(0.09)
+
+    static let gutter: CGFloat = 24
+    static let radius: CGFloat = 22
 
     // Legacy aliases
     static let bg = canvas
@@ -36,35 +40,100 @@ enum Parla {
     static let coral = turn
     static let clay = turn
 
-    static func display(_ size: CGFloat) -> Font {
-        scaled(size, weight: .semibold, design: .rounded)
-    }
-    static func displayItalic(_ size: CGFloat) -> Font {
-        scaled(size, weight: .medium, design: .rounded, italic: true)
-    }
-    static func ui(_ size: CGFloat) -> Font {
-        scaled(size, weight: .regular, design: .default)
-    }
-    static func uiBold(_ size: CGFloat) -> Font {
-        scaled(size, weight: .semibold, design: .default)
+    // MARK: Type
+
+    enum Face: String, CaseIterable {
+        case display = "DMSerifDisplay-Regular"
+        case displayItalic = "DMSerifDisplay-Italic"
+        case regular = "BeVietnamPro-Regular"
+        case medium = "BeVietnamPro-Medium"
+        case semibold = "BeVietnamPro-SemiBold"
     }
 
-    /// Scales with the user's Text Size setting. At the default size the result is the same as before.
-    static func scaled(_ size: CGFloat, weight: UIFont.Weight, design: UIFontDescriptor.SystemDesign, italic: Bool = false) -> Font {
-        let base = UIFont.systemFont(ofSize: size, weight: weight)
-        var descriptor = base.fontDescriptor.withDesign(design) ?? base.fontDescriptor
-        if italic, let slanted = descriptor.withSymbolicTraits(.traitItalic) { descriptor = slanted }
-        let font = UIFont(descriptor: descriptor, size: size)
-        return Font(UIFontMetrics(forTextStyle: .body).scaledFont(for: font))
+    /// Headings. DM Serif Display has a small x-height, so it is set a touch larger.
+    static func display(_ size: CGFloat) -> Font { face(.display, (size * 1.1).rounded()) }
+    static func displayItalic(_ size: CGFloat) -> Font { face(.displayItalic, (size * 1.1).rounded()) }
+    static func ui(_ size: CGFloat) -> Font { face(.regular, size) }
+    static func uiBold(_ size: CGFloat) -> Font { face(.semibold, size) }
+    static func label(_ size: CGFloat) -> Font { face(.semibold, size) }
+    static func caption(_ size: CGFloat) -> Font { face(.medium, size) }
+
+    /// Target-language words in the display face. Scripts the face doesn't cover take a matching system face for the whole line.
+    static func phrase(_ text: String, _ size: CGFloat) -> Font {
+        covers(text, .display) ? display(size) : fallback(text, size, weight: .medium)
     }
-    static func label(_ size: CGFloat) -> Font {
-        scaled(size, weight: .semibold, design: .default)
+
+    /// Body text that may be in any script.
+    static func body(_ text: String, _ size: CGFloat, strong: Bool = false) -> Font {
+        covers(text, strong ? .semibold : .regular)
+            ? (strong ? uiBold(size) : ui(size))
+            : fallback(text, size, weight: strong ? .semibold : .regular, serif: false)
     }
-    static func caption(_ size: CGFloat) -> Font {
-        scaled(size, weight: .medium, design: .default)
+
+    static func face(_ face: Face, _ size: CGFloat) -> Font {
+        Font.custom(face.rawValue, size: size, relativeTo: style(for: size))
+    }
+
+    private static func style(for size: CGFloat) -> Font.TextStyle {
+        switch size {
+        case 34...: return .largeTitle
+        case 28..<34: return .title
+        case 22..<28: return .title2
+        case 19..<22: return .title3
+        case 17..<19: return .body
+        case 15..<17: return .subheadline
+        case 13..<15: return .footnote
+        default: return .caption
+        }
+    }
+
+    private static let coverage: [Face: CharacterSet] = Dictionary(uniqueKeysWithValues: Face.allCases.map { face in
+        let font = CTFontCreateWithName(face.rawValue as CFString, 16, nil)
+        return (face, CTFontCopyCharacterSet(font) as CharacterSet)
+    })
+
+    /// True when every letter of `text` is drawn by `face`. Emoji and symbols don't count against it.
+    static func covers(_ text: String, _ face: Face) -> Bool {
+        guard let set = coverage[face] else { return false }
+        for scalar in text.unicodeScalars where scalar.value > 0x7A {
+            let p = scalar.properties
+            if (p.isAlphabetic || p.numericType != nil), !set.contains(scalar) { return false }
+        }
+        return true
+    }
+
+    private static func fallback(_ text: String, _ size: CGFloat, weight: UIFont.Weight, serif: Bool = true) -> Font {
+        // New York carries Cyrillic. Hangul, Han and Devanagari read best in their own system faces.
+        let cyrillic = text.unicodeScalars.contains { (0x0400...0x04FF).contains($0.value) }
+        let design: UIFontDescriptor.SystemDesign = serif && cyrillic ? .serif : .default
+        let scale: CGFloat = serif && !cyrillic ? 0.92 : 1
+        let points = (size * scale).rounded()
+        let base = UIFont.systemFont(ofSize: points, weight: weight)
+        let descriptor = base.fontDescriptor.withDesign(design) ?? base.fontDescriptor
+        return Font(UIFontMetrics(forTextStyle: .body).scaledFont(for: UIFont(descriptor: descriptor, size: points)))
     }
 
     static let rounded = ui(16)
+}
+
+/// A target-language line, with room for scripts that are taller than Latin.
+struct LineText: View {
+    let text: String
+    let size: CGFloat
+
+    init(_ text: String, size: CGFloat) {
+        self.text = text
+        self.size = size
+    }
+
+    var body: some View {
+        let latin = Parla.covers(text, .display)
+        Text(text)
+            .font(Parla.phrase(text, size))
+            .lineSpacing(latin ? 0 : 4)
+            .padding(.vertical, latin ? 0 : 2)
+            .fixedSize(horizontal: false, vertical: true)
+    }
 }
 
 
@@ -82,25 +151,42 @@ struct PrimaryButton: ButtonStyle {
 /// A separate view so the style can read `isEnabled`. Disabled buttons fade instead of looking tappable.
 private struct PrimaryButtonBody: View {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let configuration: ButtonStyleConfiguration
     let filled: Bool
     let tint: Color
 
     var body: some View {
+        let shape = Capsule(style: .continuous)
         configuration.label
             .font(Parla.uiBold(17))
-            .foregroundStyle(filled ? Color.white : tint)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .background(filled ? tint : Color.clear)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(filled ? Color.clear : tint.opacity(0.28), lineWidth: 1.5)
-            )
-            .opacity(isEnabled ? (configuration.isPressed ? 0.82 : 1) : 0.45)
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(isEnabled ? (filled ? Color.white : tint) : Parla.faint)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background {
+                if !isEnabled { shape.fill(Parla.wash) }
+                else { shape.fill(filled ? tint : tint == .white ? Color.white.opacity(0.16) : tint.opacity(0.10)) }
+            }
+            .contentShape(shape)
+            .opacity(configuration.isPressed ? 0.88 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// A small secondary action: an icon and a word, with no box around them.
+struct ChipButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Parla.caption(15))
+            .foregroundStyle(Parla.muted)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.5 : 1)
     }
 }
 
@@ -113,6 +199,22 @@ struct QuietButton: ButtonStyle {
             .frame(minWidth: 44, minHeight: 44, alignment: alignment)
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+/// A soft round icon for a single helping action.
+struct SoftIcon: View {
+    let symbol: String
+    var tint: Color = Parla.accent
+    var size: CGFloat = 44
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.38, weight: .medium))
+            .foregroundStyle(tint)
+            .frame(width: size, height: size)
+            .background(tint.opacity(0.09), in: Circle())
+            .contentShape(Circle())
     }
 }
 
@@ -161,6 +263,7 @@ struct ProgressMeter: View {
     let done: Int
     let total: Int
     var label: String? = nil
+    var onArt = false
 
     private var fraction: CGFloat {
         guard total > 0 else { return 0 }
@@ -168,7 +271,7 @@ struct ProgressMeter: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             if let label {
                 Text(label)
                     .font(Parla.caption(13))
@@ -176,15 +279,16 @@ struct ProgressMeter: View {
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Parla.track)
+                    Capsule().fill(onArt ? Color.white.opacity(0.4) : Parla.track)
                     Capsule()
-                        .fill(Parla.accent)
-                        .frame(width: max(fraction > 0 ? 10 : 0, geo.size.width * fraction))
+                        .fill(onArt ? Color.white : Parla.accent)
+                        .frame(width: max(fraction > 0 ? 8 : 0, geo.size.width * fraction))
                         .animation(.easeOut(duration: 0.25), value: fraction)
                 }
             }
-            .frame(height: 8)
+            .frame(height: 4)
         }
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(label ?? "\(done) of \(total)")
     }
 }
@@ -256,11 +360,6 @@ struct TutorMark: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .overlay(
-            Circle()
-                .stroke(active ? Parla.accent : Color.white.opacity(0.85), lineWidth: active ? 3 : 2)
-        )
-        .shadow(color: Parla.accent.opacity(active ? 0.22 : 0.08), radius: active ? 12 : 6, y: 4)
         .accessibilityLabel(name)
     }
 
@@ -275,21 +374,110 @@ struct SessionCard<Content: View>: View {
 
     var body: some View {
         content
-            .padding(18)
+            .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Parla.surface.opacity(0.96))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(Parla.line.opacity(0.55), lineWidth: 1)
+            .parlaCard()
+    }
+}
+
+/// The light sheet that holds prompts and controls under a scene.
+struct BottomPanel<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) { content }
+            .padding(.horizontal, Parla.gutter)
+            .padding(.top, 26)
+            .padding(.bottom, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous)
+                    .fill(Parla.surface)
+                    .ignoresSafeArea(edges: .bottom)
             )
     }
 }
 
+/// An icon for a list row, drawn on its own with no tile behind it.
+struct IconTile: View {
+    let symbol: String
+    var tint: Color = Parla.accent
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 18, weight: .regular))
+            .foregroundStyle(tint)
+            .frame(width: 28, height: 28)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A round control that sits over a scene.
+struct RoundIcon: View {
+    let symbol: String
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(Parla.ink)
+            .frame(width: 44, height: 44)
+            .background(Parla.surface.opacity(0.94), in: Circle())
+            .contentShape(Circle())
+    }
+}
+
+/// A hairline between rows of a plain list.
+struct Hairline: View {
+    var body: some View { Parla.line.frame(height: 1).accessibilityHidden(true) }
+}
+
+/// One row of a plain list: a title, an optional value, and a quiet arrow.
+struct PlainRow: View {
+    let title: String
+    var value: String? = nil
+    var symbol: String? = nil
+    var trailing = "chevron.right"
+
+    var body: some View {
+        HStack(spacing: 14) {
+            if let symbol { IconTile(symbol: symbol) }
+            Text(title)
+                .font(Parla.caption(16))
+                .foregroundStyle(Parla.ink)
+                .multilineTextAlignment(.leading)
+            Spacer(minLength: 8)
+            if let value {
+                Text(value)
+                    .font(Parla.ui(15))
+                    .foregroundStyle(Parla.muted)
+                    .lineLimit(1)
+            }
+            Image(systemName: trailing)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Parla.faint.opacity(0.7))
+                .accessibilityHidden(true)
+        }
+        .padding(.vertical, 16)
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
+    }
+}
+
 extension View {
+    /// A soft surface on the canvas, with no outline.
+    func parlaCard(radius: CGFloat = Parla.radius) -> some View {
+        background(Parla.surface, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+
+    /// A selectable row: soft fill only when chosen.
+    func choice(_ on: Bool) -> some View {
+        background(on ? Parla.accentSoft : Parla.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
     /// A text card for content that sits over a photo. Blur first, then a dark tint,
     /// so bright parts of the image never wash out the text.
-    func photoCard(cornerRadius: CGFloat = 14, darkness: Double = 0.62) -> some View {
+    func photoCard(cornerRadius: CGFloat = 20, darkness: Double = 0.62) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         return self.background(
             ZStack {
@@ -305,8 +493,8 @@ struct SceneBackdrop: View {
     let sceneKey: String
     var overlayKey: String? = nil
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var drifting = false
+    /// Off where the scene sits in its own frame and carries no text.
+    var washed = true
 
     @ViewBuilder private var rendered: some View {
         ZStack {
@@ -315,24 +503,20 @@ struct SceneBackdrop: View {
                 sceneLayer(for: overlayKey)
                     .transition(.opacity)
             }
-            // Keep keyword overlays readable — heavy wash made sun/rain look like muddy UI chrome.
-            let heavy = overlayKey == nil
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(heavy ? 0.28 : 0.12),
-                    Color.black.opacity(heavy ? 0.34 : 0.18),
-                    Color.black.opacity(heavy ? 0.58 : 0.42)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+            if washed {
+                let heavy = overlayKey == nil
+                LinearGradient(
+                    colors: [
+                        Color.black.opacity(heavy ? 0.28 : 0.12),
+                        Color.black.opacity(heavy ? 0.34 : 0.18),
+                        Color.black.opacity(heavy ? 0.58 : 0.42)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
         }
         .animation(.easeInOut(duration: 0.55), value: overlayKey)
-        .onAppear {
-            guard !reduceMotion else { return }
-            // A slow camera drift, so the place feels lived in rather than a still photo.
-            withAnimation(.easeInOut(duration: 22).repeatForever(autoreverses: true)) { drifting = true }
-        }
     }
 
     var body: some View {
@@ -351,8 +535,6 @@ struct SceneBackdrop: View {
                     .resizable()
                     .scaledToFill()
                     .frame(width: geo.size.width, height: geo.size.height)
-                    .scaleEffect(drifting ? 1.08 : 1.03)
-                    .offset(x: drifting ? -geo.size.width * 0.015 : geo.size.width * 0.015)
                     .clipped()
             }
         } else {

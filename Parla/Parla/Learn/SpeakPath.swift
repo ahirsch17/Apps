@@ -340,7 +340,7 @@ enum AgeWords {
     }
 
     /// Ages use native Korean numbers in their counter forms: 스무 살, 스물세 살, 서른한 살.
-    private static func koreanAge(_ n: Int) -> String? {
+    static func koreanAge(_ n: Int) -> String? {
         let units = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉"]
         let tens = ["", "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔"]
         guard (1...99).contains(n) else { return nil }
@@ -349,7 +349,7 @@ enum AgeWords {
     }
 
     /// Hindi has its own word for every number. These are the ages a learner is likely to be.
-    private static let hindi: [Int: String] = [
+    static let hindi: [Int: String] = [
         13: "तेरह", 14: "चौदह", 15: "पंद्रह", 16: "सोलह", 17: "सत्रह", 18: "अठारह", 19: "उन्नीस", 20: "बीस",
         21: "इक्कीस", 22: "बाईस", 23: "तेईस", 24: "चौबीस", 25: "पच्चीस", 26: "छब्बीस", 27: "सत्ताईस", 28: "अट्ठाईस", 29: "उनतीस", 30: "तीस",
         31: "इकतीस", 32: "बत्तीस", 33: "तैंतीस", 34: "चौंतीस", 35: "पैंतीस", 36: "छत्तीस", 37: "सैंतीस", 38: "अड़तीस", 39: "उनतालीस", 40: "चालीस",

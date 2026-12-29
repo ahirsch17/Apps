@@ -9,7 +9,7 @@ struct RulesView: View {
   private let steps: [(symbol: String, color: UInt32, title: String, line: String)] = [
     ("person.3.fill", 0x4B7F3A, "Gather 3 to 8 players", "Everyone needs Hideout on their own iPhone. One person hosts and the rest join nearby with the code."),
     ("mappin.and.ellipse", 0x1E9BB3, "Peek at your card", "Everyone shares one secret place and gets their own role there, except the spy. Play your role if your group likes."),
-    ("bubble.left.and.bubble.right.fill", 0xE08E1B, "Take turns asking", "On your turn, pick someone and ask one question out loud. They answer and then ask someone else, but never straight back. Hint that you know the place without naming it."),
+    ("bubble.left.and.bubble.right.fill", 0xE08E1B, "Take turns asking", "On your turn, pick someone and ask one yes or no question. They answer yes or no, then ask someone else, but never straight back. A good question fits several places."),
     ("hand.point.right.fill", 0xD93A2B, "Accuse once a round", "Anyone, even the spy, can stop the clock and name a suspect. Everyone except that suspect must vote yes. One no and the clock starts again."),
     ("clock.fill", 0x7B5B33, "When time runs out", "Each player takes a turn naming a suspect, going around the table. Again everyone else must agree. If nobody is agreed on, the spy wins."),
     ("scope", 0x1D2B3A, "Spy: guess the place", "While the clock is running, the spy can step forward and guess the place once. A right guess wins; a wrong one loses."),

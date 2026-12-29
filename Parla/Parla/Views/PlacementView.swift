@@ -138,6 +138,8 @@ struct PlacementView: View {
     @EnvironmentObject private var settings: SettingsStore
     /// Set when testing out of the current stage from the journey. Nil means first-time placement.
     var testOutFrom: Int?
+    var header: OnboardingHeader?
+    var onBack: (() -> Void)?
     var onDone: (() -> Void)?
 
     private enum Step: Equatable { case ask, offer, check, result }
@@ -175,18 +177,22 @@ struct PlacementView: View {
         ZStack {
             Parla.canvas.ignoresSafeArea()
 
-            VStack(alignment: .leading, spacing: 16) {
-                switch step {
-                case .ask: askPanel
-                case .offer: offerPanel
-                case .check: checkPanel
-                case .result: resultPanel
+            if step == .ask {
+                askPanel
+            } else {
+                VStack(alignment: .leading, spacing: 16) {
+                    switch step {
+                    case .ask: EmptyView()
+                    case .offer: offerPanel
+                    case .check: checkPanel
+                    case .result: resultPanel
+                    }
                 }
+                .padding(.horizontal, Parla.gutter)
+                .padding(.top, 24)
+                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 30)
-            .padding(.bottom, 20)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .onAppear {
             if testOutFrom != nil { beginCheck() }
@@ -218,71 +224,74 @@ struct PlacementView: View {
 
     // MARK: Ask
 
+    private var askHeader: OnboardingHeader? {
+        guard var shown = header else { return nil }
+        shown.onBack = onBack
+        return shown
+    }
+
     private var askPanel: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            CharacterBust(spec: Cast.guide(for: lang, stage: .stranger), expression: .happy)
-                .frame(width: 84, height: 84)
-                .background(Parla.accentSoft)
-                .clipShape(Circle())
-            Text("How much \(lang.displayName) do you know?")
-                .font(Parla.display(28))
-                .foregroundStyle(Parla.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("\(settings.character.name) will start where you are.")
-                .font(Parla.ui(15))
-                .foregroundStyle(Parla.muted)
-                .fixedSize(horizontal: false, vertical: true)
-            ScrollView {
-                VStack(spacing: 14) {
+        OnboardingPage(
+            header: askHeader,
+            title: "How much \(lang.displayName) do you know?",
+            subtitle: "\(settings.character.name) will start where you are."
+        ) {
+            VStack(spacing: 10) {
                 ForEach(SelfLevel.allCases) { option in
                     let on = option == selfLevel
-                    Button {
-                        withAnimation(.easeOut(duration: 0.15)) { selfLevel = option }
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: option.symbol)
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(Parla.accent)
-                                .frame(width: 38, height: 38)
-                                .background(Parla.accentSoft, in: Circle())
-                            VStack(alignment: .leading, spacing: 2) {
+                    Button { selfLevel = option } label: {
+                        HStack(spacing: 16) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text(option.title(lang))
                                     .font(Parla.uiBold(16))
-                                    .foregroundStyle(Parla.ink)
-                                Text(option.detail)
-                                    .font(Parla.ui(13))
-                                    .foregroundStyle(Parla.muted)
+                                    .foregroundStyle(on ? Parla.accentDeep : Parla.ink)
+                                if on {
+                                    Text(option.detail)
+                                        .font(Parla.ui(14))
+                                        .foregroundStyle(Parla.muted)
+                                }
                             }
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 0)
+                            if on {
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 14, weight: .bold))
+                                    .foregroundStyle(Parla.accent)
+                            }
                         }
-                        .padding(12)
-                        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(on ? Parla.accent : Parla.line, lineWidth: on ? 2 : 1))
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 18)
+                        .frame(minHeight: 64)
+                        .choice(on)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
-                }
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicators(.hidden)
-            if testOutFrom == nil, let back = settings.returnLanguage {
-                Button("Back to \(back.displayName)") { settings.language = back }
-                    .font(Parla.uiBold(15))
-                    .foregroundStyle(Parla.muted)
-                    .buttonStyle(QuietButton())
-                    .frame(maxWidth: .infinity)
-            }
-            Button("Next") {
-                if selfLevel == .new {
-                    finish(at: 0)
-                } else {
-                    withAnimation { step = .offer }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(option.title(lang)). \(option.detail)")
+                    .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
                 }
             }
-            .buttonStyle(PrimaryButton(tint: Parla.accent))
+            .animation(.easeOut(duration: 0.15), value: selfLevel)
+            if selfLevel != .new {
+                Button("Take a short spoken level check") { beginCheck() }
+                    .font(Parla.caption(15))
+                    .foregroundStyle(Parla.accent)
+                    .buttonStyle(QuietButton(alignment: .leading))
+                    .padding(.top, -18)
+            }
+        } footer: {
+            Button(onBack == nil ? "Start learning" : "Continue") { finish(at: selfStart) }
+                .buttonStyle(PrimaryButton())
+            if onBack == nil, testOutFrom == nil, let back = settings.returnLanguage {
+                Button("Back to \(back.displayName)") {
+                    let previous = lang
+                    settings.language = back
+                    settings.stopStudying(previous)
+                }
+                .font(Parla.uiBold(15))
+                .foregroundStyle(Parla.muted)
+                .buttonStyle(QuietButton())
+            }
         }
     }
 
@@ -338,7 +347,7 @@ struct PlacementView: View {
                         .buttonStyle(PrimaryButton(tint: Parla.accent))
                 }
                 Button(testOutFrom == nil ? "Start from the beginning" : "Back to the journey") { finish(at: testOutFrom ?? 0) }
-                    .buttonStyle(PrimaryButton(tint: Parla.accent))
+                    .buttonStyle(PrimaryButton(filled: !(testOutFrom == nil && selfStart > 0)))
             }
         } else if items.indices.contains(itemIndex) {
             let item = items[itemIndex]
@@ -352,37 +361,37 @@ struct PlacementView: View {
                         .font(Parla.caption(13))
                         .foregroundStyle(Parla.muted)
                 }
-                ProgressView(value: Double(itemIndex), total: Double(max(items.count, 1)))
-                    .tint(Parla.turn)
+                ProgressMeter(done: itemIndex + 1, total: max(items.count, 1))
 
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 28) {
                     if !item.phrase.cue.isEmpty {
-                        Text("\(settings.character.name): “\(item.phrase.cue)”")
-                            .font(Parla.uiBold(16))
-                            .foregroundStyle(Parla.muted)
-                        if !item.phrase.cueEnglish.isEmpty {
-                            Text(item.phrase.cueEnglish)
-                                .font(Parla.ui(13))
-                                .foregroundStyle(Parla.muted)
+                        VStack(alignment: .leading, spacing: 6) {
+                            LineText(item.phrase.cue, size: 20)
+                                .foregroundStyle(Parla.accentDeep)
+                            if !item.phrase.cueEnglish.isEmpty {
+                                Text(item.phrase.cueEnglish)
+                                    .font(Parla.ui(14))
+                                    .foregroundStyle(Parla.muted)
+                            }
                         }
                     }
-                    Text("Say it in \(lang.displayName)")
-                        .font(Parla.caption(13))
-                        .foregroundStyle(Parla.muted)
-                    Text(item.phrase.english)
-                        .font(Parla.display(26))
-                        .foregroundStyle(Parla.ink)
-                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Say it in \(lang.displayName)")
+                            .font(Parla.caption(14))
+                            .foregroundStyle(Parla.muted)
+                        Text(item.phrase.english)
+                            .font(Parla.display(30))
+                            .foregroundStyle(Parla.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                .padding(18)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(.vertical, 24)
 
                 HStack(spacing: 8) {
                     Image(systemName: listening ? "waveform" : "mic.slash")
                         .foregroundStyle(listening ? Parla.turn : Parla.faint)
                     Text(speech.transcript.isEmpty ? (listening ? "Listening…" : "Getting the mic ready…") : speech.transcript)
-                        .font(Parla.ui(15))
+                        .font(Parla.body(speech.transcript, 15))
                         .foregroundStyle(Parla.ink)
                         .lineLimit(3)
                 }
@@ -438,8 +447,7 @@ struct PlacementView: View {
                         .foregroundStyle(Parla.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(14)
-                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .padding(.top, 12)
             }
             Spacer(minLength: 0)
             Button(testOutFrom == nil ? "Continue" : "Back to the journey") { apply() }

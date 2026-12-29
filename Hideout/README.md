@@ -1,12 +1,12 @@
 # Hideout
 
-Hideout is a native iOS party game for 3 to 8 players in the same room. Everyone is dealt the same secret place and a role there, except one player, the spy. Players question each other out loud and try to agree on who the spy is, while the spy tries to work out where everyone is.
+Hideout is a native iOS party game for 3 to 8 players in the same room. Everyone is dealt the same secret place and a role there, except one player, the spy. Players ask each other yes-or-no questions and try to agree on who the spy is, while the spy tries to work out where everyone is.
 
 ## Rules
 
 - **Places.** 30 places, listed in How to play and from the map button in the lobby so everyone can learn them before the first round.
 - **Roles.** Each player who knows the place gets a different role there. The host can turn roles off.
-- **Questions.** The player whose turn it is picks someone to question. That person answers and asks next, but can't ask straight back. Last round's spy asks first.
+- **Questions.** The player whose turn it is picks someone and asks one yes-or-no question. That person answers yes or no, then asks someone else, but can't ask straight back. Last round's spy asks first.
 - **Accusations.** Each player, including the spy, may stop the clock once a round to name a suspect. Everyone else votes. One no restarts the clock; agreement from everyone reveals the suspect.
 - **Time up.** Players each get a turn, in order around the table, to name a suspect. If none is agreed on, the spy wins.
 - **The spy.** While the clock is running, the spy may step forward and make one guess at the place.
@@ -19,7 +19,7 @@ The game runs entirely on the players' iPhones. There is no backend, no account,
 - **Serverless multiplayer.** The host's iPhone runs the authoritative game. Nearby iPhones find it with a six-character code and connect over encrypted Multipeer Connectivity sessions.
 - **Secrets stay secret.** Each player receives only what they are allowed to see. The spy never receives the place, and other players learn the spy's identity only when the round ends.
 - **Resilient connections.** Players who drop out mid-round keep their seat and role, reconnect automatically, and receive the result if the round ended while they were away.
-- **Solo practice.** A practice mode seats three computer players for written question-and-answer turns. Every answer fits several places, and the computer players reason only from what they know.
+- **Solo practice.** A practice mode seats three computer players. Every question is answered yes or no, each answer fits several places, and the computer players reason only from what they know.
 - **Accessible layout.** Screens adapt to small iPhones and large Dynamic Type sizes.
 
 ## Architecture

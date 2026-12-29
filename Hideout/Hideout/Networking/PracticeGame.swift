@@ -16,8 +16,8 @@ enum PracticePrompt: Equatable {
   case choose
   /// Choose a question to put to `target`.
   case ask(target: String, questions: [Conversation.Question])
-  /// Answer the question `from` asked.
-  case answer(from: String, question: Conversation.Question, answers: [Conversation.Answer])
+  /// Answer the yes-or-no question `from` asked.
+  case answer(from: String, question: Conversation.Question)
 }
 
 /// A solo round against three computer players, using the same rules as a real game.
@@ -125,12 +125,15 @@ final class PracticeGame {
     step(view)
   }
 
+  private var handled = ""
+
   private func begin(_ round: Int) {
     clearTasks()
     activeRound = round
     evidence = Evidence()
     asked = []
     exchanges = 0
+    handled = ""
     handledTurn = -1
     handledVote = nil
     handledFinal = nil
@@ -173,19 +176,31 @@ final class PracticeGame {
       prompt = .wait
       return
     }
-    guard view.turn != handledTurn else { return }
-    handledTurn = view.turn
-    guard view.turn > 0, let asker = view.lastAsker, let target = view.asker else { return nextQuestion() }
-    thinking = (asker, target)
-    prompt = .wait
-    if asker == human {
-      prompt = .ask(target: target, questions: choices())
-    } else {
-      later(1.0) { [weak self] in
-        guard let self, let question = self.choices().randomElement() else { return }
-        self.put(question, from: asker, to: target)
+    let key = "\(view.turn)-\(view.asked ?? "")-\(view.questionID ?? -1)-\(view.asker ?? "")"
+    guard key != handled else { return }
+    handled = key
+    guard let asker = view.asker else { return }
+    if let target = view.asked {
+      thinking = (asker, target)
+      if let id = view.questionID, let question = Conversation.question(id) {
+        // The question is already out. A later refresh must not leave the table stuck.
+        thinking = nil
+        if pending?.question != question { put(question, from: asker, to: target) }
+        return
       }
+      prompt = .wait
+      if asker == human {
+        prompt = .ask(target: target, questions: choices())
+      } else {
+        later(1.0) { [weak self] in
+          guard let self, self.table?.asked == target, self.table?.questionID == nil,
+                let question = self.choices().randomElement() else { return }
+          self.send(asker, "question", ["id": question.id])
+        }
+      }
+      return
     }
+    if view.turn == 0 || view.lastAsker != nil { nextQuestion() }
   }
 
   // MARK: Conversation
@@ -200,13 +215,15 @@ final class PracticeGame {
   /// The person picked a question to ask.
   func ask(_ question: Conversation.Question) {
     guard case .ask(let target, let options) = prompt, options.contains(question) else { return }
+    speak("question", ["id": question.id])
     put(question, from: human, to: target)
   }
 
-  /// The person answered a question.
-  func answer(_ answer: Conversation.Answer) {
-    guard case .answer(_, _, let options) = prompt, options.contains(answer) else { return }
-    reply(answer)
+  /// The person answered yes or no.
+  func answer(_ yes: Bool) {
+    guard case .answer = prompt else { return }
+    speak("answer", ["yes": yes])
+    reply(yes)
   }
 
   private func put(_ question: Conversation.Question, from asker: String, to target: String) {
@@ -217,44 +234,34 @@ final class PracticeGame {
     prompt = .wait
     log.append(Exchange(asker: asker, answerer: target, question: question.text))
     if target == human {
-      let options = Array(question.answers.shuffled().prefix(3))
-      // When the person knows the place, make sure at least one answer fits it.
-      prompt = .answer(from: asker, question: question, answers: offer(options, for: question))
+      prompt = .answer(from: asker, question: question)
       return
     }
     whenRunning(1.2) { [weak self] in
       guard let self, let me = self.views[target], self.pending?.question == question else { return }
-      self.reply(self.botAnswer(me, question))
+      let yes = self.botAnswer(me, question)
+      self.send(target, "answer", ["yes": yes])
+      self.reply(yes)
     }
   }
 
-  /// Up to three answers. An agent is always offered one that fits their place; a spy gets whichever come up.
-  private func offer(_ options: [Conversation.Answer], for question: Conversation.Question) -> [Conversation.Answer] {
-    let agentView = views.values.first { $0.location != nil }
-    let humanIsSpy = views.count == bots.count && !views.values.contains { $0.isSpy }
-    guard !humanIsSpy, let place = agentView?.location else { return options }
-    let fits = Conversation.goodAnswers(to: question, at: place)
-    guard let fit = fits.randomElement(), !options.contains(where: { fits.contains($0) }) else { return options }
-    return ([fit] + options.dropLast()).shuffled()
-  }
-
-  private func reply(_ answer: Conversation.Answer) {
+  private func reply(_ yes: Bool) {
     guard let current = pending else { return }
     pending = nil
+    thinking = nil
     prompt = .wait
-    if !log.isEmpty { log[log.count - 1].answer = answer.text }
-    evidence.add(current.target, answer)
+    if !log.isEmpty { log[log.count - 1].answer = yes ? "Yes" : "No" }
+    evidence.add(current.target, current.question, yes: yes)
     exchanges += 1
-    nextQuestion()
+    // The host may publish the new turn before this reply lands, so start the next question here too.
+    if table?.asked == nil, table?.stage == .playing, table?.accusation == nil { nextQuestion() }
   }
 
-  private func botAnswer(_ me: Room, _ question: Conversation.Question) -> Conversation.Answer {
-    if let place = me.location {
-      return Conversation.goodAnswers(to: question, at: place).randomElement()!
-    }
+  private func botAnswer(_ me: Room, _ question: Conversation.Question) -> Bool {
+    if let place = me.location { return Conversation.answer(to: question, at: place) }
     // A computer spy copies whatever place seems most likely so far.
     let guess = evidence.heard.isEmpty ? Place.all.randomElement()!.name : evidence.likelyPlaces().randomElement()!
-    return Conversation.goodAnswers(to: question, at: guess).randomElement() ?? question.answers[0]
+    return Conversation.answer(to: question, at: guess)
   }
 
   private func choices() -> [Conversation.Question] {
@@ -336,6 +343,14 @@ final class PracticeGame {
   }
 
   // MARK: Plumbing
+
+  /// The person practicing talks on their own connection. Computer players have their own.
+  private func speak(_ event: String, _ data: [String: Any]) {
+    guard let round = activeRound else { return }
+    var payload = data
+    payload["round_id"] = round
+    link.send(event, payload)
+  }
 
   private func send(_ name: String, _ event: String, _ data: [String: Any]) {
     guard let bot = bots.first(where: { $0.name == name }), let round = activeRound else { return }

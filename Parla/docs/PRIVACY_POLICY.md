@@ -73,7 +73,7 @@ We don't sell or share personal information, and we don't use it for targeted ad
 
 ## Changes
 
-If we change this policy, we'll update the effective date and publish the new version in the app and at https://alexis-hirsch.onrender.com/apps/parla/privacy.html.
+If we change this policy, we'll update the effective date and publish the new version in the app and at https://hirschengineering.dev/apps/parla/privacy.html.
 
 ## Contact
 

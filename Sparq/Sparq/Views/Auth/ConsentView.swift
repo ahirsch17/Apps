@@ -3,6 +3,7 @@ import SwiftUI
 struct ConsentView: View {
     @EnvironmentObject private var viewModel: AppViewModel
     @Environment(\.colorScheme) private var colorScheme
+    @State private var showLegal = false
 
     var body: some View {
         ScrollView {
@@ -24,9 +25,12 @@ struct ConsentView: View {
                 if let message = viewModel.errorMessage {
                     Text(message).font(.footnote).foregroundStyle(.red)
                 }
-                Text("Continuing means you agree to the Privacy Policy.")
+                Text("Continuing means you agree to the Terms of Use and the Privacy Policy.")
                     .font(.footnote)
                     .foregroundStyle(SparqTheme.muted)
+                    .multilineTextAlignment(.center)
+                Button("Terms & Privacy") { showLegal = true }
+                    .font(.footnote.weight(.semibold))
                 Button {
                     Task { await viewModel.acceptConsent() }
                 } label: {
@@ -42,6 +46,7 @@ struct ConsentView: View {
             .padding(.bottom, 24)
         }
         .background(SparqTheme.screenBackground(colorScheme).ignoresSafeArea())
+        .sheet(isPresented: $showLegal) { SparqLegalView() }
     }
 
     private func promise(icon: String, _ text: String) -> some View {

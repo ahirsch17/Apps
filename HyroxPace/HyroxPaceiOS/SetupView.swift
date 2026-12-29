@@ -15,6 +15,7 @@ struct SetupView: View {
     @State private var athletes = PlanBuilder.startingAthletes(Division(pair: true, field: .mixed))
     @State private var goal = Division(pair: true, field: .mixed).middleFinish
     @State private var goalTouched = false
+    @State private var showLegal = false
     @FocusState private var typing: Int?
     @Environment(\.dynamicTypeSize) private var textSize
 
@@ -46,6 +47,7 @@ struct SetupView: View {
         .foregroundStyle(.white)
         .background(Color.black.ignoresSafeArea())
         .onAppear(perform: load)
+        .sheet(isPresented: $showLegal) { PaceLegalView() }
     }
 
     private var progress: some View {
@@ -78,6 +80,8 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 10) {
             if steps.count > 1 { Wordmark(height: 34).padding(.bottom, 14) }
             title("Which race?").padding(.bottom, 6)
+            Text(PaceLegal.independence).font(.footnote).foregroundStyle(.secondary)
+            Button("Terms & Privacy") { showLegal = true }.font(.footnote.weight(.semibold))
             Choice(options: [(false, "Solo", RaceStyle.first), (true, "Doubles", RaceStyle.first)],
                    selection: Binding(get: { division.isPair }, set: { change(pair: $0) }))
             Choice(options: fields.map { ($0, name($0), RaceStyle.first) },

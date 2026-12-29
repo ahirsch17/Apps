@@ -34,6 +34,20 @@ enum PrivacyPolicy {
   ]
 }
 
+/// Terms shown in the app, so they can be read without a network.
+enum TermsOfUse {
+  static let title = "Hideout Terms of Use"
+  static let sections: [(heading: String, body: String)] = [
+    ("Agreement", "These terms are between you and Hirsch Engineering, LLC. If you do not agree, do not use Hideout. If you downloaded Hideout from the App Store, Apple’s standard license also applies. The Hideout privacy policy is part of these terms."),
+    ("The game", "Hideout is a free party game for 3 to 8 people. Games run between nearby iPhones. We do not watch games or moderate what players say."),
+    ("Players", "You are responsible for the name you type and for how you treat other players. Do not use Hideout to harass anyone."),
+    ("Our content", "Hideout’s places, questions, code, and design belong to Hirsch Engineering, LLC. The places and questions were written for this game. Hideout is not affiliated with any other party game. We give you a personal license to use the app. Do not copy, modify, reverse engineer, or resell it."),
+    ("No warranty", "Hideout is provided as is. A nearby game needs the host’s phone to stay open."),
+    ("Limit of liability", "To the fullest extent the law allows, Hirsch Engineering, LLC is not liable for a dispute between players or for indirect damages. While Hideout is free, our total liability for a claim about Hideout is zero, except where the law does not allow that limit."),
+    ("Contact", "Hirsch Engineering, LLC · contact@hirschengineering.dev"),
+  ]
+}
+
 struct PrivacyView: View {
   @Environment(\.dismiss) private var dismiss
 
@@ -57,6 +71,28 @@ struct PrivacyView: View {
             VStack(alignment: .leading, spacing: 4) {
               Text(section.heading)
                 .font(Map.title(18))
+                .foregroundStyle(Map.ink)
+                .accessibilityAddTraits(.isHeader)
+              Text(section.body)
+                .font(Map.body())
+                .foregroundStyle(Map.ink)
+                .textSelection(.enabled)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+          }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .paperCard()
+
+        VStack(alignment: .leading, spacing: 14) {
+          Text(TermsOfUse.title)
+            .font(Map.title(26))
+            .foregroundStyle(Map.ink)
+            .accessibilityAddTraits(.isHeader)
+          ForEach(TermsOfUse.sections, id: \.heading) { section in
+            VStack(alignment: .leading, spacing: 5) {
+              Text(section.heading)
+                .font(Map.label(15))
                 .foregroundStyle(Map.ink)
                 .accessibilityAddTraits(.isHeader)
               Text(section.body)

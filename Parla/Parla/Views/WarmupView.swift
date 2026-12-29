@@ -168,16 +168,14 @@ private struct WarmupRoundView: View {
                         StageChip(text: "Streak \(streak)", tone: .accent)
                     }
                 }
-                ProgressView(value: Double(index), total: Double(max(questions.count, 1)))
-                    .tint(Parla.accent)
+                ProgressMeter(done: index, total: max(questions.count, 1))
 
-                Text(question.prompt)
-                    .font(Parla.display(28))
+                LineText(question.prompt, size: 28)
                     .foregroundStyle(Parla.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if let cue = question.cue {
                     Text(cue)
-                        .font(Parla.ui(15))
+                        .font(Parla.body(cue, 15))
                         .foregroundStyle(Parla.muted)
                 }
                 if let audio = question.audio {
@@ -227,16 +225,13 @@ private struct WarmupRoundView: View {
             choose(option, for: question)
         } label: {
             Text(option)
-                .font(Parla.uiBold(17))
+                .font(Parla.phrase(option, 18))
                 .foregroundStyle(Parla.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
                 .background(fill(for: option, question: question))
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Parla.line, lineWidth: 1)
-                )
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(chosen != nil)

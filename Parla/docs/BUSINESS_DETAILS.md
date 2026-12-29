@@ -8,7 +8,7 @@ Hirsch Engineering, LLC
 
 Email contact@hirschengineering.dev for questions, data requests or problems. We reply within 30 days.
 
-Support page: https://alexis-hirsch.onrender.com/apps/parla/support.html
+Support page: https://hirschengineering.dev/apps/parla/support.html
 
 ## Dates
 

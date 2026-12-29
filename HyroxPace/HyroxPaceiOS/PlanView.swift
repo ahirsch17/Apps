@@ -12,6 +12,7 @@ struct PlanView: View {
     @EnvironmentObject private var store: PlanStore
     @State private var editing: Editing?
     @State private var startingOver = false
+    @State private var showLegal = false
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
@@ -41,6 +42,8 @@ struct PlanView: View {
                 TextButton(title: "Start over") { startingOver = true }
                     .frame(maxWidth: .infinity)
                     .padding(.top, 12)
+                TextButton(title: "Terms & Privacy") { showLegal = true }
+                    .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 20)
             .padding(.top, 12)
@@ -53,6 +56,7 @@ struct PlanView: View {
         }
         .safeAreaInset(edge: .bottom) { bottomButton(plan) }
         .sheet(item: $editing) { sheet($0) }
+        .sheet(isPresented: $showLegal) { PaceLegalView() }
         .confirmationDialog("Start over?", isPresented: $startingOver, titleVisibility: .visible) {
             Button("Erase this plan", role: .destructive) { store.plan = nil }
         }

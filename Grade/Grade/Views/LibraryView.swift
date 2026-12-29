@@ -8,6 +8,7 @@ struct LibraryView: View {
     @State private var toast: String?
     @State private var saving = false
     @State private var confirmingRemoveAll = false
+    @State private var showLegal = false
     @State private var path: [MediaItem.ID] = []
 
     private let columns = [GridItem(.adaptive(minimum: 108), spacing: 4)]
@@ -43,6 +44,7 @@ struct LibraryView: View {
                                     toast = "Pasted to \(store.items.count) photos"
                                 }
                             }
+                            Button("Terms & Privacy", systemImage: "doc.text") { showLegal = true }
                             Button("Remove all", systemImage: "trash", role: .destructive) {
                                 confirmingRemoveAll = true
                             }
@@ -53,6 +55,7 @@ struct LibraryView: View {
                     }
                 }
             }
+            .sheet(isPresented: $showLegal) { GradeLegalView() }
             .toast($toast)
             .confirmationDialog("Remove all photos from Grade?", isPresented: $confirmingRemoveAll, titleVisibility: .visible) {
                 Button("Remove all", role: .destructive) { store.removeAll() }
@@ -76,14 +79,21 @@ struct LibraryView: View {
 
     private var emptyState: some View {
         OpeningView(library: library, onTrySample: { Task { if let item = await store.addSample() { path = [item.id] } } }) {
-            picker {
-                Text("Choose photos")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(Theme.accent, in: Capsule())
-                    .foregroundStyle(.black)
+            VStack(spacing: 8) {
+                picker {
+                    Text("Choose photos")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .background(Theme.accent, in: Capsule())
+                        .foregroundStyle(.black)
+                }
+                Button("Terms & Privacy") { showLegal = true }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(minHeight: 36)
             }
         }
+        .sheet(isPresented: $showLegal) { GradeLegalView() }
         .toolbar(.hidden, for: .navigationBar)
     }
 

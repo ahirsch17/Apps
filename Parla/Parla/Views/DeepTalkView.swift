@@ -146,7 +146,7 @@ struct DeepTalkView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Parla.line, lineWidth: 1)
+                .stroke(Parla.line.opacity(0.5), lineWidth: 0.5)
         )
     }
 }
@@ -239,7 +239,7 @@ struct DeepResultView: View {
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(Parla.line, lineWidth: 1)
+                .stroke(Parla.line.opacity(0.5), lineWidth: 0.5)
         )
     }
 
@@ -263,7 +263,7 @@ struct DeepResultView: View {
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(Parla.line, lineWidth: 1)
+                    .stroke(Parla.line.opacity(0.5), lineWidth: 0.5)
             )
         }
     }

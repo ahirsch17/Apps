@@ -60,8 +60,17 @@ final class HideoutUITests: XCTestCase {
     XCTAssertTrue(theo.waitForExistence(timeout: 4))
     XCTAssertTrue(app.staticTexts["Your turn to ask"].exists)
     theo.tap()
-    let asked = app.staticTexts["Rosa asked you. Answer out loud, then pick the next person to question."]
-    XCTAssertTrue(asked.waitForExistence(timeout: 5))
+    let question = app.buttons["Is it indoors?"]
+    XCTAssertTrue(question.waitForExistence(timeout: 4))
+    question.tap()
+    let asked = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Answer yes or no'")).firstMatch
+    let deadline = Date().addingTimeInterval(8)
+    while Date() < deadline, !asked.exists {
+      if app.buttons["Yes"].exists { app.buttons["Yes"].tap() }
+      usleep(200_000)
+    }
+    XCTAssertTrue(asked.waitForExistence(timeout: 2))
+    if app.buttons["Yes"].exists { app.buttons["Yes"].tap() }
     XCTAssertFalse(app.buttons["Rosa"].isEnabled, "you can't ask straight back")
 
     app.buttons["Accuse someone"].tap()
@@ -115,7 +124,7 @@ final class HideoutUITests: XCTestCase {
     var talked = false
     while Date() < deadline, !talked {
       if prompt.exists {
-        app.buttons.matching(NSPredicate(format: "label ENDSWITH '.'")).element(boundBy: 0).tap()
+        app.buttons["Yes"].tap()
         if ask.waitForExistence(timeout: 3) {
           ask.tap()
           let question = app.buttons.matching(NSPredicate(format: "label ENDSWITH '?'")).firstMatch

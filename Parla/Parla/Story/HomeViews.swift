@@ -321,11 +321,6 @@ struct RoomScene: View {
     /// Off where the screen already names the place above the picture.
     var showsTitle = true
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Where you stand in the room, from -1 (left wall) to 1 (right wall).
-    @State private var spot: CGFloat = 0
-    @State private var facingLeft = false
-    @State private var walking = false
 
     private var ownedFurniture: [HomeUpgrade] {
         HomeCatalog.upgrades.filter { life.owns($0.id) && $0.id != "unpack" && $0.id != "walls" && $0.id != "bulb" }
@@ -341,18 +336,6 @@ struct RoomScene: View {
                     .scaledToFill()
                     .frame(width: geo.size.width, height: geo.size.height)
                     .clipped()
-                    // The first room's painting is grey. Morning light makes it a start, not a punishment.
-                    .saturation(life.homeTier == .rentedRoom ? 1.35 : 1)
-                    .brightness(life.homeTier == .rentedRoom ? 0.12 : 0)
-                    .overlay {
-                        if life.homeTier == .rentedRoom {
-                            LinearGradient(
-                                colors: [Color(red: 1, green: 0.80, blue: 0.48).opacity(0.42), Color(red: 1, green: 0.66, blue: 0.42).opacity(0.14)],
-                                startPoint: .topTrailing,
-                                endPoint: .bottomLeading
-                            )
-                        }
-                    }
                     .id(life.homeTier)
                     .transition(.asymmetric(
                         insertion: .opacity.combined(with: .scale(scale: 1.04)),
@@ -380,7 +363,7 @@ struct RoomScene: View {
                     HStack {
                         if showsTitle {
                         Text(life.homeTier.title)
-                            .font(.system(size: 13 * k, weight: .bold, design: .rounded))
+                            .font(Parla.uiBold(13 * k))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 10 * k)
                             .padding(.vertical, 6 * k)
@@ -408,47 +391,19 @@ struct RoomScene: View {
                     Spacer()
                 }
 
-                TimelineView(.animation(minimumInterval: 1 / 30, paused: !walking)) { timeline in
-                    let step = walking ? abs(sin(timeline.date.timeIntervalSinceReferenceDate * 2 * .pi * 1.6)) : 0
-                    CharacterView(
-                        spec: look,
-                        pose: .stand,
-                        expression: .happy,
-                        flipped: facingLeft,
-                        alive: !walking
-                    )
+                CharacterView(spec: look, pose: .stand, expression: .happy, alive: true)
                     .frame(width: 88 * k, height: 190 * k)
-                    .offset(y: -step * 4 * k)
-                }
-                .shadow(color: .black.opacity(0.35), radius: 8 * k, y: 4 * k)
-                .padding(.bottom, 6 * k)
-                .offset(x: spot * geo.size.width * 0.28)
+                    .shadow(color: .black.opacity(0.3), radius: 8 * k, y: 4 * k)
+                    .padding(.bottom, 6 * k)
+                    .offset(x: geo.size.width * 0.18)
             }
         }
         .aspectRatio(420.0 / 262.0, contentMode: .fit)
-        .task { await wander() }
         .animation(.spring(response: 0.55, dampingFraction: 0.82), value: life.homeTier)
         .animation(.easeOut(duration: 0.25), value: life.upgrades)
         .accessibilityLabel("\(life.homeTier.title). Your place.")
     }
 
-    /// Every few seconds you stroll to another spot, so home looks lived in.
-    private func wander() async {
-        guard !reduceMotion else { return }
-        while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(Double.random(in: 3.5...7)))
-            guard !Task.isCancelled else { return }
-            var next = CGFloat.random(in: -1...1)
-            if abs(next - spot) < 0.4 { next = spot > 0 ? next - 0.8 : next + 0.8 }
-            next = min(max(next, -1), 1)
-            let seconds = Double(abs(next - spot)) * 1.6 + 0.4
-            facingLeft = next < spot
-            walking = true
-            withAnimation(.easeInOut(duration: seconds)) { spot = next }
-            try? await Task.sleep(for: .seconds(seconds))
-            walking = false
-        }
-    }
 }
 
 // MARK: - Home screen
@@ -516,7 +471,7 @@ struct HomeView: View {
     private var perksCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("What your home does for you")
-                .font(Parla.uiBold(16))
+                .font(Parla.display(19))
                 .foregroundStyle(Parla.ink)
             if activePerkLines.isEmpty {
                 Text("Nothing yet. Each piece you add gives you a bonus.")
@@ -540,8 +495,7 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Parla.line, lineWidth: 1))
+        .parlaCard(radius: 18)
     }
 
     @ViewBuilder
@@ -558,7 +512,7 @@ struct HomeView: View {
                         .background(Parla.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Your library")
-                            .font(Parla.uiBold(16))
+                            .font(Parla.display(19))
                             .foregroundStyle(Parla.ink)
                         Text(libraryLine)
                             .font(Parla.ui(13))
@@ -579,8 +533,7 @@ struct HomeView: View {
                         .foregroundStyle(Parla.muted)
                 }
                 .padding(14)
-                .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Parla.line, lineWidth: 1))
+                .parlaCard(radius: 18)
             }
             .buttonStyle(.plain)
         }
@@ -595,7 +548,7 @@ struct HomeView: View {
     private var paintCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Wall paint")
-                .font(Parla.uiBold(16))
+                .font(Parla.display(19))
                 .foregroundStyle(Parla.ink)
             Text("\(Money.label(15)) a color. Switch back any time.")
                 .font(Parla.ui(13))
@@ -611,8 +564,7 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Parla.line, lineWidth: 1))
+        .parlaCard(radius: 18)
     }
 
     private func paintChip(_ paint: HomePaint) -> some View {
@@ -647,7 +599,7 @@ struct HomeView: View {
     private var upgradesCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Furnish and upgrade")
-                .font(Parla.uiBold(16))
+                .font(Parla.display(19))
                 .foregroundStyle(Parla.ink)
             ForEach(HomeCatalog.upgrades) { item in
                 upgradeRow(item)
@@ -658,8 +610,7 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Parla.line, lineWidth: 1))
+        .parlaCard(radius: 18)
     }
 
     private func upgradeRow(_ item: HomeUpgrade) -> some View {
@@ -670,8 +621,7 @@ struct HomeView: View {
             Image(systemName: item.symbol)
                 .font(.system(size: 18))
                 .foregroundStyle(owned ? Parla.success : Parla.accent)
-                .frame(width: 42, height: 42)
-                .background(owned ? Parla.successSoft : Parla.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(width: 30, height: 30)
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
                     .font(Parla.uiBold(15))
@@ -791,8 +741,7 @@ struct LibraryView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Parla.line, lineWidth: 1))
+        .parlaCard(radius: 18)
     }
 
     private func cover(_ topic: PathTopic) -> some View {
@@ -863,8 +812,7 @@ struct BookView: View {
     private func line(_ phrase: PathPhrase) -> some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(SpeechGrade.forSpeaker(phrase.line, language: settings.language))
-                    .font(Parla.display(20))
+                LineText(SpeechGrade.forSpeaker(phrase.line, language: settings.language), size: 20)
                     .foregroundStyle(Parla.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(phrase.english)
@@ -880,8 +828,7 @@ struct BookView: View {
             }
         }
         .padding(14)
-        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Parla.line, lineWidth: 1))
+        .parlaCard(radius: 18)
     }
 
     private func speakButton(symbol: String, slow: Bool, phrase: PathPhrase) -> some View {
@@ -909,39 +856,13 @@ struct BookView: View {
 
 // MARK: - Small pieces used elsewhere
 
-/// A pill showing money and streak. Tapping it opens the home.
-struct MenuChip: View {
-    @EnvironmentObject private var settings: SettingsStore
-
-    var body: some View {
-        HStack(spacing: 8) {
-            if settings.streak > 0 {
-                HStack(spacing: 3) {
-                    Image(systemName: "flame.fill").foregroundStyle(Color(red: 0.86, green: 0.42, blue: 0.10))
-                    Text("\(settings.streak)")
-                }
-            }
-            Text(settings.moneyLabel)
-                .foregroundStyle(Parla.ink)
-            Image(systemName: "line.3.horizontal")
-                .font(.system(size: 18, weight: .semibold))
-        }
-        .font(Parla.uiBold(16))
-        .foregroundStyle(Parla.ink)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-    }
-}
-
 /// After a clear: how close the next piece for your room is.
 struct HomeGoalNudge: View {
     @EnvironmentObject private var settings: SettingsStore
 
     var body: some View {
         if let goal = settings.life.nextGoal() {
-            GoalBar(goal: goal, money: settings.life.money, onDark: true)
-                .padding(12)
-                .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            GoalBar(goal: goal, money: settings.life.money, onDark: false)
         }
     }
 }

@@ -533,7 +533,7 @@ struct HomeView: View {
                 waitForWatch()
             case .watchAppMissing:
                 startingWatch = false
-                liveMessage = "Install Stoke on your Watch from the Watch app on this iPhone, then try again."
+                liveMessage = "Stoke isn't on your Watch. Open the Watch app on this iPhone and tap Install. If it says the app cannot be installed at this time, update the Watch in Settings, General, Software Update, then try again."
             case .failed(let reason):
                 startingWatch = false
                 liveMessage = "Couldn't reach the Watch (\(reason)). Open Stoke on the Watch and tap Start."

@@ -147,6 +147,7 @@ struct SetupView: View {
 
 struct TableView: View {
     @EnvironmentObject private var store: Store
+    @State private var help = false
 
     var body: some View {
         if let game = store.game {
@@ -173,6 +174,17 @@ struct TableView: View {
                 Button("Leave") { store.leave() }.font(Theme.body(17)).foregroundStyle(Theme.paper).frame(minHeight: 44)
             }
             .padding(20)
+            .overlay(alignment: .topTrailing) {
+                Button { help = true } label: {
+                    Image(systemName: "info.circle.fill")
+                        .font(.system(size: 22, weight: .bold))
+                        .foregroundStyle(Theme.lamp)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("How to play")
+                .padding(.trailing, 8)
+            }
+            .sheet(isPresented: $help) { HelpView() }
         }
     }
 

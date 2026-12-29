@@ -110,6 +110,35 @@ final class SettingsStore: ObservableObject {
     @Published var warmupBest: [String: Int] { didSet { save() } }
     /// Items missed in warm-ups and not yet mastered. Value is right answers in a row since the miss.
     @Published var warmupMissed: [String: Int] { didSet { save() } }
+    /// Every language the learner chose to study, in the order they picked them.
+    @Published var studyLanguages: [Language] { didSet { save() } }
+    /// The learner's languages, always including the one on screen.
+    var myLanguages: [Language] {
+        studyLanguages.contains(language) ? studyLanguages : [language] + studyLanguages
+    }
+    /// True until the first setup is finished. Anyone already placed in a language is past it.
+    var needsOnboarding: Bool {
+        if needsPlayerDetails { return true }
+        if !hasSeenWelcome { return true }
+        let placed = placedLanguages.contains { Language(rawValue: $0)?.isOffered == true }
+        return !placed && passedScenes.isEmpty && phraseReps.isEmpty
+    }
+
+    /// Sets the languages being studied and opens the first one.
+    func chooseStudyLanguages(_ languages: [Language]) {
+        var seen = Set<Language>()
+        let chosen = languages.filter { $0.isOffered && seen.insert($0).inserted }
+        guard let first = chosen.first else { return }
+        studyLanguages = chosen
+        if language != first { language = first }
+    }
+
+    /// Takes a language off the learner's list. Its progress stays saved.
+    func stopStudying(_ lang: Language) {
+        guard lang != language else { return }
+        studyLanguages = myLanguages.filter { $0 != lang }
+    }
+
     /// Languages whose starting level has been settled, by placement or by choosing to start at the beginning.
     @Published var placedLanguages: Set<String> { didSet { save() } }
     /// Money, home, job, and contacts for the active language. Each language keeps its own in its book.
@@ -216,6 +245,16 @@ final class SettingsStore: ObservableObject {
             // Anyone already learning keeps their place in every language they've started. The rest get placed.
             placedLanguages = Set(loaded.filter { !$0.value.passedScenes.isEmpty || !$0.value.phraseReps.isEmpty }.map(\.key))
         }
+        let savedStudy = (d.stringArray(forKey: "study.v1") ?? []).compactMap(Language.init(rawValue:)).filter(\.isOffered)
+        if d.object(forKey: "study.v1") != nil {
+            studyLanguages = savedStudy
+        } else {
+            // Learners from before this list existed keep every language they've started.
+            let started = loaded.filter { !$0.value.passedScenes.isEmpty || !$0.value.phraseReps.isEmpty }.map(\.key)
+            let known = Set(started + (d.stringArray(forKey: "placed.v1") ?? []) + [storedLanguage.rawValue])
+            let others = Language.offered.filter { known.contains($0.rawValue) && $0 != storedLanguage }
+            studyLanguages = (d.bool(forKey: "welcome") || !started.isEmpty) ? [storedLanguage] + others : []
+        }
         xp = active.xp
         phraseReps = active.phraseReps
         passedScenes = Set(active.passedScenes)
@@ -243,6 +282,12 @@ final class SettingsStore: ObservableObject {
         // The streak is yours, not the town's: practicing any language keeps it going.
         level = ConversationLevel(rawValue: next.level) ?? .warmup
         applyingBook = false
+        if hasSeenWelcome, language.isOffered {
+            var list = studyLanguages
+            if !list.contains(old), old.isOffered { list.insert(old, at: 0) }
+            if !list.contains(language) { list.append(language) }
+            if list != studyLanguages { studyLanguages = list }
+        }
         refreshStreakIfBroken()
         save()
     }
@@ -655,6 +700,7 @@ final class SettingsStore: ObservableObject {
         d.set(hasBuiltLook, forKey: "look.built")
         d.set(Array(seenIntros).sorted(), forKey: "intros.v1")
         d.set(Array(placedLanguages).sorted(), forKey: "placed.v1")
+        d.set(studyLanguages.map(\.rawValue), forKey: "study.v1")
         if let lookData = try? JSONEncoder().encode(playerLook) {
             d.set(lookData, forKey: "look.v1")
         }

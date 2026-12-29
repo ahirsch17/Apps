@@ -34,7 +34,11 @@ The Mandarin pronunciation lexicon is published by the sherpa-onnx project and w
 
 ## Fonts and artwork
 
-Parla uses the system fonts and SF Symbols provided by iOS. No third-party fonts are bundled. The illustrations and the Parla wordmark were made for Parla.
+DM Serif Display. Copyright 2014-2018 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. Copyright 2019 Google LLC. Licensed under the SIL Open Font License 1.1. https://github.com/google/fonts/tree/main/ofl/dmserifdisplay
+
+Be Vietnam Pro. Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro). Licensed under the SIL Open Font License 1.1.
+
+Korean, Hindi, Mandarin and Russian text uses the system fonts provided by iOS. Icons are SF Symbols. The illustrations and the Parla wordmark were made for Parla.
 
 ## Full license texts
 
@@ -46,3 +50,5 @@ Parla uses the system fonts and SF Symbols provided by iOS. No third-party fonts
 - [JSON for Modern C++ (MIT)](../Parla/Licenses/nlohmann-json-MIT.txt)
 - [KISS FFT (BSD 3-Clause)](../Parla/Licenses/kissfft-BSD.txt)
 - [utf8proc](../Parla/Licenses/utf8proc.txt)
+- [DM Serif Display (SIL OFL 1.1)](../Parla/Licenses/DMSerifDisplay-OFL.txt)
+- [Be Vietnam Pro (SIL OFL 1.1)](../Parla/Licenses/BeVietnamPro-OFL.txt)

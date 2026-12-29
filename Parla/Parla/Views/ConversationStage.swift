@@ -4,7 +4,7 @@ import SwiftUI
 
 /// A small chat bubble with who is speaking, the line, and an optional English translation under it.
 struct SpeechBubble: View {
-    enum Tail { case leading, trailing }
+    enum Tail { case leading, trailing, left }
 
     let speaker: String
     let text: String
@@ -16,19 +16,20 @@ struct SpeechBubble: View {
     var onReveal: (() -> Void)?
     /// Set to spell out how the line sounds, for languages with their own script.
     var language: Language?
+    var lines: Int?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Text(speaker)
-                    .font(Parla.caption(13))
-                    .foregroundStyle(Parla.muted)
+                    .font(Parla.caption(12))
+                    .foregroundStyle(tail == .trailing ? Parla.turn : Parla.accent)
                 Spacer(minLength: 0)
                 if let onReplay {
                     Button(action: onReplay) {
-                        Image(systemName: "speaker.wave.2.fill")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Parla.accent)
+                        Image(systemName: "speaker.wave.2")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Parla.muted)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Hear it again")
@@ -38,42 +39,46 @@ struct SpeechBubble: View {
                 Button(action: onReveal) {
                     HStack(spacing: 12) {
                         Image(systemName: "waveform")
-                            .font(.system(size: 26, weight: .semibold))
-                            .foregroundStyle(Parla.turn)
+                            .font(.system(size: 22, weight: .medium))
+                            .foregroundStyle(Parla.accent)
                         Text("Show words")
-                            .font(Parla.uiBold(15))
+                            .font(Parla.caption(15))
                             .foregroundStyle(Parla.accent)
                     }
-                    .frame(minHeight: 36)
+                    .frame(minHeight: 40)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             } else {
-            Text(text)
-                .font(italic ? Parla.ui(16).italic() : Parla.uiBold(18))
-                .foregroundStyle(Parla.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            if let language { ReadingText(line: text, language: language, onPhoto: false) }
-            if let translation, !translation.isEmpty {
-                Text(translation)
-                    .font(Parla.ui(14))
-                    .foregroundStyle(Parla.muted)
+                Text(text)
+                    .font(italic ? Parla.body(text, 16).italic() : Parla.phrase(text, lines == nil ? 21 : 18))
+                    .foregroundStyle(Parla.ink)
+                    .lineLimit(lines)
+                    .lineSpacing(Parla.covers(text, .display) ? 0 : 3)
+                    .padding(.vertical, 1)
                     .fixedSize(horizontal: false, vertical: true)
-            }
+                if let language, lines == nil { ReadingText(line: text, language: language, onPhoto: false) }
+                if let translation, !translation.isEmpty {
+                    Text(translation)
+                        .font(Parla.ui(14))
+                        .foregroundStyle(Parla.muted)
+                        .lineLimit(lines)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Parla.line, lineWidth: 1))
-        .overlay(alignment: tail == .leading ? .bottomLeading : .bottomTrailing) {
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .background(Parla.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(alignment: tail == .left ? .leading : tail == .leading ? .bottomLeading : .bottomTrailing) {
             BubbleTail()
                 .fill(Parla.surface)
-                .overlay(BubbleTail().stroke(Parla.line, lineWidth: 1))
                 .frame(width: 18, height: 10)
-                .offset(x: tail == .leading ? 26 : -26, y: 9)
+                .rotationEffect(.degrees(tail == .left ? 90 : 0))
+                .offset(x: tail == .left ? -17 : tail == .leading ? 24 : -24, y: tail == .left ? 0 : 9.5)
         }
-        .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.10), radius: 14, y: 6)
     }
 }
 
@@ -91,8 +96,7 @@ private struct BubbleTail: Shape {
 
 // MARK: - Conversation stage
 
-/// Two characters face each other over the scene, and whoever is talking gets the bubble.
-/// Framed as a visual-novel close-up so faces read first — not tiny full-body stickers.
+/// Two characters face each other over the scene, and whoever is talking gets the bubble above their heads.
 struct ConversationStage: View {
     enum Speaker { case guide, you }
 
@@ -121,115 +125,71 @@ struct ConversationStage: View {
     var closeUp = false
 
     @State private var entered = false
-
-    private var illustrated: Bool {
-        CharacterArt.image(for: guide.spec, expression: guide.expression) != nil
-            || CharacterArt.image(for: you.spec, expression: you.expression) != nil
-    }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack(alignment: .top) {
-                if let line {
-                    HStack(spacing: 0) {
-                        if line.speaker == .you { Spacer(minLength: 40) }
-                        SpeechBubble(
-                            speaker: line.label,
-                            text: line.text,
-                            translation: line.translation,
-                            tail: line.speaker == .guide ? .leading : .trailing,
-                            italic: line.italic,
-                            onReveal: line.onReveal,
-                            language: line.language
-                        )
-                        .frame(maxWidth: 280, alignment: line.speaker == .guide ? .leading : .trailing)
-                        if line.speaker == .guide { Spacer(minLength: 40) }
-                    }
-                    .padding(.horizontal, 14)
-                    .id(line.label + line.text)
-                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: line.speaker == .guide ? .bottomLeading : .bottomTrailing)))
+        VStack(spacing: 14) {
+            if let line {
+                HStack(spacing: 0) {
+                    if line.speaker == .you { Spacer(minLength: 36) }
+                    SpeechBubble(
+                        speaker: line.label,
+                        text: line.text,
+                        translation: line.translation,
+                        tail: line.speaker == .guide ? .leading : .trailing,
+                        italic: line.italic,
+                        onReveal: line.onReveal,
+                        language: line.language
+                    )
+                    .frame(maxWidth: 320, alignment: line.speaker == .guide ? .leading : .trailing)
+                    if line.speaker == .guide { Spacer(minLength: 36) }
                 }
+                .padding(.horizontal, Parla.gutter)
+                .layoutPriority(1)
+                .transition(.opacity)
             }
-            .frame(height: 110, alignment: .bottom)
-            .frame(maxWidth: .infinity)
 
-            if illustrated {
-                illustratedFloor
-            } else {
-                HStack(alignment: .bottom) {
-                    figure(guide, speaking: active == .guide)
-                    Spacer(minLength: 0)
-                    figure(you, speaking: active == .you)
-                }
-                .padding(.horizontal, 24)
-            }
+            floor
         }
-        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: line?.text)
-        .animation(.spring(response: 0.45, dampingFraction: 0.8), value: active)
-        .animation(.easeInOut(duration: 0.35), value: closeUp)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .animation(.easeOut(duration: 0.2), value: line?.speaker)
+        .animation(.easeInOut(duration: 0.3), value: active)
         .onAppear {
-            withAnimation(.spring(response: 0.7, dampingFraction: 0.82).delay(0.15)) { entered = true }
+            withAnimation(.easeOut(duration: 0.45)) { entered = true }
         }
     }
 
-    /// Knee-up / bust framing. Heads sit large in the frame so expression changes are readable.
-    private var illustratedFloor: some View {
+    /// Heads sit just under the bubble. The figures are cut off at the panel below.
+    private var floor: some View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height
-            // Close-up pulls the crop toward the face; wide shot still shows shoulders.
-            let figureH = h * (closeUp ? 2.15 : 1.72)
-            let lean: CGFloat = active == .guide ? 18 : (active == .you ? -18 : 0)
-            let yBias = closeUp ? h * 0.12 : h * 0.04
-            ZStack(alignment: .bottom) {
-                artFigure(guide, speaking: active == .guide)
-                    .frame(width: w * (closeUp ? 0.50 : 0.44), height: figureH)
-                    .position(x: w * 0.26, y: figureH / 2 + yBias)
-                    .offset(x: entered ? 0 : -w * 0.55)
+            let figureH = max(h * (closeUp ? 1.9 : 1.6), 260)
+            ZStack(alignment: .top) {
+                figure(guide, speaking: active == .guide)
+                    .frame(width: figureH * 0.46, height: figureH)
+                    .position(x: w * 0.28, y: figureH / 2 + 6)
                     .zIndex(active == .guide ? 2 : 0)
-                artFigure(you, speaking: active == .you)
-                    .frame(width: w * (closeUp ? 0.50 : 0.44), height: figureH)
-                    .position(x: w * 0.74, y: figureH / 2 + yBias)
-                    .offset(x: entered ? 0 : w * 0.55)
+                figure(you, speaking: active == .you)
+                    .frame(width: figureH * 0.46, height: figureH)
+                    .position(x: w * 0.72, y: figureH / 2 + 6)
                     .zIndex(active == .you ? 2 : 0)
             }
-            .frame(width: w, height: h, alignment: .top)
-            .offset(x: lean)
-            .scaleEffect(active == nil ? 1 : 1.03, anchor: .bottom)
-            .mask(
-                LinearGradient(
-                    stops: [
-                        .init(color: .black, location: 0),
-                        .init(color: .black, location: closeUp ? 0.72 : 0.78),
-                        .init(color: .clear, location: 1)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
+            .opacity(entered ? 1 : 0)
+            .offset(y: entered || reduceMotion ? 0 : 16)
         }
-        // Fixed height so listen / speak never resizes the stage and shoves the prompt.
-        .frame(height: 268)
         .clipped()
-    }
-
-    private func artFigure(_ side: Side, speaking: Bool) -> some View {
-        TalkingCharacter(spec: side.spec, pose: side.pose, expression: side.expression, speaking: speaking)
-        .scaleEffect(speaking ? 1.05 : (active == nil ? 1 : 0.94), anchor: .bottom)
-        .brightness(active == nil || speaking ? 0 : -0.10)
-        .saturation(active == nil || speaking ? 1 : 0.85)
+        .accessibilityHidden(true)
     }
 
     private func figure(_ side: Side, speaking: Bool) -> some View {
-        CharacterView(spec: side.spec, pose: speaking ? .talk : side.pose, expression: side.expression, alive: !speaking)
-            .frame(width: closeUp ? 110 : 96, height: closeUp ? 210 : 180)
-            .scaleEffect(speaking ? 1.04 : 1, anchor: .bottom)
-            .opacity(active == nil || speaking ? 1 : 0.72)
+        TalkingCharacter(spec: side.spec, pose: side.pose, expression: side.expression, speaking: speaking)
+            .scaleEffect(speaking && !reduceMotion ? 1.03 : 1, anchor: .top)
+            .brightness(active == nil || speaking ? 0 : -0.06)
     }
 }
 
-/// A character who idles while quiet and visibly talks while `speaking`.
-/// The art is whole-body, so talking is carried by movement: swapping faces would also swap arms.
+/// A character who leans in briefly when they start talking, then holds still.
 struct TalkingCharacter: View {
     let spec: CharacterSpec
     var pose: Pose = .stand
@@ -237,22 +197,17 @@ struct TalkingCharacter: View {
     let speaking: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var nod = false
 
     var body: some View {
-        if speaking && !reduceMotion {
-            TimelineView(.animation(minimumInterval: 1 / 30)) { timeline in
-                let t = timeline.date.timeIntervalSinceReferenceDate
-                // Uneven rhythms read as speech; one steady sine reads as a metronome.
-                let bounce = abs(sin(t * 2 * .pi * 2.3)) * (0.7 + 0.3 * sin(t * 2 * .pi * 0.9))
-                let nod = sin(t * 2 * .pi * 1.1 + 0.7) + 0.4 * sin(t * 2 * .pi * 2.9)
-                CharacterView(spec: spec, pose: pose, expression: expression, alive: false)
-                    .rotationEffect(.degrees(nod * 1.1), anchor: .bottom)
-                    .scaleEffect(1 + 0.008 * bounce, anchor: .bottom)
-                    .offset(y: -CGFloat(bounce) * 3)
+        CharacterView(spec: spec, pose: pose, expression: expression, alive: true)
+            .offset(y: nod ? -3 : 0)
+            .task(id: speaking) {
+                guard speaking, !reduceMotion else { nod = false; return }
+                withAnimation(.easeOut(duration: 0.25)) { nod = true }
+                try? await Task.sleep(for: .milliseconds(260))
+                withAnimation(.easeInOut(duration: 0.35)) { nod = false }
             }
-        } else {
-            CharacterView(spec: spec, pose: pose, expression: expression, alive: true)
-        }
     }
 }
 
@@ -274,7 +229,6 @@ struct StagePreview: View {
         ZStack {
             SceneBackdrop(sceneKey: "scene_cafe").ignoresSafeArea()
             VStack(spacing: 0) {
-                Spacer().frame(height: 90)
                 ConversationStage(
                     guide: .init(spec: guide, pose: .stand, expression: s.2),
                     you: .init(spec: settings.playerLook, pose: .stand, expression: s.3),
@@ -282,6 +236,8 @@ struct StagePreview: View {
                     line: s.1,
                     closeUp: true
                 )
+                .padding(.top, 16)
+                .frame(height: 520)
                 HStack(spacing: 12) {
                     ForEach([guide, settings.playerLook], id: \.art) { spec in
                         CharacterBust(spec: spec, expression: .happy)
@@ -308,8 +264,8 @@ struct ReadingText: View {
     var body: some View {
         if let reading = Reading.of(line, language: language) {
             Text(reading)
-                .font(Parla.caption(16))
-                .foregroundStyle(onPhoto ? Parla.turnOnDark : Parla.turn)
+                .font(Parla.covers(reading, .displayItalic) ? Parla.displayItalic(16) : Parla.body(reading, 15).italic())
+                .foregroundStyle(onPhoto ? Parla.turnOnDark : Parla.accent)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

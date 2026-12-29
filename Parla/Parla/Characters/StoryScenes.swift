@@ -217,9 +217,10 @@ struct StoryFramePlayer: View {
     private func bubbleLayer(size: CGSize) -> some View {
         if let speaker = frame.speaker, let talker = talkerMember {
             let h = size.height * frame.shot.height * talker.scale
-            let headTop = max(0, size.height * frame.shot.ground - h - 6)
+            let headTop = max(Self.safeTop + 230, size.height * frame.shot.ground - h - 6)
             let onRight = talker.x > 0.5
             VStack(spacing: 0) {
+                Color.clear.frame(height: Self.safeTop + 68)
                 Spacer(minLength: 0)
                 HStack(spacing: 0) {
                     if onRight { Spacer(minLength: 0) }
@@ -227,8 +228,7 @@ struct StoryFramePlayer: View {
                         speaker: speaker,
                         text: frame.text,
                         translation: frame.translation,
-                        tail: onRight ? .trailing : .leading,
-                        onReplay: { tts.speak(frame.text, language: settings.language, voice: voiceProfile) }
+                        tail: onRight ? .trailing : .leading
                     )
                     .frame(maxWidth: size.width * 0.74)
                     if !onRight { Spacer(minLength: 0) }
@@ -284,7 +284,7 @@ struct StoryFramePlayer: View {
                     alive: true
                 )
                 .frame(width: h * 200 / 440, height: h)
-                .position(x: size.width * member.x, y: size.height * shot.ground - h / 2)
+                .position(x: size.width * member.x, y: max(size.height * shot.ground - h / 2, frame.speaker == nil ? 0 : Self.safeTop + 230 + h / 2))
                 .transition(.opacity)
             }
         }
@@ -301,17 +301,12 @@ struct StoryFramePlayer: View {
     private var topBar: some View {
         HStack(spacing: 8) {
             Button(action: onFinish) {
-                Text("Skip")
-                    .font(Parla.uiBold(14))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
+                Text("Skip intro")
+                    .font(Parla.uiBold(15))
+                    .foregroundStyle(Parla.ink)
+                    .padding(.horizontal, 16)
                     .frame(minHeight: 44)
-                    .background {
-                        ZStack {
-                            Capsule().fill(.ultraThinMaterial)
-                            Capsule().fill(Color.black.opacity(0.32))
-                        }
-                    }
+                    .background(Parla.surface.opacity(0.94), in: Capsule())
             }
             if let onBack, index == 0 {
                 Button(action: onBack) {
@@ -331,7 +326,7 @@ struct StoryFramePlayer: View {
             Spacer()
         }
         .padding(.horizontal, 16)
-        .padding(.top, Self.safeTop + 12)
+        .padding(.top, Self.safeTop + 8)
     }
 
     private var caption: some View {
@@ -341,37 +336,37 @@ struct StoryFramePlayer: View {
                 if let speaker = frame.speaker {
                     Text(speaker)
                         .font(Parla.caption(13))
-                        .foregroundStyle(.white.opacity(0.72))
+                        .foregroundStyle(Parla.accent)
                 }
                 Text(frame.text)
-                    .font(Parla.ui(19))
-                    .foregroundStyle(.white)
+                    .font(Parla.phrase(frame.text, 20))
+                    .foregroundStyle(Parla.ink)
                     .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
                 if let translation = frame.translation {
                     Text(translation)
                         .font(Parla.ui(14))
-                        .foregroundStyle(.white.opacity(0.7))
+                        .foregroundStyle(Parla.muted)
                 }
             }
             HStack(spacing: 6) {
                 ForEach(frames.indices, id: \.self) { i in
                     Capsule()
-                        .fill(i == index ? Color.white : Color.white.opacity(0.35))
-                        .frame(width: i == index ? 20 : 7, height: 7)
+                        .fill(i == index ? Parla.accent : Parla.track)
+                        .frame(width: i == index ? 20 : 6, height: 6)
                 }
                 Spacer()
                 Text(isLast ? "Tap to begin" : "Tap to continue")
                     .font(Parla.caption(13))
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(Parla.muted)
             }
             .padding(.top, 4)
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .photoCard(cornerRadius: 14)
+        .parlaCard()
         .padding(.horizontal, 16)
-        .padding(.bottom, 26)
+        .padding(.bottom, 34)
     }
 }
 

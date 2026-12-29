@@ -174,6 +174,24 @@ final class SetupCheckTests: XCTestCase {
         XCTAssertEqual(failing.liveTest, .failed)
     }
 
+    func testAMissingWatchAppTellsYouHowToInstallIt() {
+        let item = SetupCheck.watchAppItem(paired: true, installed: false)
+        XCTAssertEqual(item?.status, .warning)
+        let steps = item?.steps.joined(separator: " ") ?? ""
+        XCTAssertTrue(steps.contains("Install"))
+        XCTAssertTrue(steps.contains("Software Update"))
+        XCTAssertTrue(steps.contains("Bluetooth"))
+        XCTAssertFalse(steps.contains("Developer Mode"))
+        XCTAssertFalse(item?.detail.contains("26.5") ?? true)
+    }
+
+    func testAnInstalledWatchAppIsFineAndAnUnpairedPhoneSkipsTheCheck() {
+        let installed = SetupCheck.watchAppItem(paired: true, installed: true)
+        XCTAssertEqual(installed?.status, .good)
+        XCTAssertEqual(installed?.steps, [])
+        XCTAssertNil(SetupCheck.watchAppItem(paired: false, installed: false))
+    }
+
     func testReadingErrorsDuringTheLiveTestDontCrashIt() async {
         health.readError = FakeHealth.Boom()
         var clockNow = now

@@ -1,104 +1,49 @@
 import Foundation
 
-/// Sideways questions for practice. Every answer fits several places, so no single one gives a place away.
+/// Yes-or-no questions. Each yes and each no fits several places, so one answer does not name the place.
 enum Conversation {
   enum Trait: String, CaseIterable {
-    // Surroundings
     case indoors, outdoors, mixed
-    // Noise
     case quiet, chatty, loud
-    // Getting in
     case ticket, paid, free
-    // How people spend their time
     case sitting, walking, active
-    // Who greets you
     case desk, host, nobody
-    // What to bring
     case kit, snack, nothing
-    // When it's busiest
     case morning, daytime, evening, weekend
-    // Dress
     case casual, sporty, dressed
-    // How long
     case short, hours, day
-    // Food
     case meal, nibbles, noFood
-    // Who comes
     case families, everyone, groups
-  }
-
-  struct Answer: Equatable {
-    let trait: Trait
-    let text: String
   }
 
   struct Question: Equatable, Identifiable {
     let id: Int
     let text: String
-    let answers: [Answer]
-  }
-
-  private static func q(_ id: Int, _ text: String, _ answers: [(Trait, String)]) -> Question {
-    Question(id: id, text: text, answers: answers.map { Answer(trait: $0.0, text: $0.1) })
+    let trait: Trait
   }
 
   static let questions: [Question] = [
-    q(0, "Would rain spoil this?", [
-      (.indoors, "Not really. It's cozy inside whatever the weather."),
-      (.outdoors, "A little. I'd check the forecast before coming."),
-      (.mixed, "We'd manage. There's cover if anyone needs it."),
-    ]),
-    q(1, "How noisy is it right now?", [
-      (.quiet, "Pretty calm. You can hear yourself think."),
-      (.chatty, "A steady hum of people talking."),
-      (.loud, "Loud enough that I have to lean in to hear you."),
-    ]),
-    q(2, "Did it cost anything to get in?", [
-      (.ticket, "I had something to show at the entrance."),
-      (.paid, "Getting in was free. I pay for what I get here."),
-      (.free, "Nope, anyone can wander in."),
-    ]),
-    q(3, "Are you on your feet much?", [
-      (.sitting, "Mostly I find a spot and stay put."),
-      (.walking, "I drift from one thing to the next."),
-      (.active, "I'm moving around a lot, yes."),
-    ]),
-    q(4, "Who did you speak to first?", [
-      (.desk, "Someone behind a counter checked me in."),
-      (.host, "The person in charge came over to welcome me."),
-      (.nobody, "Nobody in particular. I just got going."),
-    ]),
-    q(5, "What did you bring along?", [
-      (.kit, "A bag with a few things I need here."),
-      (.snack, "Something to drink and a little extra for later."),
-      (.nothing, "Just myself. Everything I need is here."),
-    ]),
-    q(6, "When is it busiest here?", [
-      (.morning, "Early on, before most people's day gets going."),
-      (.daytime, "Through the middle of the day."),
-      (.evening, "Later, once work and school are done."),
-      (.weekend, "Saturdays get the biggest crowds."),
-    ]),
-    q(7, "What are most people wearing?", [
-      (.casual, "Everyday clothes, nothing fancy."),
-      (.sporty, "Clothes made for moving around."),
-      (.dressed, "A few people made an effort to look nice."),
-    ]),
-    q(8, "How long will you stay?", [
-      (.short, "Not long. Half an hour or so."),
-      (.hours, "A couple of hours, I'd say."),
-      (.day, "Most of the day, maybe longer."),
-    ]),
-    q(9, "Is there anything to eat?", [
-      (.meal, "Yes, and that's a big part of why people come."),
-      (.nibbles, "You can grab a snack if you get peckish."),
-      (.noFood, "Not really. I'd eat before I came."),
-    ]),
-    q(10, "Who usually comes here?", [
-      (.families, "Lots of families and younger visitors."),
-      (.everyone, "A real mix of all sorts of people."),
-      (.groups, "People who share the same interest, mostly."),
-    ]),
+    Question(id: 0, text: "Is it indoors?", trait: .indoors),
+    Question(id: 1, text: "Is it outdoors?", trait: .outdoors),
+    Question(id: 2, text: "Is it quiet?", trait: .quiet),
+    Question(id: 3, text: "Is it loud?", trait: .loud),
+    Question(id: 4, text: "Do you need a ticket?", trait: .ticket),
+    Question(id: 5, text: "Can anyone walk in for free?", trait: .free),
+    Question(id: 6, text: "Are you mostly sitting?", trait: .sitting),
+    Question(id: 7, text: "Are you walking around?", trait: .walking),
+    Question(id: 8, text: "Are you moving a lot?", trait: .active),
+    Question(id: 9, text: "Is there a front desk?", trait: .desk),
+    Question(id: 10, text: "Does someone welcome you?", trait: .host),
+    Question(id: 11, text: "Do you bring a kit?", trait: .kit),
+    Question(id: 12, text: "Is it busiest in the morning?", trait: .morning),
+    Question(id: 13, text: "Is it busiest in the evening?", trait: .evening),
+    Question(id: 14, text: "Is it busiest on the weekend?", trait: .weekend),
+    Question(id: 15, text: "Do people dress up?", trait: .dressed),
+    Question(id: 16, text: "Do people wear sporty clothes?", trait: .sporty),
+    Question(id: 17, text: "Are you there most of the day?", trait: .day),
+    Question(id: 18, text: "Is a meal a big part of it?", trait: .meal),
+    Question(id: 19, text: "Can you grab a snack?", trait: .nibbles),
+    Question(id: 20, text: "Do families come a lot?", trait: .families),
   ]
 
   static let traits: [String: Set<Trait>] = [
@@ -134,30 +79,33 @@ enum Conversation {
     "Ice Rink": [.mixed, .loud, .paid, .active, .desk, .kit, .weekend, .sporty, .hours, .nibbles, .families, .indoors, .casual],
   ]
 
-  static func places(fitting answer: Answer) -> Set<String> {
-    Set(traits.filter { $0.value.contains(answer.trait) }.keys)
-  }
+  static func question(_ id: Int) -> Question? { questions.first { $0.id == id } }
 
   static func fits(_ place: String) -> Set<Trait> { traits[place] ?? [] }
 
-  static func goodAnswers(to question: Question, at place: String) -> [Answer] {
-    let mine = fits(place)
-    return question.answers.filter { mine.contains($0.trait) }
+  /// The true answer for someone who knows the place.
+  static func answer(to question: Question, at place: String) -> Bool {
+    fits(place).contains(question.trait)
+  }
+
+  static func places(answering question: Question, yes: Bool) -> Set<String> {
+    Set(traits.filter { answer(to: question, at: $0.key) == yes }.keys)
   }
 }
 
-/// What a listener has gathered from the answers so far.
+/// What a listener has gathered from the yes and no answers so far.
 struct Evidence {
-  private(set) var heard: [(speaker: String, answer: Conversation.Answer)] = []
+  private(set) var heard: [(speaker: String, question: Conversation.Question, yes: Bool)] = []
 
-  mutating func add(_ speaker: String, _ answer: Conversation.Answer) { heard.append((speaker, answer)) }
+  mutating func add(_ speaker: String, _ question: Conversation.Question, yes: Bool) {
+    heard.append((speaker, question, yes))
+  }
 
   /// Places that fit the most answers.
   func likelyPlaces() -> [String] {
     let all = Place.all.map(\.name)
     let scored = all.map { place -> (String, Int) in
-      let traits = Conversation.fits(place)
-      return (place, heard.filter { traits.contains($0.answer.trait) }.count)
+      (place, heard.filter { Conversation.answer(to: $0.question, at: place) == $0.yes }.count)
     }
     let best = scored.map(\.1).max() ?? 0
     return scored.filter { $0.1 == best }.map(\.0)
@@ -165,10 +113,9 @@ struct Evidence {
 
   /// How often each speaker said something that doesn't fit.
   func suspicion(of players: [String], at place: String) -> [String: Int] {
-    let traits = Conversation.fits(place)
     var result = Dictionary(uniqueKeysWithValues: players.map { ($0, 0) })
-    for (speaker, answer) in heard where result[speaker] != nil && !traits.contains(answer.trait) {
-      result[speaker, default: 0] += 1
+    for item in heard where result[item.speaker] != nil && Conversation.answer(to: item.question, at: place) != item.yes {
+      result[item.speaker, default: 0] += 1
     }
     return result
   }

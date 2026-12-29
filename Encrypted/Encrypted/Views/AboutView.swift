@@ -39,6 +39,16 @@ struct AboutView: View {
                     }
                 }
 
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(TermsOfUse.title).font(Theme.type(24)).accessibilityAddTraits(.isHeader)
+                    ForEach(TermsOfUse.sections, id: \.heading) { section in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(section.heading).font(Theme.type(18)).foregroundStyle(Theme.lamp).accessibilityAddTraits(.isHeader)
+                            Text(section.text).font(.body).textSelection(.enabled)
+                        }
+                    }
+                }
+
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Credits").font(Theme.type(24)).accessibilityAddTraits(.isHeader)
                     Text("Barlow Condensed font. Copyright 2017 The Barlow Project Authors. Used under the SIL Open Font License 1.1.")

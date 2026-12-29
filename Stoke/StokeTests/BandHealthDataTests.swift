@@ -99,12 +99,18 @@ final class BandHealthDataTests: XCTestCase {
     // MARK: Hume: heart rate now and then, no workouts
 
     func testAHumeRunCountsHoweverOftenItSavesHeartRate() {
-        // 45 minutes at tempo is worth 90.
-        for every in [1.0, 2, 5, 8, 10, 15] {
+        // 45 minutes at tempo is worth 90 when the readings are a continuous stream.
+        for every in [1.0, 2] {
             let heart = stride(from: 0.0, through: 45, by: every).map { reading(Effort.tempo, $0) } + [reading(65, 45 + every)]
             let earned = points([reading(65, -every)] + heart)
             XCTAssertGreaterThan(earned, 60, "Every \(every) min")
             XCTAssertLessThanOrEqual(earned, 101, "Every \(every) min")
+        }
+        // Checks several minutes apart count for a minute each. The recorded workout supplies the rest.
+        for every in [5.0, 8, 10, 15] {
+            let heart = stride(from: 0.0, through: 45, by: every).map { reading(Effort.tempo, $0) } + [reading(65, 45 + every)]
+            let earned = points([reading(65, -every)] + heart, cardio: [workout(0, 45)])
+            XCTAssertEqual(earned, 90, accuracy: 8, "Every \(every) min, with the workout")
         }
     }
 
@@ -117,7 +123,7 @@ final class BandHealthDataTests: XCTestCase {
             let heart = stride(from: phase - 60, through: 200, by: every).map { reading($0 >= 0 && $0 <= length ? Effort.brisk : 64, $0) }
             let earned = points(heart)
             XCTAssertLessThanOrEqual(earned, (length + HeartRateScoring.maxSampleMinutes) * 3 + 0.01, "Seed \(seed): \(length) min, every \(every)")
-            if every <= 5 { XCTAssertGreaterThanOrEqual(earned, (length - 2 * every) * 3 - 0.01, "Seed \(seed): \(length) min, every \(every)") }
+            if every <= 2 { XCTAssertGreaterThanOrEqual(earned, (length - 2 * every) * 3 - 0.01, "Seed \(seed): \(length) min, every \(every)") }
         }
     }
 
