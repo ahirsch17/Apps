@@ -590,11 +590,11 @@ struct VisitorRow: View {
                         .foregroundStyle(Logbook.ink)
                     if waiting {
                         InkGauge(fraction: min(todayPoints / HarborAnimal.pointsToStay, 1), tint: Logbook.seafoam, height: 12)
-                        Text("\(max(Int((HarborAnimal.pointsToStay - todayPoints).rounded(.up)), 1)) points today, or a lift, and it stays.")
+                        Text("\(max(Int((HarborAnimal.pointsToStay - todayPoints).rounded(.up)), 1)) more points today and it stays.")
                             .font(Logbook.note(15))
                             .foregroundStyle(Logbook.inkSoft)
                     } else {
-                        Text("Someone new comes tomorrow.")
+                        Text("Staying.")
                             .font(Logbook.note(15))
                             .foregroundStyle(Logbook.inkSoft)
                     }

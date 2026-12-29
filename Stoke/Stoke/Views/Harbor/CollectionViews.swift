@@ -38,7 +38,7 @@ struct ChestsCard: View {
                     Text(pending > 0 ? (pending == 1 ? "A chest in the hold" : "\(pending) chests in the hold") : "Your collection")
                         .font(Logbook.heading(20))
                         .foregroundStyle(Logbook.ink)
-                    Text("One every 30 zone minutes. Can't be bought.")
+                    Text("Earned by working out.")
                         .font(Logbook.text(14))
                         .foregroundStyle(Logbook.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)

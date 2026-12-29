@@ -8,7 +8,7 @@ Contact: contact@hirschengineering.dev
 
 ## Summary
 
-Stoke keeps your data on your iPhone and Apple Watch. We don't run servers that receive your data, we don't use analytics or advertising, and we don't sell or share your data.
+Stoke keeps your app data on your iPhone and Apple Watch. We don't run servers that receive that app data, we don't use analytics or advertising, and we don't sell or share your data. If you email us, we receive that message, including your email address, and use it to reply.
 
 ## What Stoke reads
 
@@ -77,7 +77,7 @@ Stoke is for adults 18 and older. We don't knowingly collect data from children.
 
 ## Security
 
-Stoke stores data in the private app storage that iOS and watchOS protect. Stoke doesn't send your data over the internet.
+Stoke stores app data in the private app storage that iOS and watchOS protect. Stoke doesn't send your app data over the internet. A message you choose to email us is separate.
 
 ## Changes
 

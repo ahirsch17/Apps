@@ -1104,7 +1104,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -1169,6 +1169,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Stoke;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Stoke reads heart rate, resting heart rate and workouts from Apple Health to turn your exercise into weekly points and set your weekly goal. It checks when steps last arrived to tell whether your Watch is syncing. Your Health data stays on your device.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Stoke saves each workout you start on your Apple Watch to Apple Health. The iPhone app reads Health data and does not write records itself.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1258,7 +1259,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -1312,6 +1313,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Stoke;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Stoke reads heart rate, resting heart rate and workouts from Apple Health to turn your exercise into weekly points and set your weekly goal. It checks when steps last arrived to tell whether your Watch is syncing. Your Health data stays on your device.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Stoke saves each workout you start on your Apple Watch to Apple Health. The iPhone app reads Health data and does not write records itself.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

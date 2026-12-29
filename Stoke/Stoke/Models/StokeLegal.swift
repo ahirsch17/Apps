@@ -7,8 +7,8 @@ enum StokeLegal {
 
     static func allows(age: Int) -> Bool { ages.contains(age) }
 
-    static let privacyURL = URL(string: "https://alexis-hirsch.onrender.com/apps/stoke/privacy.html")!
-    static let supportURL = URL(string: "https://alexis-hirsch.onrender.com/apps/stoke/support.html")!
+    static let privacyURL = URL(string: "https://hirschengineering.dev/apps/stoke/privacy.html")!
+    static let supportURL = URL(string: "https://hirschengineering.dev/apps/stoke/support.html")!
     static let contactEmail = "contact@hirschengineering.dev"
 
     static let ageRequirement = "Stoke is for adults 18 and older."

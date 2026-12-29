@@ -6,7 +6,6 @@ import UserNotifications
 struct ProfileView: View {
     @Environment(ProgramStore.self) private var programStore
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var modelContext
 
     @Query(sort: \WeekHistoryRecord.endDate, order: .reverse) private var history: [WeekHistoryRecord]
     @Query(sort: \WeekRecapRecord.endDate, order: .reverse) private var recaps: [WeekRecapRecord]
@@ -14,9 +13,8 @@ struct ProfileView: View {
     @State private var showSettings = false
     /// Months of weeks would bury everything under them.
     @State private var showAllWeeks = false
-    private let recentWeeks = 4
+    private let recentWeeks = 2
     @State private var selectedWeekDetail: WeekHistoryDetailItem?
-    @State private var shareName = ""
 
     private var attemptNumbers: [Date: Int] {
         WeekHistoryFormatting.attemptNumbers(for: history)
@@ -44,38 +42,27 @@ struct ProfileView: View {
         NavigationStack {
             List {
               Group {
-                weekProgressSections
+                currentWeekSection
 
                 Section {
-                    TextField("Your name on the picture", text: $shareName)
-                        .textContentType(.givenName)
-                        .autocorrectionDisabled()
-                        .onSubmit { saveShareName() }
+                    Button("Settings") { showSettings = true }
                     ShareProgressLink {
                         Label("Share my week", systemImage: "square.and.arrow.up")
                     }
-                } footer: {
-                    Text("Sends a picture of your week. Nothing else leaves your phone.")
-                        .font(Logbook.text(13))
-                        .foregroundStyle(StokeTheme.inkMuted)
-                }
-                .onAppear {
-                    shareName = programStore.displayName
-                }
-                .onChange(of: shareName) { _, newValue in
-                    let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if trimmed == programStore.displayName { return }
-                    if trimmed.isEmpty && programStore.displayName.isEmpty { return }
-                    saveShareName()
                 }
 
                 achievementsSection
+
+                pastWeeksSection
 
                 Section {
                     ForEach(LegalDocument.allCases) { document in
                         NavigationLink(document.title) { LegalDocumentView(document: document) }
                     }
-                    Text(MedicalDisclaimer.text)
+                } header: {
+                    ListHeading("About")
+                } footer: {
+                    Text(MedicalDisclaimer.short)
                         .font(Logbook.text(13))
                         .foregroundStyle(StokeTheme.inkMuted)
                 }
@@ -84,9 +71,6 @@ struct ProfileView: View {
             }
             .islandList("Profile")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Settings") { showSettings = true }
-                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
                 }
@@ -101,12 +85,8 @@ struct ProfileView: View {
         }
     }
 
-    private func saveShareName() {
-        programStore.updateDisplayName(shareName)
-    }
-
     @ViewBuilder
-    private var weekProgressSections: some View {
+    private var currentWeekSection: some View {
         Section {
             Button {
                 selectedWeekDetail = .current(programStore: programStore)
@@ -116,12 +96,11 @@ struct ProfileView: View {
             .buttonStyle(.plain)
         } header: {
             ListHeading("This week")
-        } footer: {
-            Text("Only the weekly total counts. Rest days are fine.")
-                .font(Logbook.text(13))
-                .foregroundStyle(StokeTheme.inkMuted)
         }
+    }
 
+    @ViewBuilder
+    private var pastWeeksSection: some View {
         if !history.isEmpty {
             Section {
                 ForEach(showAllWeeks ? history : Array(history.prefix(recentWeeks))) { record in
@@ -252,7 +231,7 @@ struct SettingsView: View {
                 } header: {
                     ListHeading("About you")
                 } footer: {
-                    Text("Age and sex estimate your max heart rate. \(StokeLegal.ageRequirement)")
+                    Text("Used for heart-rate zones. \(StokeLegal.ageRequirement)")
                         .font(Logbook.text(13))
                         .foregroundStyle(Logbook.inkSoft)
                 }
@@ -266,9 +245,7 @@ struct SettingsView: View {
                 } header: {
                     ListHeading("Weekly goal")
                 } footer: {
-                    Text(programStore.goalMetThisWeek
-                         ? "You've hit this week's goal, so a change starts next week."
-                         : "Stoke keeps this just under your usual week, so an ordinary week makes it. Past it, there's a stretch goal.")
+                    Text(programStore.goalMetThisWeek ? "A change starts next week." : "An ordinary week can meet this.")
                         .font(Logbook.text(13))
                         .foregroundStyle(Logbook.inkSoft)
                 }
@@ -295,7 +272,7 @@ struct SettingsView: View {
                 } header: {
                     ListHeading("Reminders")
                 } footer: {
-                    Text("At most one a day, between 9 am and 8 pm, when you're behind pace. Turn them off in iPhone Settings.")
+                    Text("At most one a day, and only when you're behind.")
                         .font(Logbook.text(13))
                         .foregroundStyle(Logbook.inkSoft)
                 }
@@ -314,10 +291,6 @@ struct SettingsView: View {
                     }
                 } header: {
                     ListHeading("Points by heart rate")
-                } footer: {
-                    Text(programStore.zones.intensityModelExplanation)
-                        .font(Logbook.text(13))
-                        .foregroundStyle(Logbook.inkSoft)
                 }
 
                 Section {
@@ -336,17 +309,6 @@ struct SettingsView: View {
                     #endif
                 } header: {
                     ListHeading("Apple Health")
-                } footer: {
-                    Text(StokeLegal.healthKitNote)
-                        .font(Logbook.text(13))
-                        .foregroundStyle(Logbook.inkSoft)
-                }
-
-                Section {
-                    Text(MedicalDisclaimer.text)
-                        .font(Logbook.text(13))
-                } header: {
-                    ListHeading("Health")
                 }
 
                 Section {
@@ -371,7 +333,7 @@ struct SettingsView: View {
                 } header: {
                     ListHeading("Your data")
                 } footer: {
-                    Text("Everything stays on your device. Deleting clears Stoke's data and its recovery copies. Your heart rate stays in Apple Health.")
+                    Text("Stays on this iPhone. Heart rate stays in Apple Health.")
                         .font(Logbook.text(13))
                         .foregroundStyle(Logbook.inkSoft)
                 }
