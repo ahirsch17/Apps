@@ -1,0 +1,573 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0184F4582F88251D044B7126 /* Fraunces-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = E2271A483523BA645C9EFA69 /* Fraunces-OFL.txt */; };
+		0CE9AE7A45F7CF744E028BA2 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D3B139FCDCB50989C35B2AA /* Store.swift */; };
+		1E490D53AC4F3ABA8803BE35 /* Rules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7772AD52DE1D3732A672521E /* Rules.swift */; };
+		3D948FC1607CA8AB58F1BE58 /* AtkinsonHyperlegible-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 52447E1C99B938DB88CAD2A7 /* AtkinsonHyperlegible-Regular.ttf */; };
+		457D90C5C5A88DEAC9806D3D /* Atkinson-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D7EBF1206715A55AF1241C33 /* Atkinson-OFL.txt */; };
+		469BCC1C4F17930FEE3098E0 /* LanternApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DF0A350973F595F0D8BCA77 /* LanternApp.swift */; };
+		639D960EA524F8A3017D901E /* Fraunces.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8E38D635DE123B9C6BDC52C0 /* Fraunces.ttf */; };
+		6462CAAA94F0C99D0FD28C94 /* PlayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 885AC2058953E877FA5ECE75 /* PlayTests.swift */; };
+		6AFD76866E7E0929370F234A /* RulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1F90172A4F98321CD86D768 /* RulesTests.swift */; };
+		89151E6D584526EDF57DCB94 /* Legal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7AAF3F98410AB676A5F3E0 /* Legal.swift */; };
+		95FDB1EEB57697C71C1C230C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = ECA768AAB840E9FC39A3F58A /* Assets.xcassets */; };
+		97D4C09F96BB71AAFC18BB1D /* Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = C40631AE725039D748867F94 /* Views.swift */; };
+		A416EE5ADB8229430FA2351C /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B05A9FFFCED15E219C23FE11 /* Theme.swift */; };
+		F2D785EAE61E46744A19AD10 /* AtkinsonHyperlegible-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6754BAC785A3C0BC57B92E59 /* AtkinsonHyperlegible-Bold.ttf */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7CD1E96611AB5A4D5A27DD41 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1FD4793E620B03F69A351D37 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7AC3392C4053E792C320FF69;
+			remoteInfo = Lantern;
+		};
+		AE7EC26F1448EB85E0925A11 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1FD4793E620B03F69A351D37 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7AC3392C4053E792C320FF69;
+			remoteInfo = Lantern;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		020C1FF532B7BC70ABBD84E0 /* LanternTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LanternTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0DF0A350973F595F0D8BCA77 /* LanternApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanternApp.swift; sourceTree = "<group>"; };
+		3D3B139FCDCB50989C35B2AA /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		4C7AAF3F98410AB676A5F3E0 /* Legal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Legal.swift; sourceTree = "<group>"; };
+		52447E1C99B938DB88CAD2A7 /* AtkinsonHyperlegible-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AtkinsonHyperlegible-Regular.ttf"; sourceTree = "<group>"; };
+		6754BAC785A3C0BC57B92E59 /* AtkinsonHyperlegible-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AtkinsonHyperlegible-Bold.ttf"; sourceTree = "<group>"; };
+		7772AD52DE1D3732A672521E /* Rules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rules.swift; sourceTree = "<group>"; };
+		885AC2058953E877FA5ECE75 /* PlayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayTests.swift; sourceTree = "<group>"; };
+		8E38D635DE123B9C6BDC52C0 /* Fraunces.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Fraunces.ttf; sourceTree = "<group>"; };
+		B05A9FFFCED15E219C23FE11 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		BC8A0BF56955EC9BE71E4972 /* LanternUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LanternUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C40631AE725039D748867F94 /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
+		CF0D7C16F90B36C75E0A17B4 /* Lantern.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Lantern.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D7EBF1206715A55AF1241C33 /* Atkinson-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Atkinson-OFL.txt"; sourceTree = "<group>"; };
+		E2271A483523BA645C9EFA69 /* Fraunces-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Fraunces-OFL.txt"; sourceTree = "<group>"; };
+		ECA768AAB840E9FC39A3F58A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F1F90172A4F98321CD86D768 /* RulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulesTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		2FA176894117817B15833C41 /* LanternUITests */ = {
+			isa = PBXGroup;
+			children = (
+				885AC2058953E877FA5ECE75 /* PlayTests.swift */,
+			);
+			path = LanternUITests;
+			sourceTree = "<group>";
+		};
+		37CFF0C205492DEA6A25466B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CF0D7C16F90B36C75E0A17B4 /* Lantern.app */,
+				020C1FF532B7BC70ABBD84E0 /* LanternTests.xctest */,
+				BC8A0BF56955EC9BE71E4972 /* LanternUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4860E97242562421DC0758B1 /* LanternTests */ = {
+			isa = PBXGroup;
+			children = (
+				F1F90172A4F98321CD86D768 /* RulesTests.swift */,
+			);
+			path = LanternTests;
+			sourceTree = "<group>";
+		};
+		4A9220326FD586B825DF580A /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				D7EBF1206715A55AF1241C33 /* Atkinson-OFL.txt */,
+				6754BAC785A3C0BC57B92E59 /* AtkinsonHyperlegible-Bold.ttf */,
+				52447E1C99B938DB88CAD2A7 /* AtkinsonHyperlegible-Regular.ttf */,
+				E2271A483523BA645C9EFA69 /* Fraunces-OFL.txt */,
+				8E38D635DE123B9C6BDC52C0 /* Fraunces.ttf */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
+		5D9DB7DCF722C8556014E9FD /* Game */ = {
+			isa = PBXGroup;
+			children = (
+				7772AD52DE1D3732A672521E /* Rules.swift */,
+				3D3B139FCDCB50989C35B2AA /* Store.swift */,
+			);
+			path = Game;
+			sourceTree = "<group>";
+		};
+		79A51CEB4B09484E37E947FF = {
+			isa = PBXGroup;
+			children = (
+				C6A351E88BF16F0479D834A6 /* Lantern */,
+				4860E97242562421DC0758B1 /* LanternTests */,
+				2FA176894117817B15833C41 /* LanternUITests */,
+				37CFF0C205492DEA6A25466B /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		C6A351E88BF16F0479D834A6 /* Lantern */ = {
+			isa = PBXGroup;
+			children = (
+				ECA768AAB840E9FC39A3F58A /* Assets.xcassets */,
+				0DF0A350973F595F0D8BCA77 /* LanternApp.swift */,
+				4C7AAF3F98410AB676A5F3E0 /* Legal.swift */,
+				B05A9FFFCED15E219C23FE11 /* Theme.swift */,
+				C40631AE725039D748867F94 /* Views.swift */,
+				4A9220326FD586B825DF580A /* Fonts */,
+				5D9DB7DCF722C8556014E9FD /* Game */,
+			);
+			path = Lantern;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		446B31C1F9535481905B2F71 /* LanternTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BD6FAD62ACD126403CC75C91 /* Build configuration list for PBXNativeTarget "LanternTests" */;
+			buildPhases = (
+				A1D0D178FFB64CF6CC531708 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E42AA0CD66A7A3CC8A0F414B /* PBXTargetDependency */,
+			);
+			name = LanternTests;
+			packageProductDependencies = (
+			);
+			productName = LanternTests;
+			productReference = 020C1FF532B7BC70ABBD84E0 /* LanternTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		7AC3392C4053E792C320FF69 /* Lantern */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8039D20FDCBB37B5FA7367FE /* Build configuration list for PBXNativeTarget "Lantern" */;
+			buildPhases = (
+				5819480AA67FBF9F9AD02837 /* Sources */,
+				BE45F1990102F0FA49B00506 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Lantern;
+			packageProductDependencies = (
+			);
+			productName = Lantern;
+			productReference = CF0D7C16F90B36C75E0A17B4 /* Lantern.app */;
+			productType = "com.apple.product-type.application";
+		};
+		89CF4475774C1492A381371C /* LanternUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 97109B72A8FA36672258E73E /* Build configuration list for PBXNativeTarget "LanternUITests" */;
+			buildPhases = (
+				2277543226A83D4103C117C7 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				03DBA63B8BA8A9AE8B4F874C /* PBXTargetDependency */,
+			);
+			name = LanternUITests;
+			packageProductDependencies = (
+			);
+			productName = LanternUITests;
+			productReference = BC8A0BF56955EC9BE71E4972 /* LanternUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		1FD4793E620B03F69A351D37 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					7AC3392C4053E792C320FF69 = {
+						DevelopmentTeam = SPDTT4AL46;
+					};
+					89CF4475774C1492A381371C = {
+						TestTargetID = 7AC3392C4053E792C320FF69;
+					};
+				};
+			};
+			buildConfigurationList = 7D7901651FC54F16ABF43E76 /* Build configuration list for PBXProject "Lantern" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 79A51CEB4B09484E37E947FF;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 37CFF0C205492DEA6A25466B /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				7AC3392C4053E792C320FF69 /* Lantern */,
+				446B31C1F9535481905B2F71 /* LanternTests */,
+				89CF4475774C1492A381371C /* LanternUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		BE45F1990102F0FA49B00506 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				95FDB1EEB57697C71C1C230C /* Assets.xcassets in Resources */,
+				457D90C5C5A88DEAC9806D3D /* Atkinson-OFL.txt in Resources */,
+				F2D785EAE61E46744A19AD10 /* AtkinsonHyperlegible-Bold.ttf in Resources */,
+				3D948FC1607CA8AB58F1BE58 /* AtkinsonHyperlegible-Regular.ttf in Resources */,
+				0184F4582F88251D044B7126 /* Fraunces-OFL.txt in Resources */,
+				639D960EA524F8A3017D901E /* Fraunces.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		2277543226A83D4103C117C7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6462CAAA94F0C99D0FD28C94 /* PlayTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5819480AA67FBF9F9AD02837 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				469BCC1C4F17930FEE3098E0 /* LanternApp.swift in Sources */,
+				89151E6D584526EDF57DCB94 /* Legal.swift in Sources */,
+				1E490D53AC4F3ABA8803BE35 /* Rules.swift in Sources */,
+				0CE9AE7A45F7CF744E028BA2 /* Store.swift in Sources */,
+				A416EE5ADB8229430FA2351C /* Theme.swift in Sources */,
+				97D4C09F96BB71AAFC18BB1D /* Views.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1D0D178FFB64CF6CC531708 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6AFD76866E7E0929370F234A /* RulesTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		03DBA63B8BA8A9AE8B4F874C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7AC3392C4053E792C320FF69 /* Lantern */;
+			targetProxy = AE7EC26F1448EB85E0925A11 /* PBXContainerItemProxy */;
+		};
+		E42AA0CD66A7A3CC8A0F414B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7AC3392C4053E792C320FF69 /* Lantern */;
+			targetProxy = 7CD1E96611AB5A4D5A27DD41 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		18498DC86541A42244AFAF51 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.lantern.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Lantern;
+			};
+			name = Release;
+		};
+		1B053693E0ACB95C52F54DAF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.lantern.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Lantern;
+			};
+			name = Debug;
+		};
+		2983E8D91A419847E9E34921 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		4D66DB5086E8C8CDD47E1077 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = SPDTT4AL46;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Wicknight;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.board-games";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.lantern;
+				PRODUCT_NAME = Lantern;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		6516D36CFDF6DD41C1E32A2E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.lantern.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Lantern.app/Lantern";
+			};
+			name = Debug;
+		};
+		BB39F562FFDD93956CF0AF3A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		D64EF355181C3449A0F3FAD4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = SPDTT4AL46;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Wicknight;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.board-games";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.lantern;
+				PRODUCT_NAME = Lantern;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		FA1046E71E7719D8C82CEF11 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.lantern.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Lantern.app/Lantern";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7D7901651FC54F16ABF43E76 /* Build configuration list for PBXProject "Lantern" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2983E8D91A419847E9E34921 /* Debug */,
+				BB39F562FFDD93956CF0AF3A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8039D20FDCBB37B5FA7367FE /* Build configuration list for PBXNativeTarget "Lantern" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D64EF355181C3449A0F3FAD4 /* Debug */,
+				4D66DB5086E8C8CDD47E1077 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		97109B72A8FA36672258E73E /* Build configuration list for PBXNativeTarget "LanternUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1B053693E0ACB95C52F54DAF /* Debug */,
+				18498DC86541A42244AFAF51 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BD6FAD62ACD126403CC75C91 /* Build configuration list for PBXNativeTarget "LanternTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6516D36CFDF6DD41C1E32A2E /* Debug */,
+				FA1046E71E7719D8C82CEF11 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 1FD4793E620B03F69A351D37 /* Project object */;
+}
