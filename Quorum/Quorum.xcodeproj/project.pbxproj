@@ -1,0 +1,585 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		122EAF4867024DBFA83B39E4 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 701E10AF5732216FB3536729 /* HomeView.swift */; };
+		428688F4B060606E1D3CB008 /* SourceSans3.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 3BB3E5E94B2938E2B6BC11FE /* SourceSans3.ttf */; };
+		47202D13B202A32B71F59CD2 /* SourceSans3-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1EB240526A1018329C29730B /* SourceSans3-OFL.txt */; };
+		4A34E98EF192DEADF652865E /* RulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFA4A3543FDF7FA048C571D7 /* RulesTests.swift */; };
+		52D6A2E1F4457EB61F9402B5 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CD81B82F5414C3E43E1721E /* Theme.swift */; };
+		56A2B7EC13314E9E028B43C1 /* PlayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A99B867C4C2D4B0E19E7C048 /* PlayTests.swift */; };
+		6B15E1B894525AD52F25B6A9 /* QuorumApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03DF1D9DB6CAC92C1FED2F8C /* QuorumApp.swift */; };
+		6C068A07B58F03B583F88EE4 /* Legal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A42C719E8321BF6288C4B4E6 /* Legal.swift */; };
+		7AC901F73B88907DBE32A84C /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF7B581B4B7B5A879A98E715 /* Store.swift */; };
+		9E1CF74FB668E6115CA020B9 /* Rules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 340C0B8B5903F26B8409DE57 /* Rules.swift */; };
+		D2EB6AFA2FBEA32A723C1E59 /* LibreBaskerville.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A9D8B0B4534C52F12E28F241 /* LibreBaskerville.ttf */; };
+		DE0B3722AFFF1BF92BE483F8 /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD3251D85DB114EEC218A497 /* HelpView.swift */; };
+		F0292868534A3D67286FAA38 /* LibreBaskerville-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2E3DDE0C70BE7FBA89F2AAAD /* LibreBaskerville-OFL.txt */; };
+		F89EAB0EE271FD53C0BE34E0 /* TableView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB45504CC4C7A962FCBE8507 /* TableView.swift */; };
+		FE4666BBF22F7B5D663A8BAF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 715202A80B2ABD0D4F50D7F8 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4778AC93C8F67B5E59565C95 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DECA644214A52D06053B6167 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 513E86224150DF6B799F6DE0;
+			remoteInfo = Quorum;
+		};
+		658749472249611277C72349 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DECA644214A52D06053B6167 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 513E86224150DF6B799F6DE0;
+			remoteInfo = Quorum;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		03DF1D9DB6CAC92C1FED2F8C /* QuorumApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuorumApp.swift; sourceTree = "<group>"; };
+		1EB240526A1018329C29730B /* SourceSans3-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "SourceSans3-OFL.txt"; sourceTree = "<group>"; };
+		2E3DDE0C70BE7FBA89F2AAAD /* LibreBaskerville-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LibreBaskerville-OFL.txt"; sourceTree = "<group>"; };
+		340C0B8B5903F26B8409DE57 /* Rules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rules.swift; sourceTree = "<group>"; };
+		3BB3E5E94B2938E2B6BC11FE /* SourceSans3.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = SourceSans3.ttf; sourceTree = "<group>"; };
+		3CD81B82F5414C3E43E1721E /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		4372424AD257BF7209FBE380 /* QuorumTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = QuorumTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		701E10AF5732216FB3536729 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		715202A80B2ABD0D4F50D7F8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A42C719E8321BF6288C4B4E6 /* Legal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Legal.swift; sourceTree = "<group>"; };
+		A4BEC9BF7219372E7DCD95C4 /* QuorumUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = QuorumUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A99B867C4C2D4B0E19E7C048 /* PlayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayTests.swift; sourceTree = "<group>"; };
+		A9D8B0B4534C52F12E28F241 /* LibreBaskerville.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = LibreBaskerville.ttf; sourceTree = "<group>"; };
+		BB45504CC4C7A962FCBE8507 /* TableView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableView.swift; sourceTree = "<group>"; };
+		DD3251D85DB114EEC218A497 /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
+		E843E070E674A77C07115718 /* Quorum.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Quorum.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FF7B581B4B7B5A879A98E715 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		FFA4A3543FDF7FA048C571D7 /* RulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulesTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		224998EF4EA23689FBA50361 /* Quorum */ = {
+			isa = PBXGroup;
+			children = (
+				715202A80B2ABD0D4F50D7F8 /* Assets.xcassets */,
+				A42C719E8321BF6288C4B4E6 /* Legal.swift */,
+				03DF1D9DB6CAC92C1FED2F8C /* QuorumApp.swift */,
+				3CD81B82F5414C3E43E1721E /* Theme.swift */,
+				B7A8927621F461335F867391 /* Fonts */,
+				2EC440A37F9FA974FE19B926 /* Game */,
+				D73CE11B10840CBDE94F886B /* Views */,
+			);
+			path = Quorum;
+			sourceTree = "<group>";
+		};
+		2EC440A37F9FA974FE19B926 /* Game */ = {
+			isa = PBXGroup;
+			children = (
+				340C0B8B5903F26B8409DE57 /* Rules.swift */,
+				FF7B581B4B7B5A879A98E715 /* Store.swift */,
+			);
+			path = Game;
+			sourceTree = "<group>";
+		};
+		417518697F89E9F21AA37EF9 /* QuorumUITests */ = {
+			isa = PBXGroup;
+			children = (
+				A99B867C4C2D4B0E19E7C048 /* PlayTests.swift */,
+			);
+			path = QuorumUITests;
+			sourceTree = "<group>";
+		};
+		6D5E4ECF9541C481292C16B6 /* QuorumTests */ = {
+			isa = PBXGroup;
+			children = (
+				FFA4A3543FDF7FA048C571D7 /* RulesTests.swift */,
+			);
+			path = QuorumTests;
+			sourceTree = "<group>";
+		};
+		7B7C2DB8339BEC7E751E7C67 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				E843E070E674A77C07115718 /* Quorum.app */,
+				4372424AD257BF7209FBE380 /* QuorumTests.xctest */,
+				A4BEC9BF7219372E7DCD95C4 /* QuorumUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		90B571CC0E1F506298AF54D7 = {
+			isa = PBXGroup;
+			children = (
+				224998EF4EA23689FBA50361 /* Quorum */,
+				6D5E4ECF9541C481292C16B6 /* QuorumTests */,
+				417518697F89E9F21AA37EF9 /* QuorumUITests */,
+				7B7C2DB8339BEC7E751E7C67 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B7A8927621F461335F867391 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				2E3DDE0C70BE7FBA89F2AAAD /* LibreBaskerville-OFL.txt */,
+				A9D8B0B4534C52F12E28F241 /* LibreBaskerville.ttf */,
+				1EB240526A1018329C29730B /* SourceSans3-OFL.txt */,
+				3BB3E5E94B2938E2B6BC11FE /* SourceSans3.ttf */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
+		D73CE11B10840CBDE94F886B /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				DD3251D85DB114EEC218A497 /* HelpView.swift */,
+				701E10AF5732216FB3536729 /* HomeView.swift */,
+				BB45504CC4C7A962FCBE8507 /* TableView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		513E86224150DF6B799F6DE0 /* Quorum */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9DDC00357471A955B0DBF341 /* Build configuration list for PBXNativeTarget "Quorum" */;
+			buildPhases = (
+				35F59394E355C982E6BADD40 /* Sources */,
+				940EAB05B77E23DFC8300920 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Quorum;
+			packageProductDependencies = (
+			);
+			productName = Quorum;
+			productReference = E843E070E674A77C07115718 /* Quorum.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7390A9CBD3E196C7F981A5CF /* QuorumTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9D51E7B87B2593A2617F20DB /* Build configuration list for PBXNativeTarget "QuorumTests" */;
+			buildPhases = (
+				92702B2C26C24F164E5D5309 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				60FE3DE76816D86C928ADA6C /* PBXTargetDependency */,
+			);
+			name = QuorumTests;
+			packageProductDependencies = (
+			);
+			productName = QuorumTests;
+			productReference = 4372424AD257BF7209FBE380 /* QuorumTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		7CCE70584E166CF1521B0D8F /* QuorumUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5491CD4C2B9DA6D0752EC230 /* Build configuration list for PBXNativeTarget "QuorumUITests" */;
+			buildPhases = (
+				51D9A2B9C72F630720C39B90 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3E938FC81EBDC0E43D8B5F5C /* PBXTargetDependency */,
+			);
+			name = QuorumUITests;
+			packageProductDependencies = (
+			);
+			productName = QuorumUITests;
+			productReference = A4BEC9BF7219372E7DCD95C4 /* QuorumUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		DECA644214A52D06053B6167 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					513E86224150DF6B799F6DE0 = {
+						DevelopmentTeam = SPDTT4AL46;
+					};
+					7CCE70584E166CF1521B0D8F = {
+						TestTargetID = 513E86224150DF6B799F6DE0;
+					};
+				};
+			};
+			buildConfigurationList = E2F67C3BB12FDDE24CC8E1A4 /* Build configuration list for PBXProject "Quorum" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 90B571CC0E1F506298AF54D7;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7B7C2DB8339BEC7E751E7C67 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				513E86224150DF6B799F6DE0 /* Quorum */,
+				7390A9CBD3E196C7F981A5CF /* QuorumTests */,
+				7CCE70584E166CF1521B0D8F /* QuorumUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		940EAB05B77E23DFC8300920 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FE4666BBF22F7B5D663A8BAF /* Assets.xcassets in Resources */,
+				F0292868534A3D67286FAA38 /* LibreBaskerville-OFL.txt in Resources */,
+				D2EB6AFA2FBEA32A723C1E59 /* LibreBaskerville.ttf in Resources */,
+				47202D13B202A32B71F59CD2 /* SourceSans3-OFL.txt in Resources */,
+				428688F4B060606E1D3CB008 /* SourceSans3.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		35F59394E355C982E6BADD40 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DE0B3722AFFF1BF92BE483F8 /* HelpView.swift in Sources */,
+				122EAF4867024DBFA83B39E4 /* HomeView.swift in Sources */,
+				6C068A07B58F03B583F88EE4 /* Legal.swift in Sources */,
+				6B15E1B894525AD52F25B6A9 /* QuorumApp.swift in Sources */,
+				9E1CF74FB668E6115CA020B9 /* Rules.swift in Sources */,
+				7AC901F73B88907DBE32A84C /* Store.swift in Sources */,
+				F89EAB0EE271FD53C0BE34E0 /* TableView.swift in Sources */,
+				52D6A2E1F4457EB61F9402B5 /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		51D9A2B9C72F630720C39B90 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				56A2B7EC13314E9E028B43C1 /* PlayTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		92702B2C26C24F164E5D5309 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4A34E98EF192DEADF652865E /* RulesTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		3E938FC81EBDC0E43D8B5F5C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 513E86224150DF6B799F6DE0 /* Quorum */;
+			targetProxy = 4778AC93C8F67B5E59565C95 /* PBXContainerItemProxy */;
+		};
+		60FE3DE76816D86C928ADA6C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 513E86224150DF6B799F6DE0 /* Quorum */;
+			targetProxy = 658749472249611277C72349 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1AC47993517EDB8029892FD1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.quorum.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Quorum;
+			};
+			name = Debug;
+		};
+		228CD822ED5B40660BD62584 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.quorum.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Quorum.app/Quorum";
+			};
+			name = Release;
+		};
+		5085D2DB36FCD8F6ADC837A4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		79160ED3D5E0ECCE06D38FAE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		7E939DED2A14532B6EF78E2E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.quorum.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Quorum;
+			};
+			name = Release;
+		};
+		A374D7B5FCC2A616C1C34C9F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.quorum.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Quorum.app/Quorum";
+			};
+			name = Debug;
+		};
+		A8102B2461D6D06539707633 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = SPDTT4AL46;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Ayes;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.board-games";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.quorum;
+				PRODUCT_NAME = Quorum;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		AF7A27839397B97F936FDCA3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = SPDTT4AL46;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Ayes;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.board-games";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.quorum;
+				PRODUCT_NAME = Quorum;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		5491CD4C2B9DA6D0752EC230 /* Build configuration list for PBXNativeTarget "QuorumUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1AC47993517EDB8029892FD1 /* Debug */,
+				7E939DED2A14532B6EF78E2E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9D51E7B87B2593A2617F20DB /* Build configuration list for PBXNativeTarget "QuorumTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A374D7B5FCC2A616C1C34C9F /* Debug */,
+				228CD822ED5B40660BD62584 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9DDC00357471A955B0DBF341 /* Build configuration list for PBXNativeTarget "Quorum" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AF7A27839397B97F936FDCA3 /* Debug */,
+				A8102B2461D6D06539707633 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E2F67C3BB12FDDE24CC8E1A4 /* Build configuration list for PBXProject "Quorum" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5085D2DB36FCD8F6ADC837A4 /* Debug */,
+				79160ED3D5E0ECCE06D38FAE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = DECA644214A52D06053B6167 /* Project object */;
+}
