@@ -25,7 +25,7 @@ final class HostRoomTests: XCTestCase {
   }
 
   func testOnlyHostControlsTheRoom() {
-    for event in ["start_game", "update_time_limit", "end_game", "kick_player"] {
+    for event in ["start_game", "update_time_limit", "end_game", "kick_player", "update_settings"] {
       heard = []
       room.handle(event, ["user": "Ana", "minutes": 5, "target": "Cy"], from: "p1")
       XCTAssertEqual(last("error", to: "p1")?["code"] as? String, "host_only", event)
@@ -35,7 +35,7 @@ final class HostRoomTests: XCTestCase {
   }
 
   func testStrangersCannotAct() {
-    room.handle("vote_spy", ["user": "Ben", "vote_for": "Cy"], from: "x")
+    room.handle("accuse", ["user": "Ben", "target": "Cy"], from: "x")
     XCTAssertEqual(last("error", to: "x")?["code"] as? String, "not_member")
   }
 
@@ -52,12 +52,12 @@ final class HostRoomTests: XCTestCase {
 
   func testVotesUseTheConnectionIdentity() {
     room.handle("start_game", [:], from: "h")
-    room.handle("vote_spy", ["user": "Di", "vote_for": "Cy"], from: "p1")
-    XCTAssertEqual(last("vote_recorded", to: "h")?["voters"] as? [String], ["Ben"])
-    room.handle("vote_spy", ["vote_for": "Ben"], from: "p2")
-    XCTAssertEqual(last("vote_recorded", to: "h")?["voters"] as? [String], ["Ben"], "the spy has no vote")
-    room.handle("vote_spy", ["vote_for": "Nobody"], from: "p3")
-    XCTAssertEqual(last("error", to: "p3")?["code"] as? String, "bad_vote")
+    room.handle("accuse", ["user": "Di", "target": "Ana"], from: "p1")
+    let vote = last("table", to: "h")?["accusation"] as? [String: Any]
+    XCTAssertEqual(vote?["by"] as? String, "Ben")
+    room.handle("ballot", ["yes": true], from: "p2")
+    let after = last("table", to: "h")?["accusation"] as? [String: Any]
+    XCTAssertEqual(after?["voted"] as? [String], ["Ben", "Cy"], "the spy votes too")
     room.handle("guess_location", ["user": "Cy", "location": "Zoo"], from: "p1")
     XCTAssertEqual(last("error", to: "p1")?["code"] as? String, "not_spy")
   }
@@ -66,6 +66,7 @@ final class HostRoomTests: XCTestCase {
     room.handle("start_game", [:], from: "h")
     room.handle("end_game", ["reason": "time"], from: "h")
     XCTAssertNil(last("game_ended", to: "h"))
+    XCTAssertNil(last("table", to: "h"))
   }
 
   func testRejoinNeedsTheSameToken() {
@@ -100,7 +101,7 @@ final class HostRoomTests: XCTestCase {
 
   func testPlayAgainKeepsTheSamePlayers() {
     room.handle("start_game", [:], from: "h")
-    room.handle("guess_location", ["location": "Beach"], from: "p2")
+    room.handle("guess_location", ["location": "Farm"], from: "p2")
     heard = []
     room.handle("start_game", [:], from: "h")
     XCTAssertEqual(room.playerNames, ["Ana", "Ben", "Cy", "Di"])

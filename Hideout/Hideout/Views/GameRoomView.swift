@@ -1,13 +1,15 @@
 import SwiftUI
 
-/// The round itself: a face-down card, the clock, and one decision.
+/// The round itself: the clock, a face-down card, and whatever the table is doing.
 struct RoundView: View {
   @EnvironmentObject private var store: HideoutStore
   let room: Room
 
   @State private var cardUp = false
   @State private var pick: String?
+  @State private var accusing = false
   @State private var confirmLeave = false
+  @State private var confirmReveal = false
   @State private var guessed = false
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.scenePhase) private var phase
@@ -15,60 +17,92 @@ struct RoundView: View {
 
   var body: some View {
     GeometryReader { geo in
-      content(compact: geo.size.height < 700 || typeSize.isAccessibilitySize)
+      content(compact: geo.size.height < 700 || typeSize.isAccessibilitySize, height: geo.size.height)
         .frame(width: geo.size.width, height: geo.size.height)
     }
   }
 
-  private func content(compact: Bool) -> some View {
-    VStack(spacing: compact ? 8 : 14) {
+  private var guessing: Bool { room.isSpy && room.spyRevealed }
+
+  @ViewBuilder private func content(compact: Bool, height: CGFloat) -> some View {
+    let spyButton = cardUp && room.canGuess && !accusing
+    let cardHeight = compact || store.isPractice ? 120 : spyButton ? 160 : min(250, max(160, height * 0.26))
+    VStack(spacing: compact ? 8 : 12) {
       ZStack {
         HStack {
           LeaveButton { confirmLeave = true }
           Spacer()
+          Text("Round \(room.matchRound)/\(room.settings.rounds)")
+            .font(Map.label(13))
+            .foregroundStyle(Map.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(Map.paper))
+            .accessibilityLabel("Round \(room.matchRound) of \(room.settings.rounds)")
         }
         TimelineView(.periodic(from: .now, by: 1)) { context in
-          let left = max(0, Int((room.endsAt ?? context.date).timeIntervalSince(context.date).rounded(.up)))
-          Text(String(format: "%d:%02d", left / 60, left % 60))
-            .font(Map.title(30).monospacedDigit())
-            .foregroundStyle(left <= 30 ? .white : Map.ink)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 6)
-            .background(Capsule().fill(left <= 30 ? Map.pin : Map.sun))
-            .accessibilityLabel("\(left / 60) minutes \(left % 60) seconds left")
+          let left = Int(room.secondsLeft(now: context.date).rounded(.up))
+          HStack(spacing: 6) {
+            if !room.clockRunning { Image(systemName: "pause.fill").font(.system(size: 16, weight: .black)) }
+            Text(String(format: "%d:%02d", left / 60, left % 60))
+              .font(Map.title(28).monospacedDigit())
+          }
+          .foregroundStyle(left <= 30 ? .white : Map.ink)
+          .padding(.horizontal, 18)
+          .padding(.vertical, 6)
+          .background(Capsule().fill(left <= 30 ? Map.pin : Map.sun))
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel("\(left / 60) minutes \(left % 60) seconds left" + (room.clockRunning ? "" : ", paused"))
         }
       }
-
-      SecretCard(room: room, isUp: $cardUp)
-        .frame(minHeight: cardUp ? (room.isSpy ? 64 : 96) : 160,
-               maxHeight: cardUp ? (room.isSpy ? (compact ? 76 : 92) : (compact || store.isPractice ? 130 : 210)) : .infinity)
-
-      if let starter = room.starter, !(cardUp && (compact || store.isPractice || room.isSpy)) {
-        Text(starter == room.me ? "You ask first" : "\(starter) asks first")
-          .font(Map.label(16))
-          .foregroundStyle(Map.ink)
-          .padding(.horizontal, 16)
-          .padding(.vertical, 7)
-          .background(Capsule().fill(Map.paper))
-      }
-
-      if store.isPractice { ClueFeed(clues: store.clues, height: compact ? 70 : 96) }
 
       if let message = store.message { Notice(text: message) }
 
-      // The two choices look different, so they stay hidden with the card.
-      if cardUp {
-        Group { if room.isSpy { placePicker } else { suspectPicker } }
-          .layoutPriority(1)
-          .transition(.move(edge: .bottom).combined(with: .opacity))
+      if guessing {
+        SecretCard(room: room, isUp: .constant(true))
+          .frame(height: compact ? 76 : 92)
+        placePicker.layoutPriority(1)
+        Spacer(minLength: 0)
+      } else if room.spyRevealed {
+        Spacer(minLength: 0)
+        Panel(title: "\(room.spy ?? "Someone") is the spy!",
+              line: "\(room.spy ?? "The spy") has stepped forward and is picking a place.")
+        Spacer(minLength: 0)
       } else {
-        Text(room.myVote == nil ? "Ask questions out loud. Tap your card when you're ready to decide." : "Your vote is in. Tap your card to see how many have voted.")
-          .font(Map.label(14))
-          .foregroundStyle(Map.ink)
-          .multilineTextAlignment(.center)
-          .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity)
-          .paperCard(12)
+        SecretCard(room: room, isUp: $cardUp)
+          .frame(height: cardHeight)
+        if spyButton {
+          Button("Step forward and guess") { confirmReveal = true }
+            .buttonStyle(KeyStyle(face: Map.ink, edge: .black))
+        }
+        Group {
+          if let vote = room.accusation {
+            VotePanel(room: room, vote: vote)
+          } else if room.finale {
+            finalPanel
+          } else if accusing, room.canAccuse {
+            accusePanel
+          } else if store.isPractice {
+            PracticePanel(room: room)
+          } else {
+            TurnPanel(room: room)
+          }
+        }
+        .frame(maxHeight: .infinity)
+        .layoutPriority(1)
+
+        if room.clockRunning, !accusing {
+          Button(room.canAccuse ? "Accuse someone" : "Accusation used") {
+            pick = nil
+            cardUp = false
+            accusing = true
+          }
+          .buttonStyle(KeyStyle())
+          .disabled(!room.canAccuse)
+          .accessibilityHint("Stops the clock for a vote. Once per round.")
+        }
       }
     }
     .padding(.horizontal, 20)
@@ -77,66 +111,85 @@ struct RoundView: View {
     .frame(maxWidth: 520)
     .onReceive(clock) { _ in store.tick() }
     .onChange(of: phase) { _, now in if now != .active { cardUp = false } }
-    .onChange(of: room.myVote) { _, vote in if vote == nil { pick = nil } }
+    .onChange(of: room.accusation?.id) { _, id in
+      if id != nil { cardUp = false; accusing = false; pick = nil; confirmReveal = false }
+    }
+    .onChange(of: room.finale) { _, _ in cardUp = false; accusing = false; pick = nil; confirmReveal = false }
+    .onChange(of: room.spyRevealed) { _, _ in pick = nil }
     .onChange(of: store.message) { _, message in if message != nil { guessed = false } }
     .onAppear {
       #if DEBUG
-      if Demo.cardUp { cardUp = true; pick = Demo.pick }
+      if Demo.cardUp { cardUp = true }
+      if Demo.scene == "spyGuess" { pick = "Zoo" }
       #endif
     }
     .confirmationDialog(endsForAll ? "End this game for everyone?" : "Leave this game?", isPresented: $confirmLeave, titleVisibility: .visible) {
       Button(endsForAll ? "End game" : "Leave", role: .destructive) { store.leave() }
     }
+    .confirmationDialog("Show everyone you're the spy?", isPresented: $confirmReveal, titleVisibility: .visible) {
+      Button("Reveal and guess", role: .destructive) { store.revealSpy() }
+    } message: {
+      Text("The clock stops and you get one guess at the place.")
+    }
   }
 
   private var endsForAll: Bool { room.isHost && !store.isPractice }
-  private var columns: Int { typeSize.isAccessibilitySize ? 2 : 3 }
   /// Five columns keeps every place on one screen, so the spy never has to scroll.
   private var placeColumns: Int { typeSize.isAccessibilitySize ? 2 : 5 }
 
-  // MARK: Agents
+  // MARK: Accusing
 
-  private var suspectPicker: some View {
-    VStack(spacing: 12) {
-      heading("Who's the spy?")
+  @ViewBuilder private var finalPanel: some View {
+    if room.canAccuse {
+      accusePanel
+    } else {
+      VStack {
+        Spacer(minLength: 0)
+        Panel(title: "Time's up",
+              line: "\(room.finalAccuser ?? "The next player") is choosing who to accuse." + failedLine)
+        Spacer(minLength: 0)
+      }
+    }
+  }
+
+  private var failedLine: String {
+    guard let failed = room.failed else { return "" }
+    return " Not everyone agreed that \(failed.suspect) is the spy."
+  }
+
+  private var accusePanel: some View {
+    VStack(spacing: 10) {
+      Text(room.finale ? "Time's up. Who's the spy?" : "Who's the spy?")
+        .font(Map.title(24)).foregroundStyle(Map.ink)
+        .multilineTextAlignment(.center)
+        .minimumScaleFactor(0.7)
+      Text(room.finale
+           ? "Everyone except your pick has to agree." + failedLine
+           : "The clock stops. Everyone except your pick has to agree. You get one try a round.")
+        .font(Map.label(14)).foregroundStyle(Map.ink)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 12).padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Map.paper.opacity(0.9)))
       ScrollView {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: columns), spacing: 14) {
-          ForEach(room.suspects, id: \.self) { name in
-            let on = (room.myVote ?? pick) == name
-            Button { pick = name } label: {
-              VStack(spacing: 4) {
-                Marker(name: name, index: room.players.firstIndex(of: name) ?? 0, size: 50)
-                PlayerName(name)
-                if room.away.contains(name) {
-                  Text("Away").font(Map.label(12)).foregroundStyle(Map.faded)
-                }
-              }
-              .padding(.vertical, 8)
-              .frame(maxWidth: .infinity)
-              .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(on ? Map.sun : Map.paper.opacity(0.7)))
-              .scaleEffect(on ? 1.04 : 1)
-            }
-            .buttonStyle(.plain)
-            .disabled(room.myVote != nil)
-            .accessibilityAddTraits(on ? .isSelected : [])
-          }
-        }
-        .padding(4)
-        .animation(.spring(duration: 0.25, bounce: 0.4), value: pick)
+        PlayerGrid(room: room, names: room.suspects, selected: pick) { pick = $0 }
+          .padding(4)
       }
       .scrollBounceBehavior(.basedOnSize)
-
-      if room.myVote != nil {
-        VoteDots(done: room.voters.count, total: room.votesNeeded)
-      } else {
-        Button(pick.map { "Accuse \($0)" } ?? "Pick someone") {
-          if let pick { store.accuse(pick) }
-        }
-        .buttonStyle(KeyStyle())
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .disabled(pick == nil || !room.suspects.contains(pick ?? ""))
+      Button(pick.map { "Accuse \($0)" } ?? "Pick someone") {
+        if let pick { store.accuse(pick) }
       }
+      .buttonStyle(KeyStyle())
+      .lineLimit(1)
+      .minimumScaleFactor(0.6)
+      .disabled(pick == nil || !room.suspects.contains(pick ?? ""))
+      Button(room.finale ? "Pass" : "Not now") {
+        if room.finale { store.passFinal() } else { accusing = false }
+        pick = nil
+      }
+      .font(Map.label(16))
+      .foregroundStyle(Map.ink)
+      .frame(minHeight: 44)
     }
     .sensoryFeedback(.selection, trigger: pick)
   }
@@ -145,7 +198,7 @@ struct RoundView: View {
 
   private var placePicker: some View {
     VStack(spacing: 8) {
-      heading("Where are they?")
+      Text("Where are they?").font(Map.title(24)).foregroundStyle(Map.ink)
       let places = LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: placeColumns), spacing: 6) {
         ForEach(room.locations, id: \.self) { name in
           let place = Place.named(name)
@@ -189,16 +242,18 @@ struct RoundView: View {
     }
     .sensoryFeedback(.selection, trigger: pick)
   }
-
-  private func heading(_ text: String) -> some View {
-    Text(text).font(Map.title(24)).foregroundStyle(Map.ink)
-  }
 }
 
 /// Face down until tapped, so nobody nearby reads it by accident.
 struct SecretCard: View {
   let room: Room
   @Binding var isUp: Bool
+
+  private var label: String {
+    guard isUp else { return "Your secret card. Tap to look." }
+    if room.isSpy { return "You are the spy" }
+    return [room.location, room.role].compactMap { $0 }.joined(separator: ", ")
+  }
 
   var body: some View {
     Button { withAnimation(.spring(duration: 0.5, bounce: 0.25)) { isUp.toggle() } } label: {
@@ -210,21 +265,37 @@ struct SecretCard: View {
     }
     .buttonStyle(.plain)
     .sensoryFeedback(.impact, trigger: isUp)
-    .accessibilityLabel(isUp ? (room.isSpy ? "You are the spy" : room.location ?? "") : "Your secret card. Tap to look.")
+    // Only the card's label is read out, so the hidden face stays hidden.
+    .accessibilityRepresentation {
+      Button(label) { isUp.toggle() }
+    }
   }
 
   private var back: some View {
     RoundedRectangle(cornerRadius: 26, style: .continuous)
       .fill(Map.ink)
-      .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Map.sun, style: StrokeStyle(lineWidth: 2.5, dash: [9, 6])).padding(12))
+      .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Map.sun, style: StrokeStyle(lineWidth: 2.5, dash: [9, 6])).padding(10))
       .overlay {
-        VStack(spacing: 10) {
-          Image(systemName: "hand.tap.fill").font(.system(size: 44)).foregroundStyle(Map.sun)
-          Text("Tap to peek").font(Map.title(22)).foregroundStyle(.white)
-          Text("Keep it to yourself").font(Map.label(15)).foregroundStyle(.white.opacity(0.8))
+        ViewThatFits(in: .vertical) {
+          VStack(spacing: 8) {
+            Image(systemName: "hand.tap.fill").font(.system(size: 52)).foregroundStyle(Map.sun)
+            Text("Tap to peek").font(Map.title(26)).foregroundStyle(.white)
+            Text("Keep it to yourself").font(Map.label(15)).foregroundStyle(.white.opacity(0.8))
+          }
+          .lineLimit(1)
+          .minimumScaleFactor(0.6)
+          .padding(20)
+          HStack(spacing: 14) {
+            Image(systemName: "hand.tap.fill").font(.system(size: 34)).foregroundStyle(Map.sun)
+            VStack(alignment: .leading, spacing: 2) {
+              Text("Tap to peek").font(Map.title(22)).foregroundStyle(.white)
+              Text("Keep it to yourself").font(Map.label(15)).foregroundStyle(.white.opacity(0.8))
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+          }
+          .padding(20)
         }
-        .multilineTextAlignment(.center)
-        .padding(20)
       }
   }
 
@@ -236,10 +307,10 @@ struct SecretCard: View {
             .frame(height: geo.size.height * 0.82)
           VStack(alignment: .leading, spacing: 4) {
             Text("You're the spy")
-              .font(Map.title(min(28, geo.size.height * 0.2)))
+              .font(Map.title(min(28, geo.size.height * 0.24)))
               .foregroundStyle(Map.pinDark)
-            Text("Blend in and find the place.")
-              .font(Map.label(min(15, geo.size.height * 0.12)))
+            Text(room.spyRevealed ? "Everyone knows. Pick the place." : "Blend in and find the place.")
+              .font(Map.label(min(15, geo.size.height * 0.14)))
               .foregroundStyle(Map.ink)
           }
           .minimumScaleFactor(0.6)
@@ -251,113 +322,7 @@ struct SecretCard: View {
       .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Map.land))
       .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Map.pin, lineWidth: 6))
     } else {
-      PostcardView(name: room.location ?? "")
+      PostcardView(name: room.location ?? "", role: room.role)
     }
-  }
-}
-
-struct PostcardView: View {
-  let name: String
-
-  var body: some View {
-    let place = Place.named(name)
-    let color = Color(hex: place.color)
-    RoundedRectangle(cornerRadius: 26, style: .continuous)
-      .fill(.white)
-      .overlay {
-        ZStack {
-          color
-          // Sun rays behind the picture, like an old travel poster.
-          GeometryReader { geo in
-            Path { path in
-              let center = CGPoint(x: geo.size.width / 2, y: geo.size.height * 0.95)
-              for i in stride(from: 0, to: 12, by: 2) {
-                path.move(to: center)
-                for edge in [i, i + 1] {
-                  let angle = Double.pi + Double(edge) * .pi / 12
-                  path.addLine(to: CGPoint(x: center.x + cos(angle) * 600, y: center.y + sin(angle) * 600))
-                }
-                path.closeSubpath()
-              }
-            }
-            .fill(.white.opacity(0.13))
-          }
-          GeometryReader { geo in
-            let icon = min(78, geo.size.height * 0.4)
-            VStack(spacing: 6) {
-              Image(systemName: place.symbol).font(.system(size: icon, weight: .bold)).frame(height: icon * 1.2)
-              Text(name)
-                .font(Map.title(min(30, geo.size.height * 0.2)))
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .padding(.horizontal, 14)
-            }
-            .foregroundStyle(.white)
-            .frame(width: geo.size.width, height: geo.size.height)
-          }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .padding(9)
-      }
-      .shadow(color: Map.ink.opacity(0.2), radius: 0, y: 4)
-  }
-}
-
-struct VoteDots: View {
-  let done: Int
-  let total: Int
-
-  var body: some View {
-    VStack(spacing: 4) {
-      Text("Vote in · \(min(done, total)) of \(total)")
-        .font(Map.label(14))
-        .foregroundStyle(Map.ink)
-      HStack(spacing: 6) {
-      ForEach(0..<total, id: \.self) { index in
-        Image(systemName: index < done ? "checkmark.circle.fill" : "circle.dashed")
-          .font(.system(size: 22, weight: .bold))
-          .foregroundStyle(index < done ? Color(hex: 0x3F8F4F) : Map.faded)
-          .contentTransition(.symbolEffect(.replace))
-      }
-      }
-    }
-    .frame(minHeight: 58)
-    .padding(.horizontal, 22)
-    .padding(.vertical, 6)
-    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Map.paper))
-    .animation(.spring, value: done)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(done) of \(total) votes in")
-  }
-}
-
-/// What the computer players have said in a practice round.
-struct ClueFeed: View {
-  let clues: [PracticeClue]
-  var height: CGFloat = 96
-
-  var body: some View {
-    ScrollViewReader { proxy in
-      ScrollView {
-        VStack(alignment: .leading, spacing: 6) {
-          if clues.isEmpty {
-            Text("Listen for clues from the other players…").foregroundStyle(Map.faded)
-          }
-          ForEach(clues) { clue in
-            (Text(clue.name + ": ").fontWeight(.black) + Text(clue.text))
-              .foregroundStyle(Map.ink)
-              .fixedSize(horizontal: false, vertical: true)
-              .id(clue.id)
-          }
-        }
-        .font(Map.body(14))
-        .frame(maxWidth: .infinity, alignment: .leading)
-      }
-      .frame(maxHeight: height)
-      .onChange(of: clues.count) { _, _ in
-        if let last = clues.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
-      }
-    }
-    .paperCard(12)
   }
 }

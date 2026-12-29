@@ -6,6 +6,7 @@ struct LobbyView: View {
   let room: Room
   @State private var removing: String?
   @State private var confirmLeave = false
+  @State private var showPlaces = false
 
   var body: some View {
     FittingScreen {
@@ -13,6 +14,15 @@ struct LobbyView: View {
         LeaveButton {
           if room.isHost, room.players.count > 1, !store.isPractice { confirmLeave = true } else { store.leave() }
         }
+        Button { showPlaces = true } label: {
+          Image(systemName: "map.fill")
+            .font(.system(size: 16, weight: .black))
+            .foregroundStyle(Map.ink)
+            .frame(width: 44, height: 44)
+            .background(Circle().fill(Map.paper).shadow(color: Map.ink.opacity(0.2), radius: 0, y: 3))
+        }
+        .accessibilityLabel("See all places")
+        .accessibilityHint("Learn the places before the first round.")
         Spacer()
         Text("\(room.players.count) of \(Room.maximumPlayers) players")
           .font(Map.label(14))
@@ -27,7 +37,7 @@ struct LobbyView: View {
           Label("Practice game", systemImage: "person.fill.questionmark")
             .font(Map.title(24))
             .foregroundStyle(Map.ink)
-          Text("You're playing with three computer players. They share clues during the round. Find the spy, or blend in when it's your turn to be the spy.")
+          Text("Play three computer players. Take turns asking and answering questions on screen. Find the spy, or blend in when you're the spy.")
             .font(Map.label(15))
             .foregroundStyle(Map.faded)
             .multilineTextAlignment(.center)
@@ -65,6 +75,8 @@ struct LobbyView: View {
           .background(Capsule().fill(Map.paper.opacity(0.85)))
       }
 
+      MatchControls(room: room)
+
       Spacer(minLength: 0)
     } footer: {
       if let message = store.message {
@@ -86,6 +98,7 @@ struct LobbyView: View {
           .paperCard(14)
       }
     }
+    .sheet(isPresented: $showPlaces) { PlacesView() }
     .removePlayerDialog($removing)
     .confirmationDialog("End this game for everyone?", isPresented: $confirmLeave, titleVisibility: .visible) {
       Button("End game", role: .destructive) { store.leave() }
@@ -160,6 +173,31 @@ struct LobbyView: View {
     return missing > 0 ? "\(missing) more to start" : "Start"
   }
 
+}
+
+/// How long the whole game runs and whether cards carry roles.
+struct MatchControls: View {
+  @EnvironmentObject private var store: HideoutStore
+  let room: Room
+
+  var body: some View {
+    VStack(spacing: 8) {
+      if room.isHost {
+        Stepper(value: Binding(get: { room.settings.rounds }, set: { store.setRounds($0) }), in: MatchSettings.roundRange) {
+          Text(room.settings.rounds == 1 ? "1 round" : "\(room.settings.rounds) rounds")
+        }
+        .accessibilityIdentifier("rounds")
+        Toggle("Give everyone a role", isOn: Binding(get: { room.settings.roles }, set: { store.setRoles($0) }))
+          .tint(Map.pin)
+      } else {
+        Text("\(room.settings.rounds) round\(room.settings.rounds == 1 ? "" : "s") · \(room.settings.roles ? "roles on" : "roles off")")
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+    }
+    .font(Map.label(15))
+    .foregroundStyle(Map.ink)
+    .paperCard(12)
+  }
 }
 
 /// Default is 8 minutes. The host can change it from 3 to 15 before a round.

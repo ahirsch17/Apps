@@ -4,9 +4,9 @@ import Foundation
 enum Outcome: Equatable {
   case spyCaught
   case wrongPerson(String)
-  case tie
   case spyGuessed(String)
   case spyMissed(String)
+  /// Time ran out and nobody was agreed on.
   case timeUp
   case spyLeft
   case stopped
@@ -17,9 +17,56 @@ enum Outcome: Equatable {
   var spyWins: Bool? {
     switch self {
     case .spyCaught, .spyMissed: return false
-    case .wrongPerson, .tie, .spyGuessed, .timeUp: return true
+    case .wrongPerson, .spyGuessed, .timeUp: return true
     case .spyLeft, .stopped, .missed: return nil
     }
+  }
+}
+
+/// One player names a suspect. Everyone except the suspect has to agree.
+struct Accusation: Equatable {
+  var id: Int
+  var by: String
+  var suspect: String
+  /// Who has already voted. How they voted stays on the host.
+  var voted: Set<String> = []
+}
+
+/// Settings chosen by the host for a whole game.
+struct MatchSettings: Equatable {
+  var rounds = 5
+  var roles = true
+
+  static let roundRange = 1...10
+
+  static func clamp(_ rounds: Int) -> Int { min(max(rounds, roundRange.lowerBound), roundRange.upperBound) }
+
+  var payload: [String: Any] { ["rounds": rounds, "roles": roles] }
+
+  mutating func read(_ data: [String: Any]) {
+    if let rounds = data["rounds"] as? Int { self.rounds = Self.clamp(rounds) }
+    if let roles = data["roles"] as? Bool { self.roles = roles }
+  }
+}
+
+enum Scoring {
+  /// Points for one finished round.
+  static func points(_ outcome: Outcome, players: [String], spy: String, accuser: String?) -> [String: Int] {
+    switch outcome {
+    case .spyCaught, .spyMissed:
+      var earned: [String: Int] = [:]
+      for player in players where player != spy { earned[player] = player == accuser ? 2 : 1 }
+      return earned
+    case .timeUp: return [spy: 2]
+    case .wrongPerson, .spyGuessed: return [spy: 4]
+    case .spyLeft, .stopped, .missed: return [:]
+    }
+  }
+
+  /// Everyone sharing the top score.
+  static func leaders(_ scores: [String: Int]) -> [String] {
+    guard let top = scores.values.max() else { return [] }
+    return scores.filter { $0.value == top }.keys.sorted()
   }
 }
 
@@ -33,21 +80,44 @@ struct Room: Equatable {
   /// Offline in the middle of a round. They keep their seat and their role until it ends.
   var away: Set<String> = []
   var minutes = 8
+  var settings = MatchSettings()
   var stage: Stage = .lobby
 
   var isSpy = false
   /// What this player may see. The spy gets it only once the round is over.
   var location: String?
+  var role: String?
   private var secret: String?
   /// Known to the spy during the round, and to everyone once it is over.
   var spy: String?
   var starter: String?
   var endsAt: Date?
+  /// Seconds left while the clock is stopped.
+  var pausedLeft: Double?
   var round: Int?
+  var matchRound = 0
   var locations: [String] = Place.all.map(\.name)
-  var voters: Set<String> = []
-  var myVote: String?
+
+  /// Whose turn it is to ask a question.
+  var asker: String?
+  /// Who just asked the asker. They can't be asked straight back.
+  var lastAsker: String?
+  var turn = 0
+  var accusationsUsed: Set<String> = []
+  var accusation: Accusation?
+  var myBallot: Bool?
+  /// Time is up. This player gets the next final accusation.
+  var finalAccuser: String?
+  var finale = false
+  var spyRevealed = false
+  /// The last accusation that didn't get everyone's agreement.
+  var failed: Accusation?
+
   var outcome: Outcome?
+  var accuser: String?
+  var scores: [String: Int] = [:]
+  var earned: [String: Int] = [:]
+  var matchOver = false
   private var namedHost: String?
 
   var host: String? { namedHost ?? players.first { !away.contains($0) } }
@@ -63,17 +133,39 @@ struct Room: Equatable {
 
   var canStart: Bool { players.count >= Self.minimumPlayers }
   var suspects: [String] { players.filter { $0 != me } }
-  var votesNeeded: Int {
-    let here = players.filter { !away.contains($0) }
-    if let spy { return max(1, here.filter { $0 != spy }.count) }
-    // The spy is hidden from agents, but one of the others never votes.
-    return max(1, here.count - 1)
+  var clockRunning: Bool { stage == .playing && accusation == nil && !finale && !spyRevealed }
+  var myTurn: Bool { clockRunning && asker == me }
+  var questionTargets: [String] { suspects.filter { $0 != lastAsker } }
+  var canAccuse: Bool {
+    guard stage == .playing, accusation == nil, !spyRevealed else { return false }
+    if finale { return finalAccuser == me }
+    return !accusationsUsed.contains(me)
+  }
+  var canGuess: Bool { stage == .playing && isSpy && accusation == nil && !finale }
+  var voters: [String] {
+    guard let accusation else { return [] }
+    return players.filter { $0 != accusation.suspect && (!away.contains($0) || accusation.voted.contains($0)) }
+  }
+  var mayVote: Bool {
+    guard let accusation, accusation.suspect != me else { return false }
+    return myBallot == nil && !accusation.voted.contains(me)
+  }
+  var leaders: [String] { Scoring.leaders(scores) }
+
+  func secondsLeft(now: Date = Date()) -> Double {
+    if let pausedLeft { return pausedLeft }
+    guard let endsAt else { return 0 }
+    return max(0, endsAt.timeIntervalSince(now))
   }
 
   mutating func apply(_ event: String, _ data: [String: Any], now: Date = Date()) {
     if let room = data["room"] as? String, room != code { return }
     if let minutes = (data["time_limit_minutes"] ?? data["minutes"]) as? Int { self.minutes = minutes }
     if let host = data["host"] as? String { namedHost = host }
+    settings.read(data)
+    if let scores = data["scores"] as? [String: Int] { self.scores = scores }
+    if let matchRound = data["match_round"] as? Int { self.matchRound = matchRound }
+    if let matchOver = data["match_over"] as? Bool { self.matchOver = matchOver }
 
     switch event {
     case "player_joined", "joined_room":
@@ -86,8 +178,7 @@ struct Room: Equatable {
       } else if data["in_game"] as? Bool == true {
         players.removeAll { $0 == user }
         away.remove(user)
-        voters.remove(user)
-        if user == spy { finish(.spyLeft) }
+        accusation?.voted.remove(user)
       } else if players.contains(user) {
         // A locked phone or a lost signal. They can come back to this round.
         away.insert(user)
@@ -101,95 +192,76 @@ struct Room: Equatable {
       stage = .playing
       round = data["round_id"] as? Int
       starter = data["starter"] as? String
-      if let named = data["spy"] as? String {
-        spy = named
-        isSpy = named == me
-      } else {
-        isSpy = data["is_spy"] as? Bool ?? false
-        spy = isSpy ? me : nil
-      }
-      secret = data["location"] as? String
-      location = isSpy ? nil : secret
+      isSpy = data["is_spy"] as? Bool ?? false
+      spy = isSpy ? me : nil
+      secret = isSpy ? nil : data["location"] as? String
+      location = secret
+      role = isSpy ? nil : data["role"] as? String
+      asker = starter
+      lastAsker = nil
+      turn = 0
+      accusationsUsed = []
+      accusation = nil
+      myBallot = nil
+      finalAccuser = nil
+      finale = false
+      spyRevealed = false
+      failed = nil
+      pausedLeft = nil
+      outcome = nil
+      accuser = nil
+      earned = [:]
       let length = (data["time_remaining_seconds"] as? NSNumber)?.doubleValue ?? Double(minutes) * 60
       endsAt = now.addingTimeInterval(length)
-      voters = []
-      myVote = nil
-      outcome = nil
+      if let table = data["table"] as? [String: Any] { readTable(table, now: now) }
 
-    case "role_assignment":
-      isSpy = data["is_spy"] as? Bool ?? ((data["role"] as? String) == "spy")
-      if isSpy { spy = me }
-      secret = data["location"] as? String ?? secret
-      location = isSpy ? nil : secret
+    case "table":
+      guard stage == .playing else { return }
+      if let id = data["round_id"] as? Int, let round, id != round { return }
+      readTable(data, now: now)
 
     case "state_sync":
       let list = data["players"] as? [String] ?? players
       let sameRound = round == nil || data["round_id"] as? Int == round
-      if stage == .over, outcome == .timeUp, sameRound, let result = data["result"] as? [String: Any] {
-        reveal(result["data"] as? [String: Any] ?? [:])
-      }
       guard stage == .playing else { return seat(list) }
       if let seated = data["round_players"] as? [String], sameRound, data["status"] as? String == "started" {
         players = seated
       }
-      if sameRound, let left = (data["time_remaining_seconds"] as? NSNumber)?.doubleValue {
-        endsAt = now.addingTimeInterval(left)
-      }
       if data["status"] as? String == "started" || data["result"] == nil {
         seat(list)
       }
-      let votes = (data["votes"] as? [String: String] ?? [:]).filter { $0.key != spy }
-      if sameRound {
-        voters = (data["voters"] as? [String]).map(Set.init) ?? Set(votes.keys)
-        if data["status"] as? String == "started" {
-          if let mine = data["my_vote"] as? String { myVote = mine }
-          if let vote = myVote, !players.contains(vote) { myVote = nil }
-          if !isSpy, let place = data["location"] as? String { secret = place; location = place }
-        }
+      if sameRound, data["status"] as? String == "started" {
+        if !isSpy, let place = data["location"] as? String { secret = place; location = place }
+        if !isSpy { role = data["role"] as? String ?? role }
+        if let table = data["table"] as? [String: Any] { readTable(table, now: now) }
+        if let mine = data["my_ballot"] as? Bool { myBallot = mine }
+        else if let accusation, !accusation.voted.contains(me) { myBallot = nil }
       }
       if data["status"] as? String == "ended" {
         if sameRound, let result = data["result"] as? [String: Any],
            let name = result["event"] as? String, let payload = result["data"] as? [String: Any] {
           apply(name, payload, now: now)
         }
-        if stage == .playing {
-          if let place = data["location"] as? String { secret = place }
-          finish(Self.result(of: votes, spy: spy, voters: list.filter { $0 != spy }.count))
-        }
+        if stage == .playing { finish(.missed) }
+        if let scores = data["scores"] as? [String: Int] { self.scores = scores }
         players = list
         away = []
-      }
-
-    case "vote_recorded":
-      guard stage == .playing else { return }
-      if let cleared = data["cleared"] as? [String], cleared.contains(me) { myVote = nil }
-      if let list = data["voters"] as? [String] {
-        voters = Set(list)
-      } else if let votes = data["votes"] as? [String: Any] {
-        voters = Set(votes.keys).subtracting([spy].compactMap { $0 })
       }
 
     case "vote_results":
       guard stage == .playing else { return }
       reveal(data)
-      let accused = data["voted_spy"] as? String
-      if data["tie_breaker"] as? Bool == true || accused == nil {
-        finish(.tie)
-      } else if accused == spy {
-        finish(.spyCaught)
-      } else {
-        finish(.wrongPerson(accused ?? ""))
-      }
+      accuser = data["accuser"] as? String
+      let accused = data["voted_spy"] as? String ?? ""
+      finish(accused == spy ? .spyCaught : .wrongPerson(accused))
 
     case "spy_guess_result":
       guard stage == .playing else { return }
       reveal(data)
-      if let actual = data["actual_location"] as? String { secret = actual }
       let guess = data["guess"] as? String ?? ""
       finish(data["success"] as? Bool == true ? .spyGuessed(guess) : .spyMissed(guess))
 
     case "game_ended":
-      if stage == .over, outcome == .timeUp { reveal(data) }
       guard stage == .playing else { return }
       reveal(data)
       switch data["reason"] as? String {
@@ -204,12 +276,39 @@ struct Room: Equatable {
   }
 
   /// True when the host is in a round this phone never saw begin.
-  func missedStart(_ data: [String: Any], now: Date = Date()) -> Bool {
+  func missedStart(_ data: [String: Any]) -> Bool {
     guard data["status"] as? String == "started" else { return false }
-    guard stage == .playing, let endsAt else { return true }
+    guard stage == .playing else { return true }
     if let round, let current = data["round_id"] as? Int { return round != current }
-    guard let left = (data["time_remaining_seconds"] as? NSNumber)?.doubleValue else { return false }
-    return abs(endsAt.timeIntervalSince(now) - left) > 10
+    return false
+  }
+
+  private mutating func readTable(_ data: [String: Any], now: Date) {
+    asker = data["asker"] as? String
+    lastAsker = data["last_asker"] as? String
+    turn = data["turn"] as? Int ?? 0
+    accusationsUsed = Set(data["used"] as? [String] ?? [])
+    let next = Self.readAccusation(data["accusation"])
+    if next?.id != accusation?.id { myBallot = nil }
+    accusation = next
+    finale = data["finale"] as? Bool ?? false
+    finalAccuser = data["final_accuser"] as? String
+    failed = Self.readAccusation(data["failed"])
+    spyRevealed = data["revealed"] as? String != nil
+    if let named = data["revealed"] as? String { spy = named }
+    let left = (data["left"] as? NSNumber)?.doubleValue ?? 0
+    if data["running"] as? Bool ?? true {
+      pausedLeft = nil
+      endsAt = now.addingTimeInterval(left)
+    } else {
+      pausedLeft = left
+    }
+  }
+
+  private static func readAccusation(_ value: Any?) -> Accusation? {
+    guard let data = value as? [String: Any], let id = data["id"] as? Int,
+          let by = data["by"] as? String, let suspect = data["suspect"] as? String else { return nil }
+    return Accusation(id: id, by: by, suspect: suspect, voted: Set(data["voted"] as? [String] ?? []))
   }
 
   /// During a round nobody new sits down, and anyone missing is only away.
@@ -220,27 +319,18 @@ struct Room: Equatable {
   private mutating func reveal(_ data: [String: Any]) {
     if let named = data["spy"] as? String { spy = named }
     if let place = data["location"] as? String { secret = place }
-    if stage == .over { location = secret }
-  }
-
-  /// Works out a vote that finished while this phone was offline.
-  private static func result(of votes: [String: String], spy: String?, voters: Int) -> Outcome {
-    guard !votes.isEmpty, votes.count >= voters else { return .missed }
-    let tally = Dictionary(grouping: votes.values, by: { $0 }).mapValues(\.count)
-    let top = tally.filter { $0.value == tally.values.max() }
-    guard top.count == 1, let accused = top.first?.key else { return .tie }
-    return accused == spy ? .spyCaught : .wrongPerson(accused)
-  }
-
-  mutating func tick(now: Date = Date()) {
-    guard stage == .playing, let endsAt, now >= endsAt else { return }
-    finish(.timeUp)
+    if let earned = data["earned"] as? [String: Int] { self.earned = earned }
   }
 
   private mutating func finish(_ outcome: Outcome) {
     self.outcome = outcome
     location = secret
     stage = .over
+    accusation = nil
+    myBallot = nil
+    finale = false
+    finalAccuser = nil
+    spyRevealed = false
     players.removeAll { away.contains($0) }
     away = []
   }
@@ -258,49 +348,4 @@ enum RoomCode {
   static func random() -> String {
     String((0..<length).map { _ in alphabet.randomElement()! })
   }
-}
-
-/// A place on the map, with the picture and color its postcard uses.
-struct Place: Equatable {
-  let name: String
-  let symbol: String
-  let color: UInt32
-
-  static func named(_ name: String) -> Place {
-    all.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
-      ?? Place(name: name, symbol: "mappin.and.ellipse", color: 0xE5382D)
-  }
-
-  static let all: [Place] = [
-    .init(name: "Hotel", symbol: "bed.double.fill", color: 0xB5562F),
-    .init(name: "Hospital", symbol: "cross.case.fill", color: 0xD8433B),
-    .init(name: "Corporate Party", symbol: "briefcase.fill", color: 0x3E5C76),
-    .init(name: "Restaurant", symbol: "fork.knife", color: 0xC2452D),
-    .init(name: "School", symbol: "backpack.fill", color: 0xE08E1B),
-    .init(name: "Supermarket", symbol: "cart.fill", color: 0x3F8F4F),
-    .init(name: "Beach", symbol: "beach.umbrella.fill", color: 0x1E9BB3),
-    .init(name: "Movie Theatre", symbol: "popcorn.fill", color: 0xA62B34),
-    .init(name: "Circus", symbol: "tent.fill", color: 0xD9482B),
-    .init(name: "Airport", symbol: "airplane", color: 0x2F78A8),
-    .init(name: "Coffee Shop", symbol: "cup.and.saucer.fill", color: 0x7A4B2E),
-    .init(name: "Gym", symbol: "dumbbell.fill", color: 0x39434D),
-    .init(name: "Library", symbol: "books.vertical.fill", color: 0x7B5B33),
-    .init(name: "Museum", symbol: "building.columns.fill", color: 0x8A7348),
-    .init(name: "Zoo", symbol: "pawprint.fill", color: 0x5B8C3A),
-    .init(name: "Amusement Park", symbol: "ticket.fill", color: 0xE0692A),
-    .init(name: "Cruise Ship", symbol: "ferry.fill", color: 0x1F6F8B),
-    .init(name: "Bowling Alley", symbol: "figure.bowling", color: 0x1F6B45),
-    .init(name: "Subway", symbol: "tram.fill", color: 0x4A5A66),
-    .init(name: "Spa / Salon", symbol: "leaf.fill", color: 0x4F9A7E),
-    .init(name: "Police Station", symbol: "light.beacon.max.fill", color: 0x27517A),
-    .init(name: "Fire Station", symbol: "flame.fill", color: 0xCF3A22),
-    .init(name: "University Campus", symbol: "graduationcap.fill", color: 0x7A2E35),
-    .init(name: "Shopping Mall", symbol: "bag.fill", color: 0xC9583F),
-    .init(name: "Concert", symbol: "guitars.fill", color: 0x9A3B26),
-    .init(name: "Talent Show", symbol: "music.mic", color: 0xC27A12),
-    .init(name: "Farm", symbol: "carrot.fill", color: 0x6B7A2A),
-    .init(name: "Camping Site", symbol: "tent.2.fill", color: 0x47703B),
-    .init(name: "Aquarium", symbol: "fish.fill", color: 0x18839A),
-    .init(name: "Wedding Reception", symbol: "birthday.cake.fill", color: 0xB8894A),
-  ]
 }

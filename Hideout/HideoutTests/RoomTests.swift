@@ -7,10 +7,13 @@ final class RoomTests: XCTestCase {
   private func started(me: String, spy: String = "Cy") -> Room {
     var room = Room(code: "db9b41", me: me)
     room.apply("player_joined", ["room": "db9b41", "players": ["Ana", "Ben", "Cy"]], now: now)
-    room.apply("game_started", [
-      "room": "db9b41", "starter": "Ana", "spy": spy, "location": "Beach",
-      "time_limit_minutes": 6, "locations": ["Beach", "Zoo"],
-    ], now: now)
+    var data: [String: Any] = [
+      "room": "db9b41", "round_id": 1, "starter": "Ana", "is_spy": me == spy,
+      "time_limit_minutes": 6, "locations": ["Farm", "Zoo"],
+      "table": ["asker": "Ana", "turn": 0, "running": true, "left": 360.0] as [String: Any],
+    ]
+    if me != spy { data["location"] = "Farm"; data["role"] = "Farmer" }
+    room.apply("game_started", data, now: now)
     return room
   }
 
@@ -25,71 +28,57 @@ final class RoomTests: XCTestCase {
   }
 
   func testAgentSeesThePlaceAndSpyDoesNot() {
-    XCTAssertEqual(started(me: "Ana").location, "Beach")
+    let agent = started(me: "Ana")
+    XCTAssertEqual(agent.location, "Farm")
+    XCTAssertEqual(agent.role, "Farmer")
+    XCTAssertTrue(agent.myTurn)
     let spy = started(me: "Cy")
     XCTAssertTrue(spy.isSpy)
     XCTAssertNil(spy.location)
+    XCTAssertNil(spy.role)
     XCTAssertEqual(spy.endsAt, now.addingTimeInterval(360))
+    XCTAssertTrue(spy.canAccuse)
+    XCTAssertTrue(spy.canGuess)
   }
 
   func testVotes() {
-    var room = started(me: "Ana")
-    room.apply("vote_recorded", ["room": "db9b41", "votes": ["Ana": "Ben", "Cy": "Ben"]])
-    XCTAssertEqual(room.voters, ["Ana"])
-    XCTAssertEqual(room.votesNeeded, 2)
+    var room = started(me: "Ben")
+    room.apply("table", ["room": "db9b41", "round_id": 1, "asker": "Ana", "used": ["Ana"], "running": false, "left": 100.0,
+                         "accusation": ["id": 1, "by": "Ana", "suspect": "Cy", "voted": ["Ana"]] as [String: Any]], now: now)
+    XCTAssertEqual(room.voters, ["Ana", "Ben"])
+    XCTAssertTrue(room.mayVote)
+    XCTAssertFalse(room.canAccuse)
+    XCTAssertEqual(room.secondsLeft(now: now.addingTimeInterval(50)), 100, "the clock is stopped")
 
     var caught = room
-    caught.apply("vote_results", ["room": "db9b41", "voted_spy": "Cy", "tie_breaker": false])
+    caught.apply("vote_results", ["room": "db9b41", "voted_spy": "Cy", "accuser": "Ana", "spy": "Cy", "location": "Farm",
+                                  "earned": ["Ana": 2, "Ben": 1], "scores": ["Ana": 2, "Ben": 1, "Cy": 0]])
     XCTAssertEqual(caught.outcome, .spyCaught)
     XCTAssertEqual(caught.outcome?.spyWins, false)
+    XCTAssertEqual(caught.accuser, "Ana")
+    XCTAssertEqual(caught.leaders, ["Ana"])
+    XCTAssertNil(caught.accusation)
 
-    // The live server reports spy_won false here even though the wrong person was accused.
     var wrong = room
-    wrong.apply("vote_results", ["room": "db9b41", "voted_spy": "Ben", "tie_breaker": false, "spy_won": false])
+    wrong.apply("vote_results", ["room": "db9b41", "voted_spy": "Ben", "spy": "Cy"])
     XCTAssertEqual(wrong.outcome, .wrongPerson("Ben"))
     XCTAssertEqual(wrong.outcome?.spyWins, true)
-
-    var tie = room
-    tie.apply("vote_results", ["room": "db9b41", "voted_spy": "Ben", "tie_breaker": true])
-    XCTAssertEqual(tie.outcome, .tie)
   }
 
   func testSpyGuess() {
     var room = started(me: "Cy")
-    room.apply("spy_guess_result", ["room": "db9b41", "guess": "Zoo", "success": false, "actual_location": "Beach"])
+    room.apply("spy_guess_result", ["room": "db9b41", "guess": "Zoo", "success": false, "location": "Farm", "spy": "Cy"])
     XCTAssertEqual(room.outcome, .spyMissed("Zoo"))
-    XCTAssertEqual(room.location, "Beach")
+    XCTAssertEqual(room.location, "Farm")
     room.apply("game_ended", ["room": "db9b41", "reason": "done"])
     XCTAssertEqual(room.outcome, .spyMissed("Zoo"), "a finished round keeps its result")
-  }
-
-  func testTimeRunsOutOnThePhone() {
-    var room = started(me: "Ana")
-    room.tick(now: now.addingTimeInterval(359))
-    XCTAssertEqual(room.stage, .playing)
-    room.tick(now: now.addingTimeInterval(360))
-    XCTAssertEqual(room.outcome, .timeUp)
-
-    var spy = started(me: "Cy")
-    spy.tick(now: now.addingTimeInterval(360))
-    XCTAssertEqual(spy.location, "Beach", "the spy finds out where everyone was")
-  }
-
-  func testSpyLeavingEndsTheRoundWithNoWinner() {
-    var room = started(me: "Ana")
-    // The live server still lists the person who tapped Leave.
-    room.apply("player_left", ["room": "db9b41", "user": "Cy", "players": ["Ana", "Ben", "Cy"], "in_game": true])
-    XCTAssertEqual(room.outcome, .spyLeft)
-    XCTAssertNil(room.outcome?.spyWins)
   }
 
   func testALostConnectionIsNotLeaving() {
     var room = started(me: "Ana")
     room.apply("player_left", ["room": "db9b41", "user": "Cy"])
-    XCTAssertEqual(room.stage, .playing, "the spy's phone locked; the round goes on")
+    XCTAssertEqual(room.stage, .playing)
     XCTAssertEqual(room.suspects, ["Ben", "Cy"])
-    room.apply("player_left", ["room": "db9b41", "user": "Ben"])
-    XCTAssertEqual(room.votesNeeded, 1)
     room.apply("player_joined", ["room": "db9b41", "user": "Ben", "players": ["Ana", "Ben", "Late"]])
     XCTAssertEqual(room.away, ["Cy"])
     XCTAssertEqual(room.players, ["Ana", "Ben", "Cy"], "nobody new sits down during a round")
@@ -104,50 +93,50 @@ final class RoomTests: XCTestCase {
   }
 
   func testARoundThatEndedWhileOffline() {
-    let base: [String: Any] = ["room": "db9b41", "status": "ended", "players": ["Ana", "Ben", "Cy"], "location": "Beach"]
-    var voted = started(me: "Cy")
-    voted.apply("state_sync", base.merging(["votes": ["Ana": "Cy", "Ben": "Cy"]]) { $1 }, now: now)
-    XCTAssertEqual(voted.outcome, .spyCaught)
-    XCTAssertEqual(voted.location, "Beach")
+    let base: [String: Any] = ["room": "db9b41", "round_id": 1, "status": "ended", "players": ["Ana", "Ben", "Cy"]]
+    var known = started(me: "Ana")
+    known.apply("state_sync", base.merging(["result": ["event": "game_ended", "data": ["reason": "time", "spy": "Cy", "location": "Farm"]]]) { $1 }, now: now)
+    XCTAssertEqual(known.outcome, .timeUp)
     var unknown = started(me: "Ana")
-    unknown.apply("state_sync", base.merging(["votes": [String: String]()]) { $1 }, now: now)
+    unknown.apply("state_sync", base, now: now)
     XCTAssertEqual(unknown.outcome, .missed)
   }
 
   func testNextRoundStartsClean() {
     var room = started(me: "Ana")
-    room.myVote = "Ben"
-    room.apply("vote_results", ["room": "db9b41", "voted_spy": "Cy"])
-    room.apply("game_started", ["room": "db9b41", "spy": "Ana", "location": "Zoo", "starter": "Ben"], now: now)
+    room.apply("vote_results", ["room": "db9b41", "voted_spy": "Cy", "spy": "Cy", "accuser": "Ana"])
+    room.apply("game_started", ["room": "db9b41", "round_id": 2, "is_spy": true, "starter": "Cy"], now: now)
     XCTAssertEqual(room.stage, .playing)
     XCTAssertTrue(room.isSpy)
     XCTAssertNil(room.location)
-    XCTAssertNil(room.myVote)
+    XCTAssertNil(room.role)
+    XCTAssertNil(room.accuser)
     XCTAssertNil(room.outcome)
+    XCTAssertEqual(room.asker, "Cy")
   }
 
-  func testOtherRoomsAreIgnored() {
+  func testOtherRoomsAndRoundsAreIgnored() {
     var room = started(me: "Ana")
     room.apply("vote_results", ["room": "other", "voted_spy": "Cy"])
+    room.apply("table", ["room": "db9b41", "round_id": 9, "asker": "Ben"])
     XCTAssertEqual(room.stage, .playing)
+    XCTAssertEqual(room.asker, "Ana")
+  }
+
+  func testScoring() {
+    let players = ["Ana", "Ben", "Cy"]
+    XCTAssertEqual(Scoring.points(.spyCaught, players: players, spy: "Cy", accuser: "Ana"), ["Ana": 2, "Ben": 1])
+    XCTAssertEqual(Scoring.points(.spyMissed("Zoo"), players: players, spy: "Cy", accuser: nil), ["Ana": 1, "Ben": 1])
+    XCTAssertEqual(Scoring.points(.timeUp, players: players, spy: "Cy", accuser: nil), ["Cy": 2])
+    XCTAssertEqual(Scoring.points(.wrongPerson("Ben"), players: players, spy: "Cy", accuser: "Ana"), ["Cy": 4])
+    XCTAssertEqual(Scoring.points(.spyGuessed("Farm"), players: players, spy: "Cy", accuser: nil), ["Cy": 4])
+    XCTAssertEqual(Scoring.points(.spyLeft, players: players, spy: "Cy", accuser: nil), [:])
+    XCTAssertEqual(Scoring.leaders(["Ana": 3, "Ben": 3, "Cy": 1]), ["Ana", "Ben"])
   }
 
   func testCodesTypedInCapitalsStillWork() {
     XCTAssertEqual(RoomCode.clean(" D9E 610 "), "d9e610")
     XCTAssertEqual(RoomCode.clean("d9e6101234"), "d9e610")
-  }
-
-  func testHiddenSpyIsRevealedAtTheEnd() {
-    var room = Room(code: "db9b41", me: "Ana")
-    room.apply("game_started", [
-      "room": "db9b41", "host": "Ben", "round_id": 1, "is_spy": false, "location": "Beach",
-      "room_state": ["players": ["Ana", "Ben", "Cy"]],
-    ], now: now)
-    XCTAssertEqual(room.host, "Ben")
-    XCTAssertNil(room.spy)
-    XCTAssertEqual(room.votesNeeded, 2)
-    room.apply("vote_results", ["room": "db9b41", "voted_spy": "Cy", "spy": "Cy", "location": "Beach"])
-    XCTAssertEqual(room.outcome, .spyCaught)
   }
 
   func testNameRules() {
@@ -160,11 +149,46 @@ final class RoomTests: XCTestCase {
     XCTAssertEqual(NameRules.problem(String(repeating: "x", count: 15)), .tooLong)
   }
 
-  func testPlacesAreFamilyFriendlyAndHaveClues() {
+  func testPlacesAreFamilyFriendlyAndHaveRoles() {
     let names = Set(Place.all.map(\.name))
+    XCTAssertEqual(names.count, 30)
     XCTAssertFalse(names.contains("Casino"))
     XCTAssertFalse(names.contains("Nightclub"))
-    XCTAssertEqual(Set(Clues.byPlace.keys), names)
+    XCTAssertFalse(names.contains("Corporate Party"))
+    XCTAssertEqual(Set(Conversation.traits.keys), names)
+    for place in Place.all {
+      XCTAssertGreaterThanOrEqual(Set(place.roles).count, Room.maximumPlayers - 1, place.name)
+      XCTAssertTrue(place.roles.allSatisfy { !$0.isEmpty })
+    }
+  }
+
+  func testEveryPracticeAnswerFitsSeveralPlaces() {
+    for question in Conversation.questions {
+      XCTAssertFalse(question.text.isEmpty)
+      XCTAssertGreaterThanOrEqual(question.answers.count, 3)
+      for answer in question.answers {
+        XCTAssertFalse(answer.text.trimmingCharacters(in: .whitespaces).isEmpty)
+        XCTAssertGreaterThanOrEqual(Conversation.places(fitting: answer).count, 3, answer.text)
+      }
+      for place in Place.all {
+        let good = Conversation.goodAnswers(to: question, at: place.name)
+        XCTAssertFalse(good.isEmpty, "\(place.name) has no answer to \(question.text)")
+        XCTAssertLessThan(good.count, question.answers.count, "\(place.name) fits every answer")
+      }
+    }
+  }
+
+  func testEvidenceNarrowsPlacesAndFindsMisfits() {
+    var evidence = Evidence()
+    for question in Conversation.questions {
+      evidence.add("Ana", Conversation.goodAnswers(to: question, at: "Zoo")[0])
+    }
+    XCTAssertTrue(evidence.likelyPlaces().contains("Zoo"))
+    XCTAssertLessThan(evidence.likelyPlaces().count, 4)
+    let question = Conversation.questions[0]
+    let wrong = question.answers.first { !Conversation.fits("Zoo").contains($0.trait) }!
+    evidence.add("Cy", wrong)
+    XCTAssertEqual(evidence.suspicion(of: ["Ana", "Cy"], at: "Zoo"), ["Ana": 0, "Cy": 1])
   }
 
   func testEveryPlaceHasItsOwnPicture() {

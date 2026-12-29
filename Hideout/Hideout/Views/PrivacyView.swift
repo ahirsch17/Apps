@@ -4,8 +4,9 @@ import SwiftUI
 enum PrivacyPolicy {
   static let title = "Hideout Privacy Policy"
   static let effective = "Effective December 28, 2026"
-  static let privacyURL = URL(string: "https://alexis-hirsch.onrender.com/apps/hideout/privacy.html")!
-  static let supportURL = URL(string: "https://alexis-hirsch.onrender.com/apps/hideout/support.html")!
+  static let privacyURL = URL(string: "https://hirschengineering.dev/apps/hideout/privacy.html")!
+  static let supportURL = URL(string: "https://hirschengineering.dev/apps/hideout/support.html")!
+  static let termsURL = URL(string: "https://hirschengineering.dev/apps/hideout/terms.html")!
   static let eulaURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
   static let email = "contact@hirschengineering.dev"
 
@@ -73,6 +74,8 @@ struct PrivacyView: View {
           link("Privacy policy online", "safari", PrivacyPolicy.privacyURL)
           Divider()
           link("Support", "lifepreserver", PrivacyPolicy.supportURL)
+          Divider()
+          link("Terms of use", "doc.text", PrivacyPolicy.termsURL)
           Divider()
           link("Email support", "envelope", URL(string: "mailto:\(PrivacyPolicy.email)")!)
           Divider()

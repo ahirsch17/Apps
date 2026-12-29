@@ -14,43 +14,76 @@ enum Demo {
   }()
 
   static var cardUp: Bool { scene == "agent" || scene == "spy" }
-  static var pick: String? {
-    switch scene {
-    case "agent": return "Kai"
-    case "spy": return "Beach"
-    default: return nil
-    }
-  }
 
   static func makeStore() -> HideoutStore {
     let network = LoopbackNetwork()
-    let link = NearbyLink(transport: { network.transport() })
+    var timing = HostRoom.Timing()
+    if scene == "finale" { timing.secondsPerMinute = 0.2; timing.voteLimit = 600 }
+    if scene == "vote" || scene == "play" { timing.voteLimit = 600 }
+    timing.guessLimit = 3600
+    let link = NearbyLink(transport: { network.transport() }, timing: timing)
     link.makeCode = { "k7mq4p" }
-    let spy = scene == "spy" ? players[0] : "Kai"
+    let spy = scene == "spy" || scene == "spyGuess" ? players[0] : "Kai"
     link.configureRoom = { room in
       room.chooseSpy = { _ in spy }
       room.choosePlace = { "Amusement Park" }
+      room.chooseStarter = { _ in players[0] }
     }
     let store = HideoutStore(link: link)
     guard let scene, !["menu", "rules", "privacy"].contains(scene) else { return store }
 
     Task {
+      if scene == "practice" {
+        store.startPractice(name: players[0], pace: 0.15)
+        while (store.room?.players.count ?? 0) < 4 { try? await Task.sleep(for: .milliseconds(50)) }
+        store.start()
+        return
+      }
       store.create(name: players[0])
-      try? await Task.sleep(for: .milliseconds(100))
+      await until { store.room != nil }
       for name in players.dropFirst() {
         let other = HideoutStore(link: NearbyLink(transport: { network.transport() }))
         others.append(other)
         other.join(code: "k7mq4p", name: name)
-        try? await Task.sleep(for: .milliseconds(60))
+        await until { other.room != nil }
       }
       guard scene != "lobby" else { return }
+      if scene == "final" {
+        store.setRounds(1)
+        try? await Task.sleep(for: .milliseconds(60))
+      }
+      if scene == "play" { follow(others) }
       store.start()
-      try? await Task.sleep(for: .milliseconds(100))
-      if scene == "result" {
-        for player in [store] + others where player.room?.isSpy == false { player.accuse(spy) }
+      await until { store.room?.stage == .playing && others.allSatisfy { $0.room?.stage == .playing } }
+      switch scene {
+      case "spyGuess": store.revealSpy()
+      case "vote": others[0].accuse(spy)
+      case "result", "final":
+        store.accuse(spy)
+        await until { others.allSatisfy { $0.room?.accusation != nil } }
+        for player in others { player.vote(true) }
+      default: break
       }
     }
     return store
+  }
+
+  private static func until(_ ready: () -> Bool) async {
+    while !ready() { try? await Task.sleep(for: .milliseconds(20)) }
+  }
+
+  /// Guests who answer every question by asking Maya and agree with her accusations.
+  private static func follow(_ guests: [HideoutStore]) {
+    Task {
+      while true {
+        try? await Task.sleep(for: .milliseconds(300))
+        for guest in guests {
+          guard let room = guest.room else { continue }
+          if room.myTurn, let target = room.questionTargets.first { guest.ask(target) }
+          if room.mayVote { guest.vote(true) }
+        }
+      }
+    }
   }
 }
 #endif

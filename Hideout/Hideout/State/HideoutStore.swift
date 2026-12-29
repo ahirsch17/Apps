@@ -1,12 +1,6 @@
 import SwiftUI
 import UIKit
 
-struct PracticeClue: Identifiable, Equatable {
-  let id = UUID()
-  let name: String
-  let text: String
-}
-
 @MainActor
 final class HideoutStore: ObservableObject {
   @Published var room: Room?
@@ -17,7 +11,8 @@ final class HideoutStore: ObservableObject {
   /// True when the message is about nearby permissions and Settings may help.
   @Published var suggestsSettings = false
   @Published private(set) var isPractice = false
-  @Published private(set) var clues: [PracticeClue] = []
+  @Published private(set) var conversation: [Exchange] = []
+  @Published private(set) var prompt: PracticePrompt = .wait
 
   private var link: GameLink
   private let makeLink: () -> GameLink
@@ -87,6 +82,11 @@ final class HideoutStore: ObservableObject {
     guard enter(name: chosen) else { return }
     let game = PracticeGame(pace: pace)
     practice = game
+    game.onChange = { [weak self, weak game] in
+      guard let self, let game else { return }
+      self.conversation = game.log
+      self.prompt = game.prompt
+    }
     isPractice = true
     use(game.link)
     joining = nil
@@ -118,7 +118,8 @@ final class HideoutStore: ObservableObject {
     waiting = []
     joining = nil
     room = nil
-    clues = []
+    conversation = []
+    prompt = .wait
     askedToEnd = nil
     self.message = message
     suggestsSettings = settings
@@ -175,30 +176,73 @@ final class HideoutStore: ObservableObject {
     send("kick_player", ["room": room.code, "user": room.me, "target": player])
   }
 
+  func setRounds(_ rounds: Int) {
+    update(["rounds": MatchSettings.clamp(rounds)])
+  }
+
+  func setRoles(_ on: Bool) {
+    update(["roles": on])
+  }
+
+  private func update(_ change: [String: Any]) {
+    guard let room, room.isHost else { return }
+    self.room?.settings.read(change)
+    send("update_settings", change.merging(["room": room.code]) { a, _ in a })
+  }
+
+  /// Names who answers the next question.
+  func ask(_ player: String) {
+    guard let room, room.myTurn, room.questionTargets.contains(player) else { return }
+    if let practice, !practice.choose() { return }
+    act("ask", ["target": player])
+  }
+
+  func skipTurn() { act("skip_turn") }
+
   func accuse(_ suspect: String) {
-    guard let room, room.stage == .playing, !room.isSpy, room.suspects.contains(suspect) else { return }
-    self.room?.myVote = suspect
-    if link.isConnected {
-      link.send("vote_spy", ["room": room.code, "user": room.me, "vote_for": suspect, "tentative": false])
-    }
+    guard let room, room.canAccuse, room.suspects.contains(suspect) else { return }
+    act("accuse", ["target": suspect])
+  }
+
+  func passFinal() {
+    guard let room, room.finale, room.canAccuse else { return }
+    act("pass_final")
+  }
+
+  func vote(_ yes: Bool) {
+    guard let room, room.mayVote, let accusation = room.accusation else { return }
+    act("ballot", ["yes": yes, "id": accusation.id])
+  }
+
+  func revealSpy() {
+    guard let room, room.canGuess, !room.spyRevealed else { return }
+    act("reveal_spy")
   }
 
   func guess(_ place: String) {
-    guard let room, room.stage == .playing, room.isSpy else { return }
-    guard link.isConnected else { return show("You're reconnecting. Try your guess again in a moment.") }
-    show(nil)
-    link.send("guess_location", ["room": room.code, "user": room.me, "location": place])
+    guard let room, room.canGuess else { return }
+    act("guess_location", ["location": place])
   }
 
-  /// The host's phone ends the round. Others wait briefly for its word before ending on their own.
+  func practiceAsk(_ question: Conversation.Question) { practice?.ask(question) }
+  func practiceAnswer(_ answer: Conversation.Answer) { practice?.answer(answer) }
+
+  private func act(_ event: String, _ data: [String: Any] = [:]) {
+    guard let room, room.stage == .playing else { return }
+    guard link.isConnected else { return show("You're reconnecting. Try again in a moment.") }
+    show(nil)
+    var payload = data
+    payload["room"] = room.code
+    payload["round_id"] = room.round ?? 0
+    link.send(event, payload)
+  }
+
+  /// Makes sure the host's clock notices time is up. Guests wait for the host.
   func tick(now: Date = Date()) {
-    guard let room, room.stage == .playing, let endsAt = room.endsAt, now >= endsAt else { return }
+    guard let room, room.clockRunning, let endsAt = room.endsAt, now >= endsAt else { return }
     if room.isHost, askedToEnd != room.round ?? 0 {
       askedToEnd = room.round ?? 0
       link.send("end_game", ["room": room.code, "user": room.me, "reason": "time", "round_id": room.round ?? 0])
-    }
-    if now.timeIntervalSince(endsAt) > 5 {
-      self.room?.tick(now: now)
     }
   }
 
@@ -303,8 +347,6 @@ final class HideoutStore: ObservableObject {
       guard let current = room, data["room"] as? String == current.code else { return }
       if current.missedStart(data) { return close("They started without you. Join when this round ends.") }
       room?.apply(event, data)
-      // A vote made while the connection was down never arrived.
-      if let room, room.stage == .playing, let vote = room.myVote, !room.voters.contains(room.me) { accuse(vote) }
     case "room_closed":
       guard let room, data["room"] as? String == room.code else { return }
       lastCode = ""
@@ -313,14 +355,13 @@ final class HideoutStore: ObservableObject {
       guard room != nil else { return }
       lastCode = ""
       close("The host removed you from the game.")
-    case "practice_clue":
-      guard isPractice, room?.stage == .playing, let who = data["user"] as? String, let text = data["text"] as? String else { return }
-      clues.append(PracticeClue(name: who, text: text))
     default:
       guard room != nil else { return }
       if event == "game_started" {
-        clues = []
         show(nil)
+      }
+      if event == "table", room?.accusation?.id != (data["accusation"] as? [String: Any])?["id"] as? Int, !suggestsSettings {
+        message = nil
       }
       room?.apply(event, data)
     }
@@ -344,9 +385,6 @@ final class HideoutStore: ObservableObject {
     switch code {
     case "not_found", "removed", "in_progress", "full", "name_taken", "not_member":
       close(code == "in_progress" ? "They started without you. Join when this round ends." : text)
-    case "bad_vote":
-      room?.myVote = nil
-      show(text)
     default:
       show(text)
     }

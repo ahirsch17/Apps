@@ -1,17 +1,53 @@
 import Foundation
 
+/// One question and its answer in a practice round.
+struct Exchange: Identifiable, Equatable {
+  let id = UUID()
+  let asker: String
+  let answerer: String
+  let question: String
+  var answer: String?
+}
+
+/// What the person practicing can say right now.
+enum PracticePrompt: Equatable {
+  case wait
+  /// Pick who to question next.
+  case choose
+  /// Choose a question to put to `target`.
+  case ask(target: String, questions: [Conversation.Question])
+  /// Answer the question `from` asked.
+  case answer(from: String, question: Conversation.Question, answers: [Conversation.Answer])
+}
+
 /// A solo round against three computer players, using the same rules as a real game.
+/// Computer players only use what their own cards and the conversation tell them.
 @MainActor
 final class PracticeGame {
   static let botNames = ["Pip", "Juno", "Otis"]
 
   let link: NearbyLink
   private let network = LoopbackNetwork()
-  private var bots: [NearbyLink] = []
+  private var bots: [(name: String, link: NearbyLink)] = []
+  private var views: [String: Room] = [:]
   private var tasks: [Task<Void, Never>] = []
   private let pace: Double
   private var rounds = 0
-  private var activeRound = 0
+  private var activeRound: Int?
+  private var human = ""
+
+  private var evidence = Evidence()
+  private var asked: Set<Int> = []
+  private var exchanges = 0
+  private var handledTurn = -1
+  private var handledVote: Int?
+  private var handledFinal: String?
+  private var pending: (asker: String, target: String, question: Conversation.Question)?
+  private var thinking: (asker: String, target: String)?
+
+  private(set) var log: [Exchange] = [] { didSet { onChange?() } }
+  private(set) var prompt: PracticePrompt = .wait { didSet { onChange?() } }
+  var onChange: (() -> Void)?
 
   /// `pace` scales how long the computer players wait between moves.
   init(pace: Double = 1, timing: HostRoom.Timing = HostRoom.Timing()) {
@@ -21,6 +57,7 @@ final class PracticeGame {
     link.configureRoom = { [weak self] room in
       guard let self else { return }
       let human = room.host
+      self.human = human
       // The first practice round is as an agent and the second as the spy, so both sides are seen.
       room.chooseSpy = { [weak self] players in
         guard let self else { return players[0] }
@@ -32,77 +69,293 @@ final class PracticeGame {
         default: return players.randomElement() ?? human
         }
       }
+      // A computer player opens, so there's an example before the person's own turn.
+      room.chooseStarter = { [weak self] players in
+        let others = players.filter { $0 != human }
+        if let previous = self?.lastSpy, players.contains(previous) { return previous }
+        return others.randomElement() ?? human
+      }
       let code = room.code
       onMain { [weak self] in self?.seatBots(code: code, human: human) }
     }
   }
 
+  private var lastSpy: String?
+
   func stop() {
-    tasks.forEach { $0.cancel() }
-    tasks = []
-    bots.forEach { $0.disconnect() }
+    clearTasks()
+    bots.forEach { $0.link.disconnect() }
     bots = []
+    views = [:]
+    onChange = nil
   }
 
   private func seatBots(code: String, human: String) {
     let names = (Self.botNames + ["Moss"]).filter { !NameRules.same($0, human) }.prefix(3)
-    for (index, name) in names.enumerated() {
+    for name in names {
       let network = network
       let bot = NearbyLink(transport: { network.transport() })
+      views[name] = Room(code: code, me: name)
       bot.onConnected = { [weak bot] in
         bot?.send("join_game", ["room": code, "user": name])
       }
-      bot.onEvent = { [weak self, weak bot] event, data in
-        guard let self, let bot else { return }
-        self.react(event, data, bot: bot, name: name, index: index, human: human)
+      bot.onEvent = { [weak self] event, data in
+        self?.react(event, data, name: name)
       }
-      bots.append(bot)
+      bots.append((name, bot))
       bot.connect()
     }
   }
 
-  private func react(_ event: String, _ data: [String: Any], bot: NearbyLink, name: String, index: Int, human: String) {
-    switch event {
-    case "game_started":
-      let round = data["round_id"] as? Int ?? 0
-      if round != activeRound {
-        activeRound = round
-        tasks.forEach { $0.cancel() }
-        tasks = []
+  private func react(_ event: String, _ data: [String: Any], name: String) {
+    views[name]?.apply(event, data)
+    guard let view = views[name] else { return }
+    if event == "game_started", let round = view.round, round != activeRound { begin(round) }
+    if view.stage == .over, event == "vote_results" || event == "spy_guess_result" || event == "game_ended" {
+      if name == bots.first?.name {
+        lastSpy = view.matchOver ? nil : view.spy
+        clearTasks()
+        pending = nil
+        thinking = nil
+        prompt = .wait
       }
-      let players = (data["room_state"] as? [String: Any])?["players"] as? [String] ?? []
-      let isSpy = data["is_spy"] as? Bool ?? false
-      let place = data["location"] as? String
-      let clues = place.flatMap { Clues.byPlace[$0] } ?? Clues.vague
-      let first = clues[index % clues.count]
-      let second = clues[(index + 1) % clues.count]
-      later(2 + Double(index) * 4) { [weak self] in self?.say(name, first) }
-      later(16 + Double(index) * 5) { [weak self] in self?.say(name, second) }
-      if isSpy {
-        later(45) { [weak self] in
-          let actual = self?.link.room?.currentPlace ?? "Beach"
-          let guess = Bool.random() ? actual : Place.all.randomElement()!.name
-          bot.send("guess_location", ["location": guess])
-        }
-      } else {
-        let suspects = players.filter { $0 != name }
-        later(30 + Double(index) * 3) { [weak self] in
-          // Computer players sometimes see through the spy, and sometimes don't.
-          let spy = self?.link.room?.currentSpy
-          let target = (Bool.random() ? spy : nil) ?? suspects.randomElement() ?? human
-          bot.send("vote_spy", ["vote_for": target])
+      return
+    }
+    guard name == bots.first?.name, view.stage == .playing else { return }
+    step(view)
+  }
+
+  private func begin(_ round: Int) {
+    clearTasks()
+    activeRound = round
+    evidence = Evidence()
+    asked = []
+    exchanges = 0
+    handledTurn = -1
+    handledVote = nil
+    handledFinal = nil
+    pending = nil
+    thinking = nil
+    log = []
+    prompt = .wait
+  }
+
+  private var table: Room? { bots.first.flatMap { views[$0.name] } }
+
+  private func step(_ view: Room) {
+    if let vote = view.accusation {
+      guard handledVote != vote.id else { return }
+      handledVote = vote.id
+      for (index, bot) in bots.enumerated() where vote.voted.contains(bot.name) == false && bot.name != vote.suspect {
+        later(1.2 + Double(index) * 0.6) { [weak self] in
+          guard let self, let me = self.views[bot.name], me.accusation?.id == vote.id else { return }
+          self.send(bot.name, "ballot", ["yes": self.agrees(me, with: vote), "id": vote.id])
         }
       }
-    case "vote_results", "spy_guess_result", "game_ended":
-      tasks.forEach { $0.cancel() }
-      tasks = []
-    default:
-      break
+      return
+    }
+    if view.finale {
+      pending = nil
+      thinking = nil
+      prompt = .wait
+      guard let name = view.finalAccuser, name != handledFinal else { return }
+      handledFinal = name
+      guard name != human else { return }
+      later(1.5) { [weak self] in
+        guard let self, let me = self.views[name], me.finalAccuser == name, me.accusation == nil else { return }
+        self.send(name, "accuse", ["target": self.suspect(for: me)])
+      }
+      return
+    }
+    if view.spyRevealed {
+      pending = nil
+      thinking = nil
+      prompt = .wait
+      return
+    }
+    guard view.turn != handledTurn else { return }
+    handledTurn = view.turn
+    guard view.turn > 0, let asker = view.lastAsker, let target = view.asker else { return nextQuestion() }
+    thinking = (asker, target)
+    prompt = .wait
+    if asker == human {
+      prompt = .ask(target: target, questions: choices())
+    } else {
+      later(1.0) { [weak self] in
+        guard let self, let question = self.choices().randomElement() else { return }
+        self.put(question, from: asker, to: target)
+      }
     }
   }
 
-  private func say(_ name: String, _ clue: String) {
-    link.room?.announce("practice_clue", ["user": name, "text": clue])
+  // MARK: Conversation
+
+  /// The person chose who to question. Returns false when it isn't time for that.
+  func choose() -> Bool {
+    guard prompt == .choose else { return false }
+    prompt = .wait
+    return true
+  }
+
+  /// The person picked a question to ask.
+  func ask(_ question: Conversation.Question) {
+    guard case .ask(let target, let options) = prompt, options.contains(question) else { return }
+    put(question, from: human, to: target)
+  }
+
+  /// The person answered a question.
+  func answer(_ answer: Conversation.Answer) {
+    guard case .answer(_, _, let options) = prompt, options.contains(answer) else { return }
+    reply(answer)
+  }
+
+  private func put(_ question: Conversation.Question, from asker: String, to target: String) {
+    thinking = nil
+    pending = (asker, target, question)
+    asked.insert(question.id)
+    if asked.count == Conversation.questions.count { asked = [] }
+    prompt = .wait
+    log.append(Exchange(asker: asker, answerer: target, question: question.text))
+    if target == human {
+      let options = Array(question.answers.shuffled().prefix(3))
+      // When the person knows the place, make sure at least one answer fits it.
+      prompt = .answer(from: asker, question: question, answers: offer(options, for: question))
+      return
+    }
+    whenRunning(1.2) { [weak self] in
+      guard let self, let me = self.views[target], self.pending?.question == question else { return }
+      self.reply(self.botAnswer(me, question))
+    }
+  }
+
+  /// Up to three answers. An agent is always offered one that fits their place; a spy gets whichever come up.
+  private func offer(_ options: [Conversation.Answer], for question: Conversation.Question) -> [Conversation.Answer] {
+    let agentView = views.values.first { $0.location != nil }
+    let humanIsSpy = views.count == bots.count && !views.values.contains { $0.isSpy }
+    guard !humanIsSpy, let place = agentView?.location else { return options }
+    let fits = Conversation.goodAnswers(to: question, at: place)
+    guard let fit = fits.randomElement(), !options.contains(where: { fits.contains($0) }) else { return options }
+    return ([fit] + options.dropLast()).shuffled()
+  }
+
+  private func reply(_ answer: Conversation.Answer) {
+    guard let current = pending else { return }
+    pending = nil
+    prompt = .wait
+    if !log.isEmpty { log[log.count - 1].answer = answer.text }
+    evidence.add(current.target, answer)
+    exchanges += 1
+    nextQuestion()
+  }
+
+  private func botAnswer(_ me: Room, _ question: Conversation.Question) -> Conversation.Answer {
+    if let place = me.location {
+      return Conversation.goodAnswers(to: question, at: place).randomElement()!
+    }
+    // A computer spy copies whatever place seems most likely so far.
+    let guess = evidence.heard.isEmpty ? Place.all.randomElement()!.name : evidence.likelyPlaces().randomElement()!
+    return Conversation.goodAnswers(to: question, at: guess).randomElement() ?? question.answers[0]
+  }
+
+  private func choices() -> [Conversation.Question] {
+    let open = Conversation.questions.filter { !asked.contains($0.id) }.shuffled()
+    let used = Conversation.questions.filter { asked.contains($0.id) }.shuffled()
+    return Array((open + used).prefix(3))
+  }
+
+  private func nextQuestion() {
+    guard let view = table else { return }
+    let turn = view.turn
+    if act(after: exchanges) {
+      whenRunning(1.5) { [weak self] in
+        guard let self, self.table?.turn == turn else { return }
+        self.takeTurn()
+      }
+      return
+    }
+    takeTurn()
+  }
+
+  private func takeTurn() {
+    guard let view = table, let asker = view.asker, pending == nil, thinking == nil else { return }
+    guard asker != human else { return prompt = .choose }
+    let turn = view.turn
+    whenRunning(1.4) { [weak self] in
+      guard let self, let view = self.table, view.turn == turn else { return }
+      let targets = view.players.filter { $0 != asker && $0 != view.lastAsker }
+      guard let target = targets.randomElement() else { return }
+      // Bring the person in now and then.
+      let due = self.exchanges >= 2 && !self.log.suffix(3).contains { $0.answerer == self.human }
+      let chosen = targets.contains(self.human) && (due || Int.random(in: 0..<3) == 0) ? self.human : target
+      self.send(asker, "ask", ["target": chosen])
+    }
+  }
+
+  /// Returns true when a computer player ended the conversation instead.
+  private func act(after count: Int) -> Bool {
+    guard count >= 5, let view = table, view.clockRunning else { return false }
+    for bot in bots.shuffled() {
+      guard let me = views[bot.name] else { continue }
+      if me.isSpy {
+        let likely = evidence.likelyPlaces()
+        if count >= 7, likely.count <= 2 || count >= 10 {
+          send(bot.name, "reveal_spy", [:])
+          let guess = likely.randomElement() ?? Place.all[0].name
+          later(2.5) { [weak self] in self?.send(bot.name, "guess_location", ["location": guess]) }
+          return true
+        }
+      } else if me.canAccuse, count % 2 == 1, let place = me.location {
+        let scores = evidence.suspicion(of: me.suspects, at: place)
+        if let top = scores.max(by: { $0.value < $1.value }), top.value >= 1 {
+          send(bot.name, "accuse", ["target": top.key])
+          // If the vote fails the conversation picks up again with the same asker.
+          return true
+        }
+      }
+    }
+    return false
+  }
+
+  private func suspect(for me: Room) -> String {
+    guard let place = me.location else { return me.suspects.randomElement()! }
+    let scores = evidence.suspicion(of: me.suspects, at: place)
+    let top = scores.values.max() ?? 0
+    return scores.filter { $0.value == top }.keys.randomElement() ?? me.suspects[0]
+  }
+
+  private func agrees(_ me: Room, with vote: Accusation) -> Bool {
+    guard let place = me.location else {
+      // A computer spy goes along with blaming someone else.
+      return vote.suspect != me.me
+    }
+    let scores = evidence.suspicion(of: me.suspects, at: place)
+    let theirs = scores[vote.suspect] ?? 0
+    let top = scores.values.max() ?? 0
+    if top == 0 { return me.finale && Int.random(in: 0..<3) == 0 }
+    return theirs > 0 && theirs == top
+  }
+
+  // MARK: Plumbing
+
+  private func send(_ name: String, _ event: String, _ data: [String: Any]) {
+    guard let bot = bots.first(where: { $0.name == name }), let round = activeRound else { return }
+    var payload = data
+    payload["round_id"] = round
+    bot.link.send(event, payload)
+  }
+
+  /// Runs once the clock is running again, so a vote doesn't talk over the conversation.
+  private func whenRunning(_ seconds: Double, _ work: @escaping @MainActor () -> Void) {
+    later(seconds) { [weak self] in
+      guard let self, let view = self.table, view.stage == .playing else { return }
+      if view.clockRunning { return work() }
+      if view.accusation != nil, !view.finale { self.whenRunning(0.8, work) }
+    }
+  }
+
+  private func clearTasks() {
+    tasks.forEach { $0.cancel() }
+    tasks = []
   }
 
   private func later(_ seconds: Double, _ work: @escaping @MainActor () -> Void) {
@@ -113,47 +366,4 @@ final class PracticeGame {
       work()
     })
   }
-}
-
-/// Short hints the computer players give during practice.
-enum Clues {
-  static let vague = [
-    "It's usually pretty busy here.",
-    "I come here every now and then.",
-    "You can find people of all ages here.",
-    "I'd say it's a fairly normal place.",
-  ]
-
-  static let byPlace: [String: [String]] = [
-    "Hotel": ["I needed a key card to get in.", "Someone offered to carry my bags.", "Breakfast is included if you get up early."],
-    "Hospital": ["I hope my visit is quick.", "I hope I don't have to stay overnight.", "Visiting hours end soon."],
-    "Corporate Party": ["My manager is giving a speech.", "Everyone from the office showed up.", "It's strange seeing coworkers relax."],
-    "Restaurant": ["We had to book a table.", "I can't decide what to order.", "Someone will bring the bill at the end."],
-    "School": ["A bell rings every hour.", "I forgot my homework.", "Recess is the best part of the day."],
-    "Supermarket": ["I grabbed a cart on the way in.", "I always forget something on my list.", "The frozen aisle is chilly."],
-    "Beach": ["I should have brought sunscreen.", "I took my shoes off as soon as I arrived.", "The waves are loud today."],
-    "Movie Theatre": ["Please turn off your phone.", "The snacks cost more than I expected.", "I like sitting in the middle row."],
-    "Circus": ["Look up, something is happening overhead.", "The host has a very loud voice.", "The performers make me nervous."],
-    "Airport": ["I had to go through a checkpoint to get in.", "Where I need to be changed twice.", "I hope my luggage made it."],
-    "Coffee Shop": ["They spelled my name wrong on the cup.", "I need something to wake me up.", "It smells wonderful in the morning."],
-    "Gym": ["I'm sweating already.", "I came to get stronger.", "Someone is using the machine I wanted."],
-    "Library": ["We should keep our voices down.", "I have to return these in two weeks.", "The shelves go on forever."],
-    "Museum": ["Please don't touch anything on display.", "Some of these things are ancient.", "I rented an audio guide."],
-    "Zoo": ["I can't get too close to what I came to see.", "Feeding time is at noon.", "The tall ones are my favorite."],
-    "Amusement Park": ["I waited an hour for two minutes of fun.", "I screamed the whole way down.", "I won a giant stuffed animal."],
-    "Cruise Ship": ["", "My cabin is tiny.", "The buffet never seems to close."],
-    "Bowling Alley": ["I had to rent special shoes.", "I keep missing to the side.", "Knocking everything down is the goal."],
-    "Subway": ["It's underground and crowded.", "Mind the gap.", "I tapped my card to get through."],
-    "Spa / Salon": ["I came here to relax and look nice.", "My appointment is for a trim.", "I feel much more relaxed now."],
-    "Police Station": ["I came to report a missing bike.", "People in uniform are coming and going.", "Everyone working here seems very official."],
-    "Fire Station": ["There's a big vehicle waiting inside.", "They have a quick way to get downstairs.", "The alarm could go off any second."],
-    "University Campus": ["My next class is all the way across.", "Finals are next week.", "I live just a short walk from class."],
-    "Shopping Mall": ["Lunch is upstairs.", "There are stores on every floor.", "I'm carrying way too many bags."],
-    "Concert": ["The crowd is singing along.", "I hope they come back for one more.", "The speakers are really loud."],
-    "Talent Show": ["The judges are holding up scores.", "Everyone performs something different.", "I'm nervous about my act."],
-    "Farm": ["The mornings start very early here.", "There's a lot of work to do outdoors.", "I helped out before breakfast."],
-    "Camping Site": ["We brought our own shelter.", "I'm making a snack over the fire.", "I forgot something warm to sleep in."],
-    "Aquarium": ["There's water on the other side of the glass.", "Something big just passed over my head.", "Some of them seem to glow."],
-    "Wedding Reception": ["Everyone is watching the couple dance.", "Someone is about to give a toast.", "Dessert is taller than usual."],
-  ]
 }

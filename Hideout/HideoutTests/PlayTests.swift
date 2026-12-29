@@ -34,7 +34,7 @@ final class PlayTests: XCTestCase {
     return store
   }
 
-  private func table(_ names: [String] = ["Ana", "Ben", "Cy", "Di"], spy: String = "Cy", place: String = "Beach",
+  private func table(_ names: [String] = ["Ana", "Ben", "Cy", "Di"], spy: String = "Cy", place: String = "Farm",
                      timing: HostRoom.Timing = .init(secondsPerMinute: 60, lobbyGrace: 0.6, spyGrace: 0.8),
                      patience: Duration = .seconds(3)) async throws -> [HideoutStore] {
     let all = names.map { _ in phone(timing: timing, patience: patience) }
@@ -65,8 +65,8 @@ final class PlayTests: XCTestCase {
     }
   }
 
-  private func until(_ what: String, _ done: () -> Bool) async throws {
-    for _ in 0..<300 {
+  private func until(_ what: String, steps: Int = 300, _ done: () -> Bool) async throws {
+    for _ in 0..<steps {
       if done() { return }
       try await Task.sleep(for: .milliseconds(10))
     }
@@ -108,28 +108,62 @@ final class PlayTests: XCTestCase {
       } else {
         XCTAssertFalse(room.isSpy)
         XCTAssertNil(room.spy, "agents don't know who the spy is")
-        XCTAssertEqual(room.location, "Beach")
-        XCTAssertEqual(room.votesNeeded, 3)
+        XCTAssertEqual(room.location, "Farm")
+        XCTAssertNotNil(room.role)
+        XCTAssertTrue(room.canAccuse)
       }
     }
+  }
+
+  private func accuse(_ all: [HideoutStore], by: Int, _ suspect: String) async throws {
+    all[by].accuse(suspect)
+    try await until("vote opens") { all.allSatisfy { $0.room?.accusation?.suspect == suspect } }
   }
 
   func testVoteCatchesSpyAndPlayAgain() async throws {
     let all = try await table()
     try await start(all)
-    for i in [0, 1, 3] { all[i].accuse("Cy") }
+    let asker = try XCTUnwrap(all.first { $0.room?.myTurn == true })
+    let next = try XCTUnwrap(asker.room?.questionTargets.first)
+    asker.ask(next)
+    try await until("turn passes") { all.allSatisfy { $0.room?.asker == next && $0.room?.turn == 1 } }
+
+    try await accuse(all, by: 0, "Cy")
+    all[1].vote(true)
+    try await until("Ben voted") { all.allSatisfy { $0.room?.accusation?.voted.contains("Ben") == true } }
+    all[3].vote(true)
     try await everyone(all, sees: .spyCaught)
     XCTAssertEqual(all[0].room?.spy, "Cy")
+    XCTAssertTrue(all.allSatisfy { $0.room?.scores == ["Ana": 2, "Ben": 1, "Cy": 0, "Di": 1] })
 
     let code = try XCTUnwrap(all[0].room?.code)
     try await start(all)
     for store in all {
       XCTAssertEqual(store.room?.code, code)
       XCTAssertEqual(store.room?.players, ["Ana", "Ben", "Cy", "Di"])
-      XCTAssertNil(store.room?.myVote)
+      XCTAssertNil(store.room?.accusation)
       XCTAssertNil(store.room?.outcome)
-      XCTAssertTrue(store.room?.voters.isEmpty == true)
+      XCTAssertEqual(store.room?.matchRound, 2)
+      XCTAssertEqual(store.room?.asker, "Cy")
+      XCTAssertEqual(store.room?.scores["Ana"], 2)
     }
+  }
+
+  func testAFullGameEndsWithAWinner() async throws {
+    let all = try await table()
+    all[0].setRounds(2)
+    try await until("rounds sync") { all.allSatisfy { $0.room?.settings.rounds == 2 } }
+    for round in 1...2 {
+      try await start(all)
+      XCTAssertEqual(all[1].room?.matchRound, round)
+      all[2].revealSpy()
+      try await until("spy revealed") { all.allSatisfy { $0.room?.spyRevealed == true && $0.room?.spy == "Cy" } }
+      all[2].guess("Farm")
+      try await everyone(all, sees: .spyGuessed("Farm"))
+    }
+    XCTAssertTrue(all.allSatisfy { $0.room?.matchOver == true && $0.room?.leaders == ["Cy"] && $0.room?.scores["Cy"] == 8 })
+    try await start(all)
+    XCTAssertTrue(all.allSatisfy { $0.room?.matchOver == false && $0.room?.scores["Cy"] == 0 })
   }
 
   func testHostCanLockThePhoneWithoutEndingTheGame() async throws {
@@ -141,8 +175,8 @@ final class PlayTests: XCTestCase {
     all[0].scene(.active)
     try await Task.sleep(for: .milliseconds(200))
     XCTAssertTrue(all.allSatisfy { $0.room?.stage == .playing && $0.isConnected })
-    all[2].guess("Beach")
-    try await everyone(all, sees: .spyGuessed("Beach"))
+    all[2].guess("Farm")
+    try await everyone(all, sees: .spyGuessed("Farm"))
   }
 
   func testTimerChosenAfterARoundIsUsedNext() async throws {
@@ -158,27 +192,26 @@ final class PlayTests: XCTestCase {
     XCTAssertEqual(left, 5 * 60, accuracy: 3)
   }
 
-  func testWrongPersonAndTie() async throws {
+  func testWrongPersonAndFailedVote() async throws {
     let all = try await table()
     try await start(all)
-    all[0].accuse("Ben")
-    all[1].accuse("Di")
-    all[3].accuse("Ben")
+    try await accuse(all, by: 0, "Ben")
+    all[2].vote(true)
+    all[3].vote(false)
+    try await until("clock resumes") { all.allSatisfy { $0.room?.clockRunning == true && $0.room?.failed?.suspect == "Ben" } }
+    try await accuse(all, by: 2, "Ben")
+    all[0].vote(true)
+    all[3].vote(true)
     try await everyone(all, sees: .wrongPerson("Ben"))
-
-    try await start(all)
-    all[0].accuse("Ben")
-    all[1].accuse("Di")
-    all[3].accuse("Ana")
-    try await everyone(all, sees: .tie)
+    XCTAssertEqual(all[1].room?.scores["Cy"], 4)
   }
 
   func testSpyGuesses() async throws {
     let all = try await table()
     try await start(all)
-    all[2].guess("Beach")
-    try await everyone(all, sees: .spyGuessed("Beach"))
-    XCTAssertEqual(all[2].room?.location, "Beach")
+    all[2].guess("Farm")
+    try await everyone(all, sees: .spyGuessed("Farm"))
+    XCTAssertEqual(all[2].room?.location, "Farm")
 
     try await start(all)
     all[2].guess("Zoo")
@@ -186,32 +219,44 @@ final class PlayTests: XCTestCase {
   }
 
   func testTimeoutAndStaleTimer() async throws {
-    let timing = HostRoom.Timing(secondsPerMinute: 0.1, lobbyGrace: 0.6, spyGrace: 0.8)
+    let timing = HostRoom.Timing(secondsPerMinute: 0.1, lobbyGrace: 0.6, spyGrace: 0.8, voteLimit: 30)
     let all = try await table(timing: timing)
     try await start(all)
     try await Task.sleep(for: .milliseconds(500))
-    all[2].guess("Beach")
-    try await everyone(all, sees: .spyGuessed("Beach"))
+    all[2].guess("Farm")
+    try await everyone(all, sees: .spyGuessed("Farm"))
     try await start(all)
     // The first round's timer would have fired by now.
     try await Task.sleep(for: .milliseconds(450))
     XCTAssertTrue(all.allSatisfy { $0.room?.stage == .playing })
+    try await until("time up") { all.allSatisfy { $0.room?.finale == true } }
+    for _ in 0..<4 {
+      let name = try XCTUnwrap(all[0].room?.finalAccuser)
+      let player = try XCTUnwrap(all.first { $0.room?.me == name })
+      player.accuse(try XCTUnwrap(player.room?.suspects.first))
+      try await until("final vote") { all.allSatisfy { $0.room?.accusation != nil } }
+      for store in all where store.room?.mayVote == true { store.vote(false) }
+      try await until("vote fails") { all.allSatisfy { $0.room?.accusation == nil && $0.room?.finalAccuser != name } }
+    }
     try await everyone(all, sees: .timeUp)
-    XCTAssertEqual(all[2].room?.location, "Beach")
+    XCTAssertEqual(all[2].room?.location, "Farm")
   }
 
   func testDisconnectAndRejoinMidRound() async throws {
     let all = try await table()
     try await start(all)
-    all[0].accuse("Cy")
+    let role = all[1].room?.role
     network.delay = .milliseconds(150)
     all[1].drop()
     try await until("Ben is away") { all[0].room?.away == ["Ben"] && !all[1].isConnected }
-    all[1].accuse("Cy")
+    all[0].accuse("Cy")
+    all[1].vote(true)
     try await until("Ben is back") { all[1].isConnected && all[0].room?.away.isEmpty == true }
-    try await until("Ben's vote arrives") { all[0].room?.voters.contains("Ben") == true }
+    try await until("Ben sees the vote") { all[1].room?.mayVote == true }
     XCTAssertEqual(all[1].room?.stage, .playing)
-    all[3].accuse("Cy")
+    XCTAssertEqual(all[1].room?.role, role)
+    all[1].vote(true)
+    all[3].vote(true)
     try await everyone(all, sees: .spyCaught)
   }
 
@@ -252,12 +297,13 @@ final class PlayTests: XCTestCase {
     late.join(code: code, name: "Eve")
     try await until("latecomer waits") { late.message == "A round is on. Join when it ends." }
 
-    all[0].accuse("Di")
-    all[1].accuse("Cy")
-    try await until("two votes") { all[0].room?.voters.count == 2 }
+    try await accuse(all, by: 0, "Di")
+    all[1].vote(true)
+    try await until("two votes") { all[0].room?.accusation?.voted.count == 2 }
     all[3].leave()
-    try await until("Ana may vote again") { all[0].room?.myVote == nil }
-    all[0].accuse("Cy")
+    try await until("Ana may accuse again") { all[0].room?.canAccuse == true && all[0].room?.players.count == 3 }
+    try await accuse(Array(all.prefix(3)), by: 0, "Cy")
+    all[1].vote(true)
     try await everyone(Array(all.prefix(3)), sees: .spyCaught)
 
     late.join(code: code, name: "Eve")
@@ -305,27 +351,110 @@ final class PlayTests: XCTestCase {
     let extra = phone()
     extra.join(code: try XCTUnwrap(all[0].room?.code), name: "P9")
     try await until("full") { extra.message?.hasPrefix("That game is full") == true }
+    try await start(all)
+    try await accuse(all, by: 0, "P2")
+    for store in all { store.vote(true) }
+    try await everyone(all, sees: .spyCaught)
+
+  }
+
+  func testThreePlayerGame() async throws {
+    let all = try await table(["Ana", "Ben", "Cy"])
+    try await start(all)
+    try await accuse(all, by: 1, "Cy")
+    all[0].vote(true)
+    try await everyone(all, sees: .spyCaught)
+  }
+
+  func testHostLeavesDuringAFinalVote() async throws {
+    let all = try await table(timing: .init(secondsPerMinute: 0.02, lobbyGrace: 0.6, spyGrace: 0.8, voteLimit: 30))
+    try await start(all)
+    try await until("time up") { all.allSatisfy { $0.room?.finale == true } }
+    all[0].leave()
+    try await until("guests told") { all.dropFirst().allSatisfy { $0.room == nil && $0.message == "Ana ended the game." } }
+  }
+
+  /// Plays whatever the practice screen is asking for.
+  private func practiceStep(_ store: HideoutStore, honestly: Bool = true) {
+    guard let room = store.room, room.stage == .playing else { return }
+    if room.mayVote { return store.vote(false) }
+    if room.finale, room.canAccuse { return store.passFinal() }
+    switch store.prompt {
+    case .ask(_, let questions): store.practiceAsk(questions[0])
+    case .answer(_, let question, let answers):
+      let fits = room.location.map { Conversation.goodAnswers(to: question, at: $0) } ?? []
+      let choice = honestly ? answers.first(where: fits.contains) : answers.first(where: { !fits.contains($0) })
+      store.practiceAnswer(choice ?? answers[0])
+    case .wait:
+      break
+    case .choose:
+      if let target = room.questionTargets.first {
+        store.ask(target)
+      }
+    }
   }
 
   func testPracticeGame() async throws {
     let store = phone()
-    store.startPractice(name: "", pace: 0.01)
+    store.startPractice(name: "", pace: 0.02)
     try await until("bots seated") { store.room?.players.count == 4 }
     XCTAssertTrue(store.isPractice)
     store.start()
     try await until("practice starts") { store.room?.stage == .playing }
     XCTAssertEqual(store.room?.isSpy, false)
-    try await until("clues") { !store.clues.isEmpty }
-    store.accuse(try XCTUnwrap(store.room?.suspects.first))
-    try await until("practice ends") { store.room?.stage == .over }
+    XCTAssertNotEqual(store.room?.asker, "You")
+    var answered = false
+    for _ in 0..<600 where store.room?.stage == .playing {
+      if case .answer = store.prompt { answered = true }
+      practiceStep(store)
+      if store.conversation.filter({ $0.answer != nil }).count >= 5, answered { break }
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    XCTAssertGreaterThanOrEqual(store.conversation.filter { $0.answer != nil }.count, 5)
+    XCTAssertTrue(answered, "the person gets asked questions")
+    let log = store.conversation
+    for (a, b) in zip(log, log.dropFirst()) {
+      XCTAssertEqual(b.asker, a.answerer, "the answerer asks next")
+      XCTAssertNotEqual(b.answerer, a.asker, "nobody asks straight back")
+      XCTAssertFalse(a.answer?.isEmpty ?? true)
+    }
+    try await until("clock running") {
+      practiceStep(store)
+      return store.room?.canAccuse == true || store.room?.stage == .over
+    }
+    if store.room?.stage == .playing { store.accuse(try XCTUnwrap(store.room?.suspects.first)) }
+    try await until("practice ends", steps: 1500) {
+      practiceStep(store)
+      return store.room?.stage == .over
+    }
     store.start()
-    try await until("second practice") { store.room?.stage == .playing }
+    try await until("second practice") { store.room?.stage == .playing && store.room?.matchRound == 2 }
     XCTAssertEqual(store.room?.isSpy, true)
     store.leave()
     XCTAssertFalse(store.isPractice)
     XCTAssertNil(store.room)
     store.create(name: "Ana")
     try await until("real game after practice") { store.room?.players == ["Ana"] }
+  }
+
+  func testAPracticeRoundFinishesOnItsOwn() async throws {
+    let store = phone()
+    store.startPractice(name: "Ana", pace: 0.02)
+    try await until("bots seated") { store.room?.players.count == 4 }
+    store.start()
+    try await until("practice starts") { store.room?.stage == .playing }
+    for _ in 0..<1500 where store.room?.stage == .playing {
+      practiceStep(store)
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    XCTAssertEqual(store.room?.stage, .over, "a practice round ends on its own")
+    XCTAssertNotNil(store.room?.outcome?.spyWins)
+    let place = try XCTUnwrap(store.room?.location)
+    let spy = try XCTUnwrap(store.room?.spy)
+    for item in store.conversation where item.answerer != spy && item.answer != nil && item.answerer != "Ana" {
+      let question = try XCTUnwrap(Conversation.questions.first { $0.text == item.question })
+      XCTAssertTrue(Conversation.goodAnswers(to: question, at: place).contains { $0.text == item.answer })
+    }
   }
 
   func testBadNamesAreRefused() {

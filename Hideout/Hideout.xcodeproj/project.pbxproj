@@ -8,14 +8,19 @@
 
 /* Begin PBXBuildFile section */
 		011579C1BBB3892FB4C954CC /* MainMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77BAE6CEB5F84D7BA5E51003 /* MainMenuView.swift */; };
+		053B8023AA7ACD07B32402D6 /* RulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC62B32BD1FC699EFDA0FD73 /* RulesTests.swift */; };
 		0A15A5D84EFDB6E7E6922D51 /* LoopbackTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B76102134D48A1B9747B93A /* LoopbackTransport.swift */; };
 		11D114DBF40F2206418AF508 /* PrimaryButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = D02945380C660947BD2C4382 /* PrimaryButton.swift */; };
+		137D49AEE5628D59C4DBC93A /* PostcardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD49A6191D2726092D44E3E7 /* PostcardView.swift */; };
 		18AB31D48146F5AE8CF46946 /* MultipeerTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA9660A230542302B83DC52 /* MultipeerTransport.swift */; };
+		1DC947968FF085E579D05F12 /* RoundPanels.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABC935EEC81E303962BA506 /* RoundPanels.swift */; };
 		1DE2B9E36BEC39692E7A4199 /* RoomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8822792C9B1F965808E668BD /* RoomTests.swift */; };
 		1ED6AE8938805FD954B6781A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C062F575DD1A0CA8AE1391AC /* PrivacyInfo.xcprivacy */; };
+		1F29AFC387746F14A6870981 /* Place.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F40DF594FB8638DA22B5C3A /* Place.swift */; };
 		2657A11630DB64622A6734FB /* GameLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = E58CAC5C73E5BA65E91FE15F /* GameLink.swift */; };
 		2C29F15073800421A7F37D3F /* HostRoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 465578AD2B21E59405D774EC /* HostRoom.swift */; };
 		41734FF11BBC4A09BEC0C1DF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8CA3C8CB126E4ECEB54FE2A0 /* Assets.xcassets */; };
+		44C8EC15BFB00F71E496FE2B /* Conversation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0EAC6B2C4C3474105849525 /* Conversation.swift */; };
 		53813D3003B9981EEFF1CFB4 /* PracticeGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86F91B3F0AAAC484EF7F5297 /* PracticeGame.swift */; };
 		58AFD45460ACBA03F4924DDA /* MultipeerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A91E97F51079B68CF0689EB /* MultipeerTests.swift */; };
 		5E1F48AEE350AAECA38F8D02 /* PlayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27CB9739493E60B7C43E01EC /* PlayTests.swift */; };
@@ -52,6 +57,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		1F40DF594FB8638DA22B5C3A /* Place.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Place.swift; sourceTree = "<group>"; };
 		27CB9739493E60B7C43E01EC /* PlayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayTests.swift; sourceTree = "<group>"; };
 		41EB5ACDE9A7FBFFC5E04B25 /* LobbyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LobbyView.swift; sourceTree = "<group>"; };
 		465578AD2B21E59405D774EC /* HostRoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostRoom.swift; sourceTree = "<group>"; };
@@ -65,17 +71,21 @@
 		897CC4F5C0042154DA102D30 /* HostRoomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostRoomTests.swift; sourceTree = "<group>"; };
 		8CA3C8CB126E4ECEB54FE2A0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		9D5889485B1001237425F221 /* RulesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulesView.swift; sourceTree = "<group>"; };
+		A0EAC6B2C4C3474105849525 /* Conversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Conversation.swift; sourceTree = "<group>"; };
 		A23A7C6358F84FF40B1A8BE6 /* HideoutUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HideoutUITests.swift; sourceTree = "<group>"; };
 		A8BCC725A1D8E752A5E88562 /* HideoutTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HideoutTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA914A4E162E93ED9B522697 /* NameRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameRules.swift; sourceTree = "<group>"; };
+		AD49A6191D2726092D44E3E7 /* PostcardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostcardView.swift; sourceTree = "<group>"; };
 		B15D153961D7D1DDF92BBC51 /* HideoutUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HideoutUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BAA9660A230542302B83DC52 /* MultipeerTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultipeerTransport.swift; sourceTree = "<group>"; };
 		C062F575DD1A0CA8AE1391AC /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		CBA0AAF20D860C0A8BCD8930 /* Hideout.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Hideout.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CC62B32BD1FC699EFDA0FD73 /* RulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulesTests.swift; sourceTree = "<group>"; };
 		D02945380C660947BD2C4382 /* PrimaryButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrimaryButton.swift; sourceTree = "<group>"; };
 		D15B218C84FAB4B2CB615443 /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
 		D338EC41526FB12FB6FF72D8 /* HideoutModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HideoutModels.swift; sourceTree = "<group>"; };
 		D799553202A4541E755991FF /* PrivacyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyView.swift; sourceTree = "<group>"; };
+		DABC935EEC81E303962BA506 /* RoundPanels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundPanels.swift; sourceTree = "<group>"; };
 		E0B43B77F384A42502728670 /* NearbyLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyLink.swift; sourceTree = "<group>"; };
 		E58CAC5C73E5BA65E91FE15F /* GameLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameLink.swift; sourceTree = "<group>"; };
 		E5C6273CD3651E70017C0516 /* GameRoomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameRoomView.swift; sourceTree = "<group>"; };
@@ -97,6 +107,7 @@
 			children = (
 				D338EC41526FB12FB6FF72D8 /* HideoutModels.swift */,
 				AA914A4E162E93ED9B522697 /* NameRules.swift */,
+				1F40DF594FB8638DA22B5C3A /* Place.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -117,8 +128,10 @@
 				E5C6273CD3651E70017C0516 /* GameRoomView.swift */,
 				41EB5ACDE9A7FBFFC5E04B25 /* LobbyView.swift */,
 				77BAE6CEB5F84D7BA5E51003 /* MainMenuView.swift */,
+				AD49A6191D2726092D44E3E7 /* PostcardView.swift */,
 				D799553202A4541E755991FF /* PrivacyView.swift */,
 				D15B218C84FAB4B2CB615443 /* ResultView.swift */,
+				DABC935EEC81E303962BA506 /* RoundPanels.swift */,
 				9D5889485B1001237425F221 /* RulesView.swift */,
 				E3223DF5C533C70C2AB21BBE /* Components */,
 			);
@@ -150,6 +163,7 @@
 				6A91E97F51079B68CF0689EB /* MultipeerTests.swift */,
 				27CB9739493E60B7C43E01EC /* PlayTests.swift */,
 				8822792C9B1F965808E668BD /* RoomTests.swift */,
+				CC62B32BD1FC699EFDA0FD73 /* RulesTests.swift */,
 			);
 			path = HideoutTests;
 			sourceTree = "<group>";
@@ -179,6 +193,7 @@
 		FE4378C5059919EF64331E22 /* Networking */ = {
 			isa = PBXGroup;
 			children = (
+				A0EAC6B2C4C3474105849525 /* Conversation.swift */,
 				E58CAC5C73E5BA65E91FE15F /* GameLink.swift */,
 				465578AD2B21E59405D774EC /* HostRoom.swift */,
 				4B76102134D48A1B9747B93A /* LoopbackTransport.swift */,
@@ -314,6 +329,7 @@
 				58AFD45460ACBA03F4924DDA /* MultipeerTests.swift in Sources */,
 				5E1F48AEE350AAECA38F8D02 /* PlayTests.swift in Sources */,
 				1DE2B9E36BEC39692E7A4199 /* RoomTests.swift in Sources */,
+				053B8023AA7ACD07B32402D6 /* RulesTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -321,6 +337,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				44C8EC15BFB00F71E496FE2B /* Conversation.swift in Sources */,
 				B229F34F9F27870918B4DEA0 /* Demo.swift in Sources */,
 				2657A11630DB64622A6734FB /* GameLink.swift in Sources */,
 				B43A3AC32718752FE09BB319 /* GameRoomView.swift in Sources */,
@@ -334,10 +351,13 @@
 				18AB31D48146F5AE8CF46946 /* MultipeerTransport.swift in Sources */,
 				65D9DB0F503FA572D157E86F /* NameRules.swift in Sources */,
 				E7756CB5A429A1F3C000AA32 /* NearbyLink.swift in Sources */,
+				1F29AFC387746F14A6870981 /* Place.swift in Sources */,
+				137D49AEE5628D59C4DBC93A /* PostcardView.swift in Sources */,
 				53813D3003B9981EEFF1CFB4 /* PracticeGame.swift in Sources */,
 				11D114DBF40F2206418AF508 /* PrimaryButton.swift in Sources */,
 				F09C4C4DF2106E893A72445F /* PrivacyView.swift in Sources */,
 				73EDB839199F44545F16A702 /* ResultView.swift in Sources */,
+				1DC947968FF085E579D05F12 /* RoundPanels.swift in Sources */,
 				D4F3CEF3CC50EC03EB118105 /* RulesView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -438,7 +458,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				INFOPLIST_FILE = Hideout/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -463,7 +483,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				INFOPLIST_FILE = Hideout/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (

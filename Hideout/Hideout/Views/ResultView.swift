@@ -36,7 +36,7 @@ struct ResultView: View {
 
       if let place = room.location {
         PostcardView(name: place)
-          .frame(height: 128)
+          .frame(height: 104)
           .accessibilityElement(children: .ignore)
           .accessibilityLabel("The place was \(place)")
       }
@@ -54,6 +54,8 @@ struct ResultView: View {
         .paperCard(14)
         .accessibilityElement(children: .combine)
       }
+
+      Scoreboard(room: room)
 
       if !store.isPractice {
         HStack {
@@ -88,12 +90,12 @@ struct ResultView: View {
         RoundLengthControl(minutes: room.minutes, editable: room.isHost)
       }
       if room.isHost {
-        Button(room.canStart ? "Play again" : "Need three players") { store.start() }
+        Button(!room.canStart ? "Need three players" : room.matchOver ? "New game" : "Next round") { store.start() }
           .buttonStyle(KeyStyle())
           .disabled(!room.canStart)
-          .accessibilityHint("Starts another round with the same players")
+          .accessibilityHint(room.matchOver ? "Starts a fresh game with the same players" : "Starts another round with the same players")
       } else {
-        Text("\(room.host ?? "The host") starts the next one with the same players")
+        Text(room.matchOver ? "\(room.host ?? "The host") can start a new game" : "\(room.host ?? "The host") starts the next round")
           .font(Map.label(16))
           .foregroundStyle(Map.ink)
           .multilineTextAlignment(.center)
@@ -125,15 +127,60 @@ struct ResultView: View {
   private var detail: String {
     let spy = room.isSpy ? "You" : (room.spy ?? "The spy")
     switch room.outcome {
-    case .spyCaught: return room.isSpy ? "They caught you." : "You caught \(room.spy ?? "the spy")."
+    case .spyCaught:
+      if room.isSpy { return "\(room.accuser ?? "The table") caught you." }
+      return room.accuser == room.me ? "Your accusation caught \(room.spy ?? "the spy")." : "\(room.accuser ?? "The table") caught \(room.spy ?? "the spy")."
     case .wrongPerson(let name): return name == room.me ? "They accused you. Wrong!" : "\(name) wasn't the spy."
-    case .tie: return "The vote was tied, so the spy got away."
     case .spyGuessed: return "\(spy) worked out the place."
-    case .spyMissed(let place): return "\(spy) guessed \(place)."
-    case .timeUp: return "Time ran out. The spy got away."
+    case .spyMissed(let place): return place.isEmpty ? "\(spy) stepped forward but never guessed." : "\(spy) guessed \(place)."
+    case .timeUp: return "Nobody was agreed on. The spy got away."
     case .spyLeft: return "The spy left the game."
     case .missed: return "It ended while you were offline."
     case .stopped, .none: return "The round was stopped."
+    }
+  }
+}
+
+struct Scoreboard: View {
+  let room: Room
+
+  private var rows: [(name: String, score: Int)] {
+    room.scores.map { (name: $0.key, score: $0.value) }.sorted { ($0.score, $1.name) > ($1.score, $0.name) }
+  }
+
+  private var title: String {
+    guard room.matchOver else {
+      if room.outcome?.spyWins == nil { return "\(room.matchRound) of \(room.settings.rounds) rounds played" }
+      return "Round \(room.matchRound) of \(room.settings.rounds)"
+    }
+    let leaders = room.leaders.map { $0 == room.me ? "You" : $0 }
+    if leaders.count > 1 { return "Final tie: \(leaders.formatted(.list(type: .and)))" }
+    return leaders.first == "You" ? "You won the game!" : "\(leaders.first ?? "Nobody") won the game"
+  }
+
+  var body: some View {
+    if !room.scores.isEmpty {
+      VStack(spacing: 6) {
+        Text(title).font(Map.title(19)).foregroundStyle(Map.ink)
+          .multilineTextAlignment(.center)
+          .accessibilityAddTraits(.isHeader)
+        ForEach(rows, id: \.name) { row in
+          HStack {
+            Text(row.name == room.me ? "You" : row.name).lineLimit(1)
+            Spacer()
+            if let gain = room.earned[row.name], gain > 0 {
+              Text("+\(gain)").foregroundStyle(Color(hex: 0x2F7039))
+            }
+            Text("\(row.score)").monospacedDigit().frame(minWidth: 28, alignment: .trailing)
+          }
+          .font(Map.label(15))
+          .foregroundStyle(Map.ink)
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel("\(row.name): \(row.score) \(row.score == 1 ? "point" : "points")")
+        }
+      }
+      .frame(maxWidth: .infinity)
+      .paperCard(12)
     }
   }
 }
