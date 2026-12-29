@@ -34,9 +34,11 @@ enum ScheduleTextParser {
     /// `EditableScheduleEvent` per meeting (multiple rows per CRN when the schedule has multiple
     /// days/times for that class).
     static func parse(_ raw: String, defaultSemesterEnd: Date?) -> [EditableScheduleEvent] {
-        let newlinesOnly = raw
-            .replacingOccurrences(of: "\r\n", with: "\n")
-            .replacingOccurrences(of: "\r", with: "\n")
+        let newlinesOnly = ScheduleClock.normalizeMeridiem(
+            raw
+                .replacingOccurrences(of: "\r\n", with: "\n")
+                .replacingOccurrences(of: "\r", with: "\n")
+        )
         let normalized = newlinesOnly.replacingOccurrences(of: "\t", with: " ")
 
         if StudentPortalScheduleParser.looksLikePortalPaste(normalized) {
@@ -44,6 +46,12 @@ enum ScheduleTextParser {
             if fromPortal.isEmpty == false {
                 return dedupeBannerSameSlot(mergeDuplicates(fromPortal))
             }
+        }
+
+        // Labeled layouts from other school sites. These run before the older
+        // Banner reader, which can otherwise keep a time and drop the class name.
+        if let labeled = CampusScheduleParser.parseIfRecognized(normalized, defaultSemesterEnd: defaultSemesterEnd) {
+            return mergeDuplicates(labeled)
         }
 
         let fromBanner = parseBanner(normalized, defaultSemesterEnd: defaultSemesterEnd)

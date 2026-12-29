@@ -49,7 +49,8 @@ enum CalendarImportService {
 
     /// Writable event calendars (Apple iCloud, Google, Exchange, local, etc.).
     static func writableCalendars(eventStore: EKEventStore) -> [EKCalendar] {
-        eventStore.calendars(for: .event)
+        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return [] }
+        return eventStore.calendars(for: .event)
             .filter(\.allowsContentModifications)
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }

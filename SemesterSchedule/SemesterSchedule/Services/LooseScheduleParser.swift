@@ -50,19 +50,29 @@ enum LooseScheduleParser {
                 : before
             var title = stripScheduleNoise(named)
             if title.count < 3 { title = stripScheduleNoise(prev) }
-            if looksLikeDaysOnly(title) || looksLikeTimeOnly(title) { title = "" }
+            if looksLikeDaysOnly(title) || looksLikeTimeOnly(title) || isGenericTitle(title) { title = "" }
+            if title.count < 3 || isGenericTitle(title) {
+                title = courseHeading(before: i, in: lines) ?? title
+            }
             if title.count < 3 { title = stripScheduleNoise(next) }
+            if title.count < 3 || isGenericTitle(title) {
+                title = courseHeading(before: i, in: lines) ?? title
+            }
             if title.count < 3 { title = "Class" }
 
-            var location = stripScheduleNoise(after)
+            var location = cleanLocation(stripScheduleNoise(after))
             if looksLikeDaysOnly(location) { location = "" }
+            let placeLine: String = {
+                if looksLikeDaysOnly(next), next2.isEmpty == false { return next2 }
+                return next
+            }()
             if location.count < 2,
-               looksLikePlace(next),
-               matchTimeRange(in: next) == nil,
-               matchTimeRange(in: next2) == nil,
-               looksLikeCourseHeading(next) == false
+               looksLikePlace(placeLine),
+               matchTimeRange(in: placeLine) == nil,
+               matchTimeRange(in: next2) == nil || placeLine == next,
+               looksLikeCourseHeading(placeLine) == false
             {
-                location = stripScheduleNoise(next)
+                location = cleanLocation(stripScheduleNoise(placeLine))
             }
 
             out.append(
@@ -126,6 +136,8 @@ enum LooseScheduleParser {
         for (name, wd) in named where lower.contains(name) {
             set.insert(wd)
         }
+
+        set.formUnion(ScheduleDayCodes.days(in: s))
 
         let ns = s as NSString
         abbrevTokenPattern.enumerateMatches(in: s, options: [], range: NSRange(location: 0, length: ns.length)) { match, _, _ in
@@ -280,6 +292,7 @@ enum LooseScheduleParser {
         t = t.replacingOccurrences(of: #"Building:\s*"#, with: "", options: [.regularExpression, .caseInsensitive])
         t = t.replacingOccurrences(of: #"Room:\s*"#, with: "", options: [.regularExpression, .caseInsensitive])
         t = t.replacingOccurrences(of: #"\b(MWF|TTH|TUTH|TR|MW|WF|MF|MTWRF|MTWR)\b"#, with: "", options: [.regularExpression, .caseInsensitive])
+        t = ScheduleDayCodes.strippingDayCodes(from: t)
         t = t.replacingOccurrences(
             of: #"\b(Mon(?:day)?|Tue(?:s(?:day)?)?|Wed(?:nesday)?|Thu(?:rs(?:day)?)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?)\b"#,
             with: "",
@@ -316,6 +329,51 @@ enum LooseScheduleParser {
             of: #"^[A-Z]{2,10}\s+\d{3,4}\s+\S+"#,
             options: [.regularExpression, .caseInsensitive]
         ) != nil
+    }
+
+    private static func isGenericTitle(_ s: String) -> Bool {
+        let t = s.trimmingCharacters(in: .whitespacesAndPunctuation).lowercased()
+        if t.isEmpty { return true }
+        let generic: Set<String> = [
+            "class", "lecture", "lab", "seminar", "studio", "discussion",
+            "recitation", "untitled", "online", "hybrid",
+        ]
+        if generic.contains(t) { return true }
+        if t.hasPrefix("days & times") || t.hasPrefix("days and times") { return true }
+        if t.hasPrefix("meeting pattern") || t.hasPrefix("time:") { return true }
+        return false
+    }
+
+    private static func courseHeading(before index: Int, in lines: [String]) -> String? {
+        var j = index - 1
+        var seen = 0
+        while j >= 0, seen < 8 {
+            let line = lines[j]
+            if line.isEmpty == false {
+                seen += 1
+                if ScheduleDayCodes.looksLikeCourseLine(line) {
+                    return stripScheduleNoise(line)
+                }
+            }
+            j -= 1
+        }
+        return nil
+    }
+
+    private static func cleanLocation(_ raw: String) -> String {
+        var t = raw
+        t = t.replacingOccurrences(
+            of: #"\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},\s+\d{4}\s*(?:-|–|—|to)\s*(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},\s+\d{4}.*$"#,
+            with: "",
+            options: [.regularExpression, .caseInsensitive]
+        )
+        t = t.replacingOccurrences(
+            of: #"\b\d{1,2}/\d{1,2}/\d{2,4}\s*(?:-|–|—|to)\s*\d{1,2}/\d{1,2}/\d{2,4}.*$"#,
+            with: "",
+            options: .regularExpression
+        )
+        t = t.replacingOccurrences(of: #"\s+\([^)]*\)\s*$"#, with: "", options: .regularExpression)
+        return t.trimmingCharacters(in: .whitespacesAndPunctuation)
     }
 }
 

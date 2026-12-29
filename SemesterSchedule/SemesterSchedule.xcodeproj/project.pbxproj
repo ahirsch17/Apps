@@ -17,14 +17,17 @@
 		46B4884013DA9B4D3EFFE2FB /* WeekScheduleLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1EECBE7FE70D2029DA5BCC8 /* WeekScheduleLayout.swift */; };
 		49894A9CE6DDB5E473F221DE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8C5F39B6DD2427D309209B64 /* PrivacyInfo.xcprivacy */; };
 		4C45B4E469D2FA102C43F26E /* WeekScheduleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB73A0F831E03E18E1661C7E /* WeekScheduleView.swift */; };
+		4D90D9A1E14FEE6B0D3E92DE /* CampusScheduleParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE432D9E5B0532E11FD7DB3E /* CampusScheduleParser.swift */; };
 		5FD1CC26AB16D91821A6AC7B /* StudentPortalScheduleParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11F3B404CDEB3A647C531560 /* StudentPortalScheduleParser.swift */; };
 		71E174974DCB6E0CD20F36E8 /* ScheduleTextParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CD3AD31F6C813FC3CAD585D /* ScheduleTextParser.swift */; };
+		7E3A967FEB5EFED6B4F59678 /* PublicScheduleFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03C20819E6682E18E7089DAC /* PublicScheduleFormatTests.swift */; };
 		7E515147E0B1A82515CF4163 /* ScheduleVariationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C725F605D466F3CE6BCA3A21 /* ScheduleVariationTests.swift */; };
 		8926AD446F30E16B36485965 /* StructuredScheduleExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C538219FD9A4AC8CFAF30EC5 /* StructuredScheduleExport.swift */; };
 		8E6439822B837F87222384BC /* StudentPortalPasteGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1EE97D53E9C21EC36C38FF /* StudentPortalPasteGoldenTests.swift */; };
 		9077E596158C7960271B8B7C /* VTTabularPasteGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85AC506466142B4A31557ECC /* VTTabularPasteGoldenTests.swift */; };
 		9FE411749A8B00280CEA0C86 /* TableLikePasteGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC6A78F97616E094E0943C3B /* TableLikePasteGoldenTests.swift */; };
 		A79DD2E8375D1718DA493915 /* LooseScheduleParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89B2C56358F8F9FC9E5F6E04 /* LooseScheduleParser.swift */; };
+		A9E36329C239F6CC04CC4519 /* ScheduleLegal.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABDD7A1C52B590BD34E01519 /* ScheduleLegal.swift */; };
 		BDED8F6B666293ADA9DEBF87 /* VerticalPasteEmailWrapperGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3502B4E2C73A42B529F2A6B8 /* VerticalPasteEmailWrapperGoldenTests.swift */; };
 		BE5AB719954FD2D0B1360023 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 44AA33AFA18DB79FCD4D28C4 /* Assets.xcassets */; };
 		C617D52501757C621D797EA1 /* BannerNursingFixtureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 285C01B4E34B68020F124071 /* BannerNursingFixtureTests.swift */; };
@@ -49,6 +52,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		03C20819E6682E18E7089DAC /* PublicScheduleFormatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublicScheduleFormatTests.swift; sourceTree = "<group>"; };
 		0C43C0AF7E46D572044140B2 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		10B85DACE9E3655D9A4CACF2 /* SemesterSchedule.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SemesterSchedule.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		11F3B404CDEB3A647C531560 /* StudentPortalScheduleParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudentPortalScheduleParser.swift; sourceTree = "<group>"; };
@@ -72,6 +76,8 @@
 		924F985238A062472745D4FF /* CalendarImportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarImportService.swift; sourceTree = "<group>"; };
 		A1EECBE7FE70D2029DA5BCC8 /* WeekScheduleLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekScheduleLayout.swift; sourceTree = "<group>"; };
 		AB52F6772B9E4EE950905D09 /* WeeklyGridPasteGoldenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyGridPasteGoldenTests.swift; sourceTree = "<group>"; };
+		ABDD7A1C52B590BD34E01519 /* ScheduleLegal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleLegal.swift; sourceTree = "<group>"; };
+		BE432D9E5B0532E11FD7DB3E /* CampusScheduleParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampusScheduleParser.swift; sourceTree = "<group>"; };
 		BEFC3F1D14A346E74DFAB7C2 /* EditableScheduleEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditableScheduleEvent.swift; sourceTree = "<group>"; };
 		C538219FD9A4AC8CFAF30EC5 /* StructuredScheduleExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StructuredScheduleExport.swift; sourceTree = "<group>"; };
 		C725F605D466F3CE6BCA3A21 /* ScheduleVariationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleVariationTests.swift; sourceTree = "<group>"; };
@@ -89,6 +95,7 @@
 				44AA33AFA18DB79FCD4D28C4 /* Assets.xcassets */,
 				0C43C0AF7E46D572044140B2 /* ContentView.swift */,
 				8C5F39B6DD2427D309209B64 /* PrivacyInfo.xcprivacy */,
+				ABDD7A1C52B590BD34E01519 /* ScheduleLegal.swift */,
 				344C2DFEBAA3ADA8E2658E39 /* SemesterScheduleApp.swift */,
 				1FCF741A19598B3F015C4A37 /* Theme.swift */,
 				CB73A0F831E03E18E1661C7E /* WeekScheduleView.swift */,
@@ -134,6 +141,7 @@
 				285C01B4E34B68020F124071 /* BannerNursingFixtureTests.swift */,
 				33C01435900CAF25BBE8054A /* CalendarEventCreationTests.swift */,
 				2BE08394BC09B4989606A8BB /* PasteScheduleCorpusTests.swift */,
+				03C20819E6682E18E7089DAC /* PublicScheduleFormatTests.swift */,
 				206E606EB18A4C5C81E1447E /* ScheduleAuditTests.swift */,
 				C725F605D466F3CE6BCA3A21 /* ScheduleVariationTests.swift */,
 				7F1EE97D53E9C21EC36C38FF /* StudentPortalPasteGoldenTests.swift */,
@@ -150,6 +158,7 @@
 			children = (
 				63EE42578ED974E0C7EB5E1D /* CalendarEventPlanner.swift */,
 				924F985238A062472745D4FF /* CalendarImportService.swift */,
+				BE432D9E5B0532E11FD7DB3E /* CampusScheduleParser.swift */,
 				E55A0A3F8A8DB3CF3F4297BA /* ICSCalendarExport.swift */,
 				89B2C56358F8F9FC9E5F6E04 /* LooseScheduleParser.swift */,
 				5E5C8A68A1AE49CC6D826A36 /* ScheduleFileReader.swift */,
@@ -253,11 +262,13 @@
 			files = (
 				04BAD75769C0845B3080B5DB /* CalendarEventPlanner.swift in Sources */,
 				3C218F498DE2D9831A6C0768 /* CalendarImportService.swift in Sources */,
+				4D90D9A1E14FEE6B0D3E92DE /* CampusScheduleParser.swift in Sources */,
 				DCB90A4F436220A93F6EA4C7 /* ContentView.swift in Sources */,
 				31DE6DADFD61A4E06DAF23D5 /* EditableScheduleEvent.swift in Sources */,
 				F16691F3891322DA94AE7D54 /* ICSCalendarExport.swift in Sources */,
 				A79DD2E8375D1718DA493915 /* LooseScheduleParser.swift in Sources */,
 				307CD6B5E7712E5B34A9C75B /* ScheduleFileReader.swift in Sources */,
+				A9E36329C239F6CC04CC4519 /* ScheduleLegal.swift in Sources */,
 				CC51E0731DF8B53AC24C63F8 /* ScheduleNoteFormatting.swift in Sources */,
 				71E174974DCB6E0CD20F36E8 /* ScheduleTextParser.swift in Sources */,
 				43A3F25A46F090CB2FBF29D8 /* SemesterScheduleApp.swift in Sources */,
@@ -278,6 +289,7 @@
 				C617D52501757C621D797EA1 /* BannerNursingFixtureTests.swift in Sources */,
 				EEA91FF796FFEBFA33EF5D82 /* CalendarEventCreationTests.swift in Sources */,
 				DC7A1FF68C7D5658BB2CD729 /* PasteScheduleCorpusTests.swift in Sources */,
+				7E3A967FEB5EFED6B4F59678 /* PublicScheduleFormatTests.swift in Sources */,
 				E1C0B2F68E3AEED811CE4BAB /* ScheduleAuditTests.swift in Sources */,
 				7E515147E0B1A82515CF4163 /* ScheduleVariationTests.swift in Sources */,
 				8E6439822B837F87222384BC /* StudentPortalPasteGoldenTests.swift in Sources */,
@@ -309,11 +321,11 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.alexhirsch.semesterschedule.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.schedule.tests;
 				PRODUCT_NAME = SemesterScheduleTests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SemesterSchedule.app/SemesterSchedule";
 			};
 			name = Release;
@@ -380,12 +392,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Schedule;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Schedule needs calendar access to save the meetings you review. Nothing is saved until you tap Add to Calendar.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Schedule uses calendar access to let you choose a calendar and save the class meetings you reviewed.";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "Schedule adds class meetings you approve to your calendar.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -396,11 +409,14 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.alexhirsch.semesterschedule;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.schedule;
 				PRODUCT_NAME = SemesterSchedule;
 				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -414,11 +430,11 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.alexhirsch.semesterschedule.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.schedule.tests;
 				PRODUCT_NAME = SemesterScheduleTests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SemesterSchedule.app/SemesterSchedule";
 			};
 			name = Debug;
@@ -429,12 +445,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Schedule;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Schedule needs calendar access to save the meetings you review. Nothing is saved until you tap Add to Calendar.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Schedule uses calendar access to let you choose a calendar and save the class meetings you reviewed.";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "Schedule adds class meetings you approve to your calendar.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -445,11 +462,14 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.alexhirsch.semesterschedule;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.schedule;
 				PRODUCT_NAME = SemesterSchedule;
 				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};

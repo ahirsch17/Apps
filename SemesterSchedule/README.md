@@ -15,6 +15,7 @@ If a paste is messy, you can still add or edit a class by hand before it goes on
 | **Paste my schedule** | Clipboard text from the student portal or a registration email |
 | **From a file** | `.txt`, `.csv`, `.rtf`, or a text PDF of that same paste |
 | **Add by hand** | A class you fill in yourself |
+| **Type or paste text** | Text entered by hand, or **Use a sample** to try six made-up classes |
 
 ## Calendar targets
 
@@ -33,6 +34,7 @@ No Google OAuth client is required  -  Google Calendar accepts the same ICS that
 3. **Weekly Mon-Sun grid**  -  column-aligned `CRN:` blocks
 4. **Table-like rows**  -  `CRN DEPT #### Title time-time DAYS location`
 5. **Loose syllabus / notes**  -  title + days + time on one or two lines (`MATH 2114 Linear Algebra MWF 9:00 AM - 9:50 AM Hall 100`)
+6. **Other school schedule pages**  -  a detail schedule with meeting times in a row or stacked, including labeled `Time`, `Days`, and `Where` lines, a class list that says Days & Times, a student-center stack with `MoWeFr`, a meeting-pattern line, and a plan page with Time and Location. Day codes such as `MoTh`, `TuFr`, `MoWeFr`, `Mon/Wed/Fri`, and times written `a.m.` / `p.m.` are read too.
 
 Day codes: `MWF`, `MW`, `TR`, `Tu/Th`, `TTH`, `M/W/F`, plus letter scans. Times: `9:00 AM - 9:50 AM`, en-dashes, glued `9:00AM`, and 24-hour `12:30-13:45`.
 

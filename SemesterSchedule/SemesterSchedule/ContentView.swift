@@ -22,6 +22,10 @@ struct ContentView: View {
     @State private var showFileImporter = false
     @State private var appeared = false
     @State private var parsePulse = false
+    @State private var legalPage: ScheduleLegalPage?
+    /// The end date each class had before a custom last day of term was chosen.
+    @State private var originalEnds: [UUID: Date] = [:]
+    @State private var scrollTarget: UUID?
 
     private let eventStore = EKEventStore()
     private let weekdaySymbols = Calendar.current.shortWeekdaySymbols
@@ -55,80 +59,87 @@ struct ContentView: View {
                 AtmosphereBackground()
                     .ignoresSafeArea()
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        header
-                            .opacity(appeared ? 1 : 0)
-                            .offset(y: appeared ? 0 : 8)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 20) {
+                            header
+                                .opacity(appeared ? 1 : 0)
+                                .offset(y: appeared ? 0 : 8)
 
-                        inputBlock
-                            .opacity(appeared ? 1 : 0)
-                            .offset(y: appeared ? 0 : 12)
+                            inputBlock
+                                .opacity(appeared ? 1 : 0)
+                                .offset(y: appeared ? 0 : 12)
 
-                        if let inputNote {
-                            Text(inputNote)
-                                .font(ScheduleTheme.font(14, .medium))
-                                .foregroundStyle(ScheduleTheme.amberText)
-                                .transition(.opacity)
-                        }
+                            if let inputNote {
+                                Text(inputNote)
+                                    .font(ScheduleTheme.font(14, .medium))
+                                    .foregroundStyle(ScheduleTheme.amberText)
+                                    .transition(.opacity)
+                            }
 
-                        if let importNote {
-                            Text(importNote)
-                                .font(ScheduleTheme.font(14, .semibold))
-                                .foregroundStyle(ScheduleTheme.teal)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(14)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .fill(ScheduleTheme.teal.opacity(0.10))
-                                )
-                                .transition(.opacity)
-                        }
+                            if let importNote, events.isEmpty {
+                                Text(importNote)
+                                    .font(ScheduleTheme.font(14, .semibold))
+                                    .foregroundStyle(ScheduleTheme.teal)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(14)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            .fill(ScheduleTheme.teal.opacity(0.10))
+                                    )
+                                    .transition(.opacity)
+                            }
 
-                        parseBanner
-                            .scaleEffect(parsePulse ? 1.02 : 1)
-                            .animation(.spring(response: 0.35, dampingFraction: 0.7), value: parsePulse)
+                            parseBanner
+                                .scaleEffect(parsePulse ? 1.02 : 1)
+                                .animation(.spring(response: 0.35, dampingFraction: 0.7), value: parsePulse)
 
-                        if events.isEmpty == false {
-                            WeekScheduleView(events: events) { id in
-                                if let i = events.firstIndex(where: { $0.id == id }) {
-                                    events[i].isSelected.toggle()
+                            if events.isEmpty == false {
+                                WeekScheduleView(events: events) { id in
+                                    if let i = events.firstIndex(where: { $0.id == id }) {
+                                        events[i].isSelected.toggle()
+                                    }
                                 }
+                                semesterRow
+                                actionsRow
+                                eventCards
+                                    .transition(.asymmetric(
+                                        insertion: .opacity.combined(with: .move(edge: .bottom)).combined(with: .offset(y: 12)),
+                                        removal: .opacity
+                                    ))
                             }
-                            semesterRow
-                            actionsRow
-                            eventCards
-                                .transition(.asymmetric(
-                                    insertion: .opacity.combined(with: .move(edge: .bottom)).combined(with: .offset(y: 12)),
-                                    removal: .opacity
-                                ))
+
+                            legalLinks
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
+                        .padding(.bottom, 24)
+                        .animation(.spring(response: 0.45, dampingFraction: 0.86), value: events.count)
+                        .animation(.easeOut(duration: 0.2), value: inputNote)
+                        .animation(.easeOut(duration: 0.2), value: importNote)
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        if events.isEmpty == false {
+                            stickyImportBar
                         }
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .padding(.bottom, 24)
-                    .animation(.spring(response: 0.45, dampingFraction: 0.86), value: events.count)
-                    .animation(.easeOut(duration: 0.2), value: inputNote)
-                    .animation(.easeOut(duration: 0.2), value: importNote)
-                }
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if events.isEmpty == false {
-                        stickyImportBar
+                    .onChange(of: scrollTarget) { _, id in
+                        guard let id else { return }
+                        scrollTarget = nil
+                        withAnimation { proxy.scrollTo(id, anchor: .center) }
                     }
                 }
 
-                #if DEBUG
-                if SampleSchedule.isOn {
-                    GeometryReader { geo in
-                        AtmosphereBackground()
-                            .ignoresSafeArea()
-                            .mask(alignment: .top) {
-                                Rectangle().frame(height: geo.safeAreaInsets.top).offset(y: -geo.safeAreaInsets.top)
-                            }
-                    }
-                    .allowsHitTesting(false)
+                // Keeps scrolled content from running under the clock.
+                GeometryReader { geo in
+                    AtmosphereBackground()
+                        .ignoresSafeArea()
+                        .mask(alignment: .top) {
+                            Rectangle().frame(height: geo.safeAreaInsets.top).offset(y: -geo.safeAreaInsets.top)
+                        }
                 }
-                #endif
+                .allowsHitTesting(false)
 
                 if isReadingInput {
                     readingOverlay
@@ -154,14 +165,18 @@ struct ContentView: View {
             if new.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 events = []
                 parseOutcome = .none
-                importNote = nil
                 inputSource = .none
+            } else {
+                importNote = nil
             }
         }
         .sheet(isPresented: $showShareSheet) {
             if let shareURL {
                 ActivityView(activityItems: [shareURL])
             }
+        }
+        .sheet(item: $legalPage) { page in
+            ScheduleLegalView(page: page)
         }
         .fileImporter(
             isPresented: $showFileImporter,
@@ -187,6 +202,18 @@ struct ContentView: View {
             .accessibilityAddTraits(.isHeader)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 14)
+    }
+
+    private var legalLinks: some View {
+        HStack(spacing: 16) {
+            Button("Privacy") { legalPage = .privacy }
+            Button("Terms") { legalPage = .terms }
+            Button("Support") { legalPage = .support }
+        }
+        .font(ScheduleTheme.font(13, .semibold))
+        .foregroundStyle(ScheduleTheme.inkMuted)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 4)
     }
 
     private var inputBlock: some View {
@@ -255,6 +282,18 @@ struct ContentView: View {
                     )
 
                     HStack(spacing: 10) {
+                        if hasText == false {
+                            Button("Use a sample") {
+                                inputNote = nil
+                                inputSource = .paste
+                                pastedText = SampleSchedule.text
+                                showTextEditor = false
+                                parse()
+                            }
+                            .font(ScheduleTheme.font(14, .semibold))
+                            .foregroundStyle(ScheduleTheme.teal)
+                            .frame(minHeight: 44)
+                        }
                         if hasText {
                             Button("Clear") {
                                 withAnimation {
@@ -342,13 +381,15 @@ struct ContentView: View {
                 }
                 .buttonStyle(SoftButtonStyle())
             }
-        case let .found(meetings, courses, needs, tba):
+        case .found:
+            let needs = events.filter(\.needsWeekdayPick).count
+            let tba = events.filter(\.isTBA).count
             VStack(alignment: .leading, spacing: 6) {
-                Text(parseSummaryLine(meetings: meetings, courses: courses))
+                Text(parseSummaryLine(meetings: events.count, courses: ScheduleTextParser.distinctRegisteredCourseCount(in: events)))
                     .font(ScheduleTheme.font(15, .semibold))
                     .foregroundStyle(ScheduleTheme.ink)
                 if needs > 0 {
-                    Text("\(needs) still need days")
+                    Text(needs == 1 ? "1 still needs days" : "\(needs) still need days")
                         .font(ScheduleTheme.font(14, .medium))
                         .foregroundStyle(ScheduleTheme.amberText)
                 }
@@ -380,19 +421,38 @@ struct ContentView: View {
             }
             .tint(ScheduleTheme.teal)
             .onChange(of: useCustomSemesterEnd) { _, on in
-                if on, hasText { parse() }
+                if on {
+                    if let latest = events.map(\.semesterEnd).max(), latest > Date() {
+                        semesterEnd = latest
+                    }
+                    originalEnds = Dictionary(events.map { ($0.id, $0.semesterEnd) }, uniquingKeysWith: { a, _ in a })
+                    applySemesterEnd()
+                } else {
+                    for i in events.indices {
+                        if let end = originalEnds[events[i].id] { events[i].semesterEnd = end }
+                    }
+                    originalEnds = [:]
+                }
             }
             .onChange(of: semesterEnd) { _, _ in
-                if useCustomSemesterEnd, hasText { parse() }
+                if useCustomSemesterEnd { applySemesterEnd() }
             }
 
             if useCustomSemesterEnd {
-                DatePicker("Last day of term", selection: $semesterEnd, displayedComponents: .date)
+                DatePicker("Last day of term", selection: $semesterEnd, in: Date()..., displayedComponents: .date)
                     .labelsHidden()
                     .colorMultiply(ScheduleTheme.teal)
             }
         }
         .padding(.vertical, 4)
+    }
+
+    /// Moves only the end date, so the term still starts where it did and edits stay.
+    private func applySemesterEnd() {
+        for i in events.indices {
+            if originalEnds[events[i].id] == nil { originalEnds[events[i].id] = events[i].semesterEnd }
+            events[i].semesterEnd = semesterEnd
+        }
     }
 
     private var actionsRow: some View {
@@ -456,12 +516,20 @@ struct ContentView: View {
 
     private var stickyImportBar: some View {
         VStack(spacing: 10) {
+            if let importNote {
+                Text(importNote)
+                    .font(ScheduleTheme.font(14, .semibold))
+                    .foregroundStyle(ScheduleTheme.teal)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack(spacing: 0) {
                 ForEach(CalendarDestination.allCases) { dest in
                     let on = destination == dest
                     Button {
                         withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
                             destination = dest
+                            importNote = nil
                         }
                     } label: {
                         Text(dest.title)
@@ -565,19 +633,17 @@ struct ContentView: View {
     }
 
     private func addBlankClass() {
-        let end = useCustomSemesterEnd
-            ? semesterEnd
-            : (Calendar.current.date(byAdding: .month, value: 4, to: Date()) ?? Date())
-        let start = Calendar.current.date(byAdding: .month, value: -4, to: end) ?? Date()
+        importNote = nil
+        let start = Date()
+        let fallback = Calendar.current.date(byAdding: .month, value: 4, to: start) ?? start
+        inputNote = nil
+        let event = EditableScheduleEvent.blank(semesterStart: start, semesterEnd: useCustomSemesterEnd ? semesterEnd : fallback)
+        if useCustomSemesterEnd { originalEnds[event.id] = fallback }
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-            events.append(EditableScheduleEvent.blank(semesterStart: start, semesterEnd: end))
-            parseOutcome = .found(
-                meetings: events.count,
-                courses: ScheduleTextParser.distinctRegisteredCourseCount(in: events),
-                needs: events.filter(\.needsWeekdayPick).count,
-                tba: events.filter(\.isTBA).count
-            )
+            events.append(event)
+            parseOutcome = .found
         }
+        scrollTarget = event.id
     }
 
     private func pasteAndScan() {
@@ -586,7 +652,8 @@ struct ContentView: View {
             .trimmingCharacters(in: .whitespacesAndNewlines),
             s.isEmpty == false
         else {
-            inputNote = "Nothing copied yet. Copy your schedule first."
+            inputNote = "Nothing copied yet. Copy your schedule first, or use a sample."
+            withAnimation { showTextEditor = true }
             return
         }
         inputSource = .paste
@@ -621,8 +688,11 @@ struct ContentView: View {
 
     private func parse() {
         importNote = nil
-        let endOverride = useCustomSemesterEnd ? semesterEnd : nil
-        let parsed = ScheduleTextParser.parse(pastedText, defaultSemesterEnd: endOverride)
+        var parsed = ScheduleTextParser.parse(pastedText, defaultSemesterEnd: nil)
+        if useCustomSemesterEnd {
+            originalEnds = Dictionary(parsed.map { ($0.id, $0.semesterEnd) }, uniquingKeysWith: { a, _ in a })
+            for i in parsed.indices { parsed[i].semesterEnd = semesterEnd }
+        }
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
             events = parsed
         }
@@ -631,12 +701,8 @@ struct ContentView: View {
             parseOutcome = .empty
             importFeedback.notificationOccurred(.warning)
         } else {
-            parseOutcome = .found(
-                meetings: parsed.count,
-                courses: ScheduleTextParser.distinctRegisteredCourseCount(in: parsed),
-                needs: parsed.filter(\.needsWeekdayPick).count,
-                tba: parsed.filter(\.isTBA).count
-            )
+            parseOutcome = .found
+            inputNote = nil
             parseFeedback.impactOccurred()
             parsePulse = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { parsePulse = false }
@@ -660,7 +726,7 @@ struct ContentView: View {
         let plans = CalendarEventPlanner.blueprints(from: selectedImportable)
         guard plans.isEmpty == false else {
             importFeedback.notificationOccurred(.warning)
-            importNote = "Pick a class with days and a time"
+            importNote = "No class meets before the last day of term."
             return
         }
 
@@ -670,7 +736,7 @@ struct ContentView: View {
                 let ok = try await CalendarImportService.requestAccess(eventStore: eventStore)
                 guard ok else {
                     importFeedback.notificationOccurred(.error)
-                    importNote = "Turn on calendar access in Settings."
+                    importNote = "Calendar access is off. Turn it on in Settings, or choose Share file."
                     return
                 }
                 refreshCalendars()
@@ -692,25 +758,20 @@ struct ContentView: View {
                 if saved > 0 {
                     let calName = selectedCalendar?.title ?? "Calendar"
                     importNote = destination.usesICSShare
-                        ? "Added \(saved) to \(calName). Open the shared file in Google Calendar."
+                        ? "Added \(saved) to \(calName). Open the shared file in Google Calendar or Outlook."
                         : "Added \(saved) to \(calName)."
                     withAnimation {
                         events = []
                         parseOutcome = .none
                         pastedText = ""
                         inputSource = .none
+                        showTextEditor = false
                     }
                 } else if destination == .apple {
                     importNote = "Pick days for a class first"
                 }
             } else {
                 importNote = "Open the file in Google Calendar or Outlook."
-                withAnimation {
-                    events = []
-                    parseOutcome = .none
-                    pastedText = ""
-                    inputSource = .none
-                }
             }
         } catch {
             importFeedback.notificationOccurred(.error)
@@ -736,7 +797,7 @@ private enum InputSource: Equatable {
 private enum ParseOutcome: Equatable {
     case none
     case empty
-    case found(meetings: Int, courses: Int?, needs: Int, tba: Int)
+    case found
 }
 
 // MARK: - Atmosphere
@@ -1120,10 +1181,11 @@ private struct ActivityView: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
-#if DEBUG
-/// Launch with -SampleSchedule to open on a made-up week for screenshots.
-private enum SampleSchedule {
+/// Made-up classes anyone can try. In debug builds, -SampleSchedule opens on them for screenshots.
+enum SampleSchedule {
+    #if DEBUG
     static let isOn = ProcessInfo.processInfo.arguments.contains("-SampleSchedule")
+    #endif
     static let text = """
     31021 BIO 2100 Biology 9:00 AM - 10:15 AM MWF HARB 104
     31022 MATH 2200 Calculus 10:30 AM - 11:45 AM MWF CEDR 210
@@ -1133,7 +1195,6 @@ private enum SampleSchedule {
     31026 BIO 2101 Ecology 1:00 PM - 2:30 PM TR HARB 220
     """
 }
-#endif
 
 #Preview {
     ContentView()
