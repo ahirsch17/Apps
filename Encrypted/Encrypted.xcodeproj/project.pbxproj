@@ -26,6 +26,7 @@
 		6348FB811434B47F547DC278 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A23C000B48BCDDFA43BABD03 /* PrivacyInfo.xcprivacy */; };
 		63D3BABBA645A22D03086B1C /* found.wav in Resources */ = {isa = PBXBuildFile; fileRef = 700F0F46FE4DC2E262EC740B /* found.wav */; };
 		65E771C8D6AC4397B8051CBA /* PrivacyPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E9E3BCF2625C3F2362E9DBA /* PrivacyPolicy.swift */; };
+		6E33EF795471DA0EAA5185A3 /* ClueRuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30BB12FC5988335C06FBE4AF /* ClueRuleTests.swift */; };
 		72A481F489454EAA604E29C2 /* ReleaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E956B5E03E5ED8F6D7A87208 /* ReleaseTests.swift */; };
 		784FB224E1344836A0CFAC15 /* WordBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = 556494CE2BC8BB57B710378F /* WordBank.swift */; };
 		8AE7BC1F9BA4BE6F7E59F46F /* EncryptedApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C6FDAF88F1DA1217C10353F /* EncryptedApp.swift */; };
@@ -37,6 +38,7 @@
 		C82BEB0E321E1848F33111CB /* win.wav in Resources */ = {isa = PBXBuildFile; fileRef = 77E938562A4BCF0C6DF82E9A /* win.wav */; };
 		D646E3424F099A102BB5CE13 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E21D952C66CF4BA1C5043277 /* HomeView.swift */; };
 		DE085A2580B419CC5BF0D762 /* GameModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C468D801EF5FF91EB284C861 /* GameModels.swift */; };
+		DE14341254BD819B2594E18B /* ClueExtras.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC557182BD8B1D34C555E10B /* ClueExtras.swift */; };
 		F276777C324D2534803EACC1 /* GameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FA08AFB27368AECF5ADB50C /* GameTests.swift */; };
 		FB02737755DFA939AD1495E8 /* TeamsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45D42DCB865AF53ED745BA1A /* TeamsView.swift */; };
 		FB8315196E5E60762103528E /* TVView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91DF41F7FEDF31E3C2BB7C34 /* TVView.swift */; };
@@ -68,6 +70,7 @@
 		14EFAEC7EE3CFBFCA28DC5F2 /* miss.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = miss.wav; sourceTree = "<group>"; };
 		22E81BEF59EE0F87BDCEAE95 /* Sounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sounds.swift; sourceTree = "<group>"; };
 		264375BDAFB381F0EE62A102 /* BarlowCondensed-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BarlowCondensed-Bold.ttf"; sourceTree = "<group>"; };
+		30BB12FC5988335C06FBE4AF /* ClueRuleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClueRuleTests.swift; sourceTree = "<group>"; };
 		38D39BCBC7E9C7CDA269652A /* mole.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = mole.wav; sourceTree = "<group>"; };
 		3C5CC66792ADD538FEB88038 /* Encrypted.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Encrypted.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3C6FDAF88F1DA1217C10353F /* EncryptedApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncryptedApp.swift; sourceTree = "<group>"; };
@@ -91,6 +94,7 @@
 		C08821DCA63CF9EC73F9109C /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
 		C468D801EF5FF91EB284C861 /* GameModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameModels.swift; sourceTree = "<group>"; };
 		C97ECFCA4123141DDAD789BD /* TVKeyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVKeyView.swift; sourceTree = "<group>"; };
+		CC557182BD8B1D34C555E10B /* ClueExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClueExtras.swift; sourceTree = "<group>"; };
 		DD33904F546EA4C58894C38C /* BarlowCondensed-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BarlowCondensed-SemiBold.ttf"; sourceTree = "<group>"; };
 		E21D952C66CF4BA1C5043277 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		E53BD82F576CCDAAE63C9EF8 /* GameLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameLogic.swift; sourceTree = "<group>"; };
@@ -148,6 +152,7 @@
 			isa = PBXGroup;
 			children = (
 				B6632D7E856C154BD3C18305 /* AboutView.swift */,
+				CC557182BD8B1D34C555E10B /* ClueExtras.swift */,
 				51D7B8DF47F3FC7FA0885C97 /* GameView.swift */,
 				C08821DCA63CF9EC73F9109C /* HelpView.swift */,
 				E21D952C66CF4BA1C5043277 /* HomeView.swift */,
@@ -171,6 +176,7 @@
 		51CB79F130E558330B07F58D /* EncryptedTests */ = {
 			isa = PBXGroup;
 			children = (
+				30BB12FC5988335C06FBE4AF /* ClueRuleTests.swift */,
 				5FA08AFB27368AECF5ADB50C /* GameTests.swift */,
 				E956B5E03E5ED8F6D7A87208 /* ReleaseTests.swift */,
 			);
@@ -345,6 +351,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8F4F2651F4F95A5F5F05DA4B /* AboutView.swift in Sources */,
+				DE14341254BD819B2594E18B /* ClueExtras.swift in Sources */,
 				8AE7BC1F9BA4BE6F7E59F46F /* EncryptedApp.swift in Sources */,
 				FC8D5D15D0E2E479F8786A60 /* GameLogic.swift in Sources */,
 				DE085A2580B419CC5BF0D762 /* GameModels.swift in Sources */,
@@ -380,6 +387,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6E33EF795471DA0EAA5185A3 /* ClueRuleTests.swift in Sources */,
 				F276777C324D2534803EACC1 /* GameTests.swift in Sources */,
 				72A481F489454EAA604E29C2 /* ReleaseTests.swift in Sources */,
 			);
@@ -478,7 +486,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
@@ -508,7 +516,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;

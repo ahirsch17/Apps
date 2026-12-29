@@ -35,6 +35,7 @@ struct GameView: View {
         return VStack(spacing: 12) {
             HStack(spacing: 10) {
                 RoundIcon(symbol: "xmark", label: "Leave game") { confirmLeave = true }
+                ClueHistoryButton(game: game)
                 Spacer(minLength: 0)
                 if let deadline = game.deadline { TimerPill(deadline: deadline) }
                 Spacer(minLength: 0)
@@ -45,7 +46,7 @@ struct GameView: View {
             if !isEncoder, let clue = game.clue {
                 HStack(spacing: 14) {
                     Text(clue.word).font(Theme.type(30)).lineLimit(1).minimumScaleFactor(0.5)
-                    Text("\(clue.number)")
+                    Text(clue.label)
                         .font(Theme.type(28))
                         .foregroundStyle(.white)
                         .frame(width: 48, height: 48)
@@ -57,11 +58,13 @@ struct GameView: View {
                 .background(RoundedRectangle(cornerRadius: 6).fill(Theme.paper))
                 .accessibilityElement(children: .combine)
                 GeometryReader { space in
-                    let count = CGFloat(clue.number + 1)
+                    let count = CGFloat(GuessMarks.count(clue, right: game.guessesMade))
                     GuessMarks(clue: clue, right: game.rightGuesses(turningOver: store.flash != nil), size: min(28, space.size.width / (count * 1.22)))
                         .frame(width: space.size.width, height: space.size.height)
                 }
                 .frame(height: 28)
+            } else if isEncoder, game.hasFoulBonus {
+                BonusNotice(game: game)
             } else if isEncoder, !typing {
                 Text("\(game.turn.name) handler: give a one-word clue and how many cards it fits")
                     .font(Theme.type(16)).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
@@ -73,7 +76,11 @@ struct GameView: View {
                 let width = (space.size.width + 20 - 16) / 5
                 let height = max(1, (space.size.height - 20) / 5)
                 BoardView(game: game, secret: isEncoder, pick: pick, flat: typing, shape: min(2.4, max(0.82, width / height))) { id in
-                    guard !isEncoder, store.flash == nil else { return }
+                    if isEncoder {
+                        if game.hasFoulBonus { store.claimBonus(id) }
+                        return
+                    }
+                    guard store.flash == nil else { return }
                     pick = pick == id ? nil : id
                 }
                 .frame(width: space.size.width, height: space.size.height, alignment: .top)
@@ -128,7 +135,7 @@ struct GameView: View {
                     .frame(minHeight: 54)
                     .background(RoundedRectangle(cornerRadius: 6).fill(Theme.paper))
 
-                NumberStepper(number: $number, most: most)
+                NumberStepper(number: $number, most: most, expert: game.isExpert)
             }
             Button(clue.isEmpty ? "Send clue" : (problem ?? "Send clue")) { store.give(clue, min(number, most)) }
                 .buttonStyle(LampButton())
@@ -158,7 +165,32 @@ struct GuessMarks: View {
     let right: Int
     let size: CGFloat
 
+    static func count(_ clue: Clue, right: Int) -> Int {
+        clue.isUnlimited ? min(10, max(right, 1)) : clue.number + 1
+    }
+
     var body: some View {
+        if clue.isUnlimited {
+            HStack(spacing: size * 0.22) {
+                ForEach(0..<Self.count(clue, right: right), id: \.self) { index in
+                    RoundedRectangle(cornerRadius: size * 0.16)
+                        .fill(index < right ? clue.team.color : .clear)
+                        .strokeBorder(index < right ? .clear : Theme.paper.opacity(0.6),
+                                      style: StrokeStyle(lineWidth: size * 0.07, dash: [size * 0.16, size * 0.12]))
+                        .frame(width: size, height: size)
+                        .overlay {
+                            if index < right { Image(systemName: "checkmark").font(.system(size: size * 0.5, weight: .black)).foregroundStyle(.white) }
+                        }
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(right) right, no guess limit")
+        } else {
+            limited
+        }
+    }
+
+    private var limited: some View {
         HStack(spacing: size * 0.22) {
             ForEach(0...clue.number, id: \.self) { index in
                 let done = index < right
@@ -183,13 +215,15 @@ struct GuessMarks: View {
 struct NumberStepper: View {
     @Binding var number: Int
     let most: Int
+    var expert = false
 
     var body: some View {
+        let shown = min(number, most)
         HStack(spacing: 0) {
-            step("minus", "Fewer") { number = max(1, min(number, most) - 1) }
-            Text("\(min(number, most))").font(Theme.fixed(28)).foregroundStyle(Theme.paper).frame(width: 30)
+            step("minus", "Fewer") { number = max(expert ? Clue.unlimited : 1, shown - 1) }
+            Text(shown == Clue.unlimited ? "∞" : "\(shown)").font(Theme.fixed(28)).foregroundStyle(Theme.paper).frame(width: 30)
                 .contentTransition(.numericText())
-                .accessibilityLabel("\(min(number, most)) cards")
+                .accessibilityLabel(shown == Clue.unlimited ? "Unlimited cards" : "\(shown) cards")
             step("plus", "More") { number = min(most, min(number, most) + 1) }
         }
         .background(RoundedRectangle(cornerRadius: 6).fill(Theme.desk))

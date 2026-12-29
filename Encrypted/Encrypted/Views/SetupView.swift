@@ -10,7 +10,7 @@ struct PhoneSetupView: View {
                 RoundIcon(symbol: "chevron.left", label: "Back") { store.screen = .home }
                 Spacer()
             }
-            ReadyToDeal(title: "Pass this phone around", text: "Split into two teams. Each team picks a handler to give the clues.") { store.start() }
+            ReadyToDeal(title: "Pass this phone around", text: "Split four or more players into two teams. Each team picks a handler to give the clues.") { store.start() }
         }
         .foregroundStyle(Theme.paper)
         .padding(20)
@@ -38,6 +38,16 @@ struct ReadyToDeal: View {
                         Text("Time for each turn").font(Theme.type(18)).fixedSize(horizontal: false, vertical: true)
                         TimerPicker()
                     }
+                    Toggle(isOn: $store.expert) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Expert rules").font(Theme.type(18))
+                            Text("Adds 0 and unlimited clues, and fouls for unfair clues.")
+                                .font(Theme.type(15)).foregroundStyle(Theme.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .tint(Theme.lamp)
+                    .accessibilityIdentifier("expertRules")
                 }
                 .frame(maxWidth: .infinity, minHeight: space.size.height, alignment: .topLeading)
             }

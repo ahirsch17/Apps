@@ -20,6 +20,7 @@ final class GameStore: ObservableObject {
     /// Kept in memory only. Names are never written to disk.
     @Published var players: [Player] = []
     @Published var turnSeconds: Int? { didSet { save(turnSeconds, "turnSeconds") } }
+    @Published var expert: Bool { didSet { save(expert, "expert") } }
     @Published private(set) var game: GameState? { didSet { save(game, "game") } }
     /// The last card turned over, shown large for a moment.
     @Published var flash: GameCard?
@@ -35,6 +36,7 @@ final class GameStore: ObservableObject {
         // Earlier builds saved names here.
         defaults.removeObject(forKey: "players")
         turnSeconds = load("turnSeconds")
+        expert = load("expert") ?? false
         usedWords = load("usedWords") ?? []
         game = load("game")
         if let game, game.cards.count != GameLogic.boardSize { self.game = nil }
@@ -76,14 +78,14 @@ final class GameStore: ObservableObject {
 
     func start() {
         flash = nil
-        game = GameLogic.newGame(turnSeconds: turnSeconds, usedWords: &usedWords)
+        game = deal()
         screen = .game
     }
 
     /// No passing: straight to a dealt board.
     func startOnTV() {
         flash = nil
-        var next = GameLogic.newGame(turnSeconds: turnSeconds, usedWords: &usedWords)
+        var next = deal()
         next.onTV = true
         next.open()
         game = next
@@ -95,6 +97,19 @@ final class GameStore: ObservableObject {
         guard game?.onTV == true else { return }
         if !showing { game?.pause() } else if flash == nil { game?.resume() }
     }
+
+    private func deal() -> GameState {
+        var next = GameLogic.newGame(turnSeconds: turnSeconds, usedWords: &usedWords)
+        if expert { next.expert = true }
+        return next
+    }
+
+    func callFoul() {
+        guard flash == nil else { return }
+        game?.callFoul()
+    }
+
+    func claimBonus(_ id: Int) { game?.claimBonus(id) }
 
     func openPhone() { game?.open() }
     func give(_ word: String, _ number: Int) { game?.give(word, number) }

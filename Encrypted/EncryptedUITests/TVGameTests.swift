@@ -198,6 +198,42 @@ final class TVGameTests: XCTestCase {
         XCTAssertFalse(app.buttons["Too close to \(word)"].isEnabled)
     }
 
+    func testExpertCluesFoulsAndHistory() {
+        launch()
+        app.buttons["Play on this phone"].tap()
+        let expert = app.switches["expertRules"]
+        wait(expert)
+        if !expert.isHittable { app.swipeUp() }
+        let toggle = expert.switches.firstMatch.exists ? expert.switches.firstMatch : expert
+        toggle.tap()
+        app.buttons["Deal the board"].tap()
+
+        let first = handler()
+        for _ in 0..<3 { app.buttons["Fewer"].tap() }
+        XCTAssertTrue(app.staticTexts["Unlimited cards"].exists)
+        app.textFields.firstMatch.tap()
+        app.textFields.firstMatch.typeText("ZEBRAFISH\n")
+        app.buttons["Send clue"].tap()
+        wait(app.buttons["Call a foul"])
+        app.buttons["Call a foul"].tap()
+        let confirm = button("End ")
+        wait(confirm)
+        confirm.tap()
+
+        let second = handler()
+        XCTAssertNotEqual(second.team, first.team)
+        let bonus = second.words[second.team]![0]
+        app.buttons["\(bonus), \(second.team)"].tap()
+        wait(app.buttons["\(bonus), \(second.team), opened"])
+
+        for _ in 0..<2 { app.buttons["Fewer"].tap() }
+        cluePhone("QUOKKA")
+        XCTAssertTrue(app.descendants(matching: .any)["0 right, no guess limit"].exists)
+        app.buttons["Clue history"].tap()
+        wait(app.staticTexts["Clues so far"])
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'ZEBRAFISH'")).firstMatch.exists)
+    }
+
     // MARK: Team split
 
     func testRandomTeams() {

@@ -29,8 +29,14 @@ struct GameCard: Identifiable, Codable, Hashable {
 
 struct Clue: Codable, Hashable {
     var word: String
+    /// 0 or `unlimited` when expert clues are on.
     var number: Int
     var team: TeamColor
+
+    static let unlimited = -1
+    var isUnlimited: Bool { number <= 0 }
+    var label: String { number == Self.unlimited ? "∞" : "\(number)" }
+    var guesses: Int { isUnlimited ? GameLogic.boardSize : number + 1 }
 }
 
 struct GameState: Codable, Equatable {
@@ -60,7 +66,16 @@ struct GameState: Codable, Equatable {
     /// Time left on a stopped clock, while the TV is away.
     var pausedLeft: TimeInterval?
 
+    /// Expert clues and the foul penalty. Optional so older saved games still load.
+    var expert: Bool?
+    var isExpert: Bool { expert == true }
+    /// This turn's handler may open one of their own cards after calling a foul.
+    var foulBonus: Bool?
+    var hasFoulBonus: Bool { foulBonus == true }
     var clue: Clue? { clues.last }
+
+    /// A foul can only be called on a clue nobody has guessed on yet.
+    var canFoul: Bool { isExpert && (phase == .passToTeam || phase == .guess) && guessesMade == 0 }
 
     /// Right guesses so far this turn. A card still turning over doesn't count yet, or the marks would spoil it.
     func rightGuesses(turningOver: Bool) -> Int { max(0, guessesMade - (turningOver ? 1 : 0)) }

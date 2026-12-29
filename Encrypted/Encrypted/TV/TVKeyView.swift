@@ -111,7 +111,9 @@ struct TVKeyView: View {
         return VStack(spacing: 12) {
             HStack {
                 RoundIcon(symbol: "xmark", label: "Leave game") { confirmLeave = true }
+                ClueHistoryButton(game: game)
                 Spacer()
+                if !clueTime, store.flash == nil { FoulButton(game: game) }
                 if let deadline = game.deadline { TimerPill(deadline: deadline) }
             }
             Text(clueTime ? "\(turn.name), give a clue out loud" : "Tap the word \(turn.name) calls out")
@@ -143,7 +145,10 @@ struct TVKeyView: View {
 
     private func cell(_ card: GameCard, _ game: GameState, canPick: Bool) -> some View {
         let picked = pick == card.id
-        return Button { if canPick, store.flash == nil { pick = picked ? nil : card.id } } label: {
+        return Button {
+            if !canPick, game.hasFoulBonus, store.flash == nil { store.claimBonus(card.id) }
+            if canPick, store.flash == nil { pick = picked ? nil : card.id }
+        } label: {
             Color.clear
                 .overlay {
                     if card.revealed { Image(game.face(card)).resizable().scaledToFill().opacity(0.45) } else { card.type.color }
@@ -182,6 +187,7 @@ struct TVKeyView: View {
         let problem = clue.trimmingCharacters(in: .whitespaces).isEmpty ? nil : GameLogic.problem(with: clue, board: game.cards)
         let most = max(1, min(9, game.left(game.turn)))
         return VStack(spacing: 10) {
+            if game.hasFoulBonus { BonusNotice(game: game) }
             HStack(spacing: 10) {
                 TextField("Clue", text: $clue, prompt: Text("Clue (optional)").foregroundStyle(Color(hex: 0x5D6B7C)))
                     .font(Theme.type(19))
@@ -193,7 +199,7 @@ struct TVKeyView: View {
                     .padding(.horizontal, 14)
                     .frame(minHeight: 54)
                     .background(RoundedRectangle(cornerRadius: 6).fill(Theme.paper))
-                NumberStepper(number: $number, most: most)
+                NumberStepper(number: $number, most: most, expert: game.isExpert)
             }
             Button(problem ?? "Start guessing") { store.give(clue, min(number, most)) }
                 .buttonStyle(LampButton())

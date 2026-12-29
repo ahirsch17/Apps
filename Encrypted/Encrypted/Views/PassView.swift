@@ -38,6 +38,10 @@ struct PassView: View {
                 .font(Theme.type(17)).foregroundStyle(.white).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
+            if game.canFoul, let clue = game.clue {
+                Text("\(clue.word) \(clue.label)").font(Theme.type(22)).foregroundStyle(.white)
+                FoulButton(game: game, tint: .white)
+            }
             Button(toEncoder ? "I'm \(receiver)" : "Ready") { store.openPhone() }
                 .buttonStyle(LampButton.paper)
         }

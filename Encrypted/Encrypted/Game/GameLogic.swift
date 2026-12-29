@@ -27,13 +27,63 @@ enum GameLogic {
     /// nil when the clue is allowed, otherwise a short reason.
     static func problem(with clue: String, board: [GameCard]) -> String? {
         let word = clue.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        if word.count < 2 { return "Type a clue" }
+        if word.isEmpty { return "Type a clue" }
         if word.count > longestClue { return "Use a shorter clue" }
-        if word.contains(where: \.isWhitespace) { return "One word only" }
-        if let clash = board.first(where: { !$0.revealed && (word.contains($0.word.uppercased()) || $0.word.uppercased().contains(word)) }) {
+        if !word.allSatisfy(\.isLetter) { return "One word only" }
+        if let clash = board.first(where: { !$0.revealed && related(word, $0.word.uppercased()) }) {
             return "Too close to \(clash.word.uppercased())"
         }
         return nil
+    }
+
+    /// The same word, another form of it, or one word built into the other.
+    static func related(_ clue: String, _ card: String) -> Bool {
+        if clue == card || stem(clue) == stem(card) { return true }
+        let a = stem(clue), b = stem(card)
+        if parts[card]?.contains(where: { stem($0) == a }) == true || parts[clue]?.contains(where: { stem($0) == b }) == true { return true }
+        let (short, long) = clue.count < card.count ? (clue, card) : (card, clue)
+        guard short.count >= 4, long.contains(short) else { return false }
+        return short.count >= 5 || long.hasPrefix(short) || long.hasSuffix(short)
+    }
+
+    /// Compound and derived words whose pieces the checks below would miss.
+    static let parts: [String: [String]] = [
+        "BATHTUB": ["TUB"], "BIRTHDAY": ["DAY"], "BOWLING": ["BOWL"], "BROWNIE": ["BROWN"],
+        "COCONUT": ["NUT"], "CUPCAKE": ["CUP"], "DENTIST": ["DENTAL"], "DOORBELL": ["DOOR", "BELL"],
+        "EYEBROW": ["EYE"], "FIREMAN": ["MAN"], "FLORIST": ["FLORAL", "FLOWER"], "FREEZER": ["FREEZE", "FROZEN"],
+        "GOALIE": ["GOAL"], "GRANDMA": ["GRANDMOTHER"], "GYMNAST": ["GYM", "GYMNASTICS"], "HASHTAG": ["TAG"],
+        "HAYSTACK": ["HAY"], "HEADSET": ["SET"], "HOODIE": ["HOOD"], "ICEBERG": ["ICE"],
+        "JOYSTICK": ["JOY"], "JUGGLER": ["JUGGLE"], "KNITTING": ["KNIT"], "LADYBUG": ["BUG"], "LAPTOP": ["LAP", "TOP"],
+        "LIBRARIAN": ["LIBRARY"], "LULLABY": ["LULL"], "MAGICIAN": ["MAGIC"], "MIDNIGHT": ["NIGHT"],
+        "PANCAKE": ["PAN"], "PINBALL": ["PIN"], "POPCORN": ["POP"], "RUNWAY": ["RUN", "WAY"], "SANDBOX": ["BOX"],
+        "SEAHORSE": ["SEA"], "SHORTCUT": ["CUT"], "SILENCE": ["SILENT"], "SKYLARK": ["SKY"], "SMOOTHIE": ["SMOOTH"],
+        "SUNSET": ["SUN", "SET"], "TEAPOT": ["TEA", "POT"], "DARTS": ["DART"], "HIGHWAY": ["WAY"],
+    ]
+
+    private static let irregular: [String: String] = [
+        "TEETH": "TOOTH", "GEESE": "GOOSE", "MEN": "MAN", "CHILDREN": "CHILD", "FEET": "FOOT", "MICE": "MOUSE",
+        "FROZE": "FREEZE", "WOVEN": "WEAVE", "SANG": "SING", "SUNG": "SING", "RAN": "RUN", "SWAM": "SWIM",
+        "WOKE": "WAKE", "BEGAN": "BEGIN", "FLEW": "FLY", "FLOWN": "FLY", "ATE": "EAT", "EATEN": "EAT",
+    ]
+
+    /// Drops common endings, so ORBITS and ORBITING both come back to ORBIT.
+    static func stem(_ word: String) -> String {
+        var base = irregular[word] ?? word
+        for ending in ["INGS", "ING", "IES", "IED", "ERS", "ER", "ED", "ES", "LY", "S"] where base.hasSuffix(ending) {
+            let left = base.count - ending.count
+            guard left >= (["S", "ING", "INGS", "ED", "ES"].contains(ending) ? 3 : 4) else { continue }
+            if ending == "S", base.hasSuffix("SS") { break }
+            base = String(base.dropLast(ending.count))
+            if ending == "IES" || ending == "IED" { base += "Y" }
+            // RUNNING comes from RUN.
+            if ["INGS", "ING", "ED", "ER", "ERS"].contains(ending), base.count > 3,
+               let last = base.last, base.dropLast().last == last, !"AELIOSUZ".contains(last) {
+                base.removeLast()
+            }
+            break
+        }
+        if base.count > 3, base.hasSuffix("E") { base.removeLast() }
+        return base
     }
 }
 
@@ -51,10 +101,13 @@ extension GameState {
 
     mutating func give(_ word: String, _ number: Int, now: Date = Date()) {
         guard phase == .clue else { return }
-        let number = max(1, min(9, number))
+        let lowest = isExpert ? Clue.unlimited : 1
+        let number = max(lowest, min(9, number))
         pausedLeft = nil
-        clues.append(Clue(word: word.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(), number: number, team: turn))
-        guessesLeft = number + 1
+        foulBonus = nil
+        let clue = Clue(word: word.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(), number: number, team: turn)
+        clues.append(clue)
+        guessesLeft = clue.guesses
         guessesMade = 0
         deadline = nil
         phase = .passToTeam
@@ -104,10 +157,28 @@ extension GameState {
         guard phase != .over else { return }
         turn = turn.opposite
         guessesLeft = 0
+        foulBonus = nil
         deadline = nil
         pausedLeft = nil
         phase = .passToEncoder
         if onTV { open(now: now) }
+    }
+
+    /// An unfair clue ends the turn with no guesses. The other handler may then open one of their own cards.
+    mutating func callFoul(now: Date = Date()) {
+        guard canFoul else { return }
+        endTurn(now: now)
+        foulBonus = true
+    }
+
+    @discardableResult
+    mutating func claimBonus(_ id: Int) -> Bool {
+        guard hasFoulBonus, phase == .clue, let index = cards.firstIndex(where: { $0.id == id }),
+              !cards[index].revealed, cards[index].type == CardType(team: turn) else { return false }
+        cards[index].revealed = true
+        foulBonus = nil
+        if left(turn) == 0 { finish(winner: turn, .foundAll) }
+        return true
     }
 
     /// Out of time: the turn passes.

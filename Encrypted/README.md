@@ -2,6 +2,8 @@
 
 Encrypted is a party word game for iPhone. Two teams, Green and Purple, race to find their hidden agents on a board of 25 words. Each team's handler gives one-word clues, and teammates guess which words belong to them. Opening the mole loses the game.
 
+The board has nine agents for the starting team, eight for the other, seven civilians and one mole. Each clue allows its number of guesses plus one, and a team must guess at least once before ending its turn. The app rejects clues that reuse or share a root with a word still showing. Earlier clues can be looked up during the game. Optional expert rules add 0 and unlimited clues and a penalty for unfair clues.
+
 You can put the board on a TV and keep the secret colors on one phone, or pass a single phone around the table.
 
 ## How it works

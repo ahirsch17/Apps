@@ -10,7 +10,7 @@ struct HelpView: View {
             VStack(alignment: .leading, spacing: 22) {
                 Text("How to play").font(Theme.type(32)).foregroundStyle(Theme.paper).frame(maxWidth: .infinity)
 
-                line("Split into two teams, Green and Purple. Each team picks one handler to give clues.")
+                line("With four or more players, split into two teams, Green and Purple. Each team picks one handler to give clues.")
 
                 line("On a TV, both handlers share this phone and everyone else watches the TV. Without a TV, pass the phone around.")
 
@@ -25,7 +25,7 @@ struct HelpView: View {
                     .padding(.horizontal, 18)
                     .padding(.vertical, 8)
                     .background(RoundedRectangle(cornerRadius: 6).fill(Theme.paper))
-                    line("The handler gives a one-word clue and the number of cards it fits.")
+                    line("The handler gives a one-word clue and the number of cards it fits. The clue has to be about meaning, and can't be a form or part of any word still showing on the board.")
                 }
 
                 step("Teammates open cards one at a time. They get that many guesses plus one extra, which can be used on a clue from an earlier turn.", cards: [("ORBIT", .neutral), ("COMET", .neutral), ("TACO", .neutral), ("SECRET", .neutral)], secret: false)
@@ -37,7 +37,9 @@ struct HelpView: View {
                     outcome(.mole, "The mole: your team loses")
                 }
 
-                line("You can end your turn after at least one guess. The team that starts has nine agents and the other has eight. Find all of yours first to win.")
+                line("You can end your turn after at least one guess. Past clues are in the list at the top of the board.")
+                line("The team that starts has nine agents and the other has eight. A team wins when all of its agents are open, even if the other team opened the last one. Tap a timer during setup to speed up turns.")
+                line("Expert rules: a 0 clue warns teammates away from that idea, and an unlimited clue hides the count. Both allow as many guesses as the team wants. If a clue is unfair, the other handler can call a foul: the turn ends and they may open one of their own cards.")
 
                 Button("Got it") { dismiss() }.buttonStyle(LampButton())
                 QuietButton("About & Privacy") { showAbout = true }.frame(maxWidth: .infinity)
