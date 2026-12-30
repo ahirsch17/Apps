@@ -15,4 +15,25 @@ final class ScheduleUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Terms"].waitForExistence(timeout: 4))
         XCTAssertTrue(app.buttons["Support"].exists)
     }
+
+    func testSampleScheduleShowsTheWeekAndCalendarActions() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-SampleSchedule"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Biology'")).firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["Paste again"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Add to iPhone Calendar"].exists || app.buttons["iPhone"].exists)
+        XCTAssertTrue(app.buttons["Share file"].exists || app.buttons["Both"].exists)
+    }
+
+    func testTypedSampleOpensTheWeek() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["Type or paste text"].waitForExistence(timeout: 6))
+        app.buttons["Type or paste text"].tap()
+        XCTAssertTrue(app.buttons["Use a sample"].waitForExistence(timeout: 4))
+        app.buttons["Use a sample"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Biology'")).firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["Paste again"].exists)
+    }
 }
