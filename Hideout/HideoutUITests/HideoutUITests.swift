@@ -60,6 +60,8 @@ final class HideoutUITests: XCTestCase {
     XCTAssertTrue(theo.waitForExistence(timeout: 4))
     XCTAssertTrue(app.staticTexts["Your turn to ask"].exists)
     theo.tap()
+    XCTAssertTrue(app.staticTexts["You are asking"].waitForExistence(timeout: 2))
+    XCTAssertFalse(app.staticTexts["You is asking"].exists)
     let question = app.buttons["Is it indoors?"]
     XCTAssertTrue(question.waitForExistence(timeout: 4))
     question.tap()

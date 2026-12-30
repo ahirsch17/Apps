@@ -83,14 +83,21 @@ struct TurnPanel: View {
     }
     let asked = room.asker == room.me ? "you" : name(room.asker)
     if room.myTurn { return "\(name(last)) asked you. Answer yes or no, then pick who to ask." }
+    if asked == "you" { return "\(name(last)) asked you. You answer, then ask next." }
     return "\(name(last)) asked \(asked). \(asked) answers, then asks next."
+  }
+
+  private var turnTitle: String {
+    if room.myTurn { return "Your turn to ask" }
+    if room.asker == room.me { return "You are asking" }
+    return "\(name(room.asker)) is asking"
   }
 
   @State private var recentFailure: Int?
 
   var body: some View {
     VStack(spacing: 10) {
-      Text(room.myTurn ? "Your turn to ask" : "\(name(room.asker)) is asking")
+      Text(turnTitle)
         .font(Map.title(24)).foregroundStyle(Map.ink)
         .lineLimit(1).minimumScaleFactor(0.6)
       Text(line)
