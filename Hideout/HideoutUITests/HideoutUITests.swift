@@ -66,13 +66,10 @@ final class HideoutUITests: XCTestCase {
     XCTAssertTrue(question.waitForExistence(timeout: 4))
     question.tap()
     let asked = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Answer yes or no'")).firstMatch
-    let deadline = Date().addingTimeInterval(8)
-    while Date() < deadline, !asked.exists {
-      if app.buttons["Yes"].exists { app.buttons["Yes"].tap() }
-      usleep(200_000)
-    }
-    XCTAssertTrue(asked.waitForExistence(timeout: 2))
+    let answered = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'answered Yes'")).firstMatch
+    XCTAssertTrue(asked.waitForExistence(timeout: 6) || answered.exists)
     if app.buttons["Yes"].exists { app.buttons["Yes"].tap() }
+    XCTAssertTrue(answered.waitForExistence(timeout: 4))
     XCTAssertFalse(app.buttons["Rosa"].isEnabled, "you can't ask straight back")
 
     app.buttons["Accuse someone"].tap()
