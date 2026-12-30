@@ -30,6 +30,7 @@
 		218DDA096EEDE8946C36B629 /* OnboardingFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61D2B77F8F326ACD3C8AD9EE /* OnboardingFlowView.swift */; };
 		23795AE6760C955320D4E5C4 /* IslandFeatures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9078DB5380328EE8191253C0 /* IslandFeatures.swift */; };
 		2542B52F2BACACA2FBF4D62C /* HarborLand.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB21DDDF8C1BFE7687F30747 /* HarborLand.swift */; };
+		2BE5D6D56E46B657CF70347B /* StokeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8784DEAA73F8E511541FB85E /* StokeUITests.swift */; };
 		2E448C4615501FAEB088615F /* SimulatedBand.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB7730948CB1E58647487C1 /* SimulatedBand.swift */; };
 		2F13434C1574588702A0E1FA /* PersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94995C3A04B48B90AF893C8C /* PersistenceTests.swift */; };
 		31C00F015EB7BF47EF82689B /* CollectionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C78C1C6CF296CF347DFF3B1 /* CollectionViews.swift */; };
@@ -191,6 +192,13 @@
 			remoteGlobalIDString = A512768A2BAE01A839D4C455;
 			remoteInfo = Stoke;
 		};
+		B0C90E89A9EBBD7C7750FEC8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2D31998F960C3C351293DF87 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A512768A2BAE01A839D4C455;
+			remoteInfo = Stoke;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -294,6 +302,8 @@
 		80E6E1B3AEE5F87CF874CDB1 /* FounderPickView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FounderPickView.swift; sourceTree = "<group>"; };
 		815FE7A7FEF4A236D965B0ED /* HealthKitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitService.swift; sourceTree = "<group>"; };
 		82ACC4AE06083AE5E1B5426F /* IslandFortress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandFortress.swift; sourceTree = "<group>"; };
+		8454E3B5C5E4AD7208F5798D /* StokeUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = StokeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8784DEAA73F8E511541FB85E /* StokeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StokeUITests.swift; sourceTree = "<group>"; };
 		879DCD38E6404533B7139C9C /* IslandProps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandProps.swift; sourceTree = "<group>"; };
 		87AE9470E54460C03D0B8B49 /* HarborCollection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarborCollection.swift; sourceTree = "<group>"; };
 		8812FD7E4D4D4109FA39EA37 /* InkIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InkIcons.swift; sourceTree = "<group>"; };
@@ -391,6 +401,14 @@
 				62B5DA979F1AADA99A33F9E3 /* Share */,
 			);
 			path = Views;
+			sourceTree = "<group>";
+		};
+		14DAD9DB7D376B6046FAAE6E /* StokeUITests */ = {
+			isa = PBXGroup;
+			children = (
+				8784DEAA73F8E511541FB85E /* StokeUITests.swift */,
+			);
+			path = StokeUITests;
 			sourceTree = "<group>";
 		};
 		17A8BFA3AB5632DF64889207 /* Support */ = {
@@ -500,6 +518,7 @@
 			children = (
 				C68965E480CE5DAFB28199B3 /* Stoke.app */,
 				8F2E8B0549F28A98C86342ED /* StokeTests.xctest */,
+				8454E3B5C5E4AD7208F5798D /* StokeUITests.xctest */,
 				41B2F9012DD8B371A7130721 /* StokeWatch.app */,
 			);
 			name = Products;
@@ -625,6 +644,7 @@
 				69C0A026D3404D8E870B76FC /* Shared */,
 				1846096A8AEB67626C0AA58C /* Stoke */,
 				47289C27244C204C6EADE7C5 /* StokeTests */,
+				14DAD9DB7D376B6046FAAE6E /* StokeUITests */,
 				F7C9B31EDF58EE01638B1C6C /* StokeWatch */,
 				41A5AE437C81E309B21D01DF /* Products */,
 			);
@@ -752,6 +772,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		01213985488E0166B795A007 /* StokeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6968298ECDA30ED7F0DA51C0 /* Build configuration list for PBXNativeTarget "StokeUITests" */;
+			buildPhases = (
+				127DFD6DA92C8AE08815A88C /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A5E899C299185E3FF2E61BA9 /* PBXTargetDependency */,
+			);
+			name = StokeUITests;
+			packageProductDependencies = (
+			);
+			productName = StokeUITests;
+			productReference = 8454E3B5C5E4AD7208F5798D /* StokeUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		5A5AFE66B09CE7EE24A8F99E /* StokeWatch */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = BE3E7008DBDBC9C69F6F005D /* Build configuration list for PBXNativeTarget "StokeWatch" */;
@@ -817,6 +855,10 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					01213985488E0166B795A007 = {
+						DevelopmentTeam = SPDTT4AL46;
+						TestTargetID = A512768A2BAE01A839D4C455;
+					};
 					5A5AFE66B09CE7EE24A8F99E = {
 						DevelopmentTeam = SPDTT4AL46;
 					};
@@ -844,6 +886,7 @@
 			targets = (
 				A512768A2BAE01A839D4C455 /* Stoke */,
 				7357D6D03760FD532A765783 /* StokeTests */,
+				01213985488E0166B795A007 /* StokeUITests */,
 				5A5AFE66B09CE7EE24A8F99E /* StokeWatch */,
 			);
 		};
@@ -881,6 +924,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		127DFD6DA92C8AE08815A88C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2BE5D6D56E46B657CF70347B /* StokeUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		BB4CEAC9510A4E9E6274A94D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1057,6 +1108,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		A5E899C299185E3FF2E61BA9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A512768A2BAE01A839D4C455 /* Stoke */;
+			targetProxy = B0C90E89A9EBBD7C7750FEC8 /* PBXContainerItemProxy */;
+		};
 		D8E47CC1352E299B9276B13C /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = A512768A2BAE01A839D4C455 /* Stoke */;
@@ -1070,6 +1126,25 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		53CC590CF7896536B87AE5EB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEVELOPMENT_TEAM = SPDTT4AL46;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.stoke.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Stoke;
+			};
+			name = Release;
+		};
 		587A3C676F7E1CCA5525E31D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1131,6 +1206,25 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		5BAEAAFBD24CFE6FADF0865C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEVELOPMENT_TEAM = SPDTT4AL46;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.stoke.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Stoke;
 			};
 			name = Debug;
 		};
@@ -1344,6 +1438,15 @@
 			buildConfigurations = (
 				DEE66A1C1EED59F5AAF11E66 /* Debug */,
 				6F3818C3B6004F57FB3CF20B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6968298ECDA30ED7F0DA51C0 /* Build configuration list for PBXNativeTarget "StokeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5BAEAAFBD24CFE6FADF0865C /* Debug */,
+				53CC590CF7896536B87AE5EB /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

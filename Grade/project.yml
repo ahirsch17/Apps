@@ -22,7 +22,7 @@ targets:
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
         MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "2"
+        CURRENT_PROJECT_VERSION: "3"
         TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_KEY_CFBundleDisplayName: Grade
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.photography
@@ -43,6 +43,17 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hirschengineering.grade.tests
         GENERATE_INFOPLIST_FILE: true
+  GradeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - GradeUITests
+    dependencies:
+      - target: Grade
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hirschengineering.grade.uitests
+        GENERATE_INFOPLIST_FILE: true
 schemes:
   Grade:
     build:
@@ -53,3 +64,4 @@ schemes:
     test:
       targets:
         - GradeTests
+        - GradeUITests

@@ -47,7 +47,7 @@ struct HomeView: View {
                 .foregroundStyle(Theme.paper)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.7)
-            Text("Hidden roles. One phone. Find the Hunters.")
+            Text("One phone. Secret roles. The village tries to find the Hunters.")
                 .font(Theme.body(18))
                 .foregroundStyle(Theme.lamp)
                 .multilineTextAlignment(.center)
@@ -72,9 +72,9 @@ struct HomeView: View {
 
     private var phaseRow: some View {
         VStack(alignment: .leading, spacing: 10) {
-            step("1", "Night", "Each person looks alone, then hides the screen.")
-            step("2", "Morning", "The village hears who is gone.")
-            step("3", "Vote", "The table sends one person home.")
+            step("1", "Night", "Each person looks alone and takes their secret action.")
+            step("2", "Morning", "The phone says who is out, or that everyone is still here.")
+            step("3", "Vote", "Everyone talks, then votes. One person leaves.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
@@ -220,7 +220,7 @@ struct TableView: View {
                     HStack {
                         Text(person.name).font(Theme.body(18))
                         Spacer()
-                        Text(person.alive ? "Still here" : "Gone")
+                        Text(person.alive ? "Still here" : "Out")
                             .font(Theme.body(15))
                             .foregroundStyle(person.alive ? Theme.lamp : Theme.dim)
                     }
@@ -274,6 +274,12 @@ struct TableView: View {
         let me = game.people[game.turn]
         VStack(spacing: 10) {
             Text(me.name).font(Theme.body(16)).foregroundStyle(Theme.dim)
+            Image(me.role.title)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 148, height: 148)
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .accessibilityHidden(true)
             Text(me.role.title)
                 .font(Theme.title(36))
                 .foregroundStyle(me.role == .hunter ? Theme.lamp : Theme.paper)
@@ -290,7 +296,7 @@ struct TableView: View {
                 Text("Nothing to do. Take the same time as everyone else, then hide the screen.").font(Theme.body(16)).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
                 Button("Hide and pass") { store.update { $0.finishNightTurn(target: nil) } }.buttonStyle(LampButton())
             case .hunter:
-                Text(game.hunterPick == nil ? "Choose who does not see morning. Then hide the screen." : "The other Hunter chose \(game.name(game.hunterPick!)). You may change it, then hide the screen.")
+                Text(game.hunterPick == nil ? "Pick one person to put out of the game. Then hide the screen." : "The other Hunter picked \(game.name(game.hunterPick!)). You may change it, then hide the screen.")
                     .font(Theme.body(16)).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
                 ForEach(game.living.filter { $0.role != .hunter }) { person in
                     Button(person.name) { store.update { $0.finishNightTurn(target: person.id) } }.buttonStyle(LampButton(fill: Theme.paper))
@@ -322,21 +328,53 @@ struct HelpView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("Five to ten people share one phone. Most are Villagers. One or two are Hunters. One is the Seer, and one is the Guardian.")
-                    Text("At night the phone goes around. Hunters choose one person. The Guardian protects one person. The Seer learns whether one person is a Hunter. Villagers have nothing to do, and should take about as long as everyone else.")
-                    Text("In the morning the village hears who is gone. Then everyone talks and votes. The person with the most votes goes home. A tie sends no one home.")
-                    Text("The village wins when no Hunters remain. The Hunters win when they are at least as many as everyone else.")
+                VStack(alignment: .leading, spacing: 18) {
+                    line("Wicknight is for 5 to 10 people sharing one phone. Each person gets a secret role. Most people are on the village team. A smaller group are Hunters, and they are trying to stay hidden.")
+                    line("Five or six players have one Hunter. Seven or more have two. The two Hunters see each other's names. Everyone else sees only their own role.")
+                    role("Villager", "Villager", "You are on the village team. At night you have nothing to do. Hold the phone for about as long as everyone else, then hide the screen, so nobody can tell your role from how fast you pass it.")
+                    role("Hunter", "Hunter", "You are not on the village team. At night you pick one person to put out of the game. If there are two Hunters, you both agree by seeing the first pick and changing it if you want.")
+                    role("Seer", "Seer", "You are on the village team. At night you pick one person. The phone tells you whether that person is a Hunter. Keep that to yourself unless you decide to say it.")
+                    role("Guardian", "Guardian", "You are on the village team. At night you pick one person to protect. If the Hunters picked that same person, nobody goes out. You cannot protect the same person two nights in a row.")
+                    heading("What happens in a round")
+                    line("1. Night. The phone goes to each person still in the game. Only that person looks. They tap their name, do their night action, hide the screen, and pass the phone on.")
+                    line("2. Morning. The phone says who is out, or that everyone is still here. Then the table talks. This is when people accuse, defend, and guess.")
+                    line("3. Vote. The phone goes around again. Each person votes for who should leave. The votes stay hidden until everyone has voted.")
+                    line("4. The person with the most votes leaves. If two people tie, nobody leaves. Then night starts again.")
+                    heading("How the game ends")
+                    line("The village wins when every Hunter is out of the game.")
+                    line("The Hunters win when the Hunters still playing are as many as, or more than, everyone else still playing.")
+                    line("At the end, every role is shown.")
                 }
-                .font(Theme.body(17))
-                .lineSpacing(4)
-                .foregroundStyle(Theme.paper)
                 .padding(20)
             }
             .background(Theme.night)
             .navigationTitle("How to play")
             .toolbar { Button("Done") { dismiss() } }
         }
+    }
+
+    private func heading(_ text: String) -> some View {
+        Text(text).font(Theme.strong(20)).foregroundStyle(Theme.lamp)
+    }
+
+    private func line(_ text: String) -> some View {
+        Text(text).font(Theme.body(17)).lineSpacing(4).foregroundStyle(Theme.paper).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func role(_ image: String, _ title: String, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 72, height: 72)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(Theme.strong(18)).foregroundStyle(Theme.paper)
+                line(detail)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

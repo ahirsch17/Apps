@@ -25,10 +25,11 @@ struct ContentView: View {
             fill.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                Text(engine.estimateText)
+                Text(finished ? " " : engine.estimateText)
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(finished ? .black : estimateColor)
                     .monospacedDigit()
+                    .accessibilityHidden(finished)
 
                 Spacer(minLength: 0)
 
@@ -36,8 +37,9 @@ struct ContentView: View {
                     Text(whoAndWhat)
                         .font(.system(size: 22, weight: .heavy).width(.condensed))
                         .foregroundStyle(titleColor)
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .minimumScaleFactor(0.7)
+                        .multilineTextAlignment(.center)
 
                     Text(engine.centerText)
                         .font(.system(size: centerFontSize, weight: .black).width(.condensed))
@@ -52,9 +54,10 @@ struct ContentView: View {
                 Text(handoffLine)
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(finished ? .black : .white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-                    .frame(height: 24)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                    .multilineTextAlignment(.center)
+                    .frame(minHeight: 24)
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 10)

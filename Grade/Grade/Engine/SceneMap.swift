@@ -143,7 +143,7 @@ struct SceneFace: Codable, Hashable {
 
 /// Everything Grade worked out about one photo. Kept beside the photo so it's only worked out once.
 struct SceneMap: Codable {
-    static let version = 1
+    static let version = 2
     var version = SceneMap.version
     var width: Int
     var height: Int
@@ -268,11 +268,11 @@ enum SceneReader {
         prepare(foreground)
         if (try? handler.perform([foreground])) != nil, let result = foreground.results?.first {
             let buffer = result.instanceMask
-            subjects = resample(buffer, w, h)
+            subjects = resampleInstances(buffer, w, h)
         }
 
         let people = VNGeneratePersonSegmentationRequest()
-        people.qualityLevel = .balanced
+        people.qualityLevel = .accurate
         people.outputPixelFormat = kCVPixelFormatType_OneComponent8
         prepare(people)
         if (try? handler.perform([people])) != nil, let buffer = people.results?.first?.pixelBuffer {
@@ -453,6 +453,17 @@ enum SceneReader {
             else { group = .unknown }
             return group.rawValue
         }
+    }
+
+    /// Instance masks are index maps. Vision sometimes hands them back as float or half, which a byte-only read treats as empty.
+    private static func resampleInstances(_ buffer: CVPixelBuffer, _ w: Int, _ h: Int) -> [UInt8] {
+        let bytes = resample(buffer, w, h)
+        if bytes.contains(where: { $0 > 0 }) { return bytes }
+        let floats = readFloats(buffer, w, h)
+        if floats.contains(where: { $0 > 0.5 }) {
+            return floats.map { UInt8(min(max($0.rounded(), 0), 255)) }
+        }
+        return bytes
     }
 
     private static func resample(_ buffer: CVPixelBuffer, _ w: Int, _ h: Int) -> [UInt8] {

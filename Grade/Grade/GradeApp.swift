@@ -13,7 +13,10 @@ struct GradeApp: App {
                 .environment(library)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
-                .task { await store.restore(library: library) }
+                .task {
+                    if ProcessInfo.processInfo.arguments.contains("-freshLibrary") { store.removeAll() }
+                    await store.restore(library: library)
+                }
                 .onChange(of: phase) { _, now in
                     if now != .active { store.save() }
                 }

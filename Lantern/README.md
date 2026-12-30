@@ -1,6 +1,6 @@
 # Wicknight
 
-Wicknight is a party game for 5 to 10 people sharing one phone. Most players are Villagers. One or two are Hunters. One is the Seer, and one is the Guardian. At night the phone goes around. In the morning the village talks and votes.
+Wicknight is a party game for 5 to 10 people sharing one phone. Most players are Villagers. One or two are Hunters. One is the Seer, and one is the Guardian. At night the phone goes around and each role takes a secret action. In the morning the table talks and votes someone out.
 
 The village wins when no Hunters remain. The Hunters win when they are at least as many as everyone else.
 

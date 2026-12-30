@@ -45,7 +45,7 @@ final class RulesTests: XCTestCase {
         var game = table()
         night(&game, hunt: 1, guard: 1, see: 0)
         XCTAssertTrue(game.people[1].alive)
-        XCTAssertEqual(game.note, "Everyone saw the morning.")
+        XCTAssertEqual(game.note, "Everyone is still here.")
         XCTAssertEqual(game.seen, nil)
     }
 

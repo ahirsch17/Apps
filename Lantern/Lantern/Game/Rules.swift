@@ -150,13 +150,13 @@ extension Game {
         lastGuard = guarded
         if let hunterPick, hunterPick != guarded {
             people[hunterPick].alive = false
-            log.append("\(name(hunterPick)) did not see the morning.")
-            note = "\(name(hunterPick)) did not see the morning."
+            log.append("\(name(hunterPick)) is out of the game.")
+            note = "\(name(hunterPick)) is out of the game."
         } else if hunterPick != nil {
-            log.append("Everyone saw the morning.")
-            note = "Everyone saw the morning."
+            log.append("Everyone is still here.")
+            note = "Everyone is still here."
         } else {
-            note = "Everyone saw the morning."
+            note = "Everyone is still here."
         }
         hunterPick = nil
         guarded = nil

@@ -7,7 +7,10 @@ struct QuorumApp: App {
 
     init() {
         Theme.loadFonts()
-        if Launch.fresh { Legal.accepted = false }
+        if Launch.fresh {
+            Legal.accepted = false
+            Store.shared.clear()
+        }
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-previewHome") { Legal.accepted = true }
         #endif

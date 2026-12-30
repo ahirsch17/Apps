@@ -186,7 +186,7 @@ extension Game {
             note = "Set one card aside. The other two go to the clerk."
         case .clerk:
             step = .clerk
-            note = "Enact one card."
+            note = "Play one card."
         case .veto:
             step = .vetoReply
             note = "The clerk asked to set both cards aside."
@@ -311,7 +311,7 @@ extension Game {
             }
         } else {
             step = .clerk
-            note = "The president refused. Enact one card."
+            note = "The president refused. Play one card."
         }
     }
 
@@ -322,8 +322,8 @@ extension Game {
             guard let target, players.indices.contains(target), players[target].alive, !players[target].checked, target != (lastPresident ?? president) else { return }
             players[target].checked = true
             looked = players[target].seat.side
-            log.append("\(name(lastPresident ?? president)) checked a seal.")
-            note = "That seal is \(players[target].seat.side == .warden ? "a Warden" : "a Shadow")."
+            log.append("\(name(lastPresident ?? president)) looked at a team.")
+            note = "That person is \(players[target].seat.side == .warden ? "a Warden" : "a Shadow")."
         case .peek:
             log.append("\(name(president)) read the next cards.")
             peek = []
@@ -370,8 +370,8 @@ extension Game {
 
     private mutating func enact(_ card: Card, powered: Bool) {
         if card == .open { open += 1 } else { closed += 1 }
-        log.append("A \(card.title.lowercased()) card was enacted.")
-        note = "A \(card.title.lowercased()) card was enacted."
+        log.append("A \(card.title) card was played.")
+        note = "A \(card.title) card was played."
         if open >= Rules.openToWin { finish(.wardens, "Five open cards are on the table."); return }
         if closed >= Rules.closedToWin { finish(.shadows, "Six closed cards are on the table."); return }
         if powered, card == .closed, let next = Rules.power(closed: closed, players: players.count) {
@@ -403,7 +403,7 @@ extension Game {
             deck.shuffle()
         }
         let card = deck.removeFirst()
-        log.append("Three votes failed. The top card was enacted.")
+        log.append("Three votes failed. The top card was played.")
         enact(card, powered: false)
     }
 

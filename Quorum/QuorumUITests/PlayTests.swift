@@ -61,6 +61,80 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Mask'")).firstMatch.exists)
     }
 
+    func testCaptureCurrentScreens() {
+        XCTAssertTrue(app.staticTexts["Masknight"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["Continue"].exists, "A fresh start should not offer to continue a cleared game")
+        shot("home")
+        app.buttons["New game"].tap()
+        XCTAssertTrue(app.buttons["Deal the seats"].waitForExistence(timeout: 4))
+        shot("setup")
+        app.buttons["Deal the seats"].tap()
+
+        for index in 1...5 {
+            let hold = app.buttons["I'm Player \(index)"]
+            XCTAssertTrue(hold.waitForExistence(timeout: 4))
+            hold.tap()
+            XCTAssertTrue(app.buttons["Hide and pass"].waitForExistence(timeout: 3))
+            if index == 1 { shot("seat") }
+            app.buttons["Hide and pass"].tap()
+        }
+
+        var sawVote = false
+        var sawCards = false
+        for _ in 0..<8 {
+            if app.staticTexts["The Wardens win"].waitForExistence(timeout: 1) { break }
+            XCTAssertTrue(app.buttons["President, take the phone"].waitForExistence(timeout: 4))
+            app.buttons["President, take the phone"].tap()
+            let clerk = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Player'")).firstMatch
+            XCTAssertTrue(clerk.waitForExistence(timeout: 3))
+            clerk.tap()
+            for index in 1...5 {
+                let voter = app.buttons["I'm Player \(index)"]
+                XCTAssertTrue(voter.waitForExistence(timeout: 3))
+                voter.tap()
+                app.buttons["Yes"].tap()
+            }
+            if !sawVote {
+                XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 3))
+                shot("vote")
+                sawVote = true
+            }
+            app.buttons["Continue"].tap()
+            let president = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'I\\'m Player'")).firstMatch
+            XCTAssertTrue(president.waitForExistence(timeout: 3))
+            president.tap()
+            if !sawCards {
+                XCTAssertTrue(app.buttons["Closed"].firstMatch.waitForExistence(timeout: 3) || app.buttons["Open"].firstMatch.exists)
+                shot("cards")
+                sawCards = true
+            }
+            if app.buttons["Closed"].exists { app.buttons["Closed"].firstMatch.tap() }
+            else { app.buttons["Open"].firstMatch.tap() }
+            let handoff = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'I\\'m Player'")).firstMatch
+            XCTAssertTrue(handoff.waitForExistence(timeout: 3))
+            handoff.tap()
+            XCTAssertTrue(app.buttons["Open"].firstMatch.waitForExistence(timeout: 3))
+            app.buttons["Open"].firstMatch.tap()
+        }
+
+        XCTAssertTrue(app.staticTexts["The Wardens win"].waitForExistence(timeout: 4))
+        shot("result")
+        XCTAssertTrue(sawVote && sawCards)
+    }
+
+    private func shot(_ name: String) {
+        let image = XCUIScreen.main.screenshot()
+        let url = URL(fileURLWithPath: "/tmp/masknight-screen/\(name).png")
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? image.pngRepresentation.write(to: url)
+    }
+
+    func testFreshHomeDoesNotOfferContinue() {
+        XCTAssertTrue(app.staticTexts["Masknight"].waitForExistence(timeout: 4))
+        shot("fresh-home")
+        XCTAssertFalse(app.buttons["Continue"].exists, "A fresh start should not offer to continue a cleared game")
+    }
+
     func testHowToPlayAndPrivacyAreReachable() {
         app.buttons["How to play"].tap()
         XCTAssertTrue(app.staticTexts["How to play"].waitForExistence(timeout: 3))

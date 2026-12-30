@@ -185,8 +185,8 @@ struct ScenePlan {
         let f = CIFilter.edgePreserveUpsample()
         f.inputImage = guide
         f.smallImage = small
-        f.spatialSigma = 4
-        f.lumaSigma = 0.25
+        f.spatialSigma = 2
+        f.lumaSigma = 0.12
         guard let up = f.outputImage else { return scaled }
         return up.cropped(to: extent)
     }
@@ -227,10 +227,24 @@ extension SceneRead {
             let s = measure(skyNow)
             return s.luma > 0.4 && (s.high - s.low) < 0.42
         }()
-        // Flat, low-color outdoor frames are hazy. A bright sky over a dark subject can still be hazy.
-        let hazy = !night && !quietIndoor && chroma < 0.18 && whole.luma > 0.2 && whole.luma < 0.8
-            && (skyFlat || (whole.high - whole.low) < 0.72)
+        // Flat, low-color outdoor frames are hazy. A clear blue sky is not haze, even when the frame has deep shade.
+        let skyPale: Bool = {
+            guard skyNow.share > 0.08 else { return false }
+            let s = measure(skyNow)
+            return s.luma > 0.38 && (s.color.z - s.color.x) < 0.10
+        }()
+        // A clear blue sky can be smooth and still not be haze.
+        let clearBlueSky: Bool = {
+            guard skyNow.share > 0.08 else { return false }
+            let s = measure(skyNow)
+            return s.luma < 0.78 && (s.color.z - s.color.x) > 0.22
+        }()
+        let hazy = !clearBlueSky && !night && !quietIndoor && chroma < 0.18 && whole.luma > 0.2 && whole.luma < 0.8
+            && (skyFlat || (skyPale && (whole.high - whole.low) < 0.62)
+                || (skyNow.share < 0.04 && (whole.high - whole.low) < 0.42))
         let coolCast = !creativeCast && whole.color.z > whole.color.x + 0.035 && chroma < 0.18
+        // A dark gym or night street: the floor is meant to stay dark, and the person is already the light part.
+        let darkRoom = share(.sky) < 0.04 && whole.luma < 0.26 && focus.luma > whole.luma + 0.03 && !night && kind == .person
 
         // Mood dials shared by every part.
         let warmBias: Float, coolBias: Float, depthBias: Float, punch: Float
@@ -249,7 +263,9 @@ extension SceneRead {
             var tone = tone
             let amount = edit.amount(part)
             if amount > 1 { tone = tone.scaled(amount) }
-            layers.append((part, soft ? mask : mask.blurred(feather), tone, min(amount, 1), soft))
+            // The subject edge stays sharp. Blurring it lifts a ring of background around the person.
+            let edge = soft || part == .subject ? mask : mask.blurred(feather)
+            layers.append((part, edge, tone, min(amount, 1), soft))
         }
         /// A finishing touch that follows a part's strength without being its outline.
         func extra(_ part: ScenePart, _ mask: Grid, _ tone: LocalTone, soft: Bool = true) {
@@ -257,13 +273,13 @@ extension SceneRead {
             layers.append((part, mask, amount > 1 ? tone.scaled(amount) : tone, min(amount, 1), soft))
         }
 
-        // Keep a thin edge so the background grade meets the subject. A wide halo lifts the space around them.
-        let halo0 = subject.blurred(feather)
+        // Keep the subject edge tight so the background grade meets the person without a lifted ring.
+        let halo0 = subject.blurred(1)
         func clean(_ g: Grid) -> Grid { g.zip(halo0) { $0 * (1 - $1) } }
 
         var overall = LookRecipe.neutral
         let target: Float = mood == .moody ? 0.4 : 0.46
-        if !night, !quietIndoor {
+        if !night, !quietIndoor, !darkRoom {
             let gamma = logf(target) / logf(min(max(whole.luma, 0.15), 0.8))
             overall.brightness = Self.r(min(max(-log2f(gamma) / 0.6 * 0.25, -0.08), 0.15))
         }
@@ -309,7 +325,8 @@ extension SceneRead {
             overall.warmth = Self.r(min(overall.warmth, -0.04))
             overall.highlightRolloff = 0.4
         }
-        if !portrait, !landscape, share(.sky) > 0.12, whole.color.z > whole.color.x, mood == .natural {
+        if !portrait, !landscape, share(.sky) > 0.12, whole.color.z > whole.color.x, mood == .natural,
+           !clearBlueSky, focus.luma < 0.30 || coolCast {
             // A cool ride warms, but a clipped sky turns yellow if the whole frame is pushed hard.
             overall.warmth = Self.r(max(overall.warmth, 0.22))
             overall.bands = [HueBand(center: 105, width: 55, hueShift: -16, saturation: 1.02)]
@@ -342,6 +359,23 @@ extension SceneRead {
         let skyLuma = sky.share > 0.03 ? measure(sky).luma : 0
         // A bright pastel sky only needs a gentle sunset. A dark desert sky can take the full color.
         let brightSunset = sunset && skyLuma > 0.66
+        // A sunny square already has the light. Opening the whole frame washes the stone and the sky.
+        let openDay = share(.sky) > 0.08 && !hazy && !sunset && whole.luma > 0.28 && mood == .natural
+        if openDay {
+            overall.brightness = Self.r(min(overall.brightness, 0.03))
+            overall.contrast = Self.r(min(overall.contrast, 0.14))
+            overall.blacks = Self.r(min(overall.blacks, 0.02))
+            overall.vibrance = min(overall.vibrance, 0.08)
+        }
+        if darkRoom {
+            // The floor stays dark. Lifting the whole frame turns the gym gray and spills light around the person.
+            overall.brightness = 0
+            overall.contrast = Self.r(min(max(overall.contrast, 0.12), 0.18))
+            overall.blacks = Self.r(max(overall.blacks, 0.04))
+            overall.vibrance = min(overall.vibrance, 0.08)
+            overall.warmth = Self.r(min(overall.warmth, 0.04))
+            overall.highlightRolloff = max(overall.highlightRolloff, 0.2)
+        }
         if sunset, mood == .natural || mood == .golden {
             overall.warmth = Self.r(max(overall.warmth, brightSunset ? 0.04 : 0.08))
             overall.highlightHue = 28
@@ -429,6 +463,15 @@ extension SceneRead {
                 }
             }
             let bottom = Float(sky.bounds?.maxY ?? 0.5)
+            if openDay {
+                // A clear sky only needs a little depth. The haze grade turns it electric.
+                t.warmth = max(t.warmth, -0.08)
+                t.vibrance = min(t.vibrance, 0.1)
+                t.saturation = min(t.saturation, 0.04)
+                t.contrast = min(t.contrast, 0.1)
+                t.highlights = max(t.highlights, -0.18)
+                t.exposure = max(t.exposure, -0.08)
+            }
             let graded = each { i, p in sky.values[i] * (0.45 + 0.55 * (1 - ColorMath.smoothstep(0, max(bottom, 0.15), p.y))) }
             if sunset, brightSunset {
                 t.exposure = min(t.exposure, -0.22)
@@ -586,6 +629,12 @@ extension SceneRead {
                 t.clarity = 0.42; t.texture = 0.55
                 t.warmth = -0.1
                 t.saturation = -0.08
+            } else if openDay, kind == .person, path.share > 0.15 {
+                // A sunny plaza is the ground the person is standing on, not a road to push away.
+                t.exposure = -0.08
+                t.warmth = 0.04
+                t.contrast = 0.06; t.pivot = s.luma
+                t.clarity = 0.06
             } else if !landscape, s.luma > 0.26 {
                 // A road under a rider or an animal steps back so the subject reads.
                 t.exposure = -0.55 * depthBias
@@ -754,6 +803,10 @@ extension SceneRead {
         let direction: Float = portrait ? 0.55 : 1
         glow.exposure = (mood == .golden || sunset || sideLit ? 0.32 : 0.22) * (glowInfo.luma > 0.65 ? 0.5 : 1)
         glow.warmth = 0.26 + warmBias + (sunset || sideLit ? 0.18 : 0)
+        if openDay {
+            glow.exposure = min(glow.exposure, 0.08)
+            glow.warmth = min(glow.warmth, 0.16)
+        }
         if nightInterior {
             glow.exposure = 0.08
             glow.warmth = 0.02
@@ -769,7 +822,7 @@ extension SceneRead {
             return ColorMath.smoothstep(0.05, 0.8, -along) * (1 - halo0.values[i])
         }
         var shadeSide = LocalTone()
-        shadeSide.exposure = -(sideLit ? 0.42 : 0.22) * depthBias * direction
+        shadeSide.exposure = -(sideLit ? (openDay ? 0.14 : 0.42) : 0.22) * depthBias * direction
         extra(.glow, fall, shadeSide)
 
         // Bright patches away from the subject compete with the light, so they come down.
@@ -780,7 +833,7 @@ extension SceneRead {
         if rival.share > 0.01 {
             var t = LocalTone()
             let holdBright = (animal && green.share > 0.28) || share(.snow) > 0.12 || nightInterior
-            t.exposure = nightInterior ? 0 : -0.62 * direction * (quietIndoor ? 0.2 : (holdBright ? 0.28 : 1))
+            t.exposure = nightInterior ? 0 : -0.62 * direction * (quietIndoor ? 0.2 : (holdBright ? 0.28 : (openDay ? 0.28 : 1)))
             extra(.background, rival, t)
         }
 
@@ -792,6 +845,7 @@ extension SceneRead {
         var vignette = LocalTone()
         let framed = subject.share > 0.28 || quietIndoor
         vignette.exposure = -0.4 * direction * (framed ? 0.35 : 1)
+        if openDay { vignette.exposure = -0.12 }
         if nightInterior { vignette.exposure = -0.16 }
         extra(.background, edges, vignette)
 
@@ -895,14 +949,35 @@ extension SceneRead {
             s.clarity = max(s.clarity, 0.5)
             s.saturation = min(s.saturation, -0.04)
         }
-        if kind == .person, !portrait, focus.luma < 0.42 {
+        if kind == .person, !portrait, focus.luma < 0.42, !darkRoom, !openDay || focus.luma < 0.22 {
             // A helmeted rider stays readable and picks up the warm light of the edit.
+            // A person already lit in a sunny square is not a dark rider, even when the face is too small to find.
             s.exposure = max(s.exposure, min(0.7, Self.stops(max(focus.luma, 0.12), 0.32)))
             s.warmth = max(s.warmth, 0.85)
             s.clarity = max(s.clarity, 0.46)
             s.texture = max(s.texture, 0.4)
         }
-        if kind == .person, !portrait, focus.luma < 0.16 {
+        if darkRoom, kind == .person {
+            // Skin that is already lit stays the color it was shot. A strong warm lift turns it yellow and spills past the edge.
+            s.exposure = min(max(s.exposure, focus.luma < 0.16 ? 0.28 : -0.02), focus.luma > 0.26 ? 0.02 : 0.1)
+            s.warmth = min(s.warmth, 0.04)
+            s.highlights = min(s.highlights, focus.high > 0.62 ? -0.28 : -0.08)
+            s.contrast = min(max(s.contrast, 0.08), 0.14)
+            s.shadows = min(s.shadows, 0.12)
+            s.clarity = min(s.clarity, 0.16)
+            s.texture = min(s.texture, 0.18)
+            s.vibrance = min(s.vibrance, 0.04)
+            s.saturation = min(s.saturation, 0)
+        }
+        if openDay, kind == .person {
+            s.exposure = min(s.exposure, focus.luma > 0.34 ? 0.04 : 0.12)
+            s.contrast = min(s.contrast, 0.1)
+            s.warmth = min(s.warmth, 0.08)
+            s.clarity = min(s.clarity, 0.12)
+            s.texture = min(s.texture, 0.14)
+            s.vibrance = min(s.vibrance, 0.06)
+        }
+        if kind == .person, !portrait, focus.luma < 0.16, !darkRoom {
             // A crushed rider needs real stops. Pretending the subject is already a midtone leaves the jacket black.
             s.exposure = max(s.exposure, min(3.6, Self.stops(max(focus.luma, 0.03), nightInterior ? 0.19 : 0.2)))
             s.highlights = min(s.highlights, nightInterior ? -0.46 : -0.34)
@@ -919,7 +994,7 @@ extension SceneRead {
         add(.subject, subject, s, soft: landscape)
 
         // The lit side of the subject catches a little more light.
-        let edge = subject.blurred(1)
+        let edge = subject
         let lit = each { i, p in
             let along = simd_dot((p - center) * SIMD2(aspect, 1), toward) / max(size * max(aspect, 1), 0.1)
             return edge.values[i] * ColorMath.smoothstep(-0.3, 0.6, along)
@@ -934,6 +1009,19 @@ extension SceneRead {
         rim.contrast = sideLit ? 0.14 : 0
         rim.clarity = sideLit && !portrait ? 0.28 : 0
         rim.texture = sideLit && !portrait ? 0.22 : 0
+        if darkRoom {
+            rim.exposure = min(rim.exposure, 0.04)
+            rim.warmth = min(rim.warmth, 0.04)
+            rim.clarity = 0
+            rim.texture = 0
+        }
+        if openDay {
+            rim.exposure = min(rim.exposure, 0.06)
+            rim.warmth = min(rim.warmth, 0.08)
+            rim.contrast = min(rim.contrast, 0.04)
+            rim.clarity = 0
+            rim.texture = 0
+        }
         extra(.subject, lit, rim)
 
         let shadeFace = each { i, p in
@@ -943,7 +1031,7 @@ extension SceneRead {
         var shadeFaceTone = LocalTone()
         // A dark animal has to stay readable. Crushing its shadow side hides the coat.
         let softShade = animal || (kind == .person && !portrait && focus.luma < 0.42) || sunset || (faceInfo?.luma ?? 1) < 0.36
-        shadeFaceTone.exposure = (softShade ? -0.16 : -0.52) * direction
+        shadeFaceTone.exposure = (softShade || openDay ? -0.16 : -0.52) * direction
         shadeFaceTone.contrast = 0.08
         extra(.subject, shadeFace, shadeFaceTone)
 

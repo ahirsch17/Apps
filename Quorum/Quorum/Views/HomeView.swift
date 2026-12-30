@@ -47,12 +47,12 @@ struct HomeView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.paper)
                 .minimumScaleFactor(0.7)
-            Text("Secret seats. A vote nobody sees.")
+            Text("Two secret teams. Vote yes or no.")
                 .font(Theme.body(18))
                 .foregroundStyle(Theme.gold)
                 .multilineTextAlignment(.center)
             phaseRow
-            Text("Wardens need 5 open cards. Shadows need 6 closed cards.")
+            Text("Wardens win with 5 Open cards. Shadows win with 6 Closed cards.")
                 .font(Theme.note(16))
                 .foregroundStyle(Theme.dim)
                 .multilineTextAlignment(.center)
@@ -72,9 +72,9 @@ struct HomeView: View {
 
     private var phaseRow: some View {
         VStack(alignment: .leading, spacing: 10) {
-            step("1", "Seat", "Look alone, then hide it.")
-            step("2", "Vote", "Yes or no, in private.")
-            step("3", "Card", "President and clerk pass one card.")
+            step("1", "Team", "Look at your team alone, then hide it.")
+            step("2", "Vote", "Yes or no, in private, on the president and clerk.")
+            step("3", "Card", "If the vote passes, those two play one card.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)

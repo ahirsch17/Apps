@@ -34,6 +34,7 @@
 		C14A6B5EE83E22A368382739 /* GradePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73D8ACFD3C9B839229A3C148 /* GradePipeline.swift */; };
 		C6A2FECD15A87886E8829F59 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4A634A87911E5264F30CFF9B /* Assets.xcassets */; };
 		C94A57EA6787A299628C2F82 /* ModelLicenses.txt in Resources */ = {isa = PBXBuildFile; fileRef = 079E4671577B17EE090C3DF9 /* ModelLicenses.txt */; };
+		CECC80C6D16EC47B80A01A3F /* GradeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F418AC2AE55D3836974040A /* GradeUITests.swift */; };
 		DF161FD81F98E7FEE728198B /* ColorShift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AE42A968648BEECC22CA9E2 /* ColorShift.swift */; };
 		E17D6847BDFC4CCD97CAF536 /* EditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35CBD6825275C7ECCFF4D450 /* EditorView.swift */; };
 		E38CD674C0F1F5AA5C805932 /* ColorPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA8501BE28B6185DC2003888 /* ColorPanel.swift */; };
@@ -44,6 +45,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		948B4E9A2DD1CBC3E1D681AB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 49FF67FFE42EACCDB5ABE12C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4FFF9D5EB62AFE5878031BD1;
+			remoteInfo = Grade;
+		};
 		DF363F6099A7675085A32BF0 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 49FF67FFE42EACCDB5ABE12C /* Project object */;
@@ -78,6 +86,7 @@
 		78717E14C64547BBD849C10C /* LookRecipe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookRecipe.swift; sourceTree = "<group>"; };
 		88E7C8EEE345DFCCB40EEADA /* MaskRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MaskRenderer.swift; sourceTree = "<group>"; };
 		8DD8A83B3FBFD5DD6BB6BF27 /* DepthAnything.mlpackage */ = {isa = PBXFileReference; path = DepthAnything.mlpackage; sourceTree = "<group>"; };
+		9F418AC2AE55D3836974040A /* GradeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GradeUITests.swift; sourceTree = "<group>"; };
 		AA8501BE28B6185DC2003888 /* ColorPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorPanel.swift; sourceTree = "<group>"; };
 		ACEE7900CAC0E533F05785F1 /* Renderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Renderer.swift; sourceTree = "<group>"; };
 		B454893C265E65E9C77F1CC5 /* LUT.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LUT.swift; sourceTree = "<group>"; };
@@ -89,6 +98,7 @@
 		DB91798C590B8CDCF6C1BC9E /* ColorMatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorMatch.swift; sourceTree = "<group>"; };
 		E0FE153AE39F584EF5915661 /* SceneEdit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneEdit.swift; sourceTree = "<group>"; };
 		EF64179946DAAB3269A69D36 /* Grade.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Grade.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F699AC66614A8379CE6E62E7 /* GradeUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GradeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FB90C8CDC08B582DC7845919 /* SceneRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneRenderer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -106,6 +116,14 @@
 				BB199252261E0BCA34D01389 /* OpeningView.swift */,
 			);
 			path = Views;
+			sourceTree = "<group>";
+		};
+		4E57E3C0201A86611858C70A /* GradeUITests */ = {
+			isa = PBXGroup;
+			children = (
+				9F418AC2AE55D3836974040A /* GradeUITests.swift */,
+			);
+			path = GradeUITests;
 			sourceTree = "<group>";
 		};
 		8DA0E55848BAB660C04C2906 /* Store */ = {
@@ -164,6 +182,7 @@
 			children = (
 				DB1FBAE5A9E648574B7F63C8 /* Grade */,
 				8FF0108B16A4DC56BB02E0FD /* GradeTests */,
+				4E57E3C0201A86611858C70A /* GradeUITests */,
 				F13F8584934D8BB50234487D /* Products */,
 			);
 			sourceTree = "<group>";
@@ -195,6 +214,7 @@
 			children = (
 				EF64179946DAAB3269A69D36 /* Grade.app */,
 				654466DB58699F8D2B037E58 /* GradeTests.xctest */,
+				F699AC66614A8379CE6E62E7 /* GradeUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -238,6 +258,24 @@
 			productReference = EF64179946DAAB3269A69D36 /* Grade.app */;
 			productType = "com.apple.product-type.application";
 		};
+		C30724B51C13DE04775DCC58 /* GradeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 88B38891BBB5A72A72F6EBB3 /* Build configuration list for PBXNativeTarget "GradeUITests" */;
+			buildPhases = (
+				87DE473EFC99F26D3AF569EB /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E407F866C27AFAC2D5930A95 /* PBXTargetDependency */,
+			);
+			name = GradeUITests;
+			packageProductDependencies = (
+			);
+			productName = GradeUITests;
+			productReference = F699AC66614A8379CE6E62E7 /* GradeUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -253,6 +291,10 @@
 					4FFF9D5EB62AFE5878031BD1 = {
 						DevelopmentTeam = SPDTT4AL46;
 						ProvisioningStyle = Automatic;
+					};
+					C30724B51C13DE04775DCC58 = {
+						DevelopmentTeam = SPDTT4AL46;
+						TestTargetID = 4FFF9D5EB62AFE5878031BD1;
 					};
 				};
 			};
@@ -272,6 +314,7 @@
 			targets = (
 				4FFF9D5EB62AFE5878031BD1 /* Grade */,
 				04C1095290B2AAD18CFA928F /* GradeTests */,
+				C30724B51C13DE04775DCC58 /* GradeUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -327,6 +370,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		87DE473EFC99F26D3AF569EB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CECC80C6D16EC47B80A01A3F /* GradeUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		CD859BA10EE974E20F44ED9B /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -342,6 +393,11 @@
 			isa = PBXTargetDependency;
 			target = 4FFF9D5EB62AFE5878031BD1 /* Grade */;
 			targetProxy = DF363F6099A7675085A32BF0 /* PBXContainerItemProxy */;
+		};
+		E407F866C27AFAC2D5930A95 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4FFF9D5EB62AFE5878031BD1 /* Grade */;
+			targetProxy = 948B4E9A2DD1CBC3E1D681AB /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -427,6 +483,23 @@
 			};
 			name = Debug;
 		};
+		3552543D440E3302C92682A5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.grade.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Grade;
+			};
+			name = Debug;
+		};
 		714889387B972646003772A2 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -435,7 +508,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				COREML_CODEGEN_LANGUAGE = None;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Grade;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
@@ -463,7 +536,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				COREML_CODEGEN_LANGUAGE = None;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Grade;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
@@ -540,6 +613,23 @@
 			};
 			name = Release;
 		};
+		9F38552762CB93EC08F6B979 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.grade.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Grade;
+			};
+			name = Release;
+		};
 		AB92992269511EC486FEC0AF /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -583,6 +673,15 @@
 			buildConfigurations = (
 				12921883ACBFFB90DED553E7 /* Debug */,
 				9A33A38ABB152BA198F977B4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		88B38891BBB5A72A72F6EBB3 /* Build configuration list for PBXNativeTarget "GradeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3552543D440E3302C92682A5 /* Debug */,
+				9F38552762CB93EC08F6B979 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

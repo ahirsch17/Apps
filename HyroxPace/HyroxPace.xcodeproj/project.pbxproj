@@ -14,6 +14,7 @@
 		21EBCD4268C7FD762B8D5EDD /* RacePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF384563AD7FC8AEC0C55EC /* RacePlan.swift */; };
 		26ADEDAD182C651E87EAA16F /* PlanStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 380826A3295898AD0C4F7FEB /* PlanStore.swift */; };
 		386C8FE855D7CC37698DD94E /* HyroxPaceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E3ACB77CFB7D53540A89DC5 /* HyroxPaceApp.swift */; };
+		4743F57E344A8B1912A9F458 /* PaceUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9029956A47BF847DFE81B576 /* PaceUITests.swift */; };
 		4A2E7114C374C32C1F53BC25 /* HyroxPaceiOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 707A19F5EB133956790C880D /* HyroxPaceiOSApp.swift */; };
 		7265B6F585D52C81F74ECDB8 /* PhoneLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = B36DF1A7F5B08D23D709A807 /* PhoneLink.swift */; };
 		79BF64EA2C34E8F6B8DDB748 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 065D4C7BB93DAD45385CFC77 /* Assets.xcassets */; };
@@ -40,6 +41,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 10B1708FBF85E9DEDB587414;
 			remoteInfo = HyroxPaceWatch;
+		};
+		6738B674B0BFE173654DB471 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 044A677B41A69A788D528537 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0D764A31D47BEFF7B9CBE628;
+			remoteInfo = HyroxPace;
 		};
 		B9449747E45190781C90A8B5 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -79,11 +87,13 @@
 		707A19F5EB133956790C880D /* HyroxPaceiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HyroxPaceiOSApp.swift; sourceTree = "<group>"; };
 		7EA52B765BA51C5F70D53775 /* HyroxPaceTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HyroxPaceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8969F37379AE6D0EEFF6D023 /* PlanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanTests.swift; sourceTree = "<group>"; };
+		9029956A47BF847DFE81B576 /* PaceUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaceUITests.swift; sourceTree = "<group>"; };
 		A28BC539E2EF1DC98E102A10 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		B36DF1A7F5B08D23D709A807 /* PhoneLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLink.swift; sourceTree = "<group>"; };
 		B91138DE9E125E7110A380CF /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
 		C0B0F6009751A21F1E4EA3F7 /* HyroxPace.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HyroxPace.entitlements; sourceTree = "<group>"; };
 		C10976563B1CB4A88F7C58BF /* Editors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Editors.swift; sourceTree = "<group>"; };
+		C81D772F1DA1A3AF3F6281EA /* HyroxPaceUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HyroxPaceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CECBE3AE524DEC9431195835 /* RaceStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RaceStyle.swift; sourceTree = "<group>"; };
 		D32795C3FED1F11C9B8EA14D /* WorkoutKeepAlive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutKeepAlive.swift; sourceTree = "<group>"; };
 		E4ED1FEC656B3E56EC700665 /* PlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanView.swift; sourceTree = "<group>"; };
@@ -134,6 +144,7 @@
 				7B66B4972E528E194B2555DF /* HyroxPace */,
 				2213CB93165AB45B3E07B483 /* HyroxPaceiOS */,
 				0B9048E4635B594361450A70 /* HyroxPaceTests */,
+				D090AE33AC64DB9357EE7186 /* HyroxPaceUITests */,
 				FE261C018EA3D715A6E2193D /* Shared */,
 				8BA58C4B9B780D8DAF94586C /* Products */,
 			);
@@ -144,9 +155,18 @@
 			children = (
 				044ACD82BB3B0532F47C091F /* HyroxPace.app */,
 				7EA52B765BA51C5F70D53775 /* HyroxPaceTests.xctest */,
+				C81D772F1DA1A3AF3F6281EA /* HyroxPaceUITests.xctest */,
 				EAC2352CE0B93A3906DD46B3 /* HyroxPaceWatch.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		D090AE33AC64DB9357EE7186 /* HyroxPaceUITests */ = {
+			isa = PBXGroup;
+			children = (
+				9029956A47BF847DFE81B576 /* PaceUITests.swift */,
+			);
+			path = HyroxPaceUITests;
 			sourceTree = "<group>";
 		};
 		FE261C018EA3D715A6E2193D /* Shared */ = {
@@ -219,6 +239,24 @@
 			productReference = 7EA52B765BA51C5F70D53775 /* HyroxPaceTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		FA510752A4F73EB80C35F849 /* HyroxPaceUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7F9A75414D9DB47923199BD6 /* Build configuration list for PBXNativeTarget "HyroxPaceUITests" */;
+			buildPhases = (
+				34F6DEFD886B07F668822697 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C99DB4E030B3C2A525426A60 /* PBXTargetDependency */,
+			);
+			name = HyroxPaceUITests;
+			packageProductDependencies = (
+			);
+			productName = HyroxPaceUITests;
+			productReference = C81D772F1DA1A3AF3F6281EA /* HyroxPaceUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -241,6 +279,11 @@
 						DevelopmentTeam = SPDTT4AL46;
 						ProvisioningStyle = Automatic;
 					};
+					FA510752A4F73EB80C35F849 = {
+						DevelopmentTeam = SPDTT4AL46;
+						ProvisioningStyle = Automatic;
+						TestTargetID = 0D764A31D47BEFF7B9CBE628;
+					};
 				};
 			};
 			buildConfigurationList = 7DE9B4E7CB5E9B93309AF7A4 /* Build configuration list for PBXProject "HyroxPace" */;
@@ -259,6 +302,7 @@
 			targets = (
 				0D764A31D47BEFF7B9CBE628 /* HyroxPace */,
 				2951BBBE7D985EF7202FDBB1 /* HyroxPaceTests */,
+				FA510752A4F73EB80C35F849 /* HyroxPaceUITests */,
 				10B1708FBF85E9DEDB587414 /* HyroxPaceWatch */,
 			);
 		};
@@ -308,6 +352,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		34F6DEFD886B07F668822697 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4743F57E344A8B1912A9F458 /* PaceUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		920E8111364A0B91A8FD7C08 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -333,6 +385,11 @@
 			isa = PBXTargetDependency;
 			target = 0D764A31D47BEFF7B9CBE628 /* HyroxPace */;
 			targetProxy = B9449747E45190781C90A8B5 /* PBXContainerItemProxy */;
+		};
+		C99DB4E030B3C2A525426A60 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0D764A31D47BEFF7B9CBE628 /* HyroxPace */;
+			targetProxy = 6738B674B0BFE173654DB471 /* PBXContainerItemProxy */;
 		};
 		F9E97928FC13272381A07BFD /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -375,6 +432,23 @@
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HyroxPace.app/HyroxPace";
 			};
 			name = Debug;
+		};
+		46DAF89B1DABEBFFC0FC1A68 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.hyroxpace.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = HyroxPace;
+			};
+			name = Release;
 		};
 		62EC5722249830C29D602B91 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -448,6 +522,23 @@
 			};
 			name = Release;
 		};
+		D8AF89CD0E97C13CBD7C39F3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.hyroxpace.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = HyroxPace;
+			};
+			name = Debug;
+		};
 		E9CEB7543975511B8977DEF5 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -483,7 +574,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = SPDTT4AL46;
@@ -553,7 +644,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = SPDTT4AL46;
@@ -598,6 +689,15 @@
 			buildConfigurations = (
 				E9CEB7543975511B8977DEF5 /* Debug */,
 				EA1777A2A06676D4CF3C1FC2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7F9A75414D9DB47923199BD6 /* Build configuration list for PBXNativeTarget "HyroxPaceUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D8AF89CD0E97C13CBD7C39F3 /* Debug */,
+				46DAF89B1DABEBFFC0FC1A68 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

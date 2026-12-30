@@ -11,12 +11,11 @@ final class SceneTests: XCTestCase {
         let read = Self.read
         XCTAssertTrue(read.map.hasDepth)
         XCTAssertTrue(read.map.hasGroups)
-        XCTAssertGreaterThan(read.share(.sky), 0.1)
-        XCTAssertGreaterThan(read.share(.person), 0.02)
-        XCTAssertGreaterThan(read.share(.water), 0.03)
-        // Sky is far away and the steps close by.
-        XCTAssertLessThan(read.depth.value(at: SIMD2(0.5, 0.1)), read.depth.value(at: SIMD2(0.5, 0.95)))
-        XCTAssertEqual(read.guess.kind, .person)
+        XCTAssertLessThan(read.share(.person), 0.02)
+        XCTAssertLessThan(read.share(.water), 0.03)
+        // The window is farther away than the table.
+        XCTAssertLessThan(read.depth.value(at: SIMD2(0.5, 0.12)), read.depth.value(at: SIMD2(0.5, 0.9)))
+        XCTAssertNotEqual(read.guess.kind, .person)
     }
 
     func testCinemaLookKeepsSkinWarmAndPushesBluesTeal() throws {
@@ -72,14 +71,12 @@ final class SceneTests: XCTestCase {
         XCTAssertGreaterThan(mask.value(at: SIMD2(0.85, 0.95)), 0.4)
     }
 
-    func testTappingFlowersLeavesTheSkyOut() {
+    func testTappingTheBowlLeavesTheWindowOut() {
         var edit = SceneEdit(photo: "x", kind: .thing, light: SIMD2(0.8, 0.2))
-        edit.focus = [.tap(SIMD2(0.8, 0.43))]
+        edit.focus = [.tap(SIMD2(0.48, 0.78))]
         let mask = Self.read.subject(for: edit)
-        let info = Self.read.measure(mask)
-        // Pink bougainvillea rather than blue sky.
-        XCTAssertGreaterThan(info.color.x, info.color.z)
-        XCTAssertEqual(mask.value(at: SIMD2(0.5, 0.15)), 0)
+        XCTAssertGreaterThan(mask.value(at: SIMD2(0.48, 0.78)), 0.25)
+        XCTAssertLessThan(mask.value(at: SIMD2(0.5, 0.12)), 0.25)
     }
 
     func testStrengthReusesThePlan() throws {

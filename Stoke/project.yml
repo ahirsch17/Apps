@@ -46,6 +46,7 @@ targets:
     scheme:
       testTargets:
         - StokeTests
+        - StokeUITests
   StokeWatch:
     type: application
     platform: watchOS
@@ -80,6 +81,20 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hirschengineering.stoke.tests
+        TARGETED_DEVICE_FAMILY: 1
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: 5.0
+        DEVELOPMENT_TEAM: SPDTT4AL46
+  StokeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - StokeUITests
+    dependencies:
+      - target: Stoke
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hirschengineering.stoke.uitests
         TARGETED_DEVICE_FAMILY: 1
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: 5.0

@@ -73,6 +73,14 @@ final class MediaItem: Identifiable {
 
     var aspectRatio: CGFloat { CGFloat(proxy.width) / CGFloat(max(proxy.height, 1)) }
     var displayThumbnail: UIImage { editedThumbnail ?? UIImage(cgImage: thumbnail) }
+
+    /// Graded means Auto ran and nothing else was changed. Anything else edited says so.
+    var editLabel: String {
+        guard edit.isEdited else { return "Not edited" }
+        let onlyAuto = edit.scene != nil && edit.base == .original && edit.tune == .neutral
+            && edit.effects == .none && edit.crop.isIdentity && edit.shifts.allSatisfy(\.params.isNeutral)
+        return onlyAuto ? "Graded" : "Edited"
+    }
 }
 
 @Observable
@@ -93,6 +101,7 @@ final class MediaStore {
     }
 
     private var restored = false
+    private var grading = false
 
     private var indexURL: URL { MediaImporter.importDirectory.appendingPathComponent("library.json") }
 
@@ -142,6 +151,50 @@ final class MediaStore {
         save()
     }
 
+    /// Grades every photo that has no Auto edit yet. Videos stay for a manual edit.
+    func gradeUngraded(library: LookLibrary) async {
+        guard !grading else { return }
+        grading = true
+        defer {
+            grading = false
+            progressLabel = nil
+        }
+        var done = 0
+        var skipped: Set<UUID> = []
+        while true {
+            let pending = items.filter { $0.kind == .photo && $0.edit.scene == nil && !skipped.contains($0.id) }
+            guard !pending.isEmpty else { break }
+            let total = done + pending.count
+            for item in pending {
+                done += 1
+                progressLabel = "Grading \(done) of \(total)"
+                progress = Double(done - 1) / Double(total)
+                let name = item.url.lastPathComponent
+                let proxy = item.proxy
+                let found = await Task.detached(priority: .userInitiated) { () -> SceneEdit? in
+                    let read: SceneRead
+                    if let saved = SceneMapStore.shared.scene(for: name) {
+                        read = saved
+                    } else if let map = SceneReader.read(proxy) {
+                        read = SceneRead(map)
+                        SceneMapStore.shared.save(read, for: name)
+                    } else {
+                        return nil
+                    }
+                    let guess = read.guess
+                    return SceneEdit(photo: name, kind: guess.kind, light: guess.light)
+                }.value
+                if let found, item.edit.scene == nil, items.contains(where: { $0.id == item.id }) {
+                    item.edit.scene = found
+                    refreshThumbnail(item, library: library)
+                } else if found == nil {
+                    skipped.insert(item.id)
+                }
+            }
+        }
+        save()
+    }
+
     /// The photo from the opening screen, so the app can be tried without picking one.
     @discardableResult
     func addSample() async -> MediaItem? {
@@ -168,6 +221,8 @@ final class MediaStore {
             SceneMapStore.shared.remove(item.url.lastPathComponent)
         }
         items = []
+        // Clearing has to stick even if the saved library has not finished loading.
+        restored = true
         save()
     }
 

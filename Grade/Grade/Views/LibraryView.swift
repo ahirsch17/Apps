@@ -38,6 +38,11 @@ struct LibraryView: View {
                     }
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         Menu {
+                            if store.items.contains(where: { $0.kind == .photo && $0.edit.scene == nil }) {
+                                Button("Grade all", systemImage: "wand.and.stars") {
+                                    Task { await store.gradeUngraded(library: library) }
+                                }
+                            }
                             if let copied = store.copiedEdit {
                                 Button("Paste edit to all", systemImage: "doc.on.clipboard") {
                                     store.pasteToAll(copied, library: library)
@@ -73,6 +78,7 @@ struct LibraryView: View {
             Task {
                 await store.add(newValue)
                 picks = []
+                await store.gradeUngraded(library: library)
             }
         }
     }
@@ -106,7 +112,7 @@ struct LibraryView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(item.kind == .video ? "Video" : "Photo")
-                    .accessibilityValue(item.edit.isEdited ? "Edited" : "Not edited")
+                    .accessibilityValue(item.editLabel)
                     .contextMenu {
                         Button("Copy edit", systemImage: "doc.on.doc") {
                             store.copyEdit(from: item)
@@ -160,7 +166,7 @@ struct LibraryView: View {
     }
 }
 
-/// The name in overlapping colored light, like the app icon.
+/// The Grade name, used in the library bar.
 struct Wordmark: View {
     let height: CGFloat
 
@@ -194,7 +200,7 @@ private struct Thumbnail: View {
                     }
                     Spacer()
                     if item.edit.isEdited {
-                        Text("Edited")
+                        Text(item.editLabel)
                     }
                 }
                 .font(.caption.weight(.semibold))

@@ -50,6 +50,17 @@
                ReferencedContainer = "container:Stoke.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "01213985488E0166B795A007"
+               BuildableName = "StokeUITests.xctest"
+               BlueprintName = "StokeUITests"
+               ReferencedContainer = "container:Stoke.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

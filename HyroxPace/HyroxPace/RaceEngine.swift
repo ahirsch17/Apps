@@ -46,6 +46,7 @@ final class RaceEngine: ObservableObject {
     private var bufferDuration: TimeInterval = 0
     private var timer: AnyCancellable?
     private var inputLockedUntil: Date = .distantPast
+    private var raceStartedAt: Date?
 
     init() {
         getReady(with: RacePlan.saved())
@@ -79,6 +80,7 @@ final class RaceEngine: ObservableObject {
         activeSlot = nil
         upcomingSlot = nil
         phaseStartDate = nil
+        raceStartedAt = nil
         centerText = "Ready"
         stationTitle = legs.first?.shortName ?? ""
         estimatedFinishSeconds = Double(new?.finish ?? 0)
@@ -109,6 +111,7 @@ final class RaceEngine: ObservableObject {
         case .idle:
             guard plan != nil else { return }
             keepAlive.start()
+            raceStartedAt = Date()
             beginPacing(stationIndex: 0)
             lockInput(for: 1.0)
 
@@ -201,7 +204,9 @@ final class RaceEngine: ObservableObject {
         stationTitle = "Finish"
         fraction = 1
         athlete = nil
-        centerText = "Done"
+        let elapsed = raceStartedAt.map { Date().timeIntervalSince($0) } ?? estimatedFinishSeconds
+        centerText = Self.formatEstimate(elapsed)
+        estimateText = centerText
         activeSlot = nil
         upcomingSlot = nil
         phaseStartDate = nil

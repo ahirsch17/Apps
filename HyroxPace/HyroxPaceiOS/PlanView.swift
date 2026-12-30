@@ -14,6 +14,7 @@ struct PlanView: View {
     @State private var startingOver = false
     @State private var showLegal = false
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if let plan = store.plan { page(plan) }
@@ -29,7 +30,7 @@ struct PlanView: View {
                             .buttonStyle(.plain)
                     } else {
                         Button { editing = .run(leg.id / 2) } label: {
-                            PlainRow(symbol: "figure.run", name: "Run 1K", seconds: leg.seconds)
+                            PlainRow(symbol: "figure.run", name: "Run \(leg.id / 2 + 1)", seconds: leg.seconds)
                         }
                         .buttonStyle(.plain)
                     }
@@ -69,7 +70,7 @@ struct PlanView: View {
 
     private func header(_ plan: RacePlan) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Wordmark(height: 24)
+            Wordmark(height: 28)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) { pills(plan) }
                 VStack(alignment: .leading, spacing: 0) { pills(plan) }
@@ -87,6 +88,10 @@ struct PlanView: View {
             .accessibilityLabel("Finish \(ProgressFormatting.clock(plan.finish))")
             .accessibilityHint("Changes your goal")
             CourseStrip(plan: plan)
+            Text(courseNames)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.7))
+                .fixedSize(horizontal: false, vertical: true)
             if plan.division.isPair {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 18) { keys(plan) }
@@ -94,7 +99,7 @@ struct PlanView: View {
                 }
             }
         }
-        .animation(.snappy, value: plan.finish)
+        .animation(reduceMotion ? nil : .snappy, value: plan.finish)
     }
 
     @ViewBuilder private func pills(_ plan: RacePlan) -> some View {
@@ -107,6 +112,21 @@ struct PlanView: View {
             key("\(plan.athletes[i].name) \(ProgressFormatting.clock(plan.workSeconds(i)))", RaceStyle.color(for: i))
         }
         key("Both run", RaceStyle.run)
+    }
+
+    private var courseNames: String {
+        StationKind.allCases.map { kind in
+            switch kind {
+            case .ski: "Ski"
+            case .push: "Push"
+            case .pull: "Pull"
+            case .burpees: "Jumps"
+            case .row: "Row"
+            case .farmers: "Carry"
+            case .lunges: "Lunges"
+            case .wallBalls: "Balls"
+            }
+        }.joined(separator: " · ")
     }
 
     private func pill(_ text: String, _ step: SetupStep) -> some View {
@@ -237,6 +257,7 @@ private struct PlainRow: View {
 private struct StationRow: View {
     let plan: RacePlan
     let kind: StationKind
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private var turns: [Turn] { plan[kind].turns }
 
@@ -265,8 +286,9 @@ private struct StationRow: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(kind.name)
                         .font(.race(28))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .lineLimit(textSize.isAccessibilitySize ? 2 : 1)
+                        .minimumScaleFactor(0.8)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text([kind.work, plan.division.load(kind)].compactMap { $0 }.joined(separator: ", "))
                         .font(.subheadline).foregroundStyle(.white.opacity(0.7))
                 }
@@ -299,7 +321,7 @@ private struct InstallSheet: View {
             Text("On your iPhone").font(.race(34))
             step("applewatch", "Open the Watch app")
             step("arrow.down", "Scroll to Available Apps")
-            step("plus", "Tap Install by HyroxPace")
+            step("plus", "Tap Install by Paceplan")
             Spacer(minLength: 0)
         }
         .padding(28)

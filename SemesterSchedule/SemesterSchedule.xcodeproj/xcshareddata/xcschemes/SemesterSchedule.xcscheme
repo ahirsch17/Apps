@@ -50,6 +50,17 @@
                ReferencedContainer = "container:SemesterSchedule.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "2BBE445D4DCE6D24D9A90733"
+               BuildableName = "SemesterScheduleUITests.xctest"
+               BlueprintName = "SemesterScheduleUITests"
+               ReferencedContainer = "container:SemesterSchedule.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

@@ -50,6 +50,17 @@
                ReferencedContainer = "container:Grade.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "C30724B51C13DE04775DCC58"
+               BuildableName = "GradeUITests.xctest"
+               BlueprintName = "GradeUITests"
+               ReferencedContainer = "container:Grade.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

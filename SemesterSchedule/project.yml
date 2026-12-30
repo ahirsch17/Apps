@@ -35,6 +35,7 @@ targets:
     scheme:
       testTargets:
         - SemesterScheduleTests
+        - SemesterScheduleUITests
 
   SemesterScheduleTests:
     type: bundle.unit-test
@@ -48,5 +49,18 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.hirschengineering.schedule.tests
         PRODUCT_NAME: SemesterScheduleTests
         SWIFT_VERSION: 5.0
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+
+  SemesterScheduleUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: SemesterScheduleUITests
+    dependencies:
+      - target: SemesterSchedule
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hirschengineering.schedule.uitests
         GENERATE_INFOPLIST_FILE: YES
         TARGETED_DEVICE_FAMILY: "1"

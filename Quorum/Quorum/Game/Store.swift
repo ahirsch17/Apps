@@ -14,7 +14,10 @@ final class Store: ObservableObject {
     private let key = "quorum.game"
 
     init() {
-        if Launch.fresh { UserDefaults.standard.removeObject(forKey: key) }
+        if Launch.fresh {
+            UserDefaults.standard.removeObject(forKey: key)
+            UserDefaults.standard.synchronize()
+        }
         if let data = UserDefaults.standard.data(forKey: key),
            let saved = try? JSONDecoder().decode(Game.self, from: data),
            saved.winner == nil {

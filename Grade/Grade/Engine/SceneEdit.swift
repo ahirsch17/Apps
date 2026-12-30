@@ -260,13 +260,18 @@ final class SceneRead: @unchecked Sendable {
                     let overlap = cut.zip(people) { $0 * $1 }.share
                     if overlap > cut.share * 0.5 { merged = merged.zip(cut) { max($0, $1) } }
                 }
-                // A bike or car the person is riding belongs with them.
+                // Other people in the frame stay in the background. The subject is the person the photo is about.
+                let main = mainPerson(in: merged)
+                if main.share > 0.01 { merged = main }
+                let raw = merged
+                merged = grown(closeToSubject(merged), within: raw)
+                // A bike, ball, or bar the person is holding belongs with them.
                 let ride = region(.object)
-                if ride.share > 0.03, ride.share < 0.45 {
-                    let beside = ride.zip(merged.blurred(5)) { $0 * ($1 > 0.08 ? 1 : 0) }
-                    if beside.share > 0.008 { merged = merged.zip(ride) { max($0, $1) } }
+                if ride.share > 0.01, ride.share < 0.45 {
+                    let beside = ride.zip(merged.dilated(3)) { $0 * ($1 > 0.2 ? 1 : 0) }
+                    if beside.share > 0.004 { merged = merged.zip(beside) { max($0, $1) } }
                 }
-                return merged
+                return filled(merged)
             }
             return autoSubject(.thing)
         case .thing:
@@ -344,6 +349,213 @@ final class SceneRead: @unchecked Sendable {
         return each { _, p in 1 - ColorMath.smoothstep(0.7, 1.1, simd_length((p - c) / r)) }
     }
 
+    /// Keeps the person the photo is about, and leaves other people in the background.
+    private func mainPerson(in people: Grid) -> Grid {
+        var ids: [UInt8: Float] = [:]
+        for i in subjects.indices where subjects[i] > 0 && people.values[i] > 0.4 {
+            ids[subjects[i], default: 0] += 0.2 + attention.values[i]
+        }
+        if ids.count > 1, let best = ids.max(by: { $0.value < $1.value })?.key {
+            let cut = instance(best).dilated(1)
+            let kept = people.zip(cut) { $0 * ($1 > 0.2 ? 1 : 0) }
+            if kept.share > 0.01 { return kept }
+        }
+        var labels = [Int](repeating: 0, count: people.count)
+        var scores: [Int: Float] = [:]
+        var next = 1
+        for start in people.values.indices where people.values[start] > 0.45 && labels[start] == 0 {
+            var queue = [start]
+            labels[start] = next
+            var head = 0
+            var score: Float = 0
+            while head < queue.count {
+                let i = queue[head]
+                head += 1
+                score += 0.15 + attention.values[i] + people.values[i]
+                let x = i % width, y = i / width
+                for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] where nx >= 0 && ny >= 0 && nx < width && ny < height {
+                    let n = ny * width + nx
+                    if labels[n] == 0, people.values[n] > 0.45 {
+                        labels[n] = next
+                        queue.append(n)
+                    }
+                }
+            }
+            scores[next] = score
+            next += 1
+        }
+        guard let best = scores.max(by: { $0.value < $1.value })?.key, scores.count > 1 else { return people }
+        let kept = people.zip(empty().replacing(labels.map { $0 == best ? 1 : 0 })) { $0 * $1 }
+        return kept.share > 0.01 ? kept : people
+    }
+
+    /// Drops mask pixels that sit behind the person. A loose cut-out that includes the floor is what leaves the aura.
+    private func closeToSubject(_ mask: Grid) -> Grid {
+        guard mask.share > 0.01 else { return mask }
+        var best = -1
+        var bestScore: Float = -1
+        for i in mask.values.indices where mask.values[i] > 0.5 {
+            let score = attention.values[i] + mask.values[i] * 0.05
+            if score > bestScore { bestScore = score; best = i }
+        }
+        guard best >= 0 else { return mask }
+        var depths: [Float] = []
+        let sx = best % width, sy = best / width
+        for dy in -4...4 {
+            for dx in -4...4 {
+                let x = sx + dx, y = sy + dy
+                guard x >= 0, y >= 0, x < width, y < height else { continue }
+                let i = y * width + x
+                if mask.values[i] > 0.5 { depths.append(depth.values[i]) }
+            }
+        }
+        guard !depths.isEmpty else { return mask }
+        depths.sort()
+        let mid = depths[depths.count / 2]
+        // Depth Anything is nearer when the value is larger. Background people and the far floor fall away.
+        let kept = mask.zip(depth) { m, d in m > 0.2 && d + 0.16 >= mid ? m : 0 }
+        // Keep the piece attached to the attention peak, so a nearer stranger does not come along.
+        var labels = [Int](repeating: 0, count: kept.count)
+        var queue = [best]
+        labels[best] = 1
+        var head = 0
+        if kept.values[best] < 0.2 {
+            // The peak fell outside the depth band. Keep the depth band rather than an empty subject.
+            return kept.share > mask.share * 0.35 ? kept : mask
+        }
+        while head < queue.count {
+            let i = queue[head]
+            head += 1
+            let x = i % width, y = i / width
+            for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] where nx >= 0 && ny >= 0 && nx < width && ny < height {
+                let n = ny * width + nx
+                if labels[n] == 0, kept.values[n] > 0.2 {
+                    labels[n] = 1
+                    queue.append(n)
+                }
+            }
+        }
+        let main = kept.zip(empty().replacing(labels.map { $0 == 1 ? 1 : 0 })) { $0 * $1 }
+        return main.share > mask.share * 0.28 ? main : mask
+    }
+
+    /// Pulls a loose subject edge back onto the person. Background pixels caught in the fringe are what make the aura.
+    func tightened(_ mask: Grid) -> Grid {
+        guard mask.share > 0.002 else { return mask }
+        let radius = 3
+        var out = mask
+        for y in 0..<height {
+            for x in 0..<width {
+                let i = y * width + x
+                let m = mask.values[i]
+                guard m > 0.12, m < 0.92 else { continue }
+                var inside = RGB.zero, outside = RGB.zero
+                var inCount: Float = 0, outCount: Float = 0
+                for dy in -radius...radius {
+                    for dx in -radius...radius {
+                        let nx = x + dx, ny = y + dy
+                        guard nx >= 0, ny >= 0, nx < width, ny < height else { continue }
+                        let n = ny * width + nx
+                        if mask.values[n] > 0.82 {
+                            inside += colors[n]
+                            inCount += 1
+                        } else if mask.values[n] < 0.12 {
+                            outside += colors[n]
+                            outCount += 1
+                        }
+                    }
+                }
+                guard inCount > 2, outCount > 2 else { continue }
+                let toInside = simd_distance(colors[i], inside / inCount)
+                let toOutside = simd_distance(colors[i], outside / outCount)
+                if toOutside + 0.015 < toInside {
+                    out.values[i] = min(m, 0.05)
+                } else if toInside + 0.02 < toOutside {
+                    out.values[i] = max(m, 0.88)
+                }
+            }
+        }
+        // A hard edge still spills when the cut-out itself is a pixel or two too wide. Pull those edge pixels back if they match the background.
+        let hard = out
+        for y in 0..<height {
+            for x in 0..<width {
+                let i = y * width + x
+                guard hard.values[i] > 0.55 else { continue }
+                var edge = false
+                for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] where nx >= 0 && ny >= 0 && nx < width && ny < height {
+                    if hard.values[ny * width + nx] < 0.25 { edge = true }
+                }
+                guard edge else { continue }
+                var inside = RGB.zero, outside = RGB.zero
+                var inCount: Float = 0, outCount: Float = 0
+                for dy in -radius...radius {
+                    for dx in -radius...radius {
+                        let nx = x + dx, ny = y + dy
+                        guard nx >= 0, ny >= 0, nx < width, ny < height else { continue }
+                        let n = ny * width + nx
+                        if hard.values[n] > 0.82 { inside += colors[n]; inCount += 1 }
+                        else if hard.values[n] < 0.12 { outside += colors[n]; outCount += 1 }
+                    }
+                }
+                guard inCount > 2, outCount > 2 else { continue }
+                let toInside = simd_distance(colors[i], inside / inCount)
+                let toOutside = simd_distance(colors[i], outside / outCount)
+                if toOutside + 0.01 < toInside { out.values[i] = 0.04 }
+            }
+        }
+        return out.share > mask.share * 0.45 ? out : mask
+    }
+
+    /// Grows the tight subject back onto hair, fingers, and a held ball, and stops where the photo turns into background.
+    private func grown(_ seed: Grid, within original: Grid) -> Grid {
+        var out = seed
+        for _ in 0..<5 {
+            var next = out
+            for y in 1..<height - 1 {
+                for x in 1..<width - 1 {
+                    let i = y * width + x
+                    guard original.values[i] > 0.45, out.values[i] < 0.35 else { continue }
+                    var near = false
+                    var nearDepth: Float = 0
+                    var count: Float = 0
+                    for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
+                        let n = ny * width + nx
+                        if out.values[n] > 0.55 {
+                            near = true
+                            nearDepth += depth.values[n]
+                            count += 1
+                        }
+                    }
+                    guard near, count > 0 else { continue }
+                    if abs(depth.values[i] - nearDepth / count) < 0.14 {
+                        next.values[i] = max(original.values[i], 0.9)
+                    }
+                }
+            }
+            out = next
+        }
+        return out
+    }
+
+    /// Closes small gaps inside the subject, such as a ball the depth cut punched through.
+    private func filled(_ mask: Grid) -> Grid {
+        var out = mask
+        for y in 1..<height - 1 {
+            for x in 1..<width - 1 {
+                let i = y * width + x
+                guard mask.values[i] < 0.3 else { continue }
+                var around: Float = 0
+                for dy in -1...1 {
+                    for dx in -1...1 where dx != 0 || dy != 0 {
+                        if mask.values[(y + dy) * width + x + dx] > 0.6 { around += 1 }
+                    }
+                }
+                if around >= 6 { out.values[i] = 1 }
+            }
+        }
+        return out
+    }
+
     func subject(for edit: SceneEdit) -> Grid {
         var mask = autoSubject(edit.kind)
         for mark in edit.focus {
@@ -358,7 +570,8 @@ final class SceneRead: @unchecked Sendable {
                 mask = stroke.erase ? mask.zip(area) { $0 * (1 - $1) } : mask.zip(area) { max($0, $1) }
             }
         }
-        return mask.share > 0.0005 ? mask : autoSubject(edit.kind)
+        let chosen = mask.share > 0.0005 ? mask : autoSubject(edit.kind)
+        return edit.kind == .scenery ? chosen : tightened(chosen)
     }
 
     /// Whatever is under a tap.

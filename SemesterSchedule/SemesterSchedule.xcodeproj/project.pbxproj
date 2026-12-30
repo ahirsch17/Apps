@@ -22,6 +22,7 @@
 		71E174974DCB6E0CD20F36E8 /* ScheduleTextParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CD3AD31F6C813FC3CAD585D /* ScheduleTextParser.swift */; };
 		7E3A967FEB5EFED6B4F59678 /* PublicScheduleFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03C20819E6682E18E7089DAC /* PublicScheduleFormatTests.swift */; };
 		7E515147E0B1A82515CF4163 /* ScheduleVariationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C725F605D466F3CE6BCA3A21 /* ScheduleVariationTests.swift */; };
+		8218CB735369C149358FF8E4 /* ScheduleUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1253E11084D6B7BDC3BAF37 /* ScheduleUITests.swift */; };
 		8926AD446F30E16B36485965 /* StructuredScheduleExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C538219FD9A4AC8CFAF30EC5 /* StructuredScheduleExport.swift */; };
 		8E6439822B837F87222384BC /* StudentPortalPasteGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1EE97D53E9C21EC36C38FF /* StudentPortalPasteGoldenTests.swift */; };
 		9077E596158C7960271B8B7C /* VTTabularPasteGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85AC506466142B4A31557ECC /* VTTabularPasteGoldenTests.swift */; };
@@ -49,11 +50,19 @@
 			remoteGlobalIDString = 3185399F3DA02451AF446DA9;
 			remoteInfo = SemesterSchedule;
 		};
+		D1E4A43BD7E00C1F288BC204 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = ACD841B984C9CC677CBB2E41 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3185399F3DA02451AF446DA9;
+			remoteInfo = SemesterSchedule;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		03C20819E6682E18E7089DAC /* PublicScheduleFormatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublicScheduleFormatTests.swift; sourceTree = "<group>"; };
 		0C43C0AF7E46D572044140B2 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		0D26209B5727BB0C880E2307 /* SemesterScheduleUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SemesterScheduleUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		10B85DACE9E3655D9A4CACF2 /* SemesterSchedule.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SemesterSchedule.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		11F3B404CDEB3A647C531560 /* StudentPortalScheduleParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudentPortalScheduleParser.swift; sourceTree = "<group>"; };
 		1FCF741A19598B3F015C4A37 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -83,6 +92,7 @@
 		C725F605D466F3CE6BCA3A21 /* ScheduleVariationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleVariationTests.swift; sourceTree = "<group>"; };
 		CB73A0F831E03E18E1661C7E /* WeekScheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekScheduleView.swift; sourceTree = "<group>"; };
 		D80DE5F8B039C85FF93AE3CA /* ScheduleNoteFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleNoteFormatting.swift; sourceTree = "<group>"; };
+		E1253E11084D6B7BDC3BAF37 /* ScheduleUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleUITests.swift; sourceTree = "<group>"; };
 		E505D1ADBE9B7D6ACFA783A3 /* VTTabularScheduleParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VTTabularScheduleParser.swift; sourceTree = "<group>"; };
 		E55A0A3F8A8DB3CF3F4297BA /* ICSCalendarExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICSCalendarExport.swift; sourceTree = "<group>"; };
 		EC6A78F97616E094E0943C3B /* TableLikePasteGoldenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableLikePasteGoldenTests.swift; sourceTree = "<group>"; };
@@ -122,6 +132,7 @@
 			children = (
 				374C203CCE4A865BDC0E6FEB /* SemesterSchedule */,
 				CDDCB2CEB527870C4EFA984D /* SemesterScheduleTests */,
+				F1112149DE4CF02F3BCE8C78 /* SemesterScheduleUITests */,
 				C590A22898B6AA7C3766647B /* Products */,
 			);
 			sourceTree = "<group>";
@@ -131,6 +142,7 @@
 			children = (
 				10B85DACE9E3655D9A4CACF2 /* SemesterSchedule.app */,
 				67B7056B76FB3A4BED83DFD4 /* SemesterScheduleTests.xctest */,
+				0D26209B5727BB0C880E2307 /* SemesterScheduleUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -169,6 +181,14 @@
 			path = Services;
 			sourceTree = "<group>";
 		};
+		F1112149DE4CF02F3BCE8C78 /* SemesterScheduleUITests */ = {
+			isa = PBXGroup;
+			children = (
+				E1253E11084D6B7BDC3BAF37 /* ScheduleUITests.swift */,
+			);
+			path = SemesterScheduleUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -189,6 +209,24 @@
 			productName = SemesterScheduleTests;
 			productReference = 67B7056B76FB3A4BED83DFD4 /* SemesterScheduleTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		2BBE445D4DCE6D24D9A90733 /* SemesterScheduleUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5CE3BCF0337FE371BFC86347 /* Build configuration list for PBXNativeTarget "SemesterScheduleUITests" */;
+			buildPhases = (
+				E9996123DD519C14EFA22B1A /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FC423C7F7CC9738DDC5BF827 /* PBXTargetDependency */,
+			);
+			name = SemesterScheduleUITests;
+			packageProductDependencies = (
+			);
+			productName = SemesterScheduleUITests;
+			productReference = 0D26209B5727BB0C880E2307 /* SemesterScheduleUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 		3185399F3DA02451AF446DA9 /* SemesterSchedule */ = {
 			isa = PBXNativeTarget;
@@ -217,6 +255,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					2BBE445D4DCE6D24D9A90733 = {
+						TestTargetID = 3185399F3DA02451AF446DA9;
+					};
 					3185399F3DA02451AF446DA9 = {
 						DevelopmentTeam = SPDTT4AL46;
 						ProvisioningStyle = Automatic;
@@ -239,6 +280,7 @@
 			targets = (
 				3185399F3DA02451AF446DA9 /* SemesterSchedule */,
 				25D77C4E22A701AEB3945F88 /* SemesterScheduleTests */,
+				2BBE445D4DCE6D24D9A90733 /* SemesterScheduleUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -300,6 +342,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E9996123DD519C14EFA22B1A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8218CB735369C149358FF8E4 /* ScheduleUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -307,6 +357,11 @@
 			isa = PBXTargetDependency;
 			target = 3185399F3DA02451AF446DA9 /* SemesterSchedule */;
 			targetProxy = 35B9ED66E20C26A6110A8175 /* PBXContainerItemProxy */;
+		};
+		FC423C7F7CC9738DDC5BF827 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 3185399F3DA02451AF446DA9 /* SemesterSchedule */;
+			targetProxy = D1E4A43BD7E00C1F288BC204 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -386,6 +441,23 @@
 			};
 			name = Release;
 		};
+		44BE1C24AE243CB97EB6AE4F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.schedule.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = SemesterSchedule;
+			};
+			name = Debug;
+		};
 		652488BE494121AFCC6CAA22 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -438,6 +510,23 @@
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SemesterSchedule.app/SemesterSchedule";
 			};
 			name = Debug;
+		};
+		BCF7A358FB9263D53BBED724 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.schedule.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = SemesterSchedule;
+			};
+			name = Release;
 		};
 		CD48DFAFCBEC7101DB57C4C8 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -539,6 +628,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		5CE3BCF0337FE371BFC86347 /* Build configuration list for PBXNativeTarget "SemesterScheduleUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				44BE1C24AE243CB97EB6AE4F /* Debug */,
+				BCF7A358FB9263D53BBED724 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		6EAB728207A7431035081832 /* Build configuration list for PBXProject "SemesterSchedule" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

@@ -123,7 +123,7 @@ struct TableView: View {
         case .vetoReply:
             VStack(spacing: 12) {
                 Button("Set both aside") { store.update { $0.answerVeto(true) } }.buttonStyle(CouncilButton())
-                Button("No, enact one") { store.update { $0.answerVeto(false) } }.buttonStyle(CouncilButton(fill: Theme.panel, text: Theme.paper))
+                Button("No, play one") { store.update { $0.answerVeto(false) } }.buttonStyle(CouncilButton(fill: Theme.panel, text: Theme.paper))
             }
         case .power:
             power(game)
@@ -196,7 +196,7 @@ struct TableView: View {
         case .role: return "\(name) looks at their seat alone."
         case .vote: return "\(name) votes yes or no. Nobody sees it."
         case .draw: return "The president looks at three cards and sets one aside."
-        case .clerk: return "The clerk enacts one of the two cards."
+        case .clerk: return "The clerk plays one of the two cards."
         case .veto: return "The president answers the clerk."
         case .power: return "The president uses the card's power."
         }
@@ -207,6 +207,12 @@ struct TableView: View {
         let allies = game.allies(for: me.id)
         return VStack(spacing: 12) {
             Text(me.name).font(Theme.title(28)).foregroundStyle(Theme.paper)
+            Image(me.seat.title)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 148, height: 148)
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .accessibilityHidden(true)
             Text(me.seat.title)
                 .font(Theme.title(36))
                 .foregroundStyle(me.seat.side == .warden ? Theme.gold : Theme.paper)
@@ -214,7 +220,7 @@ struct TableView: View {
                 .padding(.vertical, 16)
                 .background(RoundedRectangle(cornerRadius: 18).fill(Theme.panel))
                 .accessibilityLabel("\(me.name), \(me.seat.title)")
-            Text(me.seat == .warden ? "Pass five open cards, or remove the Mask." : "Pass six closed cards, or get the Mask elected clerk.")
+            Text(me.seat == .warden ? "Your team wins with five Open cards, or by removing the Mask." : "Your team wins with six Closed cards, or if the Mask is elected clerk after three Closed cards.")
                 .font(Theme.body(16)).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
             if !allies.isEmpty {
                 Text("You know: \(allies.joined(separator: ", "))")
@@ -260,7 +266,7 @@ struct TableView: View {
                         Text(cards[index].title)
                             .font(Theme.title(28))
                         Spacer()
-                        Text(action)
+                        Text(action == "Enact" ? "Play" : action)
                             .font(Theme.strong(16))
                     }
                     .foregroundStyle(Theme.paper)
@@ -289,7 +295,7 @@ struct TableView: View {
                     Text(looked == .warden ? "Warden" : "Shadow").font(Theme.title(40)).foregroundStyle(Theme.gold)
                     Button("Hide and continue") { store.update { $0.finishLook() } }.buttonStyle(CouncilButton())
                 } else {
-                    Text("Check one seal. You may say anything afterward.").font(Theme.body(16)).foregroundStyle(Theme.dim)
+                    Text("Look at one person's team. You may say anything afterward.").font(Theme.body(16)).foregroundStyle(Theme.dim)
                     ForEach(game.living.filter { $0.id != (game.lastPresident ?? game.president) && !$0.checked }) { player in
                         Button(player.name) { store.update { $0.finishPower(target: player.id) } }
                             .buttonStyle(CouncilButton(fill: Theme.paper))

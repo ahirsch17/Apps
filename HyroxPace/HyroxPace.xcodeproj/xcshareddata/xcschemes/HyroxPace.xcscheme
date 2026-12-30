@@ -64,6 +64,17 @@
                ReferencedContainer = "container:HyroxPace.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "FA510752A4F73EB80C35F849"
+               BuildableName = "HyroxPaceUITests.xctest"
+               BlueprintName = "HyroxPaceUITests"
+               ReferencedContainer = "container:HyroxPace.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

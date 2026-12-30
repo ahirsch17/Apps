@@ -52,11 +52,41 @@ struct Wordmark: View {
     let height: CGFloat
 
     var body: some View {
-        Image("Wordmark")
-            .resizable()
-            .scaledToFit()
-            .frame(height: height)
-            .accessibilityLabel("HyroxPace")
+        HStack(spacing: height * 0.22) {
+            PaceMark()
+                .frame(width: height, height: height)
+            Text("Paceplan")
+                .font(.system(size: height * 0.62, weight: .heavy))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Paceplan")
+    }
+}
+
+/// The open ring and two chevrons from the app icon.
+private struct PaceMark: View {
+    var body: some View {
+        Canvas { context, size in
+            let side = min(size.width, size.height)
+            let line = side * 0.11
+            let radius = (side - line) / 2
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            var ring = Path()
+            ring.addArc(center: center, radius: radius, startAngle: .degrees(118), endAngle: .degrees(62), clockwise: false)
+            context.stroke(ring, with: .color(RaceStyle.first), style: StrokeStyle(lineWidth: line, lineCap: .round))
+            let chevron = side * 0.16
+            for shift in [-chevron * 0.55, chevron * 0.7] {
+                var mark = Path()
+                mark.move(to: CGPoint(x: center.x - chevron * 0.35 + shift, y: center.y - chevron))
+                mark.addLine(to: CGPoint(x: center.x + chevron * 0.45 + shift, y: center.y))
+                mark.addLine(to: CGPoint(x: center.x - chevron * 0.35 + shift, y: center.y + chevron))
+                context.stroke(mark, with: .color(RaceStyle.first), style: StrokeStyle(lineWidth: line * 0.85, lineCap: .round, lineJoin: .round))
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -227,7 +257,15 @@ struct CourseStrip: View {
             .frame(height: geo.size.height)
         }
         .frame(height: 30)
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(courseLabel)
+    }
+
+    private var courseLabel: String {
+        plan.legs.map { leg in
+            let name = leg.kind?.shortName ?? "Run"
+            return "\(name) \(ProgressFormatting.clock(leg.seconds))"
+        }.joined(separator: ", ")
     }
 }
 

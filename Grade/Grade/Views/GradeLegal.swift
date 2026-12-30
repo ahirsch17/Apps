@@ -2,6 +2,9 @@ import SwiftUI
 
 enum GradeLegal {
     static let email = "contact@hirschengineering.dev"
+    static let privacyURL = URL(string: "https://alexis-hirsch.onrender.com/apps/grade/privacy.html")!
+    static let termsURL = URL(string: "https://alexis-hirsch.onrender.com/apps/grade/terms.html")!
+    static let supportURL = URL(string: "https://alexis-hirsch.onrender.com/apps/grade/support.html")!
 
     static let terms: [(String, String)] = [
         ("Agreement", "These terms are between you and Hirsch Engineering, LLC. If you do not agree, do not use Grade. If you downloaded Grade from the App Store, Apple’s Licensed Application End User License Agreement also applies. The Grade privacy note below is part of these terms."),
@@ -16,7 +19,7 @@ enum GradeLegal {
     static let privacy: [(String, String)] = [
         ("Effective date", "December 29, 2026"),
         ("Who we are", "Grade is made by Hirsch Engineering, LLC."),
-        ("What stays on your device", "Photos, videos, and edits stay on your iPhone unless you save or share them yourself. Grade has no accounts, ads, analytics, or tracking, and it does not send your media to us."),
+        ("What stays on your device", "Photos, videos, and edits stay on your iPhone unless you save or share them yourself. Auto reads a photo on this iPhone to suggest an edit. Grade has no accounts, ads, analytics, or tracking, and it does not send your media to us."),
         ("Photo access", "iOS asks before Grade reads or saves to your photo library. You can change that in Settings."),
         ("The sample photo", "The sample picture in the app was drawn for Grade."),
         ("Children", "Grade does not collect personal information from anyone, including children."),
@@ -45,6 +48,9 @@ struct GradeLegalView: View {
                             Text(section.1)
                         }
                     }
+                    Link("Privacy policy", destination: GradeLegal.privacyURL)
+                    Link("Terms of use", destination: GradeLegal.termsURL)
+                    Link("Support", destination: GradeLegal.supportURL)
                 }
                 .padding(20)
             }

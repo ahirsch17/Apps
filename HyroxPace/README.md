@@ -1,4 +1,4 @@
-# HyroxPace
+# Paceplan
 
 Plan a Hyrox race on your iPhone, then follow it on your Apple Watch.
 

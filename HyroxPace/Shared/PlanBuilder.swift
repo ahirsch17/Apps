@@ -113,7 +113,7 @@ enum PlanBuilder {
 
     /// In mixed the weights are the men's open ones, so he starts out taking more of the heavy stations.
     static func startingAthletes(_ division: Division, names: [String] = []) -> [Athlete] {
-        let fallback = division.isPair ? (division.field == .mixed ? ["Her", "Him"] : ["You", "Partner"]) : ["You"]
+        let fallback = division.isPair ? ["You", "Partner"] : ["You"]
         var people = fallback.enumerated().map { i, name in
             Athlete(name: names.indices.contains(i) ? names[i] : name)
         }

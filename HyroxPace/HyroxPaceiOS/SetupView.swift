@@ -18,6 +18,7 @@ struct SetupView: View {
     @State private var showLegal = false
     @FocusState private var typing: Int?
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var step: SetupStep { steps[index] }
     private var isLast: Bool { index == steps.count - 1 }
@@ -35,7 +36,7 @@ struct SetupView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, steps.count > 1 ? 12 : 28)
-                .padding(.bottom, 24)
+                .padding(.bottom, 36)
             }
             .scrollDismissesKeyboard(.interactively)
             .scrollBounceBehavior(.basedOnSize)
@@ -78,10 +79,10 @@ struct SetupView: View {
 
     private var race: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if steps.count > 1 { Wordmark(height: 34).padding(.bottom, 14) }
+            if steps.count > 1 { Wordmark(height: 32).padding(.bottom, 14) }
             title("Which race?").padding(.bottom, 6)
-            Text(PaceLegal.independence).font(.footnote).foregroundStyle(.secondary)
-            Button("Terms & Privacy") { showLegal = true }.font(.footnote.weight(.semibold))
+            Text(PaceLegal.independence).font(.subheadline).foregroundStyle(.white.opacity(0.72)).fixedSize(horizontal: false, vertical: true)
+            Button("Terms & Privacy") { showLegal = true }.font(.subheadline.weight(.semibold))
             Choice(options: [(false, "Solo", RaceStyle.first), (true, "Doubles", RaceStyle.first)],
                    selection: Binding(get: { division.isPair }, set: { change(pair: $0) }))
             Choice(options: fields.map { ($0, name($0), RaceStyle.first) },
@@ -121,7 +122,7 @@ struct SetupView: View {
                 TextButton(title: "Look at an example plan") { store.plan = .example }
             }
         }
-        .animation(.snappy, value: division)
+        .animation(reduceMotion ? nil : .snappy, value: division)
     }
 
     private var fields: [Field] { division.isPair ? [.women, .men, .mixed] : [.women, .men] }
@@ -146,42 +147,8 @@ struct SetupView: View {
     private var people: some View {
         VStack(alignment: .leading, spacing: 18) {
             title(division.isPair ? "Who's racing?" : "What are you good at?")
-            HStack(spacing: 10) {
-                ForEach(athletes.indices, id: \.self) { i in
-                    let fallback = PlanBuilder.startingAthletes(division)[i].name
-                    TextField("Name", text: $athletes[i].name, prompt: Text(fallback).foregroundStyle(.black.opacity(0.5)))
-                        .font(.race(26))
-                        .foregroundStyle(.black)
-                        .tint(.black)
-                        .multilineTextAlignment(i == 0 ? .leading : .trailing)
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                        .submitLabel(.done)
-                        .focused($typing, equals: i)
-                        .padding(.horizontal, 14)
-                        .frame(height: 54)
-                        .background(RaceStyle.color(for: i), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .onChange(of: typing) { _, now in
-                            // Nobody wants to delete "Her" before typing a name.
-                            if now == i, athletes[i].name == fallback { athletes[i].name = "" }
-                            if now != i, athletes[i].name.isEmpty { athletes[i].name = fallback }
-                        }
-                        .onChange(of: athletes[i].name) { _, new in
-                            if new.count > 12 { athletes[i].name = String(new.prefix(12)) }
-                        }
-                }
-            }
-            HStack(spacing: 18) {
-                ForEach([Level.weak, .okay, .strong], id: \.self) { level in
-                    HStack(spacing: 7) {
-                        LevelBars(level: level, color: .white)
-                        Text(level.word).lineLimit(1).minimumScaleFactor(0.6)
-                    }
-                }
-            }
-            .font(.footnote.weight(.semibold))
-            .frame(maxWidth: .infinity)
-            .accessibilityHidden(true)
+            nameFields
+            legend
             VStack(spacing: 4) {
                 strengthRow("Running", "figure.run", \.running)
                 ForEach(StationKind.allCases) { kind in
@@ -191,13 +158,68 @@ struct SetupView: View {
         }
     }
 
+    @ViewBuilder private var nameFields: some View {
+        let fields = ForEach(athletes.indices, id: \.self) { i in
+            nameField(i)
+        }
+        if textSize.isAccessibilitySize {
+            VStack(spacing: 10) { fields }
+        } else {
+            HStack(spacing: 10) { fields }
+        }
+    }
+
+    private func nameField(_ i: Int) -> some View {
+        let fallback = PlanBuilder.startingAthletes(division)[i].name
+        return TextField("Name", text: $athletes[i].name, prompt: Text(fallback).foregroundStyle(.black.opacity(0.5)))
+            .font(.race(26))
+            .foregroundStyle(.black)
+            .tint(.black)
+            .multilineTextAlignment(textSize.isAccessibilitySize || i == 0 ? .leading : .trailing)
+            .textInputAutocapitalization(.words)
+            .autocorrectionDisabled()
+            .submitLabel(.done)
+            .focused($typing, equals: i)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 54)
+            .background(RaceStyle.color(for: i), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .onChange(of: typing) { _, now in
+                // Nobody wants to delete "You" before typing a name.
+                if now == i, athletes[i].name == fallback { athletes[i].name = "" }
+                if now != i, athletes[i].name.isEmpty { athletes[i].name = fallback }
+            }
+            .onChange(of: athletes[i].name) { _, new in
+                if new.count > 12 { athletes[i].name = String(new.prefix(12)) }
+            }
+    }
+
+    private var legend: some View {
+        let items = ForEach([Level.weak, .okay, .strong], id: \.self) { level in
+            HStack(spacing: 7) {
+                LevelBars(level: level, color: .white)
+                Text(level.word).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        return Group {
+            if textSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) { items }
+            } else {
+                HStack(spacing: 18) { items }
+            }
+        }
+        .font(.footnote.weight(.semibold))
+        .frame(maxWidth: .infinity, alignment: textSize.isAccessibilitySize ? .leading : .center)
+        .accessibilityHidden(true)
+    }
+
     private func strengthRow(_ name: String, _ symbol: String, _ level: WritableKeyPath<Athlete, Level>) -> some View {
         HStack(spacing: 8) {
             if division.isPair { levelButton(0, name, level) }
             HStack(spacing: 10) {
                 Image(systemName: symbol).dynamicTypeSize(...DynamicTypeSize.xxLarge).frame(width: 26).accessibilityHidden(true)
-                Text(name).lineLimit(textSize.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.75)
+                Text(name).lineLimit(textSize.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.8)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .font(.body.weight(.semibold))
             .frame(maxWidth: .infinity, alignment: division.isPair ? .center : .leading)
