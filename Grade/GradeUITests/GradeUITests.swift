@@ -34,6 +34,7 @@ final class GradeUITests: XCTestCase {
         XCTAssertTrue(back.waitForExistence(timeout: 4))
         back.tap()
         XCTAssertTrue(app.buttons["Save all"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["Graded"].waitForExistence(timeout: 4))
         XCTAssertTrue(app.buttons["More"].exists)
         XCTAssertTrue(app.buttons["Photo"].waitForExistence(timeout: 6))
         XCTAssertTrue(app.buttons["Save all"].isEnabled)

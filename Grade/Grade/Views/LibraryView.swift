@@ -191,22 +191,29 @@ private struct Thumbnail: View {
                     .resizable()
                     .scaledToFill()
             )
-            .clipped()
+            .overlay(alignment: .bottom) {
+                LinearGradient(colors: [.clear, .black.opacity(0.62)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 34)
+                    .allowsHitTesting(false)
+            }
             .overlay(alignment: .bottomLeading) {
                 HStack(spacing: 4) {
                     if item.kind == .video {
                         Image(systemName: "video.fill")
                         Text(Duration.seconds(item.duration).formatted(.time(pattern: .minuteSecond)))
                     }
-                    Spacer()
+                    Spacer(minLength: 4)
                     if item.edit.isEdited {
                         Text(item.editLabel)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(.black.opacity(0.45), in: Capsule())
                     }
                 }
-                .font(.caption.weight(.semibold))
+                .font(.caption2.weight(.semibold))
                 .foregroundStyle(.white)
-                .shadow(radius: 2)
                 .padding(6)
             }
+            .clipped()
     }
 }
