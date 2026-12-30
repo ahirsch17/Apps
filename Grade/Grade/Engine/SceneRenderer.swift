@@ -367,6 +367,16 @@ extension SceneRead {
             overall.blacks = Self.r(min(overall.blacks, 0.02))
             overall.vibrance = min(overall.vibrance, 0.08)
         }
+        // A flat gray mountain needs structure, not a brighter wash.
+        let grayPeak = landscape && share(.rock) > 0.4 && share(.sky) > 0.2 && chroma < 0.12 && !sunset
+        if grayPeak, mood == .natural {
+            overall.contrast = Self.r(max(overall.contrast, 0.46))
+            overall.blacks = Self.r(max(overall.blacks, 0.12))
+            overall.warmth = Self.r(min(overall.warmth, 0.04))
+            overall.shadowHue = 188
+            overall.shadowAmount = max(overall.shadowAmount, 0.16)
+            overall.highlightAmount = max(overall.highlightAmount, 0.14)
+        }
         if darkRoom {
             // The floor stays dark. Lifting the whole frame turns the gym gray and spills light around the person.
             overall.brightness = 0
@@ -385,7 +395,25 @@ extension SceneRead {
         }
         let water = region(.water)
         let green = region(.greenery)
-        let path = region(.road)
+        var path = region(.road)
+        // A closed forest trail: the canopy is the surround, and the dirt path is often unlabeled.
+        let forestTrail = green.share > 0.55 && share(.sky) < 0.1 && !quietIndoor
+        if forestTrail, path.share < 0.03 {
+            path = each { i, p in
+                let c = colors[i]
+                // Ferns are warm too. The path is the tan line, not the yellow-green leaves beside it.
+                let tan = c.x > c.y + 0.035 && c.x > c.z + 0.1 && c.y < c.x + 0.02
+                let mid = luma.values[i] > 0.4 && luma.values[i] < 0.86
+                let nearTrail = abs(p.x - center.x) < 0.16
+                let groundish = groups[i] == .greenery || groups[i] == .ground || groups[i] == .road
+                return groundish && tan && mid && nearTrail ? 1 : 0
+            }.blurred(1)
+        }
+        if forestTrail, mood == .natural {
+            overall.contrast = Self.r(max(overall.contrast, 0.28))
+            overall.blacks = Self.r(max(overall.blacks, 0.05))
+            overall.warmth = Self.r(max(overall.warmth, hazy ? 0.1 : 0.04))
+        }
 
         // Background: what's behind the subject steps back.
         let behind = each { i, _ in
@@ -472,6 +500,16 @@ extension SceneRead {
                 t.highlights = max(t.highlights, -0.18)
                 t.exposure = max(t.exposure, -0.08)
             }
+            if grayPeak {
+                t.exposure = min(t.exposure, -0.1)
+                t.highlights = min(t.highlights, -0.18)
+                t.contrast = max(t.contrast, 0.5)
+                t.clarity = max(t.clarity, 0.55)
+                t.warmth = min(t.warmth, -0.08)
+                t.saturation = min(max(t.saturation, 0.08), 0.16)
+                t.vibrance = min(max(t.vibrance, 0.12), 0.2)
+                t.shadowTint = RGB(-0.04, 0.01, 0.06)
+            }
             let graded = each { i, p in sky.values[i] * (0.45 + 0.55 * (1 - ColorMath.smoothstep(0, max(bottom, 0.15), p.y))) }
             if sunset, brightSunset {
                 t.exposure = min(t.exposure, -0.22)
@@ -492,9 +530,9 @@ extension SceneRead {
                 t.warmth = 0.22
                 t.tint = 0.7
             }
-            // A hazy daytime sky clears and comes up instead of going gray. A blue sky stays blue.
-            if (landscape || share(.rock) > 0.3), hazy, !sunset, s.luma > 0.42, s.luma < 0.78 {
-                t.exposure = max(t.exposure, blue > 0.06 ? 0.68 : 0.62)
+            // A hazy blue sky clears and comes up. A gray mountain sky keeps its cloud shape instead of washing brighter.
+            if (landscape || share(.rock) > 0.3), hazy, !sunset, !grayPeak, s.luma > 0.42, s.luma < 0.78 {
+                t.exposure = max(t.exposure, blue > 0.06 ? 0.68 : 0.18)
                 t.clarity = max(t.clarity, 0.5)
                 t.highlights = -0.1
                 if blue > 0.06 {
@@ -557,6 +595,14 @@ extension SceneRead {
                 t.warmth = 0.42
                 t.saturation = -0.02
                 t.texture = 0.18
+            } else if forestTrail {
+                // The forest falls away so the person and the path read, the way a background mask does.
+                t.exposure = -1.05 * depthBias
+                t.warmth = 0.1
+                t.shadows = -0.06
+                t.contrast = 0.16
+                t.clarity = 0.2
+                t.saturation = -0.04
             } else if kind == .thing, green.share > 0.35 {
                 // A subject sitting in leaves needs the surround to fall away, the way a radial mask does it.
                 t.exposure = -0.72 * depthBias
@@ -579,9 +625,9 @@ extension SceneRead {
                     t.shadows = 0.26
                     t.warmth = 0.06
                 } else {
-                    t.exposure = (share(.sky) > 0.15 && measure(sky).luma > 0.75 ? -0.85 : -0.42) * depthBias
-                    // Opening the shadows here puts the forest back where it started.
-                    t.shadows = -0.1
+                    t.exposure = (share(.sky) > 0.15 && measure(sky).luma > 0.75 ? -0.42 : -0.32) * depthBias
+                    // Dark enough to sit behind the lit peak, open enough that the trees still have shape.
+                    t.shadows = 0.06
                 }
             } else {
                 t.exposure = s.luma > 0.34 ? -0.32 * depthBias : (s.luma < 0.2 ? -0.12 : -0.06)
@@ -614,7 +660,7 @@ extension SceneRead {
                 add(.greenery, near, close)
             } else {
                 let trees = landscape ? green.zip(region(.person, .animal)) { $0 * (1 - $1) } : clean(green)
-                add(.greenery, trees, t)
+                add(.greenery, forestTrail ? trees.zip(path) { $0 * (1 - $1) } : trees, t)
             }
         }
 
@@ -635,6 +681,12 @@ extension SceneRead {
                 t.warmth = 0.04
                 t.contrast = 0.06; t.pivot = s.luma
                 t.clarity = 0.06
+            } else if forestTrail {
+                // The dirt path stays the bright line through the darker forest.
+                t.exposure = 0.12
+                t.warmth = 0.22
+                t.contrast = 0.14; t.pivot = s.luma
+                t.clarity = 0.28; t.texture = 0.22
             } else if !landscape, s.luma > 0.26 {
                 // A road under a rider or an animal steps back so the subject reads.
                 t.exposure = -0.55 * depthBias
@@ -716,6 +768,14 @@ extension SceneRead {
             t.contrast = share(.rock) > 0.3 ? max(t.contrast, rockyHaze ? 0.4 : 0.32) : t.contrast
             t.clarity = hazy || share(.rock) > 0.3 ? (rockyHaze ? 0.72 : 0.62) : 0.25
             t.texture = hazy || animal || share(.rock) > 0.3 ? 0.55 : 0.25
+            if grayPeak {
+                t.warmth = -0.16
+                t.contrast = max(t.contrast, 0.46)
+                t.shadows = -0.12
+                t.shadowTint = RGB(-0.04, 0.015, 0.06)
+                t.clarity = max(t.clarity, 0.62)
+                t.texture = max(t.texture, 0.45)
+            }
             extra(.background, clean(land).blurred(feather), t, soft: false)
         }
         // Frost stays bright and cool while the animal warms.
@@ -792,7 +852,8 @@ extension SceneRead {
             let pool = expf(-d * d * 2)
             let open = 1 - halo0.values[i] * 0.8
             // The sky keeps its own grade; a glow on top of it washes the sky back out.
-            let skyKeep: Float = groups[i] == .sky ? 0 : 1
+            // A gray mountain can take a warm pool on the bright cloud the light comes from.
+            let skyKeep: Float = groups[i] == .sky ? (grayPeak ? 0.7 : 0) : 1
             // Sunset glow on blue water turns the sea muddy.
             let waterKeep: Float = sunset && groups[i] == .water ? 0.2 : 1
             return pool * open * skyKeep * waterKeep
@@ -803,6 +864,14 @@ extension SceneRead {
         let direction: Float = portrait ? 0.55 : 1
         glow.exposure = (mood == .golden || sunset || sideLit ? 0.32 : 0.22) * (glowInfo.luma > 0.65 ? 0.5 : 1)
         glow.warmth = 0.26 + warmBias + (sunset || sideLit ? 0.18 : 0)
+        if forestTrail {
+            glow.exposure = max(glow.exposure, 0.62)
+            glow.warmth = max(glow.warmth, 0.74)
+        }
+        if grayPeak {
+            glow.exposure = max(glow.exposure, 0.38)
+            glow.warmth = max(glow.warmth, 0.48)
+        }
         if openDay {
             glow.exposure = min(glow.exposure, 0.08)
             glow.warmth = min(glow.warmth, 0.16)
@@ -822,7 +891,7 @@ extension SceneRead {
             return ColorMath.smoothstep(0.05, 0.8, -along) * (1 - halo0.values[i])
         }
         var shadeSide = LocalTone()
-        shadeSide.exposure = -(sideLit ? (openDay ? 0.14 : 0.42) : 0.22) * depthBias * direction
+        shadeSide.exposure = -(sideLit ? (openDay ? 0.14 : (grayPeak || forestTrail ? 0.55 : 0.42)) : 0.22) * depthBias * direction
         extra(.glow, fall, shadeSide)
 
         // Bright patches away from the subject compete with the light, so they come down.
@@ -832,7 +901,7 @@ extension SceneRead {
         }.blurred(feather * 2)
         if rival.share > 0.01 {
             var t = LocalTone()
-            let holdBright = (animal && green.share > 0.28) || share(.snow) > 0.12 || nightInterior
+            let holdBright = (animal && green.share > 0.28) || share(.snow) > 0.12 || nightInterior || forestTrail
             t.exposure = nightInterior ? 0 : -0.62 * direction * (quietIndoor ? 0.2 : (holdBright ? 0.28 : (openDay ? 0.28 : 1)))
             extra(.background, rival, t)
         }
@@ -845,6 +914,7 @@ extension SceneRead {
         var vignette = LocalTone()
         let framed = subject.share > 0.28 || quietIndoor
         vignette.exposure = -0.4 * direction * (framed ? 0.35 : 1)
+        if forestTrail { vignette.exposure = -0.62 }
         if openDay { vignette.exposure = -0.12 }
         if nightInterior { vignette.exposure = -0.16 }
         extra(.background, edges, vignette)
@@ -953,9 +1023,14 @@ extension SceneRead {
             // A helmeted rider stays readable and picks up the warm light of the edit.
             // A person already lit in a sunny square is not a dark rider, even when the face is too small to find.
             s.exposure = max(s.exposure, min(0.7, Self.stops(max(focus.luma, 0.12), 0.32)))
-            s.warmth = max(s.warmth, 0.85)
+            s.warmth = max(s.warmth, forestTrail ? 0.22 : 0.85)
             s.clarity = max(s.clarity, 0.46)
             s.texture = max(s.texture, 0.4)
+        }
+        if forestTrail, kind == .person {
+            s.exposure = max(s.exposure, min(0.85, Self.stops(max(focus.luma, 0.12), 0.42)))
+            s.contrast = max(s.contrast, 0.22)
+            s.clarity = max(s.clarity, 0.4)
         }
         if darkRoom, kind == .person {
             // Skin that is already lit stays the color it was shot. A strong warm lift turns it yellow and spills past the edge.

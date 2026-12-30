@@ -180,6 +180,12 @@ final class SceneRead: @unchecked Sendable {
         // A dark animal on a bright backdrop is sometimes labeled as a person.
         if share(.animal) > 0.08, share(.animal) > people.share * 1.5, faceSize < 0.04 { return .thing }
         if (people.share > 0.04 && people.bounds.map { $0.height > 0.15 } == true) || faceSize > 0.04 { return .person }
+        // A runner on a trail can be only a few pixels tall and still be the subject.
+        if people.share > 0.0005, share(.greenery) > 0.45, share(.sky) < 0.12,
+           let box = people.bounds, box.height > 0.03, box.height < 0.22, box.width < 0.2,
+           let c = people.centroid, c.x > 0.22, c.x < 0.78, c.y > 0.28, c.y < 0.82 {
+            return .person
+        }
         if share(.animal) > 0.004 || share(.food) > 0.04 { return .thing }
         if let id = mainInstance() {
             let mask = instance(id)
@@ -234,6 +240,17 @@ final class SceneRead: @unchecked Sendable {
             total += w
         }
         var spot = total > 0 ? sum / total : SIMD2(0.7, 0.2)
+        // A closed forest has no sky. The light is the brighter side of the canopy.
+        if share(.greenery) > 0.55, share(.sky) < 0.08 {
+            var left: Float = 0, right: Float = 0, ln: Float = 0, rn: Float = 0
+            for i in 0..<luma.count {
+                let p = luma.point(i)
+                guard p.y < 0.38 else { continue }
+                if p.x < 0.5 { left += luma.values[i]; ln += 1 } else { right += luma.values[i]; rn += 1 }
+            }
+            let brighterRight = right / max(rn, 1) >= left / max(ln, 1)
+            spot = SIMD2(brighterRight ? 0.78 : 0.22, 0.16)
+        }
         // Light straight on top of the subject gives a flat edit, so it moves off to one side.
         if simd_distance(spot, center) < 0.2 { spot = SIMD2(center.x < 0.5 ? 0.75 : 0.25, max(0.12, center.y - 0.3)) }
         return simd_clamp(spot, SIMD2(repeating: 0.1), SIMD2(repeating: 0.9))
@@ -251,7 +268,7 @@ final class SceneRead: @unchecked Sendable {
                 let faceFill = ellipse(face.box, grow: 1.05).zip(nearPerson) { $0 * $1 }
                 people = people.zip(faceFill) { max($0, $1) }
             }
-            if people.share > 0.002 {
+            if people.share > 0.0005 {
                 // Vision's cut-out has cleaner edges than the scene model's labels.
                 let ids = Set(subjects.indices.filter { subjects[$0] > 0 && people.values[$0] > 0.5 }.map { subjects[$0] })
                 var merged = people
@@ -270,6 +287,11 @@ final class SceneRead: @unchecked Sendable {
                 if ride.share > 0.01, ride.share < 0.45 {
                     let beside = ride.zip(merged.dilated(3)) { $0 * ($1 > 0.2 ? 1 : 0) }
                     if beside.share > 0.004 { merged = merged.zip(beside) { max($0, $1) } }
+                }
+                // A distant runner is only a few pixels. Grow the cut-out to the figure so the lift can land.
+                if merged.share < 0.012, let box = people.bounds {
+                    let figure = ellipse(SIMD4(Float(box.minX), Float(box.minY), Float(box.width), Float(box.height)), grow: 1.7)
+                    merged = merged.zip(figure) { max($0, $1) }
                 }
                 return filled(merged)
             }
@@ -297,7 +319,8 @@ final class SceneRead: @unchecked Sendable {
                 // A church or tower can fill a good part of the frame and still be the subject.
                 let limit: Float = group == .building ? 0.46 : 0.05
                 let tall = group != .building || (g.bounds.map { $0.height > $0.width * 0.7 && $0.width < 0.55 } ?? false)
-                if tall, g.share > 0.0008, g.share < limit, let c = g.centroid, c.x > 0.12, c.x < 0.88, c.y > 0.15, c.y < 0.9 {
+                let floor: Float = group == .person ? 0.0005 : 0.0008
+                if tall, g.share > floor, g.share < limit, let c = g.centroid, c.x > 0.12, c.x < 0.88, c.y > 0.15, c.y < 0.9 {
                     landmark = g
                     break
                 }
