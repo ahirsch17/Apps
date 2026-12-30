@@ -20,6 +20,8 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Paceplan starts a workout session so the screen can stay on during your race. Heart rate and GPS are not used.</string>
 	<key>NSHealthUpdateUsageDescription</key>

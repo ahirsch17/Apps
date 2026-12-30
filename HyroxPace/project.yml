@@ -31,6 +31,7 @@ targets:
         CFBundleDisplayName: Paceplan
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -67,6 +68,7 @@ targets:
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.hirschengineering.hyroxpace
         WKRunsIndependentlyOfCompanionApp: true
+        ITSAppUsesNonExemptEncryption: false
         NSHealthShareUsageDescription: Paceplan starts a workout session so the screen can stay on during your race. Heart rate and GPS are not used.
         NSHealthUpdateUsageDescription: Paceplan starts a workout session so the screen can stay on during your race. Heart rate and GPS are not used.
     settings:
