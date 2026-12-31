@@ -29,7 +29,7 @@ enum ScheduleLegalPage: String, Identifiable {
             return [
                 ("Who we are", "Schedule is made by Hirsch Engineering, LLC. This policy explains what happens to information when you use the app."),
                 ("What stays on your iPhone", "Schedule has no accounts, no ads, no analytics, and no tracking. The schedule text you paste or open is read on your iPhone. Hirsch Engineering, LLC does not receive it."),
-                ("Calendar", "Schedule asks for calendar access only when you tap to add the classes you reviewed. It writes those meetings to the calendar you pick. It does not read your other events to build a profile."),
+                ("Calendar", "Schedule asks for full calendar access when you add the classes you reviewed. iOS requires that access so Schedule can list the calendars you can edit. It writes only the meetings you leave selected to the calendar you pick. It does not read your other events."),
                 ("Sharing a calendar file", "If you share a calendar file, iOS passes that file to the app you choose. That app's own privacy practices apply."),
                 ("Files", "A file you open is read on your iPhone so Schedule can look for class meetings. The file is not uploaded."),
                 ("Links", "Opening the privacy policy, terms, support page, or company site opens a web page. The site may record standard technical information, such as your IP address."),
@@ -76,7 +76,7 @@ struct ScheduleLegalView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Effective December 28, 2026")
+                    Text("Effective December 30, 2026")
                         .font(ScheduleTheme.font(14, .medium))
                         .foregroundStyle(ScheduleTheme.inkMuted)
                     ForEach(page.sections, id: \.0) { section in
