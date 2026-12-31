@@ -69,6 +69,17 @@ extension Game {
         note = voting ? "Vote in private." : "Only you should see this."
     }
 
+    /// A secret left on screen is covered again, so the next person has to take the phone.
+    mutating func coverSecret() {
+        switch step {
+        case .night, .vote:
+            step = .handoff
+            note = voting ? "Pass the phone to \(name(turn)) to vote." : "Pass the phone to \(name(turn))."
+        default:
+            break
+        }
+    }
+
     mutating func finishNightTurn(target: Int?) {
         guard step == .night else { return }
         let me = people[turn]

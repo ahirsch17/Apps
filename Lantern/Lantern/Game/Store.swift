@@ -18,7 +18,9 @@ final class Store: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: key),
            let saved = try? JSONDecoder().decode(Game.self, from: data),
            saved.winner == nil {
-            game = saved
+            var covered = saved
+            covered.coverSecret()
+            game = covered
         }
         let args = ProcessInfo.processInfo.arguments
         if let index = args.firstIndex(of: "-players"), args.indices.contains(index + 1), let value = Int(args[index + 1]) {
@@ -53,7 +55,14 @@ final class Store: ObservableObject {
         save()
     }
 
-    func leave() { screen = .home }
+    func leave() {
+        cover()
+        screen = .home
+    }
+
+    func cover() {
+        update { $0.coverSecret() }
+    }
     func clear() {
         game = nil
         UserDefaults.standard.removeObject(forKey: key)

@@ -62,7 +62,7 @@ final class PlayTests: XCTestCase {
     }
 
     func testCaptureCurrentScreens() {
-        XCTAssertTrue(app.staticTexts["Masknight"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["Quenby"].waitForExistence(timeout: 4))
         XCTAssertFalse(app.buttons["Continue"].exists, "A fresh start should not offer to continue a cleared game")
         shot("home")
         app.buttons["New game"].tap()
@@ -124,13 +124,45 @@ final class PlayTests: XCTestCase {
 
     private func shot(_ name: String) {
         let image = XCUIScreen.main.screenshot()
-        let url = URL(fileURLWithPath: "/tmp/masknight-screen/\(name).png")
+        let url = URL(fileURLWithPath: "/tmp/quenby-screen/\(name).png")
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? image.pngRepresentation.write(to: url)
     }
 
+    func testLeavingDuringASeatDoesNotShowItOnContinue() {
+        app.buttons["New game"].tap()
+        app.buttons["Deal the seats"].tap()
+        app.buttons["I'm Player 1"].tap()
+        XCTAssertTrue(app.staticTexts["Player 1, Mask"].waitForExistence(timeout: 3))
+        app.buttons["Leave"].tap()
+        XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 3))
+        app.buttons["Continue"].tap()
+        XCTAssertFalse(app.staticTexts["Player 1, Mask"].waitForExistence(timeout: 1), "Continue should not reopen a seat the last player left on screen")
+        XCTAssertTrue(app.buttons["I'm Player 1"].waitForExistence(timeout: 3))
+    }
+
+    func testAFailedVotePlaysNoCard() {
+        app.buttons["New game"].tap()
+        app.buttons["Deal the seats"].tap()
+        for index in 1...5 {
+            app.buttons["I'm Player \(index)"].tap()
+            app.buttons["Hide and pass"].tap()
+        }
+        app.buttons["President, take the phone"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Player'")).firstMatch.tap()
+        for index in 1...5 {
+            app.buttons["I'm Player \(index)"].tap()
+            app.buttons["No"].tap()
+        }
+        XCTAssertTrue(app.staticTexts["The vote fails."].waitForExistence(timeout: 3))
+        app.buttons["Continue"].tap()
+        XCTAssertTrue(app.staticTexts["Failed votes 1 of 3"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["Open 0 of 5"].exists)
+        XCTAssertTrue(app.buttons["President, take the phone"].exists)
+    }
+
     func testFreshHomeDoesNotOfferContinue() {
-        XCTAssertTrue(app.staticTexts["Masknight"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["Quenby"].waitForExistence(timeout: 4))
         shot("fresh-home")
         XCTAssertFalse(app.buttons["Continue"].exists, "A fresh start should not offer to continue a cleared game")
     }

@@ -7,7 +7,7 @@ struct HelpView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    line("Masknight is for 5 to 10 people sharing one phone. Everyone is on one of two teams, and most people do not know who is on which team.")
+                    line("Quenby is for 5 to 10 people sharing one phone. Everyone is on one of two teams, and most people do not know who is on which team.")
                     line("The larger team is the Wardens. The smaller team is the Shadows. One Shadow is the Mask, the leader of that team.")
                     role("Warden", "Warden", "You are on the larger team. You do not learn anyone else's team. Your team wants five Open cards played, or the Mask removed from the game.")
                     role("Shadow", "Shadow", "You are on the smaller team. You see the names of the other Shadows and the Mask. Your team wants six Closed cards played.")

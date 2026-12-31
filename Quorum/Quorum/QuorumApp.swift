@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct QuorumApp: App {
     @StateObject private var store = Store.shared
+    @Environment(\.scenePhase) private var scenePhase
     @State private var agreed: Bool
 
     init() {
@@ -33,8 +34,16 @@ struct QuorumApp: App {
             }
             .environmentObject(store)
             .preferredColorScheme(.dark)
+            .overlay {
+                if scenePhase != .active {
+                    Chamber().ignoresSafeArea()
+                }
+            }
             .onChange(of: store.screen) { _, screen in
                 UIApplication.shared.isIdleTimerDisabled = screen == .game
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { store.cover() }
             }
         }
     }

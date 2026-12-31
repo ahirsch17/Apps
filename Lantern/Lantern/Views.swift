@@ -63,7 +63,7 @@ struct HomeView: View {
     private var actions: some View {
         VStack(spacing: 10) {
             if store.canContinue {
-                Button("Continue") { store.screen = .game }.buttonStyle(LampButton(fill: Theme.paper))
+                Button("Continue") { store.cover(); store.screen = .game }.buttonStyle(LampButton(fill: Theme.paper))
             }
             Button("New game") { store.screen = .setup }.buttonStyle(LampButton())
             footer
@@ -329,7 +329,7 @@ struct HelpView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    line("Wicknight is for 5 to 10 people sharing one phone. Each person gets a secret role. Most people are on the village team. A smaller group are Hunters, and they are trying to stay hidden.")
+                    line("Morvane is for 5 to 10 people sharing one phone. Each person gets a secret role. Most people are on the village team. A smaller group are Hunters, and they are trying to stay hidden.")
                     line("Five or six players have one Hunter. Seven or more have two. The two Hunters see each other's names. Everyone else sees only their own role.")
                     role("Villager", "Villager", "You are on the village team. At night you have nothing to do. Hold the phone for about as long as everyone else, then hide the screen, so nobody can tell your role from how fast you pass it.")
                     role("Hunter", "Hunter", "You are not on the village team. At night you pick one person to put out of the game. If there are two Hunters, you both agree by seeing the first pick and changing it if you want.")

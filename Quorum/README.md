@@ -1,6 +1,6 @@
-# Masknight
+# Quenby
 
-Masknight is a party game for 5 to 10 people sharing one phone. Most players are Wardens. A smaller group are Shadows, and one Shadow is the Mask. Each round the table votes yes or no on a president and a clerk. If the vote passes, those two play one card.
+Quenby is a party game for 5 to 10 people sharing one phone. Most players are Wardens. A smaller group are Shadows, and one Shadow is the Mask. Each round the table votes yes or no on a president and a clerk. If the vote passes, those two play one card.
 
 An Open card helps the Wardens. A Closed card helps the Shadows. Wardens win with five Open cards, or by removing the Mask. Shadows win with six Closed cards, or if the Mask is elected clerk after three Closed cards have been played.
 

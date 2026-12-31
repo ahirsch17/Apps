@@ -21,7 +21,9 @@ final class Store: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: key),
            let saved = try? JSONDecoder().decode(Game.self, from: data),
            saved.winner == nil {
-            game = saved
+            var covered = saved
+            covered.coverSecret()
+            game = covered
         }
         if let fixed = Launch.players { count = fixed }
         #if DEBUG
@@ -42,7 +44,14 @@ final class Store: ObservableObject {
         save()
     }
 
-    func resume() { screen = .game }
+    func resume() {
+        cover()
+        screen = .game
+    }
+
+    func cover() {
+        update { $0.coverSecret() }
+    }
 
     func update(_ change: (inout Game) -> Void) {
         guard var game else { return }
@@ -52,6 +61,7 @@ final class Store: ObservableObject {
     }
 
     func leave() {
+        cover()
         screen = .home
     }
 

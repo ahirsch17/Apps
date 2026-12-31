@@ -34,7 +34,7 @@ final class PlayTests: XCTestCase {
     }
 
     func testCaptureCurrentScreens() {
-        XCTAssertTrue(app.staticTexts["Wicknight"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["Morvane"].waitForExistence(timeout: 4))
         shot("home")
         app.buttons["New game"].tap()
         XCTAssertTrue(app.buttons["Light the lantern"].waitForExistence(timeout: 4))
@@ -82,6 +82,46 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(sawHunter && sawSeer && sawVote)
     }
 
+    func testLeavingDuringASecretDoesNotShowItOnContinue() {
+        app.buttons["New game"].tap()
+        app.buttons["Light the lantern"].tap()
+        XCTAssertTrue(app.buttons["I'm Player 1"].waitForExistence(timeout: 4))
+        app.buttons["I'm Player 1"].tap()
+        XCTAssertTrue(app.staticTexts["Player 1, Hunter"].waitForExistence(timeout: 3))
+        app.buttons["Leave"].tap()
+        XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 3))
+        app.buttons["Continue"].tap()
+        XCTAssertFalse(app.staticTexts["Player 1, Hunter"].waitForExistence(timeout: 1), "Continue should not reopen a secret the last player left on screen")
+        XCTAssertTrue(app.buttons["I'm Player 1"].waitForExistence(timeout: 3))
+    }
+
+    func testTwoHuntersCanChangeTheNightPick() {
+        app.terminate()
+        app.launchArguments = ["-freshStart", "-players", "7", "-stacked"]
+        app.launch()
+        if app.buttons["I agree"].waitForExistence(timeout: 3) { app.buttons["I agree"].tap() }
+        app.buttons["New game"].tap()
+        app.buttons["Light the lantern"].tap()
+        app.buttons["I'm Player 1"].tap()
+        XCTAssertTrue(app.staticTexts["Player 1, Hunter"].waitForExistence(timeout: 3))
+        app.buttons["Player 3"].tap()
+        app.buttons["I'm Player 2"].tap()
+        XCTAssertTrue(app.staticTexts["The other Hunter picked Player 3. You may change it, then hide the screen."].waitForExistence(timeout: 3))
+        app.buttons["Player 4"].tap()
+        for index in 3...7 {
+            app.buttons["I'm Player \(index)"].tap()
+            if app.staticTexts["Player \(index), Seer"].waitForExistence(timeout: 2) {
+                app.buttons["Player 1"].tap()
+                app.buttons["Hide and pass"].tap()
+            } else if app.staticTexts["Player \(index), Guardian"].exists {
+                app.buttons["Player 5"].tap()
+            } else {
+                app.buttons["Hide and pass"].tap()
+            }
+        }
+        XCTAssertTrue(app.staticTexts["Player 4 is out of the game."].waitForExistence(timeout: 4))
+    }
+
     func testASecretRoleIsHiddenUntilThatPlayerTakesThePhone() {
         app.buttons["New game"].tap()
         app.buttons["Light the lantern"].tap()
@@ -113,7 +153,7 @@ final class PlayTests: XCTestCase {
 
     private func shot(_ name: String) {
         let image = XCUIScreen.main.screenshot()
-        let url = URL(fileURLWithPath: "/tmp/wicknight-screen/\(name).png")
+        let url = URL(fileURLWithPath: "/tmp/morvane-screen/\(name).png")
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? image.pngRepresentation.write(to: url)
     }

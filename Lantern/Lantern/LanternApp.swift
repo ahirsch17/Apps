@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct LanternApp: App {
     @StateObject private var store = Store.shared
+    @Environment(\.scenePhase) private var scenePhase
     @State private var agreed: Bool
 
     init() {
@@ -30,6 +31,14 @@ struct LanternApp: App {
             }
             .environmentObject(store)
             .preferredColorScheme(.dark)
+            .overlay {
+                if scenePhase != .active {
+                    NightSky().ignoresSafeArea()
+                }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { store.cover() }
+            }
         }
     }
 }

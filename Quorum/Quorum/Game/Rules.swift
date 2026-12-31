@@ -172,6 +172,32 @@ enum Rules {
 }
 
 extension Game {
+    /// A secret left on screen is covered again, so the next person has to take the phone.
+    mutating func coverSecret() {
+        switch step {
+        case .reveal:
+            step = .handoff
+            handoff = .role
+        case .vote:
+            step = .handoff
+            handoff = .vote
+        case .draw:
+            step = .handoff
+            handoff = .draw
+        case .clerk:
+            step = .handoff
+            handoff = .clerk
+        case .vetoReply:
+            step = .handoff
+            handoff = .veto
+        case .power, .chooseNext:
+            step = .handoff
+            handoff = .power
+        default:
+            break
+        }
+    }
+
     mutating func takePhone() {
         guard step == .handoff else { return }
         switch handoff {

@@ -1,0 +1,556 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0A374F4FFA8DCEA59AF823EB /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = A23724C7331D0AAAA751422C /* Store.swift */; };
+		1DDF75D136B9ABE12B01D9D4 /* Levels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43000B4E42EE809BE4D65505 /* Levels.swift */; };
+		2BF2B25F4EBE9AC4AB521C74 /* Rules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 731C7B951AAC8DDB1296403A /* Rules.swift */; };
+		39043F8254605420D1588C84 /* RulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAE36F767CBE426C8619640D /* RulesTests.swift */; };
+		3E82BDACA47286BA32756F2C /* MottleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2648128973F55C4E6B9DD4DA /* MottleApp.swift */; };
+		5935CC60062CA7DA76D3A16B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2D2B8BA8ADE9D1B8B944DFB2 /* Assets.xcassets */; };
+		6BD4D8B7F772E94A4848BD35 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69AD4F7DD7073D0BFE515880 /* Theme.swift */; };
+		71A0A0B15EF8FD0BCFBBA010 /* PlayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E5A358F882228E30E8F9B25 /* PlayTests.swift */; };
+		97BD7E0ECF56EA783A5E20C7 /* Legal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BADD1E5ED17E6CF8E0E18 /* Legal.swift */; };
+		991335CD64EAD79B8F5CDBB7 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 12154DC7DE5CFE61BC7924EF /* PrivacyInfo.xcprivacy */; };
+		EFEB8B778A91D220B1517C84 /* Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBCB3A18A021489CE2811035 /* Views.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F07E9375CA65CEC657955447 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BEB2B74D5F64C69A5CE6688A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 20E76A4EF8705E0784263600;
+			remoteInfo = Mottle;
+		};
+		FA0D78ACE9A6772187570A96 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BEB2B74D5F64C69A5CE6688A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 20E76A4EF8705E0784263600;
+			remoteInfo = Mottle;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		12154DC7DE5CFE61BC7924EF /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		1F20EAF1888CA8828A455075 /* Mottle.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Mottle.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2648128973F55C4E6B9DD4DA /* MottleApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MottleApp.swift; sourceTree = "<group>"; };
+		2D2B8BA8ADE9D1B8B944DFB2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		35FFE6ACE93C0FE79737E48B /* MottleTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MottleTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		43000B4E42EE809BE4D65505 /* Levels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Levels.swift; sourceTree = "<group>"; };
+		69AD4F7DD7073D0BFE515880 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		6E5A358F882228E30E8F9B25 /* PlayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayTests.swift; sourceTree = "<group>"; };
+		731C7B951AAC8DDB1296403A /* Rules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rules.swift; sourceTree = "<group>"; };
+		A23724C7331D0AAAA751422C /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		A34BADD1E5ED17E6CF8E0E18 /* Legal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Legal.swift; sourceTree = "<group>"; };
+		B5C3CAEF1E27491706C363DD /* MottleUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MottleUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BBCB3A18A021489CE2811035 /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
+		EAE36F767CBE426C8619640D /* RulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulesTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		60DD0501D247E57B51CCF148 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1F20EAF1888CA8828A455075 /* Mottle.app */,
+				35FFE6ACE93C0FE79737E48B /* MottleTests.xctest */,
+				B5C3CAEF1E27491706C363DD /* MottleUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		693B566ECEF3A177CBBF215A = {
+			isa = PBXGroup;
+			children = (
+				9731AF890F4F3948754E70C6 /* Mottle */,
+				8C2F6706AC057903F8B209B1 /* MottleTests */,
+				97654BFB2B75BA8224C926E5 /* MottleUITests */,
+				60DD0501D247E57B51CCF148 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		8C2F6706AC057903F8B209B1 /* MottleTests */ = {
+			isa = PBXGroup;
+			children = (
+				EAE36F767CBE426C8619640D /* RulesTests.swift */,
+			);
+			path = MottleTests;
+			sourceTree = "<group>";
+		};
+		9731AF890F4F3948754E70C6 /* Mottle */ = {
+			isa = PBXGroup;
+			children = (
+				2D2B8BA8ADE9D1B8B944DFB2 /* Assets.xcassets */,
+				A34BADD1E5ED17E6CF8E0E18 /* Legal.swift */,
+				2648128973F55C4E6B9DD4DA /* MottleApp.swift */,
+				12154DC7DE5CFE61BC7924EF /* PrivacyInfo.xcprivacy */,
+				69AD4F7DD7073D0BFE515880 /* Theme.swift */,
+				BBCB3A18A021489CE2811035 /* Views.swift */,
+				AE78F97A83F9C8342F983766 /* Game */,
+			);
+			path = Mottle;
+			sourceTree = "<group>";
+		};
+		97654BFB2B75BA8224C926E5 /* MottleUITests */ = {
+			isa = PBXGroup;
+			children = (
+				6E5A358F882228E30E8F9B25 /* PlayTests.swift */,
+			);
+			path = MottleUITests;
+			sourceTree = "<group>";
+		};
+		AE78F97A83F9C8342F983766 /* Game */ = {
+			isa = PBXGroup;
+			children = (
+				43000B4E42EE809BE4D65505 /* Levels.swift */,
+				731C7B951AAC8DDB1296403A /* Rules.swift */,
+				A23724C7331D0AAAA751422C /* Store.swift */,
+			);
+			path = Game;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		20E76A4EF8705E0784263600 /* Mottle */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A8A9F842D7270514C7A29007 /* Build configuration list for PBXNativeTarget "Mottle" */;
+			buildPhases = (
+				FBFF801FDA80AFA91C02A0F7 /* Sources */,
+				C3C5C5433186B026396DDDBD /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Mottle;
+			packageProductDependencies = (
+			);
+			productName = Mottle;
+			productReference = 1F20EAF1888CA8828A455075 /* Mottle.app */;
+			productType = "com.apple.product-type.application";
+		};
+		45848DB0D398542870F04C46 /* MottleUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 629949F85DC6E558C507E149 /* Build configuration list for PBXNativeTarget "MottleUITests" */;
+			buildPhases = (
+				E4683EA6264682C089758633 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9D0CB09595072269FC296501 /* PBXTargetDependency */,
+			);
+			name = MottleUITests;
+			packageProductDependencies = (
+			);
+			productName = MottleUITests;
+			productReference = B5C3CAEF1E27491706C363DD /* MottleUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		91F038D5D69C51980DB668F8 /* MottleTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B38EECAA918F2E639246E9A3 /* Build configuration list for PBXNativeTarget "MottleTests" */;
+			buildPhases = (
+				58F088B60E625AB5FC7831C7 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				528FCE7422A3F861DBDC03E7 /* PBXTargetDependency */,
+			);
+			name = MottleTests;
+			packageProductDependencies = (
+			);
+			productName = MottleTests;
+			productReference = 35FFE6ACE93C0FE79737E48B /* MottleTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		BEB2B74D5F64C69A5CE6688A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					20E76A4EF8705E0784263600 = {
+						DevelopmentTeam = SPDTT4AL46;
+						ProvisioningStyle = Automatic;
+					};
+					45848DB0D398542870F04C46 = {
+						TestTargetID = 20E76A4EF8705E0784263600;
+					};
+				};
+			};
+			buildConfigurationList = 314FB26FC8A64D809F6B74AD /* Build configuration list for PBXProject "Mottle" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 693B566ECEF3A177CBBF215A;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 60DD0501D247E57B51CCF148 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				20E76A4EF8705E0784263600 /* Mottle */,
+				91F038D5D69C51980DB668F8 /* MottleTests */,
+				45848DB0D398542870F04C46 /* MottleUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C3C5C5433186B026396DDDBD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5935CC60062CA7DA76D3A16B /* Assets.xcassets in Resources */,
+				991335CD64EAD79B8F5CDBB7 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		58F088B60E625AB5FC7831C7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				39043F8254605420D1588C84 /* RulesTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E4683EA6264682C089758633 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				71A0A0B15EF8FD0BCFBBA010 /* PlayTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FBFF801FDA80AFA91C02A0F7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				97BD7E0ECF56EA783A5E20C7 /* Legal.swift in Sources */,
+				1DDF75D136B9ABE12B01D9D4 /* Levels.swift in Sources */,
+				3E82BDACA47286BA32756F2C /* MottleApp.swift in Sources */,
+				2BF2B25F4EBE9AC4AB521C74 /* Rules.swift in Sources */,
+				0A374F4FFA8DCEA59AF823EB /* Store.swift in Sources */,
+				6BD4D8B7F772E94A4848BD35 /* Theme.swift in Sources */,
+				EFEB8B778A91D220B1517C84 /* Views.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		528FCE7422A3F861DBDC03E7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 20E76A4EF8705E0784263600 /* Mottle */;
+			targetProxy = F07E9375CA65CEC657955447 /* PBXContainerItemProxy */;
+		};
+		9D0CB09595072269FC296501 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 20E76A4EF8705E0784263600 /* Mottle */;
+			targetProxy = FA0D78ACE9A6772187570A96 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		04C7DDDF02BA50847DFD9250 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		156BD9EAEE4E2D1891076D72 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = SPDTT4AL46;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Mottle;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.puzzle-games";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.mottle;
+				PRODUCT_NAME = Mottle;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		357A935064A477A00EDA9BC0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.mottle.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mottle.app/Mottle";
+			};
+			name = Release;
+		};
+		4EF5C0EB67CAF5298F3B4ECB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		5B317D73CD9781A38F7AAD52 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = SPDTT4AL46;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Mottle;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.puzzle-games";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.mottle;
+				PRODUCT_NAME = Mottle;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		7DA249DB9E10935C9796A545 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.mottle.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mottle.app/Mottle";
+			};
+			name = Debug;
+		};
+		9D2199298D236FBFCBEAD7ED /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.mottle.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Mottle;
+			};
+			name = Debug;
+		};
+		C4E26AC9418C4D8D48AAD6B5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hirschengineering.mottle.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Mottle;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		314FB26FC8A64D809F6B74AD /* Build configuration list for PBXProject "Mottle" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4EF5C0EB67CAF5298F3B4ECB /* Debug */,
+				04C7DDDF02BA50847DFD9250 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		629949F85DC6E558C507E149 /* Build configuration list for PBXNativeTarget "MottleUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9D2199298D236FBFCBEAD7ED /* Debug */,
+				C4E26AC9418C4D8D48AAD6B5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A8A9F842D7270514C7A29007 /* Build configuration list for PBXNativeTarget "Mottle" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				156BD9EAEE4E2D1891076D72 /* Debug */,
+				5B317D73CD9781A38F7AAD52 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B38EECAA918F2E639246E9A3 /* Build configuration list for PBXNativeTarget "MottleTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7DA249DB9E10935C9796A545 /* Debug */,
+				357A935064A477A00EDA9BC0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = BEB2B74D5F64C69A5CE6688A /* Project object */;
+}
