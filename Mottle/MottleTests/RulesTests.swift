@@ -35,11 +35,76 @@ final class RulesTests: XCTestCase {
         }
     }
 
-    func testAThreadWaitsUntilItsSquaresTouchTheEdge() {
+    func testAnInnerCubeWaitsUntilTheCubesAroundItAreTaken() {
         let level = Levels.level(3)
         let game = Game.start(level)
         let interior = level.picture.pictureCells.first { !game.reachable(level, $0) }
         XCTAssertNotNil(interior)
+    }
+
+    func testACenterColorStaysBlockedByTheRingAroundIt() {
+        let picture = Picture(rows: [
+            ".....",
+            ".aaa.",
+            ".aba.",
+            ".aaa.",
+            ".....",
+        ])
+        let level = Level(number: 0, title: "", chapter: "", picture: picture, columns: [], keyCell: nil, sealedColumn: nil, solution: [])
+        var game = Game.start(level)
+        let center = 2 * picture.width + 2
+        XCTAssertEqual(picture.color(at: center), "b")
+        XCTAssertFalse(game.reachable(level, center))
+        for index in picture.pictureCells where picture.color(at: index) == "a" {
+            XCTAssertTrue(game.reachable(level, index) || picture.color(at: index) == "a")
+        }
+        // Peel the ring. The center stays shut until a side of it touches open space.
+        for index in picture.pictureCells where picture.color(at: index) == "a" {
+            game.cleared[index] = true
+        }
+        XCTAssertTrue(game.reachable(level, center))
+    }
+
+    func testABoxTakesOneReachableCubeAtATime() {
+        let picture = Picture(rows: [
+            ".....",
+            ".aaa.",
+            ".aba.",
+            ".aaa.",
+            ".....",
+        ])
+        let card = Card(id: 1, color: "a", count: 8)
+        let level = Level(number: 0, title: "", chapter: "", picture: picture, columns: [[card]], keyCell: nil, sealedColumn: nil, solution: [])
+        var game = Game.start(level)
+        XCTAssertTrue(game.release(level, column: 0))
+        XCTAssertEqual(game.cleared.filter { $0 }.count, 0)
+        var cursor = 0
+        XCTAssertTrue(game.takeCube(level, cursor: &cursor))
+        XCTAssertEqual(game.cleared.filter { $0 }.count, 1)
+        XCTAssertEqual(game.bobbins.first?.card.count, 7)
+        let center = 2 * picture.width + 2
+        XCTAssertFalse(game.reachable(level, center))
+        game.settle(level)
+        XCTAssertTrue(game.cleared[center] == false)
+        XCTAssertEqual(game.bobbins.count, 0)
+    }
+
+    func testACornerTouchDoesNotFreeACube() {
+        let picture = Picture(rows: [
+            "aaaa",
+            "abba",
+            "abba",
+            "aaaa",
+        ])
+        let level = Level(number: 0, title: "", chapter: "", picture: picture, columns: [], keyCell: nil, sealedColumn: nil, solution: [])
+        var game = Game.start(level)
+        let inner = 1 * picture.width + 1
+        XCTAssertEqual(picture.color(at: inner), "b")
+        XCTAssertFalse(game.reachable(level, inner))
+        game.cleared[0] = true
+        XCTAssertFalse(game.reachable(level, inner), "A cleared corner does not open the cube beside it")
+        game.cleared[1] = true
+        XCTAssertTrue(game.reachable(level, inner))
     }
 
     func testEarlyLevelsLeaveMoreThanOnePath() {

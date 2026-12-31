@@ -13,6 +13,6 @@ final class PlayTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-freshStart", "-autoplay"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["The picture is finished."].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["The picture is cleared."].waitForExistence(timeout: 6))
     }
 }

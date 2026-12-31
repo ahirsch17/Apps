@@ -12,7 +12,7 @@ Privacy policies, terms, and support pages are on [Hirsch Engineering](https://h
 | [Hideout](Hideout/) | Spy party game for 3 to 8 players. Nearby iPhones connect directly, with no server. | [Read](https://alexis-hirsch.onrender.com/projects/hideout.html) |
 | [Quenby](Quorum/) | Secret-team party game for 5 to 10 players sharing one phone. | [Read](https://alexis-hirsch.onrender.com/projects/quenby.html) |
 | [Morvane](Lantern/) | Night-and-day village game for 5 to 10 players sharing one phone. | [Read](https://alexis-hirsch.onrender.com/projects/morvane.html) |
-| [Mottle](Mottle/) | Picture puzzle: build each drawing from the edge inward. | |
+| [Mottle](Mottle/) | Picture puzzle: release a box and take the cubes off a full drawing, one at a time, from the outside in. | |
 | [Sparq](Sparq/) | Campus events app in SwiftUI with a Node backend. | [Read](https://alexis-hirsch.onrender.com/projects/sparq.html) |
 | [Grade](Grade/) | Photo and video color grading: LUT looks, tap-a-color edits with masks, and `.cube` import and export. | [Read](https://alexis-hirsch.onrender.com/projects/grade.html) |
 | [Paceplan](HyroxPace/) | Plan a Hyrox race on iPhone and follow it on Apple Watch. | [Read](https://alexis-hirsch.onrender.com/projects/paceplan.html) |

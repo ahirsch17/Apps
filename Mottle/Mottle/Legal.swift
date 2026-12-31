@@ -24,7 +24,7 @@ struct AgreementView: View {
             Text("Mottle")
                 .font(.system(size: 40, weight: .semibold, design: .serif))
                 .foregroundStyle(Theme.paper)
-            Text("Build each picture from the edge inward. Progress stays on this phone. The game does not collect personal information.")
+            Text("Clear each picture from the outside in. Progress stays on this phone. The game does not collect personal information.")
                 .font(.system(size: 18))
                 .foregroundStyle(Theme.dim)
             Text("Tap I agree to accept the Terms of Use and the Privacy Policy. If you do not agree, do not use Mottle.")

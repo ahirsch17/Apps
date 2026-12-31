@@ -8,7 +8,7 @@ struct HomeView: View {
             Text("Mottle")
                 .font(.system(size: 42, weight: .semibold, design: .serif))
                 .foregroundStyle(Theme.paper)
-            Text("Build the picture from the edge inward. A thread that has nowhere to go stays on the bench.")
+            Text("The picture starts full. Tap a box and it takes matching cubes one at a time from the outside in. A box that cannot reach its color stays in its slot.")
                 .font(.system(size: 18))
                 .foregroundStyle(Theme.dim)
             Button(store.unlocked == 1 && store.levelNumber == 1 ? "Begin" : "Continue") {
@@ -86,7 +86,7 @@ struct PlayView: View {
                         ColumnView(
                             cards: game.columns[column],
                             sealed: level.sealedColumn == column && !game.keyOpened,
-                            enabled: game.canPlace(level, column: column)
+                            enabled: !store.grabbing && game.canPlace(level, column: column)
                         ) {
                             store.place(column)
                         }
@@ -94,8 +94,13 @@ struct PlayView: View {
                 }
                 .padding(.vertical, 4)
             }
-            if game.isWon(level) {
-                Text("The picture is finished.")
+            if store.grabbing {
+                Text("The box is taking cubes one at a time.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.dim)
+                    .multilineTextAlignment(.center)
+            } else if game.isWon(level) {
+                Text("The picture is cleared.")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(Theme.lamp)
                     .accessibilityIdentifier("won")
@@ -104,13 +109,13 @@ struct PlayView: View {
                         .buttonStyle(ClothButton())
                 }
             } else if game.isStuck(level) {
-                Text("Every bench is holding a thread that cannot land.")
+                Text("Every slot is holding a box that cannot take a cube.")
                     .font(.system(size: 16))
                     .foregroundStyle(Theme.paper)
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("stuck")
             } else {
-                Text("Tap a thread. It fills matching squares that already touch the finished edge.")
+                Text("Tap a box. It takes matching cubes one at a time. A cube must share a side with the cleared edge.")
                     .font(.system(size: 14))
                     .foregroundStyle(Theme.dim)
                     .multilineTextAlignment(.center)
@@ -145,12 +150,12 @@ struct PictureBoard: View {
     @ViewBuilder
     private func cell(index: Int, side: CGFloat) -> some View {
         let color = level.picture.color(at: index)
-        let filled = game.filled[index]
+        let cleared = game.cleared[index]
         let key = level.keyCell == index
         RoundedRectangle(cornerRadius: 3, style: .continuous)
-            .fill(color == "." ? Color.clear : Theme.paint(color).opacity(filled ? 1 : 0.28))
+            .fill(color == "." || cleared ? Color.clear : Theme.paint(color))
             .overlay {
-                if key && !filled {
+                if key && !cleared {
                     Image(systemName: "key.fill")
                         .font(.system(size: max(7, side * 0.42)))
                         .foregroundStyle(Theme.paper)
@@ -173,7 +178,7 @@ struct BobbinView: View {
                 .foregroundStyle(Theme.paper)
         }
         .frame(maxWidth: .infinity)
-        .accessibilityLabel(bobbin.map { "\(Theme.name($0.card.color)) thread, \($0.card.count) left" } ?? "Empty bench")
+        .accessibilityLabel(bobbin.map { "\(Theme.name($0.card.color)) box, \($0.card.count) left" } ?? "Empty slot")
     }
 }
 
@@ -220,9 +225,9 @@ struct ColumnView: View {
     }
 
     private var label: String {
-        if sealed { return "Locked thread" }
+        if sealed { return "Locked box" }
         guard let top = cards.first else { return "Empty column" }
-        let tied = top.link == nil ? "" : ", tied to another thread"
+        let tied = top.link == nil ? "" : ", tied to another box"
         return "\(Theme.name(top.color)) \(top.count)\(tied)"
     }
 }

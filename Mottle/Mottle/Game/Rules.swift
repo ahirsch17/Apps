@@ -68,7 +68,8 @@ struct Level: Equatable {
 
 struct Game: Equatable, Codable {
     var levelNumber: Int
-    var filled: [Bool]
+    /// True once that cube has been taken off the picture.
+    var cleared: [Bool]
     var columns: [[Card]]
     var bobbins: [Bobbin]
     var keyOpened: Bool
@@ -78,7 +79,7 @@ struct Game: Equatable, Codable {
     static func start(_ level: Level) -> Game {
         Game(
             levelNumber: level.number,
-            filled: Array(repeating: false, count: level.picture.count),
+            cleared: Array(repeating: false, count: level.picture.count),
             columns: level.columns,
             bobbins: [],
             keyOpened: level.keyCell == nil
@@ -89,20 +90,58 @@ struct Game: Equatable, Codable {
         level.picture.color(at: index) != "."
     }
 
-    func isFilledPicture(_ level: Level) -> Bool {
-        level.picture.pictureCells.allSatisfy { filled[$0] }
+    func isClearedPicture(_ level: Level) -> Bool {
+        level.picture.pictureCells.allSatisfy { cleared[$0] }
     }
 
+    /// Open cells that a path can walk from outside the picture. A hole sealed by cubes does not count.
+    func exterior(_ level: Level) -> [Bool] {
+        let width = level.picture.width
+        let height = level.picture.height
+        var open = Array(repeating: false, count: level.picture.count)
+        var queue: [Int] = []
+        func offer(_ index: Int) {
+            guard index >= 0, index < open.count, !open[index] else { return }
+            guard !isPicture(level, index) || cleared[index] else { return }
+            open[index] = true
+            queue.append(index)
+        }
+        for row in 0..<height {
+            for column in 0..<width where row == 0 || column == 0 || row == height - 1 || column == width - 1 {
+                offer(row * width + column)
+            }
+        }
+        // A picture inset from the grid edge is open wherever a blank cell touches the outside.
+        // Blanks that do not touch the border still join the outside if a blank neighbor already did.
+        var head = 0
+        while head < queue.count {
+            let index = queue[head]
+            head += 1
+            let row = index / width
+            let column = index % width
+            if column > 0 { offer(index - 1) }
+            if column + 1 < width { offer(index + 1) }
+            if row > 0 { offer(index - width) }
+            if row + 1 < height { offer(index + width) }
+        }
+        // Blank cells anywhere on the rim are already offered. Also seed any blank that sits on the border
+        // of the drawing even when the grid itself has a blank margin: those blanks are the outside.
+        return open
+    }
+
+    /// A cube can be taken only when it shares a side with open space that connects to the outside.
+    /// Touching only at a corner does not count.
     func reachable(_ level: Level, _ index: Int) -> Bool {
-        guard isPicture(level, index), !filled[index] else { return false }
+        guard isPicture(level, index), !cleared[index] else { return false }
         let width = level.picture.width
         let height = level.picture.height
         let row = index / width
         let column = index % width
         if row == 0 || column == 0 || row == height - 1 || column == width - 1 { return true }
+        let outside = exterior(level)
         let neighbors = [index - 1, index + 1, index - width, index + width]
-        for next in neighbors {
-            if !isPicture(level, next) || filled[next] { return true }
+        for next in neighbors where outside[next] {
+            return true
         }
         return false
     }
@@ -133,6 +172,13 @@ struct Game: Equatable, Codable {
     }
 
     mutating func place(_ level: Level, column: Int) -> Bool {
+        guard release(level, column: column) else { return false }
+        settle(level)
+        return true
+    }
+
+    /// Move the front box, and its tied partner, into the slots. Cubes leave later, one at a time.
+    mutating func release(_ level: Level, column: Int) -> Bool {
         guard canPlace(level, column: column) else { return false }
         let card = columns[column].removeFirst()
         bobbins.append(Bobbin(card: card))
@@ -140,29 +186,46 @@ struct Game: Equatable, Codable {
             let other = columns[partner].removeFirst()
             bobbins.append(Bobbin(card: other))
         }
-        settle(level)
         return true
     }
 
-    mutating func settle(_ level: Level) {
-        var moved = true
-        while moved {
-            moved = false
-            if let key = level.keyCell, filled[key] { keyOpened = true }
-            for index in bobbins.indices {
-                guard bobbins[index].card.count > 0 else { continue }
-                if let cell = firstReachable(level, color: bobbins[index].card.color) {
-                    filled[cell] = true
-                    bobbins[index].card.count -= 1
-                    moved = true
-                }
+    /// Take one reachable cube. Boxes take turns, and each turn removes a single cube.
+    /// `cursor` is the next box to serve. Returns false when no waiting box can reach its color.
+    mutating func takeCube(_ level: Level, cursor: inout Int) -> Bool {
+        openKey(level)
+        guard !bobbins.isEmpty else { return false }
+        if cursor >= bobbins.count { cursor = 0 }
+        for offset in 0..<bobbins.count {
+            let index = (cursor + offset) % bobbins.count
+            guard bobbins[index].card.count > 0 else { continue }
+            if let cell = firstReachable(level, color: bobbins[index].card.color) {
+                cleared[cell] = true
+                bobbins[index].card.count -= 1
+                cursor = (index + 1) % bobbins.count
+                openKey(level)
+                return true
             }
-            bobbins.removeAll { $0.card.count == 0 }
         }
-        if let key = level.keyCell, filled[key] { keyOpened = true }
+        return false
     }
 
-    func isWon(_ level: Level) -> Bool { isFilledPicture(level) }
+    mutating func settle(_ level: Level) {
+        var cursor = 0
+        while takeCube(level, cursor: &cursor) {}
+        bobbins.removeAll { $0.card.count == 0 }
+        openKey(level)
+    }
+
+    mutating func finishGrab(_ level: Level) {
+        bobbins.removeAll { $0.card.count == 0 }
+        openKey(level)
+    }
+
+    private mutating func openKey(_ level: Level) {
+        if let key = level.keyCell, cleared[key] { keyOpened = true }
+    }
+
+    func isWon(_ level: Level) -> Bool { isClearedPicture(level) }
 
     func isStuck(_ level: Level) -> Bool {
         if isWon(level) { return false }
@@ -244,7 +307,7 @@ enum Forge {
             nodes += 1
             let key = game.columns.map { $0.map(\.id).description }.joined(separator: "|")
                 + game.bobbins.map { "\($0.card.id):\($0.card.count)" }.joined(separator: ",")
-                + game.filled.map { $0 ? "1" : "0" }.joined()
+                + game.cleared.map { $0 ? "1" : "0" }.joined()
                 + (game.keyOpened ? "1" : "0")
             if !seen.insert(key).inserted { return nil }
             for column in level.columns.indices where game.canPlace(level, column: column) {
@@ -260,7 +323,7 @@ enum Forge {
     private static func carve(_ picture: Picture, split: Int, rng: inout Seed) -> [Card] {
         var game = Game(
             levelNumber: 0,
-            filled: Array(repeating: false, count: picture.count),
+            cleared: Array(repeating: false, count: picture.count),
             columns: [],
             bobbins: [],
             keyOpened: true
@@ -268,7 +331,7 @@ enum Forge {
         let level = Level(number: 0, title: "", chapter: "", picture: picture, columns: [], keyCell: nil, sealedColumn: nil, solution: [])
         var cards: [Card] = []
         var nextID = 1
-        while !game.isFilledPicture(level) {
+        while !game.isClearedPicture(level) {
             let colors = Set(picture.pictureCells.compactMap { game.reachable(level, $0) ? picture.color(at: $0) : nil })
             guard !colors.isEmpty else { break }
             let ordered = colors.sorted()
@@ -276,7 +339,7 @@ enum Forge {
             var made = 0
             while game.firstReachable(level, color: color) != nil {
                 let cell = game.firstReachable(level, color: color)!
-                game.filled[cell] = true
+                game.cleared[cell] = true
                 made += 1
             }
             var left = made
@@ -292,13 +355,13 @@ enum Forge {
     }
 
     private static func fillOrder(_ picture: Picture, cards: [Card]) -> [Int] {
-        var game = Game(levelNumber: 0, filled: Array(repeating: false, count: picture.count), columns: [], bobbins: [], keyOpened: true)
+        var game = Game(levelNumber: 0, cleared: Array(repeating: false, count: picture.count), columns: [], bobbins: [], keyOpened: true)
         let level = Level(number: 0, title: "", chapter: "", picture: picture, columns: [], keyCell: nil, sealedColumn: nil, solution: [])
         var order: [Int] = []
         for card in cards {
             var left = card.count
             while left > 0, let cell = game.firstReachable(level, color: card.color) {
-                game.filled[cell] = true
+                game.cleared[cell] = true
                 order.append(cell)
                 left -= 1
             }
@@ -366,7 +429,7 @@ enum Solver {
     }
 
     private static func signature(_ game: Game) -> String {
-        let fills = game.filled.map { $0 ? "1" : "0" }.joined()
+        let fills = game.cleared.map { $0 ? "1" : "0" }.joined()
         let columns = game.columns.map { $0.map { "\($0.id)" }.joined(separator: ",") }.joined(separator: "|")
         let bobbins = game.bobbins.map { "\($0.card.id):\($0.card.count)" }.joined(separator: ",")
         return fills + "#" + columns + "#" + bobbins + (game.keyOpened ? "1" : "0")
