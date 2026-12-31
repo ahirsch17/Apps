@@ -23,19 +23,19 @@ struct AgreementView: View {
             Spacer()
             Text("Mottle")
                 .font(.system(size: 40, weight: .semibold, design: .serif))
-                .foregroundStyle(Theme.paper)
+                .foregroundStyle(Theme.ink)
             Text("Release animals from their pens and clear each picture from the outside in. Progress stays on this phone. The game does not collect personal information.")
                 .font(.system(size: 18))
-                .foregroundStyle(Theme.dim)
+                .foregroundStyle(Theme.mute)
             Text("Tap I agree to accept the Terms of Use and the Privacy Policy. If you do not agree, do not use Mottle.")
                 .font(.system(size: 16))
-                .foregroundStyle(Theme.dim)
+                .foregroundStyle(Theme.mute)
             HStack(spacing: 16) {
                 Link("Privacy", destination: Legal.privacyURL)
                 Link("Terms", destination: Legal.termsURL)
             }
             .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(Theme.lamp)
+            .foregroundStyle(Theme.accent)
             Button("I agree") {
                 Legal.accepted = true
                 onAgree()
@@ -53,8 +53,8 @@ struct ClothButton: ButtonStyle {
             .font(.system(size: 18, weight: .semibold))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
-            .background(Theme.lamp.opacity(configuration.isPressed ? 0.7 : 1))
-            .foregroundStyle(Theme.night)
+            .background(Theme.accent.opacity(configuration.isPressed ? 0.75 : 1))
+            .foregroundStyle(Theme.card)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }

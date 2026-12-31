@@ -7,10 +7,10 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Mottle")
                 .font(.system(size: 42, weight: .semibold, design: .serif))
-                .foregroundStyle(Theme.paper)
+                .foregroundStyle(Theme.ink)
             Text("The picture starts full. Tap a pen to release its animals. They carry matching cubes back from the outside in. A pen that cannot reach its color stays put.")
                 .font(.system(size: 18))
-                .foregroundStyle(Theme.dim)
+                .foregroundStyle(Theme.mute)
             Button(store.unlocked == 1 && store.levelNumber == 1 ? "Begin" : "Continue") {
                 store.open(min(store.levelNumber, store.unlocked))
             }
@@ -29,9 +29,13 @@ struct HomeView: View {
                                     .lineLimit(1)
                             }
                             .frame(maxWidth: .infinity, minHeight: 64)
-                            .background(level.number <= store.unlocked ? Theme.cloth : Theme.cloth.opacity(0.4))
-                            .foregroundStyle(level.number <= store.unlocked ? Theme.paper : Theme.dim)
+                            .background(level.number <= store.unlocked ? Theme.card : Theme.slot)
+                            .foregroundStyle(level.number <= store.unlocked ? Theme.ink : Theme.mute)
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(Theme.line.opacity(level.number <= store.unlocked ? 0.8 : 0.35), lineWidth: 1)
+                            }
                         }
                         .disabled(level.number > store.unlocked)
                         .accessibilityLabel("Level \(level.number), \(level.title)")
@@ -44,7 +48,7 @@ struct HomeView: View {
                 Link("Support", destination: Legal.supportURL)
             }
             .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(Theme.lamp)
+            .foregroundStyle(Theme.accent)
         }
         .padding(24)
     }
@@ -61,19 +65,19 @@ struct PlayView: View {
             VStack(spacing: 10) {
                 HStack {
                     Button("Levels") { store.screen = .home }
-                        .foregroundStyle(Theme.lamp)
+                        .foregroundStyle(Theme.accent)
                     Spacer()
                     VStack(spacing: 2) {
                         Text(level.title)
                             .font(.system(size: 22, weight: .semibold, design: .serif))
-                            .foregroundStyle(Theme.paper)
+                            .foregroundStyle(Theme.ink)
                         Text(level.chapter)
                             .font(.system(size: 13))
-                            .foregroundStyle(Theme.dim)
+                            .foregroundStyle(Theme.mute)
                     }
                     Spacer()
                     Button("Again") { store.restart() }
-                        .foregroundStyle(Theme.lamp)
+                        .foregroundStyle(Theme.accent)
                 }
                 PictureBoard(level: level, game: game)
                     .frame(maxHeight: 280)
@@ -116,12 +120,12 @@ struct PlayView: View {
         if store.herdMoving {
             Text("The animals are grabbing cubes. The count drops as each cube is taken.")
                 .font(.system(size: 14))
-                .foregroundStyle(Theme.dim)
+                .foregroundStyle(Theme.mute)
                 .multilineTextAlignment(.center)
         } else if game.isWon(level) {
             Text("The picture is cleared.")
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Theme.lamp)
+                .foregroundStyle(Theme.accent)
                 .accessibilityIdentifier("won")
             if level.number < Levels.all.count {
                 Button("Next picture") { store.open(level.number + 1) }
@@ -130,13 +134,13 @@ struct PlayView: View {
         } else if game.isStuck(level) {
             Text("Every pen is waiting, and none of the animals can reach a cube.")
                 .font(.system(size: 16))
-                .foregroundStyle(Theme.paper)
+                .foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("stuck")
         } else {
             Text("Tap a pen to release its animals. They can take a cube only when it shares a side with the cleared edge.")
                 .font(.system(size: 14))
-                .foregroundStyle(Theme.dim)
+                .foregroundStyle(Theme.mute)
                 .multilineTextAlignment(.center)
         }
     }
@@ -178,10 +182,16 @@ struct PictureBoard: View {
         RoundedRectangle(cornerRadius: 3, style: .continuous)
             .fill(color == "." || cleared ? Color.clear : Theme.paint(color))
             .overlay {
+                if color != ".", !cleared {
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .stroke(Theme.ink.opacity(0.18), lineWidth: 1)
+                }
+            }
+            .overlay {
                 if key && !cleared {
                     Image(systemName: "key.fill")
                         .font(.system(size: max(7, side * 0.42)))
-                        .foregroundStyle(Theme.paper)
+                        .foregroundStyle(Theme.card)
                 }
             }
             .frame(width: side - 2, height: side - 2)
@@ -195,10 +205,10 @@ struct PenSlot: View {
         VStack(spacing: 3) {
             ZStack {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .stroke(bobbin == nil ? Theme.cloth : Theme.paint(bobbin!.card.color), lineWidth: 2)
+                    .stroke(bobbin == nil ? Theme.line : Theme.paint(bobbin!.card.color), lineWidth: 2)
                     .background(
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(Theme.cloth)
+                            .fill(Theme.card)
                     )
                 if let bobbin {
                     PenHerd(color: bobbin.card.color, count: bobbin.card.count, compact: true)
@@ -207,7 +217,7 @@ struct PenSlot: View {
             .frame(height: 42)
             Text(bobbin.map { "\($0.card.count)" } ?? " ")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.paper)
+                .foregroundStyle(Theme.ink)
         }
         .frame(maxWidth: .infinity)
         .accessibilityLabel(bobbin.map { "\(Theme.name($0.card.color)) pen, \($0.card.count) left" } ?? "Empty pen")
@@ -226,7 +236,7 @@ struct ColumnView: View {
                 if sealed {
                     Text("Locked")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Theme.dim)
+                        .foregroundStyle(Theme.mute)
                         .frame(width: 72, height: 88)
                 } else if let top = cards.first {
                     PenHerd(color: top.color, count: top.count, compact: false, figure: Theme.night)
@@ -247,12 +257,12 @@ struct ColumnView: View {
                         .frame(width: 72, height: 88)
                 }
             }
-            .foregroundStyle(Theme.night)
+            .foregroundStyle(Theme.ink)
             .frame(width: 78, height: 118)
-            .background((cards.first.map { Theme.paint($0.color) } ?? Theme.cloth).opacity(sealed ? 0.35 : 1))
+            .background((cards.first.map { Theme.paint($0.color) } ?? Theme.card).opacity(sealed ? 0.45 : 1))
             .overlay {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(Theme.night.opacity(0.35), lineWidth: 2)
+                    .stroke(Theme.ink.opacity(0.22), lineWidth: 1.5)
             }
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .opacity(enabled || sealed || cards.isEmpty ? 1 : 0.55)

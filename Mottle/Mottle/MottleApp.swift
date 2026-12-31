@@ -16,7 +16,7 @@ struct MottleApp: App {
     var body: some Scene {
         WindowGroup {
             ZStack {
-                Theme.night.ignoresSafeArea()
+                YardBackdrop()
                 if agreed {
                     switch store.screen {
                     case .home: HomeView()
@@ -27,7 +27,7 @@ struct MottleApp: App {
                 }
             }
             .environmentObject(store)
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(.light)
         }
     }
 }

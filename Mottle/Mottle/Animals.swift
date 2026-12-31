@@ -86,7 +86,7 @@ struct AnimalFigure: View {
                     .fill(carrying)
                     .overlay(
                         RoundedRectangle(cornerRadius: 2, style: .continuous)
-                            .stroke(Theme.paper, lineWidth: 1)
+                            .stroke(Theme.ink.opacity(0.4), lineWidth: 1)
                     )
                     .frame(width: 11, height: 11)
                     .offset(x: -dx * 3, y: -dy * 3 - 12)
