@@ -8,7 +8,7 @@ struct HomeView: View {
             Text("Mottle")
                 .font(.system(size: 42, weight: .semibold, design: .serif))
                 .foregroundStyle(Theme.paper)
-            Text("The picture starts full. Tap a box and it takes matching cubes one at a time from the outside in. A box that cannot reach its color stays in its slot.")
+            Text("The picture starts full. Tap a pen to release its animals. They carry matching cubes back from the outside in. A pen that cannot reach its color stays put.")
                 .font(.system(size: 18))
                 .foregroundStyle(Theme.dim)
             Button(store.unlocked == 1 && store.levelNumber == 1 ? "Begin" : "Continue") {
@@ -52,76 +52,99 @@ struct HomeView: View {
 
 struct PlayView: View {
     @EnvironmentObject private var store: Store
+    @State private var frames: [String: CGRect] = [:]
 
     var body: some View {
         let level = store.level
         let game = store.game
-        VStack(spacing: 14) {
-            HStack {
-                Button("Levels") { store.screen = .home }
-                    .foregroundStyle(Theme.lamp)
-                Spacer()
-                VStack(spacing: 2) {
-                    Text(level.title)
-                        .font(.system(size: 22, weight: .semibold, design: .serif))
-                        .foregroundStyle(Theme.paper)
-                    Text(level.chapter)
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.dim)
+        ZStack {
+            VStack(spacing: 10) {
+                HStack {
+                    Button("Levels") { store.screen = .home }
+                        .foregroundStyle(Theme.lamp)
+                    Spacer()
+                    VStack(spacing: 2) {
+                        Text(level.title)
+                            .font(.system(size: 22, weight: .semibold, design: .serif))
+                            .foregroundStyle(Theme.paper)
+                        Text(level.chapter)
+                            .font(.system(size: 13))
+                            .foregroundStyle(Theme.dim)
+                    }
+                    Spacer()
+                    Button("Again") { store.restart() }
+                        .foregroundStyle(Theme.lamp)
                 }
-                Spacer()
-                Button("Again") { store.restart() }
-                    .foregroundStyle(Theme.lamp)
-            }
-            PictureBoard(level: level, game: game)
-                .frame(maxHeight: 320)
-            HStack(spacing: 8) {
-                ForEach(0..<Game.bobbinCount, id: \.self) { index in
-                    BobbinView(bobbin: index < game.bobbins.count ? game.bobbins[index] : nil)
-                }
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .bottom, spacing: 10) {
-                    ForEach(level.columns.indices, id: \.self) { column in
-                        ColumnView(
-                            cards: game.columns[column],
-                            sealed: level.sealedColumn == column && !game.keyOpened,
-                            enabled: !store.grabbing && game.canPlace(level, column: column)
-                        ) {
-                            store.place(column)
-                        }
+                PictureBoard(level: level, game: game)
+                    .frame(maxHeight: 280)
+                    .background(frameReader("picture"))
+                Color.clear
+                    .frame(height: 36)
+                HStack(spacing: 8) {
+                    ForEach(0..<Game.bobbinCount, id: \.self) { index in
+                        let bobbin = index < game.bobbins.count ? game.bobbins[index] : nil
+                        PenSlot(bobbin: bobbin)
+                            .background(frameReader(bobbin.map { "pen-\($0.card.id)" } ?? "slot-\(index)"))
                     }
                 }
-                .padding(.vertical, 4)
-            }
-            if store.grabbing {
-                Text("The box is taking cubes one at a time.")
-                    .font(.system(size: 14))
-                    .foregroundStyle(Theme.dim)
-                    .multilineTextAlignment(.center)
-            } else if game.isWon(level) {
-                Text("The picture is cleared.")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Theme.lamp)
-                    .accessibilityIdentifier("won")
-                if level.number < Levels.all.count {
-                    Button("Next picture") { store.open(level.number + 1) }
-                        .buttonStyle(ClothButton())
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .bottom, spacing: 10) {
+                        ForEach(level.columns.indices, id: \.self) { column in
+                            ColumnView(
+                                cards: game.columns[column],
+                                sealed: level.sealedColumn == column && !game.keyOpened,
+                                enabled: game.canPlace(level, column: column)
+                            ) {
+                                store.place(column)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 4)
                 }
-            } else if game.isStuck(level) {
-                Text("Every slot is holding a box that cannot take a cube.")
-                    .font(.system(size: 16))
-                    .foregroundStyle(Theme.paper)
-                    .multilineTextAlignment(.center)
-                    .accessibilityIdentifier("stuck")
-            } else {
-                Text("Tap a box. It takes matching cubes one at a time. A cube must share a side with the cleared edge.")
-                    .font(.system(size: 14))
-                    .foregroundStyle(Theme.dim)
-                    .multilineTextAlignment(.center)
+                status(level: level, game: game)
             }
+            AnimalLayer(level: level, walkers: store.walkers, pens: game.bobbins, frames: frames)
+                .allowsHitTesting(false)
         }
+        .coordinateSpace(name: "yard")
+        .onPreferenceChange(YardFrames.self) { frames = $0 }
         .padding(20)
+    }
+
+    @ViewBuilder
+    private func status(level: Level, game: Game) -> some View {
+        if store.herdMoving {
+            Text("The animals are grabbing cubes. The count drops as each cube is taken.")
+                .font(.system(size: 14))
+                .foregroundStyle(Theme.dim)
+                .multilineTextAlignment(.center)
+        } else if game.isWon(level) {
+            Text("The picture is cleared.")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Theme.lamp)
+                .accessibilityIdentifier("won")
+            if level.number < Levels.all.count {
+                Button("Next picture") { store.open(level.number + 1) }
+                    .buttonStyle(ClothButton())
+            }
+        } else if game.isStuck(level) {
+            Text("Every pen is waiting, and none of the animals can reach a cube.")
+                .font(.system(size: 16))
+                .foregroundStyle(Theme.paper)
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("stuck")
+        } else {
+            Text("Tap a pen to release its animals. They can take a cube only when it shares a side with the cleared edge.")
+                .font(.system(size: 14))
+                .foregroundStyle(Theme.dim)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    private func frameReader(_ key: String) -> some View {
+        GeometryReader { proxy in
+            Color.clear.preference(key: YardFrames.self, value: [key: proxy.frame(in: .named("yard"))])
+        }
     }
 }
 
@@ -165,20 +188,29 @@ struct PictureBoard: View {
     }
 }
 
-struct BobbinView: View {
+struct PenSlot: View {
     var bobbin: Bobbin?
 
     var body: some View {
-        VStack(spacing: 4) {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(bobbin.map { Theme.paint($0.card.color) } ?? Theme.cloth)
-                .frame(height: 36)
+        VStack(spacing: 3) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .stroke(bobbin == nil ? Theme.cloth : Theme.paint(bobbin!.card.color), lineWidth: 2)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Theme.cloth)
+                    )
+                if let bobbin {
+                    PenHerd(color: bobbin.card.color, count: bobbin.card.count, compact: true)
+                }
+            }
+            .frame(height: 42)
             Text(bobbin.map { "\($0.card.count)" } ?? " ")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.paper)
         }
         .frame(maxWidth: .infinity)
-        .accessibilityLabel(bobbin.map { "\(Theme.name($0.card.color)) box, \($0.card.count) left" } ?? "Empty slot")
+        .accessibilityLabel(bobbin.map { "\(Theme.name($0.card.color)) pen, \($0.card.count) left" } ?? "Empty pen")
     }
 }
 
@@ -190,15 +222,16 @@ struct ColumnView: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 6) {
+            VStack(spacing: 4) {
                 if sealed {
                     Text("Locked")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.dim)
                         .frame(width: 72, height: 88)
                 } else if let top = cards.first {
+                    PenHerd(color: top.color, count: top.count, compact: false, figure: Theme.night)
                     Text(Theme.name(top.color))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                     Text("\(top.count)")
                         .font(.system(size: 22, weight: .semibold, design: .serif))
                     if top.link != nil {
@@ -215,8 +248,12 @@ struct ColumnView: View {
                 }
             }
             .foregroundStyle(Theme.night)
-            .frame(width: 76, height: 108)
+            .frame(width: 78, height: 118)
             .background((cards.first.map { Theme.paint($0.color) } ?? Theme.cloth).opacity(sealed ? 0.35 : 1))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(Theme.night.opacity(0.35), lineWidth: 2)
+            }
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .opacity(enabled || sealed || cards.isEmpty ? 1 : 0.55)
         }
@@ -225,9 +262,73 @@ struct ColumnView: View {
     }
 
     private var label: String {
-        if sealed { return "Locked box" }
+        if sealed { return "Locked pen" }
         guard let top = cards.first else { return "Empty column" }
-        let tied = top.link == nil ? "" : ", tied to another box"
-        return "\(Theme.name(top.color)) \(top.count)\(tied)"
+        let tied = top.link == nil ? "" : ", tied to another pen"
+        return "\(Theme.name(top.color)) pen, \(top.count)\(tied)"
+    }
+}
+
+struct AnimalLayer: View {
+    var level: Level
+    var walkers: [Walker]
+    var pens: [Bobbin]
+    var frames: [String: CGRect]
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            let now = timeline.date
+            ZStack {
+                ForEach(walkers) { walker in
+                    if let point = position(for: walker, at: now) {
+                        let dest = destination(for: walker, at: now)
+                        AnimalFigure(
+                            color: Theme.paint(walker.color),
+                            carrying: walker.carrying(at: now) ? Theme.paint(walker.color) : nil,
+                            facing: CGSize(width: dest.x - point.x, height: dest.y - point.y),
+                            bob: CGFloat(sin(now.timeIntervalSinceReferenceDate * 14 + Double(walker.cell))) * 1.2
+                        )
+                        .position(point)
+                    }
+                }
+            }
+        }
+    }
+
+    private func position(for walker: Walker, at now: Date) -> CGPoint? {
+        guard let pen = penPoint(walker.penID), let cube = cubePoint(walker.cell) else { return nil }
+        let t = walker.progress(at: now)
+        return CGPoint(
+            x: pen.x + (cube.x - pen.x) * t,
+            y: pen.y + (cube.y - pen.y) * t
+        )
+    }
+
+    private func destination(for walker: Walker, at now: Date) -> CGPoint {
+        let goingOut = now.timeIntervalSince(walker.departed) < Walker.outbound + Walker.hold
+        if goingOut {
+            return cubePoint(walker.cell) ?? .zero
+        }
+        return penPoint(walker.penID) ?? .zero
+    }
+
+    private func penPoint(_ penID: Int) -> CGPoint? {
+        guard let frame = frames["pen-\(penID)"] else { return nil }
+        return CGPoint(x: frame.midX, y: frame.minY)
+    }
+
+    private func cubePoint(_ cell: Int) -> CGPoint? {
+        guard let board = frames["picture"], level.picture.width > 0, level.picture.height > 0 else { return nil }
+        let side = min(board.width / CGFloat(level.picture.width), board.height / CGFloat(level.picture.height))
+        let gridWidth = side * CGFloat(level.picture.width)
+        let gridHeight = side * CGFloat(level.picture.height)
+        let originX = board.minX + (board.width - gridWidth) / 2
+        let originY = board.minY + (board.height - gridHeight) / 2
+        let row = cell / level.picture.width
+        let column = cell % level.picture.width
+        return CGPoint(
+            x: originX + (CGFloat(column) + 0.5) * side,
+            y: originY + (CGFloat(row) + 0.5) * side
+        )
     }
 }

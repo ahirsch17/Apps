@@ -65,6 +65,23 @@ final class RulesTests: XCTestCase {
         XCTAssertTrue(game.reachable(level, center))
     }
 
+    func testAClaimedCubeStaysBlockedUntilItIsPickedUp() {
+        let picture = Picture(rows: [
+            ".....",
+            ".aaa.",
+            ".aba.",
+            ".aaa.",
+            ".....",
+        ])
+        let level = Level(number: 0, title: "", chapter: "", picture: picture, columns: [], keyCell: nil, sealedColumn: nil, solution: [])
+        let game = Game.start(level)
+        let edge = picture.pictureCells.first { game.reachable(level, $0) }!
+        XCTAssertNil(game.nextTarget(level, color: "b", claimed: []))
+        XCTAssertEqual(game.nextTarget(level, color: "a", claimed: [edge]), picture.pictureCells.first { $0 != edge && game.reachable(level, $0) && picture.color(at: $0) == "a" })
+        let center = 2 * picture.width + 2
+        XCTAssertFalse(game.reachable(level, center))
+    }
+
     func testABoxTakesOneReachableCubeAtATime() {
         let picture = Picture(rows: [
             ".....",

@@ -150,6 +150,22 @@ struct Game: Equatable, Codable {
         level.picture.pictureCells.first { reachable(level, $0) && level.picture.color(at: $0) == color }
     }
 
+    /// A cube an animal can claim. Claimed cubes stay in the picture until that animal picks them up.
+    func nextTarget(_ level: Level, color: Character, claimed: Set<Int>) -> Int? {
+        level.picture.pictureCells.first {
+            !claimed.contains($0) && reachable(level, $0) && level.picture.color(at: $0) == color
+        }
+    }
+
+    mutating func pickUp(_ level: Level, cell: Int, penID: Int) {
+        guard cell >= 0, cell < cleared.count, !cleared[cell] else { return }
+        cleared[cell] = true
+        if let index = bobbins.firstIndex(where: { $0.card.id == penID }) {
+            bobbins[index].card.count = max(0, bobbins[index].card.count - 1)
+        }
+        openKey(level)
+    }
+
     func columnOpen(_ level: Level, _ column: Int) -> Bool {
         if level.sealedColumn == column && !keyOpened { return false }
         return column < columns.count && !columns[column].isEmpty

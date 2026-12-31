@@ -17,6 +17,7 @@
 		71A0A0B15EF8FD0BCFBBA010 /* PlayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E5A358F882228E30E8F9B25 /* PlayTests.swift */; };
 		97BD7E0ECF56EA783A5E20C7 /* Legal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BADD1E5ED17E6CF8E0E18 /* Legal.swift */; };
 		991335CD64EAD79B8F5CDBB7 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 12154DC7DE5CFE61BC7924EF /* PrivacyInfo.xcprivacy */; };
+		B6991F43A3857804C54DF710 /* Animals.swift in Sources */ = {isa = PBXBuildFile; fileRef = C79BDD4BC63832DAFC0DBB5C /* Animals.swift */; };
 		EFEB8B778A91D220B1517C84 /* Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBCB3A18A021489CE2811035 /* Views.swift */; };
 /* End PBXBuildFile section */
 
@@ -51,6 +52,7 @@
 		A34BADD1E5ED17E6CF8E0E18 /* Legal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Legal.swift; sourceTree = "<group>"; };
 		B5C3CAEF1E27491706C363DD /* MottleUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MottleUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BBCB3A18A021489CE2811035 /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
+		C79BDD4BC63832DAFC0DBB5C /* Animals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Animals.swift; sourceTree = "<group>"; };
 		EAE36F767CBE426C8619640D /* RulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulesTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -86,6 +88,7 @@
 		9731AF890F4F3948754E70C6 /* Mottle */ = {
 			isa = PBXGroup;
 			children = (
+				C79BDD4BC63832DAFC0DBB5C /* Animals.swift */,
 				2D2B8BA8ADE9D1B8B944DFB2 /* Assets.xcassets */,
 				A34BADD1E5ED17E6CF8E0E18 /* Legal.swift */,
 				2648128973F55C4E6B9DD4DA /* MottleApp.swift */,
@@ -244,6 +247,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B6991F43A3857804C54DF710 /* Animals.swift in Sources */,
 				97BD7E0ECF56EA783A5E20C7 /* Legal.swift in Sources */,
 				1DDF75D136B9ABE12B01D9D4 /* Levels.swift in Sources */,
 				3E82BDACA47286BA32756F2C /* MottleApp.swift in Sources */,
