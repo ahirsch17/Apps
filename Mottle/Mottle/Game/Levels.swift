@@ -48,14 +48,14 @@ enum Levels {
         Spec(title: "Gate", chapter: "Hidden stitch", rows: gate, columns: 4, split: 3, stacked: true, linked: true, keyed: true),
         Spec(title: "Owl", chapter: "Hidden stitch", rows: owl, columns: 4, split: 3, stacked: true, linked: true, keyed: true),
         Spec(title: "Fox", chapter: "Hidden stitch", rows: fox, columns: 3, split: 3, stacked: true, linked: true, keyed: true),
-        Spec(title: "Crown", chapter: "One path", rows: crown, columns: 3, split: 2, stacked: true, linked: true, keyed: true),
-        Spec(title: "Ship", chapter: "One path", rows: ship, columns: 3, split: 2, stacked: true, linked: true, keyed: true),
-        Spec(title: "Tower", chapter: "One path", rows: tower, columns: 3, split: 2, stacked: true, linked: false, keyed: true),
-        Spec(title: "Mask", chapter: "One path", rows: mask, columns: 3, split: 2, stacked: true, linked: true, keyed: true),
-        Spec(title: "Hound", chapter: "One path", rows: hound, columns: 3, split: 2, stacked: true, linked: true, keyed: true),
-        Spec(title: "Garden", chapter: "One path", rows: garden, columns: 3, split: 2, stacked: true, linked: true, keyed: true),
-        Spec(title: "Night", chapter: "One path", rows: night, columns: 3, split: 2, stacked: true, linked: true, keyed: true),
-        Spec(title: "Mottle", chapter: "One path", rows: finale, columns: 3, split: 2, stacked: true, linked: true, keyed: true),
+        Spec(title: "Crown", chapter: "Tight cloth", rows: crown, columns: 3, split: 2, stacked: true, linked: true, keyed: true),
+        Spec(title: "Ship", chapter: "Tight cloth", rows: ship, columns: 3, split: 2, stacked: true, linked: true, keyed: true),
+        Spec(title: "Tower", chapter: "Tight cloth", rows: tower, columns: 3, split: 2, stacked: true, linked: false, keyed: true),
+        Spec(title: "Mask", chapter: "Tight cloth", rows: mask, columns: 3, split: 2, stacked: true, linked: true, keyed: true),
+        Spec(title: "Hound", chapter: "Tight cloth", rows: hound, columns: 3, split: 2, stacked: true, linked: true, keyed: true),
+        Spec(title: "Garden", chapter: "Tight cloth", rows: garden, columns: 3, split: 2, stacked: true, linked: true, keyed: true),
+        Spec(title: "Night", chapter: "Tight cloth", rows: night, columns: 3, split: 2, stacked: true, linked: true, keyed: true),
+        Spec(title: "Mottle", chapter: "Tight cloth", rows: finale, columns: 3, split: 2, stacked: true, linked: true, keyed: true),
     ]
 
     private static let moon = [
