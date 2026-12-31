@@ -27,7 +27,15 @@ enum ParlaAudioSession {
                 let session = AVAudioSession.sharedInstance()
                 do {
                     switch route {
-                    case .speak, .callListen:
+                    case .speak:
+                        // voiceChat is a phone-call mode. On a real iPhone it often plays out of the earpiece,
+                        // so Hear it sounds silent unless the phone is against your ear.
+                        try session.setCategory(
+                            .playAndRecord,
+                            mode: .spokenAudio,
+                            options: [.defaultToSpeaker, .allowBluetoothHFP, .duckOthers]
+                        )
+                    case .callListen:
                         try session.setCategory(
                             .playAndRecord,
                             mode: .voiceChat,
@@ -43,6 +51,7 @@ enum ParlaAudioSession {
                     try? session.setPreferredSampleRate(48_000)
                     try? session.setPreferredIOBufferDuration(0.02)
                     try session.setActive(true, options: .notifyOthersOnDeactivation)
+                    sendToSpeakerIfNeeded(session)
                     markWanted(true)
                 } catch {
                     // TTS and drills already tolerate a soft miss; listening will surface a real throw upstream.
@@ -60,7 +69,13 @@ enum ParlaAudioSession {
                 let session = AVAudioSession.sharedInstance()
                 do {
                     switch route {
-                    case .speak, .callListen:
+                    case .speak:
+                        try session.setCategory(
+                            .playAndRecord,
+                            mode: .spokenAudio,
+                            options: [.defaultToSpeaker, .allowBluetoothHFP, .duckOthers]
+                        )
+                    case .callListen:
                         try session.setCategory(
                             .playAndRecord,
                             mode: .voiceChat,
@@ -76,6 +91,7 @@ enum ParlaAudioSession {
                     try? session.setPreferredSampleRate(48_000)
                     try? session.setPreferredIOBufferDuration(0.02)
                     try session.setActive(true, options: .notifyOthersOnDeactivation)
+                    sendToSpeakerIfNeeded(session)
                     markWanted(true)
                     cont.resume()
                 } catch {
@@ -112,5 +128,18 @@ enum ParlaAudioSession {
         lock.lock()
         wantsActive = active
         lock.unlock()
+    }
+
+    /// playAndRecord defaults to the earpiece. Force the loudspeaker unless headphones or a speaker are already the route.
+    private static func sendToSpeakerIfNeeded(_ session: AVAudioSession) {
+        let outputs = session.currentRoute.outputs.map(\.portType)
+        let alreadyLoud = outputs.contains(.builtInSpeaker)
+            || outputs.contains(.headphones)
+            || outputs.contains(.bluetoothA2DP)
+            || outputs.contains(.bluetoothHFP)
+            || outputs.contains(.bluetoothLE)
+            || outputs.contains(.airPlay)
+        guard !alreadyLoud else { return }
+        try? session.overrideOutputAudioPort(.speaker)
     }
 }

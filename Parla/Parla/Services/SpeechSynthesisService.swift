@@ -294,8 +294,8 @@ final class SpeechSynthesisService: NSObject, ObservableObject {
         isSpeaking = true
         current = u
 
-        // Activate off the main thread, then speak. playAndRecord (not .playback) so the mic can
-        // open next without tearing the session down — that flip was stalling the UI.
+        // Activate off the main thread, then speak. playAndRecord keeps the mic ready for the next card.
+        // The session sends that playback to the loudspeaker, not the earpiece.
         let words = max(1, text.split { $0.isWhitespace || $0.isNewline }.count)
         let estimated = 2.0 + (Double(words) * 0.7) / max(0.45, Double(rateFactor))
         Task { @MainActor [weak self] in
