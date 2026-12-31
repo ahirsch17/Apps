@@ -2,9 +2,9 @@ import SwiftUI
 
 enum GradeLegal {
     static let email = "contact@hirschengineering.dev"
-    static let privacyURL = URL(string: "https://alexis-hirsch.onrender.com/apps/grade/privacy.html")!
-    static let termsURL = URL(string: "https://alexis-hirsch.onrender.com/apps/grade/terms.html")!
-    static let supportURL = URL(string: "https://alexis-hirsch.onrender.com/apps/grade/support.html")!
+    static let privacyURL = URL(string: "https://hirschengineering.dev/apps/grade/privacy.html")!
+    static let termsURL = URL(string: "https://hirschengineering.dev/apps/grade/terms.html")!
+    static let supportURL = URL(string: "https://hirschengineering.dev/apps/grade/support.html")!
 
     static let terms: [(String, String)] = [
         ("Agreement", "These terms are between you and Hirsch Engineering, LLC. By using Grade you agree to them. If you do not agree, do not use Grade. If you downloaded Grade from the App Store, Apple’s Licensed Application End User License Agreement also applies. The Grade privacy policy is part of these terms. Descriptions, screenshots, and website text explain Grade. They do not add a promise beyond these terms. If they differ from these terms, these terms control."),

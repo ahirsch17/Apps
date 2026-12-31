@@ -2,9 +2,9 @@ import SwiftUI
 
 enum PaceLegal {
     static let email = "contact@hirschengineering.dev"
-    static let privacyURL = URL(string: "https://alexis-hirsch.onrender.com/apps/paceplan/privacy.html")!
-    static let termsURL = URL(string: "https://alexis-hirsch.onrender.com/apps/paceplan/terms.html")!
-    static let supportURL = URL(string: "https://alexis-hirsch.onrender.com/apps/paceplan/support.html")!
+    static let privacyURL = URL(string: "https://hirschengineering.dev/apps/paceplan/privacy.html")!
+    static let termsURL = URL(string: "https://hirschengineering.dev/apps/paceplan/terms.html")!
+    static let supportURL = URL(string: "https://hirschengineering.dev/apps/paceplan/support.html")!
     static let independence = "Paceplan is an independent planner. It is not affiliated with, sponsored by, or endorsed by HYROX. HYROX is a trademark of its owner and is used only to describe the race this planner is for."
 
     static let terms: [(String, String)] = [

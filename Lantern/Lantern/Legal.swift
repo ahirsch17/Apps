@@ -4,9 +4,9 @@ enum Legal {
     static let name = "Wicknight"
     static let acceptedKey = "wicknight.acceptedLegal"
     static let version = "2026-12-29"
-    static let privacyURL = URL(string: "https://alexis-hirsch.onrender.com/apps/wicknight/privacy.html")!
-    static let termsURL = URL(string: "https://alexis-hirsch.onrender.com/apps/wicknight/terms.html")!
-    static let supportURL = URL(string: "https://alexis-hirsch.onrender.com/apps/wicknight/support.html")!
+    static let privacyURL = URL(string: "https://hirschengineering.dev/apps/wicknight/privacy.html")!
+    static let termsURL = URL(string: "https://hirschengineering.dev/apps/wicknight/terms.html")!
+    static let supportURL = URL(string: "https://hirschengineering.dev/apps/wicknight/support.html")!
     static let eulaURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 
     static var accepted: Bool {
