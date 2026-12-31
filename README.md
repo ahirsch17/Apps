@@ -2,7 +2,7 @@
 
 Personal iPhone projects, each in its own folder with its own Xcode project. Case studies with screenshots are on [my portfolio](https://alexis-hirsch.onrender.com).
 
-Privacy policies, terms, and support pages are on [Hirsch Engineering](https://hirschengineering.dev/apps).
+Privacy policies, terms, and support pages for Stoke, Parla, Encrypted, Hideout, and Schedule are on [Hirsch Engineering](https://hirschengineering.dev/apps). Grade, Paceplan, Wicknight, and Masknight are on the [portfolio policy pages](https://alexis-hirsch.onrender.com/apps/).
 
 | App | Description | Case study |
 |---|---|---|
